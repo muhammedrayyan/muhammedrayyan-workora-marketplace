@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  GoWorkora GitHub Actions deploy access - a dedicated IAM user that can only
+  sync the site bucket and invalidate the CloudFront distribution. The project
+  SCP blocks IAM OIDC providers, so GitHub authenticates with this user's access
+  key (created in the IAM console, stored only as GitHub secrets).
+
+Parameters:
+  SiteBucketName:
+    Type: String
+    Default: goworkora-site-523741415419-eu-north-1
+  DistributionId:
+    Type: String
+    Default: E1Z2F30BT4HNAE
+
+Resources:
+  # No console password and no access key are created here: the key is made
+  # in the IAM console so the secret never lands in CloudFormation outputs.
+  DeployUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: goworkora-github-deploy
+      Path: /goworkora/
+      Policies:
+        - PolicyName: goworkora-site-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:${AWS::Partition}:s3:::${SiteBucketName}
+              - Sid: WriteSiteObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${SiteBucketName}/*
+              - Sid: InvalidateSiteDistribution
+                Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+      Tags:
+        - Key: app
+          Value: goworkora
+        - Key: purpose
+          Value: github-actions-deploy
+
+Outputs:
+  DeployUserName:
+    Description: Create one access key for this user and store it as GitHub secrets.
+    Value: !Ref DeployUser
+  DeployUserArn:
+    Value: !GetAtt DeployUser.Arn

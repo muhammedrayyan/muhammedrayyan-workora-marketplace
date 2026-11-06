@@ -1,0 +1,114 @@
+name: Deploy GoWorkora to AWS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-north-1
+  SITE_BUCKET: goworkora-site-523741415419-eu-north-1
+  DISTRIBUTION_ID: E1Z2F30BT4HNAE
+  ARTIFACT_DIR: out/aws-dist
+
+jobs:
+  deploy:
+    # Skipped until the deploy user from infra/aws/goworkora-github-deploy.yaml
+    # has an access key in repo secrets and AWS_DEPLOY_ENABLED is set to true.
+    if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Synchronize static deployment artifact
+        run: npm run static:sync
+
+      - name: Verify static deployment source
+        run: npm run static:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Run automated tests
+        run: npm run test:run
+
+      - name: Prepare AWS artifact
+        run: |
+          rm -rf "$ARTIFACT_DIR"
+          mkdir -p "$ARTIFACT_DIR"
+          rsync -a \
+            --exclude CNAME \
+            --exclude .nojekyll \
+            --exclude '*.d.ts' \
+            github-pages-dist/ "$ARTIFACT_DIR"/
+
+      - name: Generate production browser configuration
+        run: npm run config:generate -- --root "$ARTIFACT_DIR"
+        env:
+          GOWORKORA_PUBLIC_ENVIRONMENT: production
+          GOWORKORA_PUBLIC_SITE_URL: ${{ vars.GOWORKORA_AWS_SITE_URL || 'https://d3oi8wlgndae5r.cloudfront.net' }}
+          GOWORKORA_PUBLIC_BASE_PATH: /
+          GOWORKORA_SUPABASE_URL: https://zjkoravrmiieclneepiy.supabase.co
+          GOWORKORA_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.GOWORKORA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+          GOWORKORA_BUILD_ID: ${{ github.sha }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-access-key-id: ${{ secrets.AWS_DEPLOY_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_DEPLOY_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Content-Type is inferred from the file extension by the AWS CLI.
+      # Long-cached assets go first so new HTML never references missing files.
+      - name: Upload cacheable assets
+        run: |
+          aws s3 sync "$ARTIFACT_DIR" "s3://$SITE_BUCKET" \
+            --delete \
+            --exclude '*.html' \
+            --exclude 'config.js' \
+            --exclude 'build-meta.json' \
+            --cache-control 'public, max-age=3600'
+
+      - name: Upload HTML and runtime configuration
+        run: |
+          aws s3 sync "$ARTIFACT_DIR" "s3://$SITE_BUCKET" \
+            --delete \
+            --exclude '*' \
+            --include '*.html' \
+            --include 'config.js' \
+            --include 'build-meta.json' \
+            --cache-control 'no-cache'
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$DISTRIBUTION_ID" \
+            --paths '/*' \
+            --query 'Invalidation.{Id:Id,Status:Status}' \
+            --output table
