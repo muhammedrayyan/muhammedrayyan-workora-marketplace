@@ -137,6 +137,8 @@ export function searchLoadedMessages(messages, query) {
 
 export function notificationCategory(type) {
   const value = String(type || "");
+  if (value.includes("interview")) return "Interviews";
+  if (value.includes("offer")) return "Offers";
   if (value.includes("invitation")) return "Invitations";
   if (value.includes("proposal")) return "Proposals";
   if (value === "new_message") return "Messages";

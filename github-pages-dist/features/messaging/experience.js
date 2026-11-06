@@ -41,6 +41,7 @@ function show(html) {
     document.body.append(root);
   }
   root.innerHTML = html;
+  root.classList.toggle('workora-notifications-active', html.includes('message-app-notifications'));
 }
 
 export function unmountMessagingExperience() {
@@ -59,6 +60,12 @@ function pageState(title, message) {
 function defaultPreferences(userId) {
   const now = new Date().toISOString();
   return { user_id: userId, email_enabled: true, email_invitations: true, email_proposals: true, email_messages: true, email_contracts: true, email_milestones: true, email_payments: true, email_reviews: true, email_disputes: true, created_at: now, updated_at: now };
+}
+
+function decodePushApplicationKey(value) {
+  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+  const decoded = atob(normalized + '='.repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(decoded, (character) => character.charCodeAt(0));
 }
 
 function attachments(value) {
@@ -449,6 +456,40 @@ function preferenceForm() {
   return `<form class="preference-card" id="wm-preferences"><span>Email delivery</span><h2>Notification preferences</h2><p>Choose non-essential email updates. Security and verification emails remain enabled.</p><label class="preference-master"><input name="email_enabled" type="checkbox" ${state.preferences.email_enabled ? 'checked' : ''}><b>Email marketplace updates</b></label>${keys.map((key) => `<label><span>${key[0].toUpperCase() + key.slice(1)}</span><input name="email_${key}" type="checkbox" ${state.preferences[`email_${key}`] ? 'checked' : ''} ${state.preferences.email_enabled ? '' : 'disabled'}></label>`).join('')}<button class="button button-dark" type="submit">Save preferences</button></form>`;
 }
 
+function notificationIcon(item) {
+  const type = String(item.notification_type || '').toLowerCase();
+  let kind = 'platform';
+  if (type === 'new_message' || type.includes('message')) kind = 'messages';
+  else if (type.includes('interview')) kind = 'interviews';
+  else if (type.includes('offer')) kind = 'offers';
+  else if (type.includes('invitation')) kind = 'invitations';
+  else if (type.includes('proposal') || type.includes('application')) kind = 'proposals';
+  else if (type.includes('job') || type.includes('opportunit')) kind = 'jobs';
+  else if (type.includes('contract')) kind = 'contracts';
+  else if (type.includes('milestone') || type.includes('work_') || type.includes('revision')) kind = 'milestones';
+  else if (type.includes('payment') || type.includes('payout') || type.includes('release') || type.includes('refund') || type.includes('fund')) kind = 'payments';
+  else if (type.includes('review')) kind = 'reviews';
+  else if (type.includes('dispute')) kind = 'disputes';
+  else if (type.includes('profile') || type.includes('verification') || type.includes('account')) kind = 'account';
+
+  const paths = {
+    messages: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>',
+    interviews: '<rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h6"></path>',
+    offers: '<path d="m4 12 4-4 4 1 4-1 4 4-4 5-4-2-4 2-4-5z"></path><path d="m8 8 4 4 4-4M8 17l-2 3M16 17l2 3"></path>',
+    jobs: '<rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"></path>',
+    proposals: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path>',
+    invitations: '<circle cx="9" cy="8" r="4"></circle><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6"></path>',
+    contracts: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 14l2.5 2.5L16 11"></path>',
+    milestones: '<path d="m9 11 2 2 4-4M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path><path d="M8 17h8"></path>',
+    payments: '<circle cx="12" cy="12" r="9"></circle><path d="M16 8.5c-.8-.8-2-1.2-3.5-1.2-1.7 0-3 .8-3 2s1.1 1.8 3 2.2 3 1 3 2.3-1.2 2.2-3.2 2.2c-1.5 0-2.8-.5-3.7-1.4M12.2 5v14"></path>',
+    reviews: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"></path>',
+    disputes: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path><path d="M12 8v4M12 16h.01"></path>',
+    account: '<circle cx="9" cy="8" r="4"></circle><path d="M3 21v-2a6 6 0 0 1 10.2-4.3M16 19l2 2 4-4"></path>',
+    platform: '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14z"></path>',
+  };
+  return `<span class="notification-icon notification-icon--${kind}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[kind]}</svg></span>`;
+}
+
 function renderNotifications() {
   const query = state.notificationQuery.trim().toLowerCase();
   const opportunityTypes = /job|proposal|invitation/;
@@ -466,9 +507,9 @@ function renderNotifications() {
   const unreadCount = state.notifications.filter((item) => !item.read_at).length;
   const opportunityCount = state.notifications.filter((item) => opportunityTypes.test(String(item.notification_type || '').toLowerCase())).length;
   const messageCount = state.notifications.filter((item) => item.notification_type === 'new_message').length;
-  const cards = filtered.map((item) => `<button type="button" class="notification-card${item.read_at ? '' : ' unread'}" data-notification="${item.id}"><span class="notification-icon">${item.notification_type === 'new_message' ? '✉' : '✦'}</span><span><small>${esc(notificationCategory(item.notification_type))}</small><strong>${esc(brandedNotificationText(item.title))}</strong><p>${esc(brandedNotificationText(item.body))}</p></span><time>${esc(relative(item.created_at))}</time></button>`).join('');
+  const cards = filtered.map((item) => `<button type="button" class="notification-card${item.read_at ? '' : ' unread'}" data-notification="${item.id}">${notificationIcon(item)}<span><small>${esc(notificationCategory(item.notification_type))}</small><strong>${esc(brandedNotificationText(item.title))}</strong><p>${esc(brandedNotificationText(item.body))}</p></span><time>${esc(relative(item.created_at))}</time></button>`).join('');
   const filters = [['all', 'All activity'], ['unread', `Unread (${unreadCount})`], ['messages', `Messages (${messageCount})`], ['opportunities', `Opportunities (${opportunityCount})`], ['work', 'Work & payments']];
-  show(`<main class="message-app">${header()}${alerts()}<section class="notification-shell"><header class="notification-hero"><div><span>Your activity</span><h1>Notifications</h1><p>Messages, opportunities, contracts, and account activity—organized around what needs your attention.</p></div><button id="wm-mark-all" ${unreadCount ? '' : 'disabled'}>Mark all as read</button></header><section class="notification-summary" aria-label="Notification summary"><article><span>Unread</span><strong>${unreadCount}</strong><small>Need review</small></article><article><span>Opportunities</span><strong>${opportunityCount}</strong><small>Jobs, proposals and invitations</small></article><article><span>Messages</span><strong>${messageCount}</strong><small>Conversation updates</small></article></section><div class="notification-toolbar"><nav aria-label="Filter notifications">${filters.map(([value, label]) => `<button type="button" data-notification-filter="${value}" aria-pressed="${state.notificationFilter === value}">${esc(label)}</button>`).join('')}</nav><label><span class="sr-only">Search notifications</span><input id="wm-notification-query" type="search" value="${esc(state.notificationQuery)}" placeholder="Search notifications"></label></div><div class="notification-layout"><section class="notification-feed" aria-live="polite">${cards || `<div class="message-empty"><span>✓</span><h2>${state.notifications.length ? 'No notifications match' : 'You’re all caught up'}</h2><p>${state.notifications.length ? 'Try another filter or search term.' : 'New marketplace activity will appear here.'}</p></div>`}</section>${preferenceForm()}</div></section></main>`);
+  show(`<main class="message-app message-app-notifications">${header()}${alerts()}<section class="notification-shell"><header class="notification-hero"><div><span>Your activity</span><h1>Notifications</h1><p>Messages, opportunities, contracts, and account activity—organized around what needs your attention.</p></div><div class="notification-header-actions"><button id="wm-push-enable" type="button">${state.pushSubscriptionActive ? 'Disable browser push' : 'Enable browser push'}</button><button id="wm-mark-all" ${unreadCount ? '' : 'disabled'}>Mark all as read</button></div></header><section class="notification-summary" aria-label="Notification summary"><article><span>Unread</span><strong>${unreadCount}</strong><small>Need review</small></article><article><span>Opportunities</span><strong>${opportunityCount}</strong><small>Jobs, proposals and invitations</small></article><article><span>Messages</span><strong>${messageCount}</strong><small>Conversation updates</small></article></section><div class="notification-toolbar"><nav aria-label="Filter notifications">${filters.map(([value, label]) => `<button type="button" data-notification-filter="${value}" aria-pressed="${state.notificationFilter === value}">${esc(label)}</button>`).join('')}</nav><label><span class="sr-only">Search notifications</span><input id="wm-notification-query" type="search" value="${esc(state.notificationQuery)}" placeholder="Search notifications"></label></div><div class="notification-layout"><section class="notification-feed" aria-live="polite">${cards || `<div class="message-empty"><span>✓</span><h2>${state.notifications.length ? 'No notifications match' : 'You’re all caught up'}</h2><p>${state.notifications.length ? 'Try another filter or search term.' : 'New marketplace activity will appear here.'}</p></div>`}</section>${preferenceForm()}</div></section></main>`);
   bindCommon();
   document.querySelectorAll('[data-notification-filter]').forEach((button) => button.addEventListener('click', () => {
     state.notificationFilter = button.dataset.notificationFilter;
@@ -488,6 +529,56 @@ function renderNotifications() {
     const destination = safeLegacyAppHash(item.action_url, '');
     if (destination) location.hash = destination.slice(1);
     else { item.read_at = item.read_at || new Date().toISOString(); renderNotifications(); }
+  });
+  document.querySelector('#wm-push-enable')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
+        throw new Error('This browser does not support background push notifications.');
+      }
+      if (state.pushSubscriptionActive) {
+        const registration = await navigator.serviceWorker.getRegistration(window.location.origin + '/');
+        const subscription = await registration?.pushManager.getSubscription();
+        if (subscription) await subscription.unsubscribe();
+        const endpoint = subscription?.endpoint || state.pushSubscriptionEndpoint;
+        const { error: deleteError } = await state.supabase.from('push_subscriptions').delete().eq('user_id', state.user.id).eq('endpoint', endpoint);
+        if (deleteError) throw deleteError;
+        state.pushSubscriptionEndpoint = null;
+        state.pushSubscriptionActive = false;
+        state.notice = 'Browser push notifications are disabled.';
+        renderNotifications();
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Allow notifications in your browser settings to enable push.' : 'Push notification permission was not granted.');
+      const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+      const { data: keyData, error: keyError } = await state.supabase.functions.invoke('notification-push-worker', { body: { action: 'public-key' } });
+      if (keyError) throw keyError;
+      if (!keyData?.publicKey) throw new Error('Push notification setup is not available yet.');
+      const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodePushApplicationKey(keyData.publicKey),
+      });
+      const subscriptionData = subscription.toJSON();
+      const { error: saveError } = await state.supabase.from('push_subscriptions').upsert({
+        user_id: state.user.id,
+        endpoint: subscription.endpoint,
+        p256dh: subscriptionData.keys?.p256dh,
+        auth: subscriptionData.keys?.auth,
+        user_agent: navigator.userAgent.slice(0, 500),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'endpoint' });
+      if (saveError) throw saveError;
+      state.pushSubscriptionEndpoint = subscription.endpoint;
+      state.pushSubscriptionActive = true;
+      state.notice = 'Browser push notifications are enabled on this device.';
+      renderNotifications();
+    } catch (error) {
+      setError(safeMessagingError(error, 'Browser push could not be enabled.'));
+      button.disabled = false;
+    }
   });
   document.querySelector('#wm-mark-all').onclick = async () => {
     const { error } = await state.supabase.rpc('mark_all_notifications_read');
@@ -781,6 +872,8 @@ export async function mountMessagingExperience({ supabase, user, routeHash, supa
     searchingMessages: false,
     notificationFilter: 'all',
     notificationQuery: '',
+    pushSubscriptionActive: false,
+    pushSubscriptionEndpoint: null,
   };
   pageState('Opening your workspace', 'Loading private conversations and notification settings…');
   try {
@@ -793,6 +886,14 @@ export async function mountMessagingExperience({ supabase, user, routeHash, supa
     state.role = profile.data?.role; state.accountStatus = profile.data?.account_status;
     state.displayName = profile.data?.display_name || profile.data?.full_name || state.displayName;
     state.preferences = preferences.data || defaultPreferences(user.id);
+    const pushSubscriptions = await supabase.from('push_subscriptions').select('endpoint').eq('user_id', user.id).limit(20);
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration(window.location.origin + '/');
+      const localSubscription = await registration?.pushManager.getSubscription();
+      state.pushSubscriptionEndpoint = localSubscription?.endpoint || null;
+      state.pushSubscriptionActive = !pushSubscriptions.error && Boolean(state.pushSubscriptionEndpoint)
+        && Boolean(pushSubscriptions.data?.some((item) => item.endpoint === state.pushSubscriptionEndpoint));
+    } catch { state.pushSubscriptionActive = false; }
     if (state.route.view === 'conversation') await loadMessages(state.route.conversationId);
     realtime = supabase.channel(`workora-static-messaging-${user.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (event) => { await loadConversations(); if (state?.route.view === 'conversation' && event.new.conversation_id === state.route.conversationId) await loadMessages(state.route.conversationId); renderCurrent(); })

@@ -91,6 +91,7 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/jobs/:jobId/applications", "Job Applications", ["client"]],
   ["/app/proposals", "Proposals", ["client", "freelancer", "admin"]],
   ["/app/proposals/:proposalId", "Proposal Details", ["client", "freelancer", "admin"]],
+  ["/app/interviews/:interviewId", "Interview Room", ["client", "freelancer"]],
   ["/app/invitations", "Invitations", ["client", "freelancer", "admin"]],
   ["/app/contracts", "Contracts", ["client", "freelancer", "admin"]],
   ["/app/contracts/:contractId", "Contract Workspace", ["client", "freelancer", "admin"]],
@@ -221,7 +222,7 @@ export function legacyHashFromPath(value, role = "client") {
   if ((match = path.match(/^\/app\/admin\/([a-z-]+)\/([0-9a-f-]{36})$/i))) return `#admin/${match[1]}/${match[2]}${suffix}`;
   if ((match = path.match(/^\/app\/admin\/([a-z-]+)$/))) return `#admin/${match[1]}${suffix}`;
   if (path === "/app/onboarding") return `#onboarding/${role}`;
-  if (path === "/app/profile") return `#dashboard/${role}`;
+  if (path === "/app/profile") return "#profile";
   if (path === "/app/profile/edit") return `#onboarding/${role}`;
   if (path === "/app/settings/privacy") return "#settings/privacy";
   if (path === "/app/jobs") return role === "client" ? "#jobs/manage" : "#jobs";
@@ -230,6 +231,7 @@ export function legacyHashFromPath(value, role = "client") {
   if ((match = path.match(/^\/app\/jobs\/([^/]+)$/))) return `#jobs/${match[1]}`;
   if (path === "/app/proposals") return "#proposals";
   if ((match = path.match(/^\/app\/proposals\/([^/]+)$/))) return `#proposals/${match[1]}`;
+  if ((match = path.match(/^\/app\/interviews\/([^/]+)$/))) return `#interviews/${match[1]}`;
   if (path === "/app/invitations") {
     return role === "client" ? `#talent/pipeline${suffix}` : `#invitations${suffix}`;
   }
@@ -266,7 +268,10 @@ export function pathFromLegacyHash(value, role = "client") {
   if (hashPath === "jobs/new") return "/app/jobs/new";
   if ((match = hashPath.match(/^jobs\/([^/?#]+)\/(edit|preview|proposals)$/))) return `/app/jobs/${match[1]}/${match[2]}`;
   if ((match = hashPath.match(/^jobs\/([^/?#]+)/))) return `/jobs/${match[1]}`;
-  if (hash.startsWith("proposals")) return hash.includes("/") ? `/app/proposals/${hash.split("/")[1]}` : "/app/proposals";
+  if ((match = hashPath.match(/^proposals\/([^/]+)$/))) return `/app/proposals/${match[1]}${suffix}`;
+  if ((match = hashPath.match(/^interviews\/([^/]+)$/))) return `/app/interviews/${match[1]}${suffix}`;
+  if (hashPath === "proposals") return `/app/proposals${suffix}`;
+  if (hash === "profile") return "/app/profile";
   if (hash.startsWith("dashboard/")) return dashboardPath(hash.split("/")[1]);
   if (hash.startsWith("onboarding/")) return "/app/onboarding";
   if (hash === "settings/privacy") return "/app/settings/privacy";

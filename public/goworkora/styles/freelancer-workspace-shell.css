@@ -651,6 +651,26 @@ body.goworkora-freelancer-workspace .talent-shell {
   }
 }
 
+@media (max-width: 520px) {
+  .freelancer-workspace-brand a {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .freelancer-workspace-brand .freelancer-workspace-wordmark {
+    display: none;
+  }
+
+  .freelancer-workspace-brand .freelancer-workspace-mark {
+    display: block !important;
+    height: 36px;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center;
+    width: 36px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .freelancer-workspace-sidebar,
   .freelancer-workspace-toggle,

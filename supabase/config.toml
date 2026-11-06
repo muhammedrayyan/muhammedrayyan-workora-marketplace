@@ -96,6 +96,10 @@ enabled = true
 # server secret instead of a user JWT.
 verify_jwt = false
 
+[functions.notification-push-worker]
+# Public-key requests are read-only; queue draining requires a dedicated secret.
+verify_jwt = false
+
 [functions.public-page-actions]
 # Contact and help feedback are public entry points. The function enforces an
 # origin allowlist, server-side validation, throttling, and service-only writes.

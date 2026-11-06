@@ -127,7 +127,8 @@ export function validateProposalDraft(proposal, job, { forSubmit = false } = {})
 export function filterAndSortJobs(jobs, filters = {}) {
   const query = String(filters.query ?? "").trim().toLowerCase();
   const filtered = (jobs ?? []).filter((job) => {
-    if (query && !`${job.title} ${job.description} ${job.category}`.toLowerCase().includes(query)) return false;
+    const skillNames = Array.isArray(job.skillNames) ? job.skillNames.join(" ") : Array.isArray(job.skills) ? job.skills.join(" ") : "";
+    if (query && !`${job.title} ${job.description} ${job.category} ${skillNames}`.toLowerCase().includes(query)) return false;
     if (filters.category && filters.category !== "all" && job.category !== filters.category) return false;
     if (filters.engagement && filters.engagement !== "all" && job.engagement_type !== filters.engagement) return false;
     if (filters.experience && filters.experience !== "all" && job.experience_level !== filters.experience) return false;
@@ -149,10 +150,14 @@ export function parseJobsRoute(hash) {
   const normalized = String(hash || "#jobs").replace(/^#/, "");
   const [routeValue, query = ""] = normalized.split("?");
   const route = routeValue.replace(/\/+$/, "");
+  const interviewMatch = route.match(/^interviews\/([^/]+)$/);
+  if (interviewMatch) return { view: "interview", interviewId: decodeURIComponent(interviewMatch[1]) };
   if (route === "jobs") return { view: "discover", savedOnly: new URLSearchParams(query).get("saved") === "1" };
   if (route === "jobs/manage") return { view: "manage" };
   if (route === "jobs/new") return { view: "editor" };
-  if (route === "proposals") return { view: "my-proposals" };
+  if (route === "proposals") return { view: "proposals", status: new URLSearchParams(query).get("status") || "all" };
+  const proposalMatch = route.match(/^proposals\/([^/]+)$/);
+  if (proposalMatch) return { view: "proposal-detail", proposalId: decodeURIComponent(proposalMatch[1]), action: new URLSearchParams(query).get("action") || null };
   const match = route.match(/^jobs\/([^/]+)(?:\/(edit|preview|proposals))?$/);
   if (!match) return { view: "discover" };
   if (match[2] === "edit") return { view: "editor", slug: decodeURIComponent(match[1]) };
@@ -170,6 +175,10 @@ export function safeMarketplaceError(error, fallback = "Something went wrong. Pl
   if (/incomplete/i.test(message)) return "Complete the title, description, skills, budget, and deadline before publishing.";
   if (/duplicate key|unique constraint|23505/i.test(message)) return "You already have an active proposal for this job.";
   if (/not accepting|deadline|closed|filled|cancelled/i.test(message)) return "This job is no longer accepting proposals.";
+  if (/shortlist this application/i.test(message)) return "Shortlist the application before you schedule a screening call.";
+  if (/interview time|five minutes in the future|future|duration|timezone/i.test(message)) return "Choose a valid interview time in the future and try again.";
+  if (/offer|application is no longer eligible/i.test(message)) return "This offer could not be sent. Check the amount and application status, then try again.";
+  if (/must accept an offer|offer is no longer awaiting/i.test(message)) return "This offer has changed. Refresh the application to see the latest status.";
   if (/row-level security|not authorized|permission denied|42501/i.test(message)) return "You do not have permission to perform this action.";
   if (/network|fetch/i.test(message)) return "The connection was interrupted. Check your internet connection and try again.";
   return fallback;

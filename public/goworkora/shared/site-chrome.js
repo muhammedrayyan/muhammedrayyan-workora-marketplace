@@ -22,6 +22,7 @@ export const PUBLIC_NAVIGATION = Object.freeze([
 ]);
 
 export const FREELANCER_HIDDEN_PUBLIC_DESTINATIONS = Object.freeze([
+  "/find-talent",
   "/pricing",
   "/managed-services",
 ]);

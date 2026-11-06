@@ -1,0 +1,38 @@
+name: Process GoWorkora browser push queue
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: goworkora-notification-push-worker
+  cancel-in-progress: false
+
+jobs:
+  process-push-notifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Deliver queued browser push notifications
+        env:
+          GOWORKORA_SUPABASE_URL: ${{ vars.GOWORKORA_SUPABASE_URL }}
+          WORKORA_NOTIFICATION_PUSH_WORKER_SECRET: ${{ secrets.WORKORA_NOTIFICATION_PUSH_WORKER_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GOWORKORA_SUPABASE_URL" || -z "$WORKORA_NOTIFICATION_PUSH_WORKER_SECRET" ]]; then
+            echo "Push delivery is waiting for the Supabase URL variable and push worker secret."
+            exit 0
+          fi
+          case "$GOWORKORA_SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo "GOWORKORA_SUPABASE_URL must use the hosted Supabase HTTPS URL."; exit 1 ;;
+          esac
+          curl --silent --show-error --fail \
+            --request POST "${GOWORKORA_SUPABASE_URL%/}/functions/v1/notification-push-worker" \
+            --header "Content-Type: application/json" \
+            --header "x-workora-worker-secret: $WORKORA_NOTIFICATION_PUSH_WORKER_SECRET" \
+            --data '{}'

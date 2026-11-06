@@ -120,11 +120,17 @@ async function dashboardPage(context) {
   });
   const loadPublicJobs = async () => {
     const fields = "id,title,slug,description,category,engagement_type,experience_level,estimated_duration,weekly_hours,location_type,currency,budget_min_minor,budget_max_minor,hourly_min_minor,hourly_max_minor,published_at,application_deadline";
-    let response = await supabase.from("jobs").select(`${fields},application_credit_cost`).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(12);
+    let response = await supabase.from("jobs").select(`${fields},application_credit_cost`, { count: "exact" }).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(12);
     if (response.error && /application_credit_cost/i.test(response.error.message || "")) {
-      response = await supabase.from("jobs").select(fields).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(12);
+      response = await supabase.from("jobs").select(fields, { count: "exact" }).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(12);
     }
     return response.error ? response : withDefaultApplicationCost(response);
+  };
+  const loadRecommendedJobs = async () => {
+    const response = await supabase.rpc("get_freelancer_job_feed", { p_limit: 12 });
+    if (!response.error) return withDefaultApplicationCost(response);
+    if (/get_freelancer_job_feed|schema cache|PGRST202/i.test(response.error.message || "")) return loadPublicJobs();
+    return response;
   };
   const loadRelatedJobs = async (jobIds) => {
     if (!jobIds.length) return { data: [], error: null };
@@ -134,6 +140,22 @@ async function dashboardPage(context) {
       response = await supabase.from("jobs").select(fields).in("id", jobIds);
     }
     return response.error ? response : withDefaultApplicationCost(response);
+  };
+  const loadUnreadMessageCount = async () => {
+    const pageSize = 100;
+    let offset = 0;
+    let count = 0;
+    while (true) {
+      const response = await supabase.rpc("list_user_conversations", { p_limit: pageSize, p_offset: offset });
+      if (response.error) return response;
+      const conversations = response.data || [];
+      count += conversations.reduce(
+        (total, conversation) => total + Number(conversation.unread_count || 0),
+        0,
+      );
+      if (conversations.length < pageSize) return { ...response, count };
+      offset += conversations.length;
+    }
   };
   const requests = client
     ? [
@@ -148,22 +170,12 @@ async function dashboardPage(context) {
         supabase.from("saved_jobs").select("job_id", { count: "exact", head: true }).eq("user_id", user.id),
         supabase.from("proposals").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id),
         supabase.from("job_invitations").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id).in("status", ["pending", "viewed"]),
-        supabase.from("contracts").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id).in("status", ["pending_funding", "active", "paused", "disputed"]),
+        supabase.from("contracts").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id).eq("status", "active"),
         supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
-        (async () => {
-          const response = await supabase.rpc("list_user_conversations", { p_limit: 100, p_offset: 0 });
-          if (response.error) return response;
-          return {
-            ...response,
-            count: (response.data || []).reduce(
-              (total, conversation) => total + Number(conversation.unread_count || 0),
-              0,
-            ),
-          };
-        })(),
+        loadUnreadMessageCount(),
         supabase.from("profiles").select("full_name,onboarding_completed,profile_visibility,country_code,timezone,avatar_path").eq("id", user.id).maybeSingle(),
         supabase.from("freelancer_profiles").select("*").eq("user_id", user.id).maybeSingle(),
-        loadPublicJobs(),
+        loadRecommendedJobs(),
         supabase.from("saved_jobs").select("job_id,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
         supabase.from("proposals").select("id,job_id,status,proposed_rate_minor,proposed_budget_minor,currency,submitted_at,updated_at").eq("freelancer_user_id", user.id).order("updated_at", { ascending: false }).limit(8),
         supabase.rpc("list_talent_invitations", { p_scope: "received" }),
@@ -241,7 +253,7 @@ async function dashboardPage(context) {
     : "Professional profile";
   const profileSignalDefinitions = client ? [] : [
     [Boolean(freelancerAccount?.onboarding_completed), "Finish onboarding"],
-    [Boolean(freelancerProfile?.professional_title), "Add a professional title"],
+    [Boolean(freelancerProfile?.professional_title && !freelancerProfile.professional_title.includes("@")), "Add a professional title"],
     [String(freelancerProfile?.bio || "").trim().length >= 80, "Write a complete professional summary"],
     [Boolean(freelancerProfile?.primary_category), "Choose a primary category"],
     [freelancerProfile?.years_experience != null, "Add years of experience"],
@@ -316,14 +328,14 @@ async function dashboardPage(context) {
     }).format(Number(row[field] || 0) / 100)).join(" · ");
   };
   const dashboardOverview = client ? [] : [
-    ["Profile completion", "/app/profile/edit", `${profileCompletion}%`, "Complete missing profile details"],
+    ["Profile completion", "/app/profile", `${profileCompletion}%`, "Review and improve your freelancer profile"],
     ["Active proposals", "/app/proposals", countValue(activeProposalResponse), "Submitted, viewed, shortlisted or interviewing"],
     ["Open invitations", "/app/invitations", countValue(responses[2]), "Client invitations awaiting action"],
     ["Active contracts", "/app/contracts?status=active", countValue(responses[3]), "Current protected work"],
     ["Released earnings", "/app/earnings", financialMetric("released_minor"), "Authoritative totals by currency"],
     ["Pending payments", "/app/reports", financialMetric("pending_minor"), "Not yet released"],
     ["Unread messages", "/app/messages", countValue(responses[5]), "Eligible client conversations"],
-    ["Recommended jobs", "/find-work", recentJobs.length.toLocaleString(), "Latest public opportunities"],
+    ["Recommended jobs", "/find-work", countValue(responses[8]), "Live public opportunities"],
   ];
   const invitationDate = (value) => {
     if (!value) return "No expiry date";
@@ -490,7 +502,7 @@ async function dashboardPage(context) {
             <div><dt>Availability</dt><dd>${escapeHtml((freelancerProfile?.availability_status || "not set").replaceAll("_", " "))}</dd></div>
             <div><dt>Capacity</dt><dd>${freelancerProfile?.weekly_capacity_hours == null ? "Not set" : `${Number(freelancerProfile.weekly_capacity_hours)} hrs/week`}</dd></div>
           </dl>
-          <a href="/app/profile/edit" data-account-route="/app/profile/edit">Review profile <b aria-hidden="true">→</b></a>
+          <a href="/app/profile" data-account-route="/app/profile">Review profile <b aria-hidden="true">→</b></a>
         </section>
         <section class="freelancer-rail-card freelancer-reach-card">
           <header><span>Reach more clients</span><a href="/app/profile/edit" data-account-route="/app/profile/edit">Edit</a></header>

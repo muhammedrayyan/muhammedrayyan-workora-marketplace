@@ -313,16 +313,24 @@ function bindAdminSecurity() {
 }
 
 function reviewMarkup() {
+  const query = String(state.routeHash || '').split('?')[1] || '';
+  const requestedContractId = new URLSearchParams(query).get('contract');
   const eligible = state.contracts.filter((contract) => contract.status === 'completed' && !state.reviews.some((review) => review.contract_id === contract.id && review.reviewer_user_id === state.user.id));
   const history = state.reviews.map((review) => {
     const editable = review.reviewer_user_id === state.user.id && review.status === 'pending' && review.editable_until && new Date(review.editable_until) > new Date();
     const editor = editable ? `<details><summary>Edit before ${new Date(review.editable_until).toLocaleString()}</summary><form class="trust-form" data-edit-review="${esc(review.id)}"><label>Rating<select name="rating">${[5,4,3,2,1].map((item) => option(item, `${item} stars`)).join('')}</select></label><label>Title<input name="title" maxlength="140" value="${esc(review.title || '')}"></label><label>Feedback<textarea name="body" minlength="20" maxlength="4000" required>${esc(review.body)}</textarea></label><button>Save review</button></form></details>` : '';
-    return `<article><span class="trust-status ${esc(review.status)}">${esc(reviewStatusLabel(review.status))}</span><h3>${esc(review.title || 'Contract feedback')}</h3><strong>${'★'.repeat(review.rating)}</strong><p>${esc(review.body)}</p><small>${esc(contractName(review.contract_id))} · ${new Date(review.submitted_at).toLocaleString()}</small>${editor}</article>`;
+    return `<article data-contract-review="${esc(review.contract_id)}"><span class="trust-status ${esc(review.status)}">${esc(reviewStatusLabel(review.status))}</span><h3>${esc(review.title || 'Contract feedback')}</h3><strong>${'★'.repeat(review.rating)}</strong><p>${esc(review.body)}</p><small>${esc(contractName(review.contract_id))} · ${new Date(review.submitted_at).toLocaleString()}</small>${editor}</article>`;
   }).join('');
-  return `<section class="trust-hero"><div><span>Trust through verified work</span><h1>Contract reviews</h1><p>Feedback is double-blind: it remains private until both sides submit, or the configured review period expires.</p></div><strong>${state.reviews.filter((item) => item.status === 'published').length} published</strong></section><section class="trust-grid"><article class="trust-card"><h2>Write a review</h2>${eligible.length ? `<form class="trust-form" id="wt-review"><label>Completed contract<select name="contract">${eligible.map((item) => option(item.id, item.title)).join('')}</select></label><label>Rating<select name="rating">${[5,4,3,2,1].map((item) => option(item, `${item} stars`)).join('')}</select></label><label>Title (optional)<input name="title" maxlength="140"></label><label>Written feedback<textarea name="body" minlength="20" maxlength="4000" required></textarea></label><button>Submit private review</button></form>` : '<div class="trust-empty"><h3>No contract ready</h3><p>A completed contract can be reviewed once in each direction.</p></div>'}</article><article class="trust-card"><h2>Review history</h2><div class="trust-list">${history}</div>${history ? '' : '<div class="trust-empty">No reviews yet.</div>'}</article></section>`;
+  return `<section class="trust-hero"><div><span>Trust through verified work</span><h1>Contract reviews</h1><p>Feedback is double-blind: it remains private until both sides submit, or the configured review period expires.</p></div><strong>${state.reviews.filter((item) => item.status === 'published').length} published</strong></section><section class="trust-grid"><article class="trust-card"><h2>Write a review</h2>${eligible.length ? `<form class="trust-form" id="wt-review"><label>Completed contract<select name="contract">${eligible.map((item) => `<option value="${esc(item.id)}" ${item.id === requestedContractId ? 'selected' : ''}>${esc(item.title)}</option>`).join('')}</select></label><label>Rating<select name="rating">${[5,4,3,2,1].map((item) => option(item, `${item} stars`)).join('')}</select></label><label>Title (optional)<input name="title" maxlength="140"></label><label>Written feedback<textarea name="body" minlength="20" maxlength="4000" required></textarea></label><button>Submit private review</button></form>` : '<div class="trust-empty"><h3>No contract ready</h3><p>A completed contract can be reviewed once in each direction.</p></div>'}</article><article class="trust-card"><h2>Review history</h2><div class="trust-list">${history}</div>${history ? '' : '<div class="trust-empty">No reviews yet.</div>'}</article></section>`;
 }
 
 function bindReviews() {
+  const requestedContractId = new URLSearchParams(String(state.routeHash || '').split('?')[1] || '').get('contract');
+  if (requestedContractId) {
+    [...document.querySelectorAll('[data-contract-review]')]
+      .find((item) => item.dataset.contractReview === requestedContractId)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   document.querySelector('#wt-review')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

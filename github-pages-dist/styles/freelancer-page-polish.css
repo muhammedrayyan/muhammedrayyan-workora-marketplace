@@ -313,6 +313,7 @@ body.goworkora-freelancer-workspace .pages-account-button,
 body.goworkora-freelancer-workspace .pages-account-button-row button,
 body.goworkora-freelancer-workspace .pages-account-button-row a,
 body.goworkora-freelancer-workspace .pe-button.dark { background: var(--workspace-ink); border-radius: 11px; }
+body.goworkora-freelancer-workspace :is(.pages-account-button, .pages-account-button-row button:not(:last-child), .pages-account-button-row a, .pe-button.dark) { color: #fff; }
 body.goworkora-freelancer-workspace .pages-account-button:hover,
 body.goworkora-freelancer-workspace .pe-button.dark:hover { background: #292d35; }
 body.goworkora-freelancer-workspace .pe-dashboard { padding: 48px clamp(20px, 4vw, 58px) 82px; }
@@ -351,3 +352,5 @@ body.goworkora-freelancer-workspace :is(a, button, input, select, textarea):focu
   body.goworkora-freelancer-workspace .invitation-card,
   body.goworkora-freelancer-workspace .contract-list-card { transition: none; }
 }
+
+body.goworkora-freelancer-workspace :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--workspace-gold); }

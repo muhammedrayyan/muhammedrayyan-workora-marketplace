@@ -293,7 +293,8 @@ test("the expanded freelancer workflow keeps diary summaries trusted and proposa
   assert.match(workspace, /freelancer_work_diary_summary/);
   assert.match(workspace, /Last 7 days/);
   assert.match(workspace, /This month/);
-  assert.match(jobs, /data-state="interview">Interview/);
+  assert.match(jobs, /schedule_proposal_interview/);
+  assert.match(jobs, /Schedule an in-platform screening call/);
   assert.match(jobs, /'draft','submitted','viewed','shortlisted','interview','accepted'/);
   assert.match(migration, /create or replace function public\.freelancer_work_diary_summary/);
   assert.match(migration, /public\.current_active_user\(\)/);

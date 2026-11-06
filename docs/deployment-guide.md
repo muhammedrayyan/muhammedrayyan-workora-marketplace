@@ -103,9 +103,28 @@ through the Supabase Dashboard or CLI without committing a `.env` file:
 - `WORKORA_CONTACT_TO`
 - `WORKORA_PUBLIC_ACTION_SALT`
 - `WORKORA_NOTIFICATION_WORKER_SECRET`
+- `WORKORA_NOTIFICATION_PUSH_WORKER_SECRET`
+- `WORKORA_VAPID_PUBLIC_KEY`
+- `WORKORA_VAPID_PRIVATE_KEY`
+- `WORKORA_VAPID_SUBJECT` (a `mailto:` address or the canonical site URL)
 - `RESEND_API_KEY`
 - `STRIPE_SECRET_KEY` and Stripe webhook signing secrets only when live
   payments are approved and configured
+
+The `notification-worker.yml` GitHub Actions workflow drains queued email
+notifications every five minutes after the worker is deployed. Set the Actions
+variable `GOWORKORA_SUPABASE_URL` and the Actions secret
+`WORKORA_NOTIFICATION_WORKER_SECRET` to the same high-entropy worker secret
+configured in Supabase. The workflow does not deploy the Edge Function.
+
+The `notification-push-worker.yml` workflow drains browser push notifications
+on the same schedule. Generate a VAPID key pair with
+`npx web-push generate-vapid-keys`, set the three `WORKORA_VAPID_*` values as
+Supabase Edge Function secrets, and set the Actions secret
+`WORKORA_NOTIFICATION_PUSH_WORKER_SECRET` to the matching worker secret. The
+browser receives only the public VAPID key from the read-only key endpoint.
+Users opt in on the Notifications page; their service worker can display alerts
+while the site is closed. The workflow does not deploy the Edge Function.
 
 Supabase supplies its own project URL and server-side keys to hosted Edge
 Functions. Do not copy those server-side values into GitHub Pages secrets.

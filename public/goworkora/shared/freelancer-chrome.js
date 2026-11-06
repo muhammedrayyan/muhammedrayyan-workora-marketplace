@@ -100,7 +100,7 @@ function icon(name) {
 export function isFreelancerWorkspaceRoute(pathname) {
   const normalized = normalizedPathname(pathname);
   if (FREELANCER_WORKSPACE_EXCLUSIONS.has(normalized)) return false;
-  return normalized.startsWith("/app/") || normalized === "/find-work" || normalized.startsWith("/jobs/");
+  return normalized.startsWith("/app/") || normalized === "/find-work" || normalized.startsWith("/jobs/") || normalized.startsWith("/find-talent/");
 }
 
 export function isFreelancerWorkspaceItemActive(pathname, destination) {

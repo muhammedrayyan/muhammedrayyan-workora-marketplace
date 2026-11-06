@@ -1300,3 +1300,117 @@
     padding-inline: 18px;
   }
 }
+
+/* Freelancer home refinements: keep dashboard components isolated from the
+   legacy site-wide footer rule in index.html. */
+.pages-account--freelancer .freelancer-dashboard-command {
+  box-shadow: 0 18px 48px rgba(17, 19, 24, 0.12);
+}
+
+.pages-account--freelancer .freelancer-overview-grid > a {
+  min-height: 150px;
+  padding: 20px;
+}
+
+.pages-account--freelancer .freelancer-overview-grid > a:focus-visible,
+.pages-account--freelancer .freelancer-dashboard-command > a:focus-visible,
+.pages-account--freelancer .freelancer-dashboard-tabs button:focus-visible,
+.pages-account--freelancer .freelancer-dashboard-jobs article > a:focus-visible {
+  outline: 3px solid rgba(112, 81, 0, 0.4);
+  outline-offset: 3px;
+}
+
+.pages-account--freelancer .freelancer-dashboard-search {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pages-account--freelancer .freelancer-dashboard-search:focus-within {
+  border-color: #b98500;
+  box-shadow: 0 0 0 3px rgba(255, 176, 0, 0.18), 0 10px 34px rgba(17, 19, 24, 0.06);
+}
+
+.pages-account--freelancer .freelancer-dashboard-search button,
+.pages-account--freelancer .freelancer-dashboard-command > a,
+.pages-account--freelancer .freelancer-profile-card > a,
+.pages-account--freelancer .freelancer-gospark-card > a {
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.pages-account--freelancer .freelancer-dashboard-search button:hover {
+  background: #292c34;
+}
+
+.pages-account--freelancer .freelancer-dashboard-jobs article > a {
+  border-radius: 12px;
+}
+
+.pages-account--freelancer .freelancer-dashboard-jobs footer {
+  background: #f7f8fa;
+  border: 1px solid #eceef2;
+  border-radius: 12px;
+  color: #111318;
+  margin-top: 19px;
+  padding: 13px 15px;
+}
+
+.pages-account--freelancer .freelancer-dashboard-jobs footer > span {
+  align-items: center;
+  background: #fff0bd;
+  border-radius: 9px;
+  color: #604600;
+  display: inline-flex;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 11px;
+}
+
+.pages-account--freelancer .freelancer-dashboard-jobs footer > span b {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pages-account--freelancer .freelancer-dashboard-feed > header {
+  min-height: 102px;
+}
+
+.pages-account--freelancer .freelancer-dashboard-rail > section {
+  min-width: 0;
+}
+
+.pages-account--freelancer .freelancer-rail-card,
+.pages-account--freelancer .freelancer-profile-card,
+.pages-account--freelancer .freelancer-activity-card {
+  box-shadow: 0 8px 26px rgba(17, 19, 24, 0.04);
+}
+
+@media (max-width: 700px) {
+  .pages-account--freelancer .freelancer-overview-grid > a {
+    min-height: 132px;
+  }
+
+  .pages-account--freelancer .freelancer-dashboard-feed > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .pages-account--freelancer .freelancer-dashboard-jobs footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pages-account--freelancer .freelancer-dashboard-jobs footer > span {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pages-account--freelancer *,
+  .pages-account--freelancer *::before,
+  .pages-account--freelancer *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -74,6 +74,27 @@ export function contractActions(contract, role) {
   return [...new Set(actions)];
 }
 
+const COMPLETED_MILESTONE_STATUSES = new Set(["approved", "released", "refunded", "cancelled"]);
+
+export function contractProgress(milestones = []) {
+  const rows = Array.isArray(milestones) ? milestones : [];
+  const completedCount = rows.filter((milestone) => ["approved", "released"].includes(milestone.status)).length;
+  const inProgressCount = rows.filter((milestone) => ["in_progress", "submitted", "revision_requested"].includes(milestone.status)).length;
+  return {
+    totalCount: rows.length,
+    completedCount,
+    inProgressCount,
+    percent: rows.length ? Math.round(completedCount / rows.length * 100) : 0,
+  };
+}
+
+export function canCompleteContract(contract, role, milestones = []) {
+  const rows = Array.isArray(milestones) ? milestones : [];
+  return role === "client"
+    && ["active", "paused"].includes(contract?.status)
+    && rows.every((milestone) => COMPLETED_MILESTONE_STATUSES.has(milestone.status));
+}
+
 export function milestoneActions(milestone, role, contract) {
   if (["completed", "cancelled"].includes(contract.status)) return [];
   const actions = [];

@@ -33,6 +33,13 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   z-index: 50;
 }
 
+.workora-messaging-root.workora-notifications-active {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .message-app {
   background: var(--message-cloud);
   color: var(--message-black);
@@ -1618,6 +1625,13 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   padding: 11px 14px;
 }
 
+.notification-header-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .notification-layout {
   align-items: start;
   display: grid;
@@ -1652,12 +1666,37 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 
 .notification-icon {
   align-items: center;
-  background: var(--message-black);
-  border-radius: 10px;
-  color: var(--message-gold);
+  background: var(--notification-icon-bg, var(--message-black));
+  border-radius: 12px;
+  color: var(--notification-icon-fg, var(--message-gold));
   display: flex;
   height: 38px;
   justify-content: center;
+  width: 38px;
+}
+
+.notification-icon svg {
+  height: 20px;
+  width: 20px;
+}
+
+.notification-icon--messages { --notification-icon-bg: #e8f1ff; --notification-icon-fg: #2363b7; }
+.notification-icon--interviews { --notification-icon-bg: #e4f7fb; --notification-icon-fg: #08798c; }
+.notification-icon--offers { --notification-icon-bg: #e5f7f1; --notification-icon-fg: #147a61; }
+.notification-icon--jobs { --notification-icon-bg: #f0eaff; --notification-icon-fg: #6643ae; }
+.notification-icon--proposals { --notification-icon-bg: #fff4d6; --notification-icon-fg: #946900; }
+.notification-icon--invitations { --notification-icon-bg: #fcecff; --notification-icon-fg: #a43280; }
+.notification-icon--contracts { --notification-icon-bg: #e5f7f1; --notification-icon-fg: #147a61; }
+.notification-icon--milestones { --notification-icon-bg: #e4f7fb; --notification-icon-fg: #08798c; }
+.notification-icon--payments { --notification-icon-bg: #e8f7e9; --notification-icon-fg: #287c36; }
+.notification-icon--reviews { --notification-icon-bg: #fff0dc; --notification-icon-fg: #a45312; }
+.notification-icon--disputes { --notification-icon-bg: #ffebeb; --notification-icon-fg: #b42318; }
+.notification-icon--account { --notification-icon-bg: #e8f1ff; --notification-icon-fg: #38589a; }
+.notification-icon--platform { --notification-icon-bg: #fff4d6; --notification-icon-fg: #946900; }
+
+.notification-card:focus-visible {
+  outline: 3px solid #2363b7;
+  outline-offset: -3px;
 }
 
 .notification-card small {

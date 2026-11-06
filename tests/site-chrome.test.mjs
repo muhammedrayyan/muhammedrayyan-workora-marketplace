@@ -63,7 +63,7 @@ test("public and protected headers expose context-appropriate navigation", () =>
   );
   assert.deepEqual(
     navigationItemsFor("freelancer", false).map(([label]) => label),
-    ["Find Talent", "Find Work", "How It Works"],
+    ["Find Work", "How It Works"],
   );
   assert.deepEqual(
     navigationItemsFor("admin", true).map(([label]) => label),
@@ -78,7 +78,8 @@ test("public and protected headers expose context-appropriate navigation", () =>
 });
 
 test("authenticated freelancer chrome excludes client pricing and managed-service destinations", () => {
-  assert.deepEqual(FREELANCER_HIDDEN_PUBLIC_DESTINATIONS, ["/pricing", "/managed-services"]);
+  assert.deepEqual(FREELANCER_HIDDEN_PUBLIC_DESTINATIONS, ["/find-talent", "/pricing", "/managed-services"]);
+  assert.equal(isFreelancerHiddenPublicDestination("/find-talent"), true);
   assert.equal(isFreelancerHiddenPublicDestination("/pricing"), true);
   assert.equal(isFreelancerHiddenPublicDestination("/managed-services?service=customer-support"), true);
   assert.equal(isFreelancerHiddenPublicDestination("/contact?subject=managed-services"), true);

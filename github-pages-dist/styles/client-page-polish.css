@@ -151,3 +151,5 @@ body.goworkora-client-workspace :is(a,button,input,select,textarea):focus-visibl
 @media (prefers-reduced-motion: reduce) {
   .client-overview-grid a { transition: none; }
 }
+
+body.goworkora-client-workspace :is(input[type="checkbox"], input[type="radio"]) { accent-color: #ffb000; }
