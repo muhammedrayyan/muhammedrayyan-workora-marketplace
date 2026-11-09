@@ -1,0 +1,14 @@
+# GoWorkora — public marketing and marketplace pages are indexable.
+# Signed-in workspaces and authentication flows are not useful in search results.
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /homepage-preview
+Disallow: /design-system-preview.html
+
+Sitemap: https://www.goworkora.com/sitemap.xml

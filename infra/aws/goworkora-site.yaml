@@ -6,6 +6,17 @@ Parameters:
     Type: String
     Default: PriceClass_All
     AllowedValues: [PriceClass_100, PriceClass_200, PriceClass_All]
+  DomainAliases:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Custom domains served by CloudFront, e.g. www.goworkora.com,goworkora.com. Leave empty to use only the CloudFront domain.
+  CertificateArn:
+    Type: String
+    Default: ""
+    Description: ARN of an ISSUED ACM certificate in us-east-1 covering every DomainAliases entry. Required when DomainAliases is set.
+
+Conditions:
+  HasCustomDomain: !Not [!Equals [!Join ["", !Ref DomainAliases], ""]]
 
 Resources:
   SiteBucket:
@@ -44,6 +55,28 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  # Serve the single-page app's index.html (HTTP 200) for any path without a file
+  # extension, matching scripts/serve-goworkora.mjs. This lets search engines
+  # index routes such as /pricing directly; real missing files still return 404.
+  SpaRouteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub goworkora-spa-routes-${AWS::Region}
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Rewrite extensionless paths to /index.html
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+          var lastSlash = uri.lastIndexOf('/');
+          if (uri.lastIndexOf('.') <= lastSlash) {
+            request.uri = '/index.html';
+          }
+          return request;
+        }
+
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -53,6 +86,13 @@ Resources:
         HttpVersion: http2and3
         IPV6Enabled: true
         PriceClass: !Ref PriceClass
+        Aliases: !If [HasCustomDomain, !Ref DomainAliases, !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasCustomDomain
+          - AcmCertificateArn: !Ref CertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
         DefaultRootObject: index.html
         Origins:
           - Id: s3-site
@@ -70,6 +110,9 @@ Resources:
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
           # Managed-SecurityHeadersPolicy (HSTS, nosniff, frame-options, referrer-policy)
           ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRouteFunction.FunctionMetadata.FunctionARN
         # Mirror GitHub Pages: unknown paths get the 404.html route shim.
         CustomErrorResponses:
           - ErrorCode: 403

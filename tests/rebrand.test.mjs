@@ -47,7 +47,7 @@ test("application and static metadata use GoWorkora", async () => {
   for (const html of [sourceHtml, deployedHtml]) {
     assert.match(html, /<meta name="application-name" content="GoWorkora">/);
     assert.match(html, /<meta property="og:site_name" content="GoWorkora">/);
-    assert.match(html, /<meta property="og:image" content="\.\/og\.png">/);
+    assert.match(html, /<meta property="og:image" content="https:\/\/www\.goworkora\.com\/og\.png">/);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
     assert.match(html, /<link rel="icon" href="\.\/icon\.svg"/);
     assert.ok(html.includes(OFFICIAL_DESCRIPTION));

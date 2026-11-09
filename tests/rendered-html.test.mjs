@@ -34,7 +34,7 @@ test("the hosted application shell is the branded GoWorkora experience", async (
   );
   assert.match(html, /Hire Better\./);
   assert.match(html, /name="application-name" content="GoWorkora"/);
-  assert.match(html, /property="og:image" content="\.\/og\.png"/);
+  assert.match(html, /property="og:image" content="https:\/\/www\.goworkora\.com\/og\.png"/);
   assert.match(html, /href="\.\/icon\.svg"/);
   assert.match(html, /Find Talent/);
   assert.match(html, /Find Work/);
