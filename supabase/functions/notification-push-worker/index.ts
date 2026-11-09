@@ -50,13 +50,24 @@ Deno.serve(async (request) => {
     const body = await request.json().catch(() => ({}));
     if (body?.action === "public-key") return response({ publicKey: requiredEnv("WORKORA_VAPID_PUBLIC_KEY") });
 
-    const suppliedSecret = request.headers.get("x-workora-worker-secret") || "";
-    if (!await secureEqual(suppliedSecret, requiredEnv("WORKORA_NOTIFICATION_PUSH_WORKER_SECRET"))) {
-      return response({ error: "unauthorized" }, 401);
-    }
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    // Scheduled database jobs use a Vault-only secret; the env secret still works
+    // for manual or GitHub Actions callers.
+    const suppliedSecret = request.headers.get("x-workora-worker-secret") || "";
+    const envSecret = Deno.env.get("WORKORA_NOTIFICATION_PUSH_WORKER_SECRET")?.trim();
+    let authorized = Boolean(suppliedSecret && envSecret && await secureEqual(suppliedSecret, envSecret));
+    if (!authorized && suppliedSecret) {
+      const { data: matches, error: verifyError } = await supabase.rpc("verify_worker_secret", {
+        p_name: "goworkora_push_worker_secret",
+        p_candidate: suppliedSecret,
+      });
+      authorized = !verifyError && matches === true;
+    }
+    if (!authorized) {
+      return response({ error: "unauthorized" }, 401);
+    }
     const vapidDetails = {
       subject: requiredEnv("WORKORA_VAPID_SUBJECT"),
       publicKey: requiredEnv("WORKORA_VAPID_PUBLIC_KEY"),

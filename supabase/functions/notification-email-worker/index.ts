@@ -56,6 +56,19 @@ async function secureEqual(left: string, right: string) {
   return difference === 0;
 }
 
+// Scheduled database jobs authenticate with a secret that exists only in
+// Supabase Vault; manual or GitHub Actions callers may still use the env secret.
+async function workerAuthorized(supabase: ReturnType<typeof createClient>, supplied: string) {
+  if (!supplied) return false;
+  const envSecret = Deno.env.get("WORKORA_NOTIFICATION_WORKER_SECRET")?.trim();
+  if (envSecret && await secureEqual(supplied, envSecret)) return true;
+  const { data, error } = await supabase.rpc("verify_worker_secret", {
+    p_name: "goworkora_email_worker_secret",
+    p_candidate: supplied,
+  });
+  return !error && data === true;
+}
+
 function emailMarkup(row: QueueRow) {
   const title = safeTitle(row.template_data.title);
   const rawBody = String(row.template_data.body ?? "").trim().slice(0, 500);
@@ -71,14 +84,20 @@ function emailMarkup(row: QueueRow) {
 
 Deno.serve(async (request) => {
   if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
-  const suppliedSecret = request.headers.get("x-workora-worker-secret") || "";
-  if (!await secureEqual(suppliedSecret, requiredEnv("WORKORA_NOTIFICATION_WORKER_SECRET"))) {
-    return response({ error: "unauthorized" }, 401);
-  }
-
   const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const suppliedSecret = request.headers.get("x-workora-worker-secret") || "";
+  if (!await workerAuthorized(supabase, suppliedSecret)) {
+    return response({ error: "unauthorized" }, 401);
+  }
+
+  // Leave the queue untouched until email delivery is configured; claiming rows
+  // without a provider would burn their retry attempts and lose the emails.
+  if (!Deno.env.get("RESEND_API_KEY")?.trim() || !Deno.env.get("WORKORA_EMAIL_FROM")?.trim()) {
+    return response({ status: "email_not_configured", processed: 0, delivered: 0, failed: 0, suppressed: 0 });
+  }
+
   const { data, error } = await supabase.rpc("claim_notification_email_queue", { p_limit: 25 });
   if (error) {
     console.error("Notification queue claim failed", { code: error.code });
