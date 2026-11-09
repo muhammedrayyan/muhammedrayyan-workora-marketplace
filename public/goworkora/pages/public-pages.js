@@ -447,7 +447,8 @@ const LEGAL = {
   "/privacy": ["Privacy Notice", [
     ["Data collected", "GoWorkora processes account, profile, job, proposal, contract, message, file, support and technical log data needed for platform operation."],
     ["Payments", "Stripe processes payment and connected-account data. GoWorkora stores required identifiers and status information, not full bank or card details."],
-    ["Service providers", "Supabase, Stripe, Resend and GitHub Pages process relevant data for authentication, hosting, payments and email."],
+    ["Service providers", "Supabase, Stripe, Resend, Amazon Web Services and GitHub Pages process relevant data for authentication, hosting, payments and email."],
+    ["Usage statistics", "GoWorkora keeps anonymous, cookie-free usage statistics (page type, referring website, campaign tags, device type and signed-in status) to improve the service. They exclude IP addresses, account identity and full page addresses, and Do Not Track and Global Privacy Control signals are respected."],
     ["Uses and sharing", "Data is used to provide, secure, support and improve the service and is shared only for defined operational, legal or safety purposes."],
     ["Retention and rights", "Final retention schedules, legal bases and jurisdiction-specific user rights require legal approval."],
     ["International processing and security", "Providers may process data across regions. Technical controls reduce risk but no system can promise absolute security."],
@@ -455,7 +456,7 @@ const LEGAL = {
   ]],
   "/cookies": ["Cookie Policy", [
     ["Essential storage", "GoWorkora uses browser storage and cookies needed for Supabase authentication, session continuity, security and preferences."],
-    ["Analytics", "No non-essential analytics should run unless configured and, where required, consented to."],
+    ["Analytics", "GoWorkora counts anonymous page views and sign-up steps without cookies or any other storage on your device. It records the page type, the referring website, campaign tags, device type and whether you are signed in, and never your IP address, account identity or full page address. Browsers that send Do Not Track or Global Privacy Control are not counted."],
     ["Third parties", "Supabase and Stripe may use necessary storage in their hosted flows under their own notices."],
     ["Managing preferences", "Blocking essential authentication storage may prevent sign-in and protected workflows from functioning."],
     ["Retention and contact", "Specific storage durations and the formal contact point require legal review before launch."],

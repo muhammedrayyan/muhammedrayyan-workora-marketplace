@@ -59,6 +59,7 @@
   <link rel="stylesheet" href="./styles/pages/account-pages.css?v=gosparks-20260804">
   <link rel="stylesheet" href="./styles/demo-data.css?v=0a7987e9733e">
   <script src="./config.js?v=0a7987e9733e"></script>
+  <script src="./shared/analytics.js?v=analytics-20261109"></script>
   <style>
     :root{--ink:#17201c;--soft:#3e4944;--cream:#f5f6ef;--paper:#fff;--lime:#c9ff4a;--green:#0b7447;--line:#dfe2da;--muted:#69736e;--shadow:0 22px 60px rgba(23,32,28,.12)}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(19,131,83,.35);outline-offset:3px}
@@ -364,6 +365,7 @@
       const result=await loadProfileForUser(user,false);
       if(result.authorized&&result.complete&&!user.user_metadata?.profile_completed){const {data}=await supabase.auth.updateUser({data:{...user.user_metadata,profile_completed:true}});if(data.user)currentUser=data.user}
       const destination=result.authorized?postAuthenticationPath(result.role,result.complete):result.restrictedPath||'/app/access-denied';
+      if(result.authorized)window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});
       navigateCanonical(destination,true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute();
       authStep=result.authorized?(result.complete?'complete':'loading'):'complete';
       if(result.authorized)authNotice=result.complete?'Email verified. Your secure session is active.':'Email verified. Continue your saved profile setup.';
@@ -402,7 +404,7 @@
       const result=await requestEmailOtp(supabase.auth,{email:authEmail,mode:authMode,role:selectedRole,signupDetails:{fullName:signupFullName,location:signupLocation,organization:signupOrganization,headline:signupHeadline}});
       authBusy=false;
       if(!result.ok){const issue=result.error||classifyAuthError(null,'send');if(issue.kind==='rate_limit'){persistOtpClientSecurity(markOtpRequested(otpClientSecurityState));authNotice=OTP_REQUEST_MESSAGE}authErrorKind=issue.kind;authError=issue.message;renderAuth();return}
-      authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);
+      authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);window.goworkoraAnalytics?.track('auth_code_requested');
     }
 
     async function verifyEmailCode(event,codeOverride){
@@ -424,7 +426,7 @@
       const {data,error}=await supabase.auth.updateUser({data:profile});if(error||!data.user){const issue=classifyAuthError(error,'profile');authBusy=false;authErrorKind=issue.kind;authError=issue.message;renderAuth();return}
       currentUser=data.user;const {error:profileError}=await supabase.from('profiles').upsert({id:data.user.id,email:data.user.email||authEmail,role:selectedRole,full_name:profile.full_name,location:profile.location,organization:profile.organization,headline:profile.headline,updated_at:new Date().toISOString()},{onConflict:'id'});
       if(profileError){const loaded=await loadProfileForUser(data.user);if(!loaded.complete){const issue=classifyAuthError(profileError,'profile');authBusy=false;authErrorKind=issue.kind;authError=issue.message;renderAuth();return}}
-      authBusy=false;authStep='complete';authNotice='Your verified profile is ready.';navigateCanonical(dashboardPath(selectedRole),true);updateAccountHeader();renderAuth();toast('Your GoWorkora profile is ready');
+      authBusy=false;authStep='complete';authNotice='Your verified profile is ready.';window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});navigateCanonical(dashboardPath(selectedRole),true);updateAccountHeader();renderAuth();toast('Your GoWorkora profile is ready');
     }
 
     async function signOut(){clearAuthFeedback();authBusy=true;if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope:'global'});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();updateAccountHeader();closeModal();navigateCanonical('/',true);toast('You have been signed out')}
@@ -590,8 +592,9 @@
     }
     async function renderCanonicalRoute(){
       const current=locationRoute(),match=matchRoute(current);closeMobileMenu(false);
-      if(!match){refreshFreelancerWorkspace('/',null);refreshClientWorkspace('/',null);renderNotFound();return}
+      if(!match){refreshFreelancerWorkspace('/',null);refreshClientWorkspace('/',null);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
       document.title=match.title;
+      window.goworkoraAnalytics?.page(match.path,{signedIn:Boolean(currentUser)});
       refreshGlobalNavigation(match.pathname);
       refreshFreelancerWorkspace(match.pathname,match);
       refreshClientWorkspace(match.pathname,match);
