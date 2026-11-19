@@ -45,7 +45,10 @@ removed from API roles), `20261119131103_fix_offer_acceptance_contract_creation.
   rewritten by the build's cache-busting step. Move it to a file, then drop `'unsafe-inline'`.
 - Remaining `npm audit` items need major upgrades of build-only tools (`vinext`, `drizzle-kit`).
 - Contact form CAPTCHA (Cloudflare Turnstile or hCaptcha) needs a provider account.
-- Enable leaked-password protection in Supabase Auth (dashboard setting).
+- Leaked-password protection (HaveIBeenPwned) requires the Supabase Pro plan. GoWorkora
+  signs users in with email codes only, so it is not needed today; instead set a
+  12-character minimum and letters/digits/symbols requirement under
+  Authentication → Email in case passwords are ever set through the API.
 
 ## Tests
 
