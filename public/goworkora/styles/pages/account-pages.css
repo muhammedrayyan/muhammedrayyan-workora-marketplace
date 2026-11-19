@@ -168,8 +168,7 @@
 }
 
 .freelancer-dashboard-command > a:hover {
-  background: var(--nx-accent-hover);
-}
+  background: var(--nx-accent-hover);color:var(--nx-accent-ink)}
 
 .freelancer-overview-grid {
   display: grid;
@@ -687,8 +686,7 @@
   font-weight: 900;
   height: 52px;
   justify-content: center;
-  width: 52px;
-}
+  width: 52px;color:var(--nx-accent-ink)}
 
 .freelancer-profile-card-top > div {
   display: grid;
@@ -1051,8 +1049,7 @@
 }
 
 .gospark-pack-grid button:hover {
-  background: var(--nx-accent-hover);
-}
+  background: var(--nx-accent-hover);color:var(--nx-accent-ink)}
 
 .gospark-pack-grid button:disabled {
   cursor: wait;
@@ -1093,7 +1090,7 @@
 
 .gospark-history article > span.positive {
   background: var(--nx-panel-2);
-  color: var(--nx-success);
+  color: var(--ws-success-text);
 }
 
 .gospark-history article > span.negative {

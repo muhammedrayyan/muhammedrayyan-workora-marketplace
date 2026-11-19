@@ -49,6 +49,7 @@
 html[data-theme="dark"] {
   --ws-accent-text: #ffb000;
   --ws-text-muted: rgba(242, 242, 239, 0.62);
+  --ws-success-text: #4ade80;
   --ws-sidebar-bg: #111113;
   --ws-tabbar-bg: rgba(25, 25, 28, 0.86);
   --ws-bubble-own: #ffb000;
@@ -60,6 +61,7 @@ html[data-theme="dark"] {
 html[data-theme="light"] {
   --ws-accent-text: #8a5a00;
   --ws-text-muted: rgba(18, 18, 20, 0.66);
+  --ws-success-text: #11652f;
   --ws-sidebar-bg: #fbfaf7;
   --ws-tabbar-bg: rgba(255, 255, 255, 0.9);
   --ws-bubble-own: #ffb000;

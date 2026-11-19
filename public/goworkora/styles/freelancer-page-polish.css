@@ -354,3 +354,410 @@ body.goworkora-freelancer-workspace :is(a, button, input, select, textarea):focu
 }
 
 body.goworkora-freelancer-workspace :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ws-accent-text); }
+
+/* Profile editor and onboarding follow the theme tokens (generated from
+   styles/features/profile.css; the public profile keeps its own styles). */
+html body .workora-profile-root:not(:has(.pe-public)) {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-header {
+  background:var(--nx-panel);
+  border-bottom:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-header .pe-role {
+  background:var(--nx-panel-2);
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-kicker {
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-progress {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-progress i {
+  background:var(--nx-accent);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side li {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side li.active,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side li.done {
+  color:var(--nx-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side li span {
+  border:1px solid var(--nx-line-strong);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side li.active span {
+  background:var(--nx-panel);
+  color:var(--nx-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side li.done span {
+  background:var(--nx-accent);
+  border-color:var(--nx-line-strong);color:var(--nx-accent-ink)}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-card {
+  background:var(--nx-panel);
+  border:1px solid var(--nx-line);
+  box-shadow:none;
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-intro {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-field input,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-field select,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-field textarea {
+  border:1px solid var(--nx-line-strong);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-check {
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-check input {
+  accent-color:var(--nx-success);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-option {
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-option.selected {
+  background:var(--nx-panel-2);
+  border-color:var(--nx-success);
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-avatar {
+  background:var(--nx-panel-2);
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-avatar-preview,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-avatar {
+  background:var(--nx-accent);color:var(--nx-accent-ink)}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-file {
+  background:var(--nx-panel);
+  color:var(--nx-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection {
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-image {
+  background:var(--nx-accent-soft);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-error {
+  background:var(--nx-danger-soft);
+  color:var(--nx-danger);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-notice {
+  background:var(--nx-panel-2);
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-upload {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-upload i {
+  background:var(--nx-accent);color:var(--nx-accent-ink)}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-actions {
+  border-top:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-actions>span {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-button {
+  border:1px solid var(--nx-line-strong);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-button.dark {
+  background:var(--nx-panel);
+  color:var(--nx-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-button.gold {
+  background:var(--nx-accent);color:var(--nx-accent-ink)}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-dashboard>p {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-stats article {
+  background:var(--nx-panel);
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-stats span {
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-stats p {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-card {
+  background:var(--nx-panel);
+  border:1px solid var(--nx-line);
+  box-shadow:none;
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-hero {
+  background:var(--nx-panel);
+  color:var(--nx-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-avatar {
+  border:3px solid var(--nx-accent);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-hero p {
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-rate {
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-body>section>p {
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-meta {
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-tags span {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-portfolio article {
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-portfolio p {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-empty p {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-history-section {
+  background:var(--nx-panel-2);
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-heading {
+  border-bottom:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-heading span,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-history-card-heading span {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-add,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-remove {
+  background:var(--nx-panel);
+  border:1px solid var(--nx-line-strong);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-add {
+  background:var(--nx-accent);
+  border-color:var(--nx-accent);
+  color:var(--nx-accent-ink);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-add:hover {
+  background:var(--nx-accent-hover);color:var(--nx-accent-ink)}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-remove {
+  border-color:var(--nx-line);
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-collection-remove:hover {
+  border-color:var(--nx-danger);
+  color:var(--nx-danger);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-history-card {
+  background:var(--nx-panel);
+  border:1px solid var(--nx-line);
+  border-left:4px solid var(--nx-accent);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-current-role {
+  background:var(--nx-panel);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-history-empty {
+  background:var(--nx-panel);
+  border:1px dashed var(--nx-line-strong);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-history-empty p {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-history article {
+  background:var(--nx-panel-2);
+  border:1px solid var(--nx-line);
+  border-left:4px solid var(--nx-accent);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-history span,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-history small {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-public-history p {
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-overview-heading p,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-panel-heading p {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-panel {
+  background:var(--nx-panel);
+  border:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-strength-score {
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-strength-meter {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-strength-meter i {
+  background:var(--nx-accent);color:var(--nx-accent-ink)}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-next-steps {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-next-steps ul {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-all-set {
+  background:var(--nx-panel-2);
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge {
+  background:var(--nx-panel-2);
+  border:1px solid var(--nx-line);
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge.ready,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge.verified {
+  background:var(--nx-panel-2);
+  border-color:var(--nx-success);
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge.pending,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge.attention {
+  background:var(--nx-accent-soft);
+  border-color:var(--nx-accent);
+  color:var(--ws-accent-text);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-status-list {
+  border-top:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-status-list div {
+  border-bottom:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-status-list dt {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-detail-grid article,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-section-status article {
+  background:var(--nx-panel-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-detail-grid span,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-section-status span {
+  color:var(--ws-text-muted);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-summary {
+  border-top:1px solid var(--nx-line);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-summary p {
+  color:var(--nx-text-2);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-identity-avatar {
+  background:var(--nx-accent);
+  color:var(--nx-accent-ink);
+  border:3px solid var(--nx-line);
+  box-shadow:0 0 0 1px var(--nx-line-strong);
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-identity p,
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-rail-copy {
+  color:var(--ws-text-muted);
+}
+
+
+/* Onboarding and profile editor: calm titles, mono step labels. */
+html body .workora-profile-root:not(:has(.pe-public)) .pe-side h1 {
+  font-size: clamp(30px, 2.8vw, 42px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-card h2 {
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 450;
+  letter-spacing: -0.025em;
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-kicker {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge.ready {
+  color: var(--ws-success-text);
+}

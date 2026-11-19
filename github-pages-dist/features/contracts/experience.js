@@ -106,7 +106,7 @@ async function renderList(context) {
   const card = (contract) => {
     const info = infoById.get(contract.id) || {};
     const counterpart = context.role === 'client' ? info.freelancer_name : info.client_name;
-    return `<a class="contract-list-card" href="#contracts/${contract.id}"><div class="contract-list-main"><div><span class="contract-status ${esc(contract.status)}">${esc(statusLabel(contract.status))}</span><h2>${esc(contract.title)}</h2><p>With ${esc(counterpart || 'GoWorkora participant')} · Updated ${esc(date(contract.updated_at))}</p></div><strong>${esc(money(contract))}</strong></div><footer><span>${counts[contract.id] || 0} milestones</span><span>Deadline ${esc(date(contract.deadline_at))}</span><span>${contract.funding_status === 'test_funded' ? 'Test workflow — no real funds' : esc(statusLabel(contract.funding_status))}</span><b>Open workspace →</b></footer></a>`;
+    return `<a class="contract-list-card" href="#contracts/${contract.id}"><div class="contract-list-main"><div><span class="contract-status ${esc(contract.status)}">${esc(statusLabel(contract.status))}</span><h2>${esc(contract.title)}</h2><p>With ${esc(counterpart || 'GoWorkora participant')} · Updated ${esc(date(contract.updated_at))}</p></div><strong>${esc(money(contract))}</strong></div><footer><span>${counts[contract.id] || 0} milestone${(counts[contract.id] || 0) === 1 ? "" : "s"}</span><span>Deadline ${esc(date(contract.deadline_at))}</span><span>${contract.funding_status === 'test_funded' ? 'Test workflow — no real funds' : esc(statusLabel(contract.funding_status))}</span><b>Open workspace →</b></footer></a>`;
   };
   const draw = () => {
     const visible = rows.filter((contract) => {
