@@ -313,16 +313,24 @@ function resourceRpcName(section) {
 }
 
 export function bindAdminControl({ route, view, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc }) {
-  document.querySelector('#admin-sidebar-toggle')?.addEventListener('click', (event) => {
-    const control = document.querySelector('.admin-control');
-    const collapsed = control.classList.toggle('sidebar-collapsed');
-    event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
-    localStorage.setItem('goworkora.admin.sidebar-collapsed', String(collapsed));
+  // On narrow screens the sidebar is a drawer over the content, so every
+  // render starts with it closed; the toggle (or Escape) opens and closes it.
+  const sidebarControl = document.querySelector('.admin-control');
+  const sidebarToggle = document.querySelector('#admin-sidebar-toggle');
+  const setSidebarCollapsed = (collapsed) => {
+    sidebarControl?.classList.toggle('sidebar-collapsed', collapsed);
+    sidebarToggle?.setAttribute('aria-expanded', String(!collapsed));
+  };
+  if (globalThis.matchMedia?.('(max-width: 880px)').matches) setSidebarCollapsed(true);
+  sidebarToggle?.addEventListener('click', () => {
+    setSidebarCollapsed(!sidebarControl?.classList.contains('sidebar-collapsed'));
   });
-  if (localStorage.getItem('goworkora.admin.sidebar-collapsed') === 'true') {
-    document.querySelector('.admin-control')?.classList.add('sidebar-collapsed');
-    document.querySelector('#admin-sidebar-toggle')?.setAttribute('aria-expanded', 'false');
-  }
+  sidebarControl?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || sidebarControl.classList.contains('sidebar-collapsed')) return;
+    if (!globalThis.matchMedia?.('(max-width: 880px)').matches) return;
+    setSidebarCollapsed(true);
+    sidebarToggle?.focus();
+  });
   document.querySelectorAll('[data-admin-route]').forEach((element) => element.addEventListener('click', (event) => {
     event.preventDefault();
     onNavigate(element.dataset.adminRoute || element.getAttribute('href'));

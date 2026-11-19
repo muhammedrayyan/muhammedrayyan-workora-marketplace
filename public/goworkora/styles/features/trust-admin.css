@@ -1,3 +1,1041 @@
-.workora-trust-active{overflow-x:hidden}.workora-trust-root{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--nx-panel-2);color:var(--nx-text);font-family:Inter,Arial,sans-serif}.trust-app{min-height:100vh}.trust-header{min-height:72px;padding:0 clamp(18px,4vw,60px);display:flex;align-items:center;gap:28px;background:var(--nx-panel);border-bottom:1px solid var(--nx-line);position:sticky;top:0;z-index:5}.trust-header .brand{border:0;background:transparent;font-size:22px;font-weight:850;display:flex;align-items:center;gap:10px}.trust-header .brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--nx-accent)}.trust-header nav{display:flex;gap:20px;flex:1}.trust-header nav a{font-size:14px;font-weight:700;color:var(--nx-text-2)}.trust-header button,.trust-card button,.trust-table button{border:0;border-radius:11px;background:var(--nx-panel);color:var(--nx-text);padding:11px 16px;font-weight:750}.trust-shell{width:min(1180px,calc(100% - 36px));margin:auto;padding:38px 0 80px}.trust-hero{display:flex;justify-content:space-between;align-items:end;gap:25px;padding:42px;border-radius:27px;background:var(--nx-success-soft);color:var(--nx-success);margin-bottom:24px}.trust-hero.admin{background:var(--nx-panel)}.trust-hero span{color:var(--ws-accent-text);text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:850}.trust-hero h1{font-size:clamp(38px,5vw,62px);line-height:1;margin:9px 0 14px;letter-spacing:-.04em}.trust-hero p{max-width:740px;color:var(--nx-text-2);line-height:1.6;margin:0}.trust-hero>strong{background:var(--nx-accent);color:var(--nx-accent-ink);border-radius:99px;padding:13px 17px;white-space:nowrap}.trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.trust-card{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:21px;padding:25px;box-shadow:0 12px 35px var(--nx-success-soft)}.trust-card h2{margin:0 0 18px}.trust-form{display:grid;gap:14px}.trust-form label,.trust-reason{display:grid;gap:7px;color:var(--nx-text-2);font-size:13px;font-weight:750}.trust-form input,.trust-form select,.trust-form textarea,.trust-reason input,.trust-card select,.trust-card textarea{width:100%;box-sizing:border-box;border:1px solid var(--nx-line-strong);border-radius:11px;background:var(--nx-panel-2);padding:12px;font:inherit}.trust-form textarea,.trust-card textarea{min-height:115px;resize:vertical}.trust-list{display:grid;gap:11px}.trust-list article,.trust-list button{border:1px solid var(--nx-line);border-radius:14px;padding:15px;background:var(--nx-panel-2);text-align:left;color:inherit}.trust-list p{color:var(--ws-text-muted);line-height:1.5}.trust-status{display:inline-flex;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:800;background:var(--nx-panel-2);text-transform:capitalize}.trust-status.published,.trust-status.active,.trust-status.visible{background:var(--nx-success-soft);color:var(--nx-success)}.trust-status.hidden,.trust-status.suspended,.trust-status.cancelled{background:var(--nx-danger-soft);color:var(--nx-danger)}.trust-status.pending,.trust-status.opened,.trust-status.under_review{background:var(--nx-accent-soft);color:var(--ws-accent-text)}.trust-alert{padding:13px 17px;border:1px solid;border-radius:11px;margin-bottom:16px}.trust-alert.success{background:var(--nx-success-soft);border-color:var(--nx-success)}.trust-alert.error{background:var(--nx-danger-soft);border-color:var(--nx-danger);color:var(--nx-danger)}.trust-empty,.trust-state{padding:38px;text-align:center;color:var(--ws-text-muted)}.trust-state{min-height:70vh;display:grid;place-content:center}.trust-tabs{display:flex;gap:7px;overflow:auto;margin:0 0 17px;padding:4px}.trust-tabs a{padding:9px 13px;border-radius:10px;text-transform:capitalize;font-weight:750;white-space:nowrap}.trust-tabs a.active{background:var(--nx-panel);color:var(--nx-text)}.trust-reason{grid-template-columns:220px 1fr;align-items:center;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:14px;padding:14px 17px;margin-bottom:20px}.trust-metrics,.trust-currencies{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.trust-metrics article,.trust-currencies article{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:16px;padding:18px;display:grid;gap:7px}.trust-metrics strong{font-size:32px}.trust-table{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:19px;overflow:auto;margin-bottom:22px}.trust-table header,.trust-table article{min-width:710px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;align-items:center;gap:12px;padding:14px 17px}.trust-table header{background:var(--nx-panel-2);text-transform:uppercase;font-size:11px;font-weight:800}.trust-table article{border-top:1px solid var(--nx-line)}.trust-table small{display:block;color:var(--ws-text-muted)}.trust-evidence,.trust-timeline,.trust-messages{display:grid;gap:10px}.trust-evidence button{display:flex;justify-content:space-between}.trust-timeline{border-left:2px solid var(--nx-line);padding-left:22px}.trust-back{border:0;background:transparent;color:var(--nx-success);font-weight:800;margin-bottom:13px}.trust-json{min-height:260px;font-family:monospace}.trust-card button:disabled,.trust-table button:disabled{opacity:.45;cursor:not-allowed}
-.trust-security-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}.trust-security-summary article{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:16px;display:grid;gap:7px;padding:19px}.trust-security-summary span,.trust-security-kicker{color:var(--nx-success);font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}.trust-security-summary strong{font-size:24px}.trust-security-summary small{color:var(--ws-text-muted);line-height:1.45}.trust-security-list{display:grid;gap:11px;list-style:none;margin:20px 0;padding:0}.trust-security-list li{align-items:center;color:var(--ws-text-muted);display:flex;gap:10px}.trust-security-list li:before{border:1px solid var(--nx-line-strong);border-radius:50%;content:"";height:18px;width:18px}.trust-security-list li.done{color:var(--nx-success);font-weight:750}.trust-security-list li.done:before{background:var(--nx-accent);border-color:var(--nx-success);box-shadow:inset 0 0 0 4px var(--nx-line)}.admin-mfa-enrollment img{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:14px;display:block;margin:18px auto;max-width:260px;padding:12px;width:100%}.admin-mfa-enrollment>label{display:grid;gap:7px}.admin-mfa-enrollment code{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:10px;overflow-wrap:anywhere;padding:12px}.trust-secondary-button{background:var(--nx-panel)!important;border:1px solid var(--nx-line-strong)!important;color:var(--nx-text)!important;margin-left:8px}.trust-security-events{margin-top:22px}.trust-security-events>.trust-table{margin:18px 0 0}.trust-security-events .trust-table article>div{min-width:0}.trust-security-events .trust-table article strong,.trust-security-events .trust-table article small{overflow-wrap:anywhere}
-@media(max-width:850px){.trust-header{padding:12px 18px;flex-wrap:wrap}.trust-header nav{order:3;width:100%;overflow:auto}.trust-grid{grid-template-columns:1fr}.trust-hero{padding:28px;align-items:flex-start;flex-direction:column}.trust-metrics,.trust-currencies{grid-template-columns:repeat(2,1fr)}.trust-security-summary{grid-template-columns:1fr}.trust-reason{grid-template-columns:1fr}}@media(max-width:520px){.trust-shell{width:calc(100% - 24px)}.trust-card{padding:18px}.trust-metrics,.trust-currencies{grid-template-columns:1fr}.trust-secondary-button{margin:8px 0 0;width:100%}.trust-security-events{padding:14px}}
+.workora-trust-active {
+  overflow-x: hidden;
+}
+
+.workora-trust-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: auto;
+  background: var(--nx-panel-2);
+  color: var(--nx-text);
+  font-family: var(--nx-font);
+}
+
+.trust-app {
+  min-height: 100vh;
+}
+
+.trust-header {
+  min-height: 72px;
+  padding: 0 clamp(18px,4vw,60px);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  background: var(--nx-panel);
+  border-bottom: 1px solid var(--nx-line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.trust-header .brand {
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  font-weight: 850;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trust-header .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--nx-accent);
+}
+
+.trust-header nav {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+}
+
+.trust-header nav a {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--nx-text-2);
+}
+
+.trust-header button,
+.trust-card button,
+.trust-table button {
+  border: 0;
+  border-radius: 11px;
+  background: var(--nx-panel);
+  color: var(--nx-text);
+  padding: 11px 16px;
+  font-weight: 750;
+}
+
+.trust-shell {
+  width: min(1180px,calc(100% - 36px));
+  margin: auto;
+  padding: 38px 0 80px;
+}
+
+.trust-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 25px;
+  padding: 42px;
+  border-radius: 27px;
+  background: var(--nx-panel);
+  color: var(--nx-text);
+  margin-bottom: 24px;
+}
+
+.trust-hero.admin {
+  background: var(--nx-panel);
+}
+
+.trust-hero span {
+  color: var(--ws-accent-text);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.trust-hero h1 {
+  font-size: clamp(38px,5vw,62px);
+  line-height: 1;
+  margin: 9px 0 14px;
+  letter-spacing: -.04em;
+}
+
+.trust-hero p {
+  max-width: 740px;
+  color: var(--nx-text-2);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.trust-hero>strong {
+  background: var(--nx-accent);
+  color: var(--nx-accent-ink);
+  border-radius: 99px;
+  padding: 13px 17px;
+  white-space: nowrap;
+}
+
+.trust-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.trust-card {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 21px;
+  padding: 25px;
+  box-shadow: none;
+}
+
+.trust-card h2 {
+  margin: 0 0 18px;
+}
+
+.trust-form {
+  display: grid;
+  gap: 14px;
+}
+
+.trust-form label,
+.trust-reason {
+  display: grid;
+  gap: 7px;
+  color: var(--nx-text-2);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.trust-form input,
+.trust-form select,
+.trust-form textarea,
+.trust-reason input,
+.trust-card select,
+.trust-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 11px;
+  background: var(--nx-panel-2);
+  padding: 12px;
+  font: inherit;
+}
+
+.trust-form textarea,
+.trust-card textarea {
+  min-height: 115px;
+  resize: vertical;
+}
+
+.trust-list {
+  display: grid;
+  gap: 11px;
+}
+
+.trust-list article,
+.trust-list button {
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  padding: 15px;
+  background: var(--nx-panel-2);
+  text-align: left;
+  color: inherit;
+}
+
+.trust-list p {
+  color: var(--ws-text-muted);
+  line-height: 1.5;
+}
+
+.trust-status {
+  display: inline-flex;
+  border-radius: 99px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--nx-panel-2);
+  text-transform: capitalize;
+}
+
+.trust-status.published,
+.trust-status.active,
+.trust-status.visible {
+  background: var(--nx-success-soft);
+  color: var(--nx-success);
+}
+
+.trust-status.hidden,
+.trust-status.suspended,
+.trust-status.cancelled {
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger);
+}
+
+.trust-status.pending,
+.trust-status.opened,
+.trust-status.under_review {
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
+}
+
+.trust-alert {
+  padding: 13px 17px;
+  border: 1px solid;
+  border-radius: 11px;
+  margin-bottom: 16px;
+}
+
+.trust-alert.success {
+  background: var(--nx-success-soft);
+  border-color: var(--nx-success);
+}
+
+.trust-alert.error {
+  background: var(--nx-danger-soft);
+  border-color: var(--nx-danger);
+  color: var(--nx-danger);
+}
+
+.trust-empty,
+.trust-state {
+  padding: 38px;
+  text-align: center;
+  color: var(--ws-text-muted);
+}
+
+.trust-state {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+}
+
+.trust-tabs {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  margin: 0 0 17px;
+  padding: 4px;
+}
+
+.trust-tabs a {
+  padding: 9px 13px;
+  border-radius: 10px;
+  text-transform: capitalize;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.trust-tabs a.active {
+  background: var(--nx-panel);
+  color: var(--nx-text);
+}
+
+.trust-reason {
+  grid-template-columns: 220px 1fr;
+  align-items: center;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  padding: 14px 17px;
+  margin-bottom: 20px;
+}
+
+.trust-metrics,
+.trust-currencies {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.trust-metrics article,
+.trust-currencies article {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 16px;
+  padding: 18px;
+  display: grid;
+  gap: 7px;
+}
+
+.trust-metrics strong {
+  font-size: 32px;
+}
+
+.trust-table {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 19px;
+  overflow: auto;
+  margin-bottom: 22px;
+}
+
+.trust-table header,
+.trust-table article {
+  min-width: 710px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 17px;
+}
+
+.trust-table header {
+  background: var(--nx-panel-2);
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.trust-table article {
+  border-top: 1px solid var(--nx-line);
+}
+
+.trust-table small {
+  display: block;
+  color: var(--ws-text-muted);
+}
+
+.trust-evidence,
+.trust-timeline,
+.trust-messages {
+  display: grid;
+  gap: 10px;
+}
+
+.trust-evidence button {
+  display: flex;
+  justify-content: space-between;
+}
+
+.trust-timeline {
+  border-left: 2px solid var(--nx-line);
+  padding-left: 22px;
+}
+
+.trust-back {
+  border: 0;
+  background: transparent;
+  color: var(--ws-accent-text);
+  font-weight: 800;
+  margin-bottom: 13px;
+}
+
+.trust-json {
+  min-height: 260px;
+  font-family: monospace;
+}
+
+.trust-card button:disabled,
+.trust-table button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.trust-security-summary {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.trust-security-summary article {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 16px;
+  display: grid;
+  gap: 7px;
+  padding: 19px;
+}
+
+.trust-security-summary span,
+.trust-security-kicker {
+  color: var(--nx-success);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.trust-security-summary strong {
+  font-size: 24px;
+}
+
+.trust-security-summary small {
+  color: var(--ws-text-muted);
+  line-height: 1.45;
+}
+
+.trust-security-list {
+  display: grid;
+  gap: 11px;
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+}
+
+.trust-security-list li {
+  align-items: center;
+  color: var(--ws-text-muted);
+  display: flex;
+  gap: 10px;
+}
+
+.trust-security-list li:before {
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 50%;
+  content: "";
+  height: 18px;
+  width: 18px;
+}
+
+.trust-security-list li.done {
+  color: var(--nx-success);
+  font-weight: 750;
+}
+
+.trust-security-list li.done:before {
+  background: var(--nx-accent);
+  border-color: var(--nx-success);
+  box-shadow: inset 0 0 0 4px var(--nx-line);
+}
+
+.admin-mfa-enrollment img {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  display: block;
+  margin: 18px auto;
+  max-width: 260px;
+  padding: 12px;
+  width: 100%;
+}
+
+.admin-mfa-enrollment>label {
+  display: grid;
+  gap: 7px;
+}
+
+.admin-mfa-enrollment code {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+
+.trust-secondary-button {
+  background: var(--nx-panel)!important;
+  border: 1px solid var(--nx-line-strong)!important;
+  color: var(--nx-text)!important;
+  margin-left: 8px;
+}
+
+.trust-security-events {
+  margin-top: 22px;
+}
+
+.trust-security-events>.trust-table {
+  margin: 18px 0 0;
+}
+
+.trust-security-events .trust-table article>div {
+  min-width: 0;
+}
+
+.trust-security-events .trust-table article strong,
+.trust-security-events .trust-table article small {
+  overflow-wrap: anywhere;
+}
+
+@media(max-width:850px) {
+  .trust-header {
+    padding: 12px 18px;
+    flex-wrap: wrap;
+  }
+  .trust-header nav {
+    order: 3;
+    width: 100%;
+    overflow: auto;
+  }
+  .trust-grid {
+    grid-template-columns: 1fr;
+  }
+  .trust-hero {
+    padding: 28px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .trust-metrics,
+  .trust-currencies {
+    grid-template-columns: repeat(2,1fr);
+  }
+  .trust-security-summary {
+    grid-template-columns: 1fr;
+  }
+  .trust-reason {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(max-width:520px) {
+  .trust-shell {
+    width: calc(100% - 24px);
+  }
+  .trust-card {
+    padding: 18px;
+  }
+  .trust-metrics,
+  .trust-currencies {
+    grid-template-columns: 1fr;
+  }
+  .trust-secondary-button {
+    margin: 8px 0 0;
+    width: 100%;
+  }
+  .trust-security-events {
+    padding: 14px;
+  }
+}
+
+/*
+ * Nocturne layer for trust, disputes and administrator security screens.
+ * Scoped with `html body .workora-trust-root` so it wins over the shared
+ * platform-theme rules that load after feature stylesheets.
+ */
+html body .workora-trust-root {
+  background: var(--nx-bg);
+  color: var(--nx-text);
+  font-family: var(--nx-font);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+html body .workora-trust-root .trust-header {
+  background: var(--ws-sidebar-bg);
+  border-bottom: 1px solid var(--nx-line);
+  box-shadow: none;
+  gap: 24px;
+  min-height: 64px;
+}
+
+html body .workora-trust-root .trust-header > :is(.brand, .gw-brand-home) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: 44px;
+  padding: 0;
+}
+
+html body .workora-trust-root .trust-header nav {
+  align-items: center;
+  gap: 4px;
+}
+
+html body .workora-trust-root .trust-header nav a {
+  align-items: center;
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  display: inline-flex;
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  padding: 0 14px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+html body .workora-trust-root .trust-header nav a:hover {
+  background: var(--nx-panel-2);
+  color: var(--nx-text);
+}
+
+html body .workora-trust-root .trust-header > #wt-signout {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  padding: 0 18px;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root .trust-header > #wt-signout:hover {
+  border-color: var(--nx-text);
+}
+
+/* Page header: mono eyebrow, light title, supporting copy, status chip. */
+html body .workora-trust-root .trust-hero {
+  align-items: center;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-lg);
+  color: var(--nx-text);
+  padding: 28px 32px;
+}
+
+html body .workora-trust-root .trust-hero span,
+html body .workora-trust-root :is(.trust-security-kicker, .trust-card > span) {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root :is(h1, h2, h3) {
+  font-family: var(--nx-font);
+}
+
+html body .workora-trust-root .trust-hero h1 {
+  color: var(--nx-text);
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin: 10px 0 12px;
+}
+
+html body .workora-trust-root .trust-hero p {
+  color: var(--nx-text-2);
+  font-size: 16px;
+}
+
+html body .workora-trust-root .trust-hero > strong {
+  background: var(--nx-accent-soft);
+  border-radius: var(--nx-pill);
+  color: var(--ws-accent-text);
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  padding: 10px 16px;
+  text-transform: uppercase;
+}
+
+/* Panels */
+html body .workora-trust-root :is(.trust-card, .trust-table, .trust-metrics article, .trust-currencies article, .trust-security-summary article, .trust-reason) {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius);
+  box-shadow: none;
+}
+
+html body .workora-trust-root .trust-card:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+html body .workora-trust-root .trust-card h2 {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 8px 0 14px;
+}
+
+html body .workora-trust-root .trust-card p {
+  color: var(--nx-text-2);
+}
+
+/* KPI cards: mono label, light large numeral. */
+html body .workora-trust-root .trust-security-summary {
+  border-left: 0;
+}
+
+html body .workora-trust-root :is(.trust-metrics, .trust-security-summary) article > span {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root :is(.trust-metrics, .trust-security-summary) strong {
+  color: var(--nx-text);
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+html body .workora-trust-root .trust-security-summary small {
+  color: var(--ws-text-muted);
+  font-size: 13px;
+}
+
+/* Buttons: gold pill for the primary action, outline pill for the rest. */
+html body .workora-trust-root :is(.trust-card, .trust-table, .trust-form, .trust-list) button {
+  align-items: center;
+  background: var(--nx-accent);
+  border: 1px solid var(--nx-accent);
+  border-radius: var(--nx-pill);
+  color: var(--nx-accent-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  gap: 8px;
+  justify-content: center;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  padding: 0 20px;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root :is(.trust-card, .trust-table, .trust-form, .trust-list) button:hover:not(:disabled) {
+  background: var(--nx-accent-hover);
+  border-color: var(--nx-accent-hover);
+  transform: none;
+}
+
+html body .workora-trust-root :is(.trust-table button, .trust-list > button, .trust-evidence button, .trust-secondary-button) {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  color: var(--nx-text);
+}
+
+html body .workora-trust-root :is(.trust-table button, .trust-list > button, .trust-evidence button, .trust-secondary-button):hover:not(:disabled) {
+  background: var(--nx-panel-2);
+  border-color: var(--nx-text);
+}
+
+html body .workora-trust-root .trust-list > button {
+  font-family: var(--nx-font);
+  font-size: 15px;
+  justify-content: flex-start;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html body .workora-trust-root .trust-card button + button {
+  margin-left: 8px;
+}
+
+html body .workora-trust-root .trust-back {
+  background: transparent;
+  border: 0;
+  color: var(--ws-accent-text);
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  text-transform: uppercase;
+}
+
+/* Forms */
+html body .workora-trust-root :is(.trust-form label, .trust-reason) {
+  color: var(--nx-text-2);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root :is(.trust-form input, .trust-form select, .trust-form textarea, .trust-reason input, .trust-card select, .trust-card textarea) {
+  background: var(--nx-bg-elev);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text);
+  font-family: var(--nx-font);
+  font-size: 15px;
+  letter-spacing: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  text-transform: none;
+}
+
+html body .workora-trust-root :is(.trust-form input, .trust-form select, .trust-form textarea, .trust-reason input, .trust-card select, .trust-card textarea):focus {
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft);
+  outline: none;
+}
+
+html body .workora-trust-root .admin-mfa-enrollment code {
+  background: var(--nx-bg-elev);
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
+  font-family: var(--nx-mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
+/* QR codes need a white quiet zone in both themes to stay scannable. */
+html body .workora-trust-root .admin-mfa-enrollment img {
+  background: #ffffff;
+}
+
+/* Tables: mono uppercase headers, hairline rows; wide tables scroll inside. */
+html body .workora-trust-root .trust-table {
+  overflow-x: auto;
+}
+
+html body .workora-trust-root .trust-table header {
+  background: transparent;
+  border-bottom: 1px solid var(--nx-line-strong);
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+html body .workora-trust-root .trust-table article {
+  border-top: 1px solid var(--nx-line);
+  font-size: 14px;
+}
+
+html body .workora-trust-root .trust-table header + article {
+  border-top: 0;
+}
+
+html body .workora-trust-root .trust-table article:hover {
+  background: var(--nx-panel-hover);
+}
+
+/* Status chips always carry text; the dot is reinforcement only. */
+html body .workora-trust-root .trust-status {
+  align-items: center;
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  gap: 6px;
+  letter-spacing: 0.08em;
+  min-height: 24px;
+  padding: 0 10px;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root .trust-status::before {
+  background: currentColor;
+  border-radius: 50%;
+  content: "";
+  height: 6px;
+  width: 6px;
+}
+
+html body .workora-trust-root .trust-status:is(.published, .active, .visible, .done) {
+  background: var(--nx-success-soft);
+  border-color: transparent;
+  color: var(--nx-success);
+}
+
+html body .workora-trust-root .trust-status:is(.pending, .opened, .under_review) {
+  background: var(--nx-warning-soft);
+  border-color: transparent;
+  color: var(--nx-warning);
+}
+
+html body .workora-trust-root .trust-status:is(.hidden, .suspended, .cancelled, .error) {
+  background: var(--nx-danger-soft);
+  border-color: transparent;
+  color: var(--nx-danger);
+}
+
+/* Tabs */
+html body .workora-trust-root .trust-tabs :is(a, button) {
+  align-items: center;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  display: inline-flex;
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  min-height: 44px;
+  padding: 0 16px;
+  text-transform: uppercase;
+}
+
+html body .workora-trust-root .trust-tabs :is(a, button).active {
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
+  font-weight: 600;
+}
+
+/* Checklist: a marker plus the item text; completed items are not colour-only. */
+html body .workora-trust-root .trust-security-list li {
+  color: var(--nx-text-2);
+  font-size: 15px;
+}
+
+html body .workora-trust-root .trust-security-list li::before {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  box-shadow: none;
+  content: "";
+  display: inline-flex;
+  flex: 0 0 20px;
+  font-size: 12px;
+  height: 20px;
+  justify-content: center;
+  width: 20px;
+}
+
+html body .workora-trust-root .trust-security-list li.done {
+  color: var(--nx-text);
+  font-weight: 500;
+}
+
+html body .workora-trust-root .trust-security-list li.done::before {
+  background: var(--nx-success-soft);
+  border-color: var(--nx-success);
+  box-shadow: none;
+  color: var(--nx-success);
+  content: "✓";
+}
+
+/* Alerts and states */
+html body .workora-trust-root .trust-alert {
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text);
+  font-size: 15px;
+}
+
+html body .workora-trust-root .trust-alert.success {
+  background: var(--nx-success-soft);
+  border-color: var(--nx-success);
+}
+
+html body .workora-trust-root .trust-alert.error {
+  background: var(--nx-danger-soft);
+  border-color: var(--nx-danger);
+  color: var(--nx-text);
+}
+
+html body .workora-trust-root .trust-empty {
+  border: 1px dashed var(--nx-line-strong);
+  border-radius: var(--nx-radius);
+  color: var(--nx-text-2);
+  padding: 32px 24px;
+}
+
+html body .workora-trust-root :is(.trust-empty h3, .trust-state h1) {
+  color: var(--nx-text);
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+
+html body .workora-trust-root .trust-state h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+html body .workora-trust-root :is(.trust-empty, .trust-state) p {
+  color: var(--ws-text-muted);
+  margin: 0 auto;
+  max-width: 52ch;
+}
+
+html body .workora-trust-root :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--nx-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 850px) {
+  html body .workora-trust-root .trust-header {
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+
+  html body .workora-trust-root .trust-hero {
+    align-items: flex-start;
+    padding: 22px 20px;
+  }
+
+  html body .workora-trust-root .trust-card button + button {
+    margin: 8px 0 0;
+  }
+}
+
+@media (max-width: 520px) {
+  html body .workora-trust-root .trust-card button {
+    width: 100%;
+  }
+}
+
+/* Light theme: keep the original wordmark artwork and deepen chip text so
+   small status labels stay above 4.5:1 on their tinted backgrounds. */
+html[data-theme="light"] body .workora-trust-root .trust-header .gw-brand-wordmark {
+  filter: none;
+}
+
+html[data-theme="light"] body .workora-trust-root :is(.trust-status:is(.published, .active, .visible, .done), .admin-status.positive) {
+  color: #11652f;
+}
+
+html[data-theme="light"] body .workora-trust-root :is(.trust-status:is(.pending, .opened, .under_review), .admin-status.warning) {
+  color: #7a4a00;
+}
+
+html[data-theme="light"] body .workora-trust-root :is(.trust-status:is(.hidden, .suspended, .cancelled, .error), .admin-status.negative) {
+  color: #991b1b;
+}

@@ -32,6 +32,9 @@ import {
 
 let root = null;
 let state = null;
+// Each mount gets a generation so a superseded mount (for example the
+// /app/admin -> /app/admin/security redirect) stops before touching new state.
+let mountGeneration = 0;
 const EVIDENCE_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','image/jpeg','image/png','image/webp']);
 const EVIDENCE_EXTENSIONS = new Set(['pdf','doc','docx','txt','jpg','jpeg','png','webp']);
 
@@ -517,9 +520,11 @@ export async function mountTrustAdminExperience({
   onNavigate,
 }) {
   unmountTrustAdminExperience();
+  const generation = ++mountGeneration;
   if (!user) return pageState('Log in required', 'Reviews, disputes, and administration are protected account areas.');
   pageState('Opening GoWorkora Trust', 'Loading only the records your account is authorized to see…');
   const profile = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (generation !== mountGeneration) return;
   if (profile.error || !profile.data) return pageState('Account unavailable', safeTrustError(profile.error));
   state = {
     supabase,
@@ -554,6 +559,7 @@ export async function mountTrustAdminExperience({
     }
     await renderCurrent();
   } catch (error) {
+    if (generation !== mountGeneration || !state) return;
     state.error = profile.data.role === 'admin'
       ? safeAdminSecurityError(error)
       : safeTrustError(error);
