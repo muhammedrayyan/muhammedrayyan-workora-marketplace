@@ -12,6 +12,17 @@
     }
   </script>
   <script>
+    // Apply the saved theme before first paint so pages never flash the wrong colours.
+    (() => {
+      let theme = "dark";
+      try { if (localStorage.getItem("goworkora.theme") === "light") theme = "light"; } catch { /* storage unavailable */ }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
+  <script>
     (() => {
       const initialPath = window.location.pathname;
       const wrapperMarker = "/goworkora/index.html";
@@ -167,6 +178,7 @@
   <link rel="stylesheet" href="./styles/client-page-polish.css?v=client-workspace-20261023">
   <link id="kinetic-ember-preview-styles" rel="stylesheet" href="./styles/pages/homepage-preview.css?v=ui-refresh-20261119" data-loaded="true">
   <link rel="stylesheet" href="./styles/site-chrome.css?v=unified-chrome-20261119">
+  <link rel="stylesheet" href="./styles/nocturne.css?v=nocturne-20261119">
   <link rel="modulepreload" href="./pages/homepage-preview.js?v=ui-refresh-20261119">
   <style>
     .gw-app-loading{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;background:#111318;color:#fff;transition:opacity .18s ease,visibility .18s ease}
