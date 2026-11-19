@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(18);
 
 create or replace function pg_temp.set_authenticated_user(p_user_id uuid)
 returns void
@@ -121,6 +121,14 @@ update public.profiles
 set account_status = 'active',
     email_verified_at = now(),
     onboarding_completed = true,
+    -- Completeness triggers recompute onboarding_completed when skills are
+    -- added, so the freelancer fixtures complete the real onboarding
+    -- requirements instead of only setting the flag.
+    onboarding_confirmed_at = now(),
+    country_code = 'GB',
+    timezone = 'Europe/London',
+    terms_accepted_at = now(),
+    privacy_accepted_at = now(),
     profile_visibility = case
       when id = '72000000-0000-4000-8000-000000000002' then 'private'
       else 'public'
@@ -135,8 +143,12 @@ select set_config('workora.allow_admin_moderation', 'off', true);
 
 update public.freelancer_profiles
 set professional_title = 'Operations Specialist',
-    bio = 'Complete fictional profile used only for local authorization tests.',
+    bio = 'Complete fictional profile used only for local authorization tests of client-initiated communications.',
     hourly_rate_minor = 5000,
+    currency = 'USD',
+    weekly_capacity_hours = 30,
+    country_code = 'GB',
+    timezone = 'Europe/London',
     availability_status = 'available',
     profile_slug = case
       when user_id = '72000000-0000-4000-8000-000000000001'
@@ -322,11 +334,30 @@ select is(
   'the invitation has a private conversation immediately'
 );
 
+-- Since 20261026120000_job_proposal_hiring_flow the client sends an offer and
+-- the contract is created when the freelancer accepts it.
 select lives_ok(
-  $$select public.accept_proposal_atomically(
-      '75000000-0000-4000-8000-000000000001'
+  $$select public.send_proposal_offer(
+      '75000000-0000-4000-8000-000000000001',
+      null,
+      150000,
+      '4 weeks',
+      'Local-only offer terms used to test contract conversation creation.'
     )$$,
-  'accepting a proposal creates the contract offer'
+  'the client can send an offer for the proposal'
+);
+
+reset role;
+select pg_temp.set_authenticated_user('72000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select lives_ok(
+  $$select public.respond_to_proposal_offer(
+      (select offer.id from public.proposal_offers as offer
+       where offer.proposal_id = '75000000-0000-4000-8000-000000000001'
+         and offer.status = 'pending'),
+      'accepted'
+    )$$,
+  'accepting the offer creates the contract'
 );
 select is(
   (
@@ -340,9 +371,6 @@ select is(
   'the contract offer has a private conversation immediately'
 );
 
-reset role;
-select pg_temp.set_authenticated_user('72000000-0000-4000-8000-000000000001');
-set local role authenticated;
 select is(
   public.can_access_conversation((
     select conversation.id

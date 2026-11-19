@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(11);
+select plan(12);
 
 select has_table('public', 'work_diary_entries', 'work diary table exists');
 select has_function('public', 'freelancer_financial_summary', array[]::text[], 'financial summary function exists');
@@ -62,6 +62,13 @@ select table_privs_are(
   'authenticated',
   array['DELETE', 'INSERT', 'SELECT', 'UPDATE'],
   'authenticated access remains RLS constrained'
+);
+select table_privs_are(
+  'public',
+  'work_diary_entries',
+  'anon',
+  array[]::text[],
+  'anonymous callers have no work diary privileges'
 );
 select function_privs_are(
   'public',

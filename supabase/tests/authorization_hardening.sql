@@ -348,7 +348,8 @@ select throws_ok(
       'Development & IT', 'entry', 'fixed', 1000, 'USD'
     )$$,
   '42501',
-  'new row violates row-level security policy for table "jobs"',
+  -- The active-account trigger (20260729120000) rejects the write before RLS.
+  'A verified active GoWorkora account is required',
   'pending marketplace insert is denied'
 );
 
@@ -424,7 +425,8 @@ select throws_ok(
       'a0000000-0000-4000-8000-000000000001'
     )$$,
   '42501',
-  'new row violates row-level security policy for table "saved_jobs"',
+  -- Rejected by the restrictive freelancer-role policy (20260729120000).
+  'new row violates row-level security policy "saved_jobs_freelancer_role" for table "saved_jobs"',
   'client cannot use freelancer saved-job permission'
 );
 select throws_ok(
@@ -529,10 +531,29 @@ select is(
   'conversation member can read its private attachment'
 );
 
--- Active administrator
+-- Active administrator. Administrator access requires a TOTP-backed AAL2
+-- session (20260729180000) and an active RBAC membership with legacy access
+-- (20260823180000); admin_mfa_security.sql covers the negative cases.
 reset role;
+insert into public.admin_memberships (user_id, role_key, status, provisioned_by_source)
+values ('40000000-0000-4000-8000-000000000001', 'super_admin', 'active', 'trusted_tool')
+on conflict (user_id) do update
+set role_key = excluded.role_key, status = excluded.status;
 select pg_temp.set_authenticated_user(
   '40000000-0000-4000-8000-000000000001'
+);
+select set_config(
+  'request.jwt.claims',
+  jsonb_build_object(
+    'sub', '40000000-0000-4000-8000-000000000001',
+    'role', 'authenticated',
+    'aal', 'aal2',
+    'amr', jsonb_build_array(jsonb_build_object(
+      'method', 'totp',
+      'timestamp', extract(epoch from now())::bigint
+    ))
+  )::text,
+  true
 );
 set local role authenticated;
 select is(public.is_admin(), true, 'trusted active administrator is recognized');

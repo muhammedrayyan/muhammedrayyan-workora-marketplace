@@ -95,6 +95,13 @@ set role = 'admin',
     profile_visibility = 'private'
 where id = '52000000-0000-4000-8000-000000000001';
 
+-- Since 20260823180000_admin_control_center an administrator also needs an
+-- active RBAC membership; legacy is_admin() maps to super_admin only.
+insert into public.admin_memberships (user_id, role_key, status, provisioned_by_source)
+values ('52000000-0000-4000-8000-000000000001', 'super_admin', 'active', 'trusted_tool')
+on conflict (user_id) do update
+set role_key = excluded.role_key, status = excluded.status;
+
 select pg_temp.set_admin_test_claims(
   '51000000-0000-4000-8000-000000000001',
   'aal1',
