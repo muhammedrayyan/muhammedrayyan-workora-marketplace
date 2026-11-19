@@ -706,7 +706,8 @@
       if(currentUser&&event==='SIGNED_IN'&&modal.classList.contains('open')&&authStep==='verify'&&!verificationSubmitting){verificationSucceeded=true;authNotice='Email verified in another tab. Finishing your account…';authBusy=true;renderAuth();setTimeout(()=>finishAuthenticatedUser(currentUser).finally(()=>{authBusy=false;renderAuth()}),0);return}
       if(currentUser)setTimeout(()=>loadProfileForUser(currentUser,false).then(()=>{updateAccountHeader();return renderCanonicalRoute()}),0)
     });
-    window.addEventListener('popstate',()=>void renderCanonicalRoute());
+    // Assigning location.hash fires popstate before hashchange; let hashchange canonicalize legacy hashes so the stale path is not rendered too.
+    window.addEventListener('popstate',()=>{if(location.hash&&location.hash!=='#top')return;void renderCanonicalRoute()});
     window.addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#top')return;const destination=pathFromLegacyHash(location.hash,currentRole()||'client');history.replaceState({},'',browserDestination(destination));void renderCanonicalRoute()});
     setInterval(()=>{if(authStep!=='verify')return;const button=document.querySelector('#resend-code');if(!button)return;const remaining=cooldownRemaining(lastCodeSentAt);button.textContent=remaining>0?`Resend in 0:${String(remaining).padStart(2,'0')}`:'Resend code';button.disabled=authBusy||verificationSucceeded||remaining>0},1000);
     window.addEventListener('storage',event=>{if(!otpSecurityStorageKey||event.key!==otpSecurityStorageKey)return;otpClientSecurityState=readOtpSecurityState(otpBrowserStorage(),otpSecurityStorageKey);lastCodeSentAt=otpClientSecurityState.lastRequestedAt||0;if(modal.classList.contains('open')&&authStep==='verify')renderAuth()});
