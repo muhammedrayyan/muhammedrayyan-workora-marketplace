@@ -5,3 +5,41 @@
 .talent-read-only{background:#f2f4f6;border:1px solid #d9dde5;border-radius:9px;color:#5d6570;font-size:11px;font-weight:750;padding:9px 11px}
 .talent-private-note{background:#fff8e6;border:1px solid #ffe09a;border-radius:11px;display:grid;gap:4px;margin:0 0 12px;padding:10px 12px}.talent-private-note strong{color:#5e4200;font-size:11px}.talent-private-note span{color:#715b28;font-size:11px;line-height:1.45}.talent-dialog input{background:#fff;border:1px solid #ccd6ce;border-radius:10px;color:#17271f;font:inherit;min-height:46px;padding:10px 12px;width:100%}
 @media(max-width:430px){.talent-card footer{align-items:flex-start;flex-direction:column}.talent-card-client-actions{width:100%}.talent-card-client-actions button{flex:1}}
+
+/* ---------- UI refresh: discovery skeletons, cards and filters ---------- */
+.talent-visually-hidden{border:0;clip:rect(0 0 0 0);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;white-space:nowrap;width:1px}
+.talent-sort{align-items:center;display:flex;gap:10px;flex:0 0 auto}
+.talent-sort>span{color:#4b5563;font-size:13px;font-weight:600;white-space:nowrap}
+.talent-sort select{font-size:14px;min-height:46px}
+.talent-filters select,.talent-filters input:not([type=checkbox]){min-height:44px}
+.talent-filter-actions button{min-height:44px}
+.talent-loading-grid{display:grid;gap:17px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.talent-skeleton-card{background:#fff;border:1px solid #eceef2;border-radius:18px;display:grid;gap:12px;min-height:300px;padding:22px}
+.talent-skeleton-card>span,.talent-skeleton-card .sk-chips i{animation:talent-shimmer 1.4s ease-in-out infinite;background:linear-gradient(90deg,#eef0f3 0%,#f7f8fa 45%,#eef0f3 90%);background-size:200% 100%;border-radius:8px;display:block}
+.talent-skeleton-card .sk-avatar{border-radius:14px;height:52px;width:52px}
+.talent-skeleton-card .sk-line{height:14px;width:72%}
+.talent-skeleton-card .sk-wide{height:18px;width:88%}
+.talent-skeleton-card .sk-short{width:46%}
+.talent-skeleton-card .sk-chips{animation:none;background:none;display:flex;gap:8px}
+.talent-skeleton-card .sk-chips i{height:26px;width:70px;border-radius:999px}
+.talent-skeleton-card .sk-button{align-self:end;height:44px;margin-top:auto;width:100%;border-radius:12px}
+@keyframes talent-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+.talent-layout-loading{display:block}
+.talent-metrics .talent-new-badge{background:#fff6d8;border-radius:999px;color:#6b4b00;font-size:11px;font-weight:700;padding:4px 9px}
+.talent-card footer{align-items:stretch;flex-direction:row;flex-wrap:wrap;gap:8px}
+.talent-card footer>a,.talent-card footer .talent-card-client-actions button{align-items:center;border-radius:12px;display:inline-flex;flex:1 1 auto;font-size:14px;font-weight:650;justify-content:center;min-height:44px;padding:0 16px;text-align:center}
+.talent-card footer .talent-card-primary{background:#111318;color:#fff;padding-left:16px}
+.talent-card footer .talent-card-primary:hover{background:#262a32}
+.talent-card footer .talent-card-secondary{background:#fff;border:1px solid #d9dde5;color:#111318;padding-left:16px}
+.talent-card footer .talent-card-secondary:hover{border-color:#111318}
+.talent-card-client-actions{display:flex;flex:1 1 100%;gap:8px}
+.talent-empty{border:1px solid #eceef2;border-radius:24px;box-shadow:0 8px 30px rgba(17,19,24,.06);padding:64px clamp(20px,5vw,64px)}
+.talent-empty h2{font-size:clamp(24px,2.6vw,32px);letter-spacing:-.03em;line-height:1.15;margin:14px auto 12px;max-width:560px}
+.talent-empty p{color:#4b5563;font-size:15px;line-height:1.65}
+.talent-empty-kicker{color:#8b6100;display:block;font-size:12px;font-weight:700;letter-spacing:.12em;margin-top:18px;text-transform:uppercase}
+.talent-launch-empty h2{margin-top:8px}
+.talent-empty-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.talent-empty-actions .btn{border-radius:12px;min-height:48px}
+@media(max-width:1100px){.talent-loading-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.talent-loading-grid{grid-template-columns:1fr}.talent-sort{grid-column:1/-1;width:100%}.talent-sort select{flex:1;width:100%}.talent-sort>span{display:none}.talent-empty-actions .btn{width:100%}.talent-empty{padding:44px 20px}}
+@media(prefers-reduced-motion:reduce){.talent-skeleton-card>span,.talent-skeleton-card .sk-chips i{animation:none}}

@@ -85,6 +85,32 @@ export function talentQueryFromFilters(filters) {
   return params.toString();
 }
 
+/** True when any filter or keyword narrows the results (sort and page do not). */
+export function hasActiveTalentFilters(filters) {
+  return talentQueryFromFilters({ ...filters, sort: "relevance", page: 1 }) !== "";
+}
+
+// Friendly working-region choices mapped onto the UTC offset range (minutes)
+// that search_freelancers already understands.
+export const TALENT_TIMEZONE_REGIONS = Object.freeze([
+  ["americas", "Americas (UTC−10 to UTC−3)", -600, -180],
+  ["europe-africa", "Europe & Africa (UTC−1 to UTC+3)", -60, 180],
+  ["middle-east-south-asia", "Middle East & South Asia (UTC+3 to UTC+6)", 180, 360],
+  ["asia-pacific", "Asia-Pacific (UTC+6 to UTC+13)", 360, 780],
+]);
+
+export function talentTimezoneRegion(filters) {
+  const match = TALENT_TIMEZONE_REGIONS.find(([, , min, max]) =>
+    String(filters.timezoneMin) === String(min) && String(filters.timezoneMax) === String(max));
+  if (match) return match[0];
+  return filters.timezoneMin !== "" || filters.timezoneMax !== "" ? "custom" : "";
+}
+
+export function timezoneRangeForRegion(region) {
+  const match = TALENT_TIMEZONE_REGIONS.find(([key]) => key === region);
+  return match ? { timezoneMin: String(match[2]), timezoneMax: String(match[3]) } : { timezoneMin: "", timezoneMax: "" };
+}
+
 export function talentRpcArgs(filters, { savedOnly = false } = {}) {
   const timezoneMin = nullable(filters.timezoneMin);
   const timezoneMax = nullable(filters.timezoneMax);

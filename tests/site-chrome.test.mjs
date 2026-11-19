@@ -106,7 +106,7 @@ test("every logged-out public surface uses the shared public menu", async () => 
   assert.match(theme, /body\.goworkora-public-feature\.workora-marketplace-active > #global-header[\s\S]*?display: flex !important;/);
   assert.match(
     theme,
-    /body\.goworkora-public-feature > :is\([\s\S]*?\.workora-jobs-root,[\s\S]*?\.workora-profile-root[\s\S]*?top: 82px;[\s\S]*?z-index: 20;/,
+    /body\.goworkora-public-feature > :is\([\s\S]*?\.workora-jobs-root,[\s\S]*?\.workora-profile-root[\s\S]*?position: relative;[\s\S]*?z-index: auto;/,
   );
   assert.match(shell, /platform-theme\.css\?v=public-nav-v3-20260830/);
 });

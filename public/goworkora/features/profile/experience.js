@@ -151,7 +151,7 @@ export function validateLanguageEntry(entry){
 }
 
 function showRoot(html){
-  if(!root){root=document.createElement('div');root.className='workora-profile-root';document.body.append(root)}
+  if(!root){root=document.createElement('div');root.className='workora-profile-root';document.body.insertBefore(root,document.querySelector('#global-footer'))}
   root.innerHTML=html;
   root.scrollTop=0;
 }

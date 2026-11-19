@@ -163,15 +163,23 @@ body.goworkora-public-feature.workora-marketplace-active > #global-header {
   display: flex !important;
 }
 
-/* Feature experiences are mounted as full-viewport layers. On logged-out
-   public routes they must begin below the shared site header and remain in a
-   lower stacking layer, otherwise the feature canvas covers the navigation. */
+/* Signed-in feature experiences are full-viewport layers. On logged-out public
+   routes they join the normal document flow instead: the page scrolls as a
+   whole, the shared header stays sticky and the site footer is reachable. */
 body.goworkora-public-feature > :is(
   .workora-jobs-root,
   .workora-profile-root
 ) {
-  top: 82px;
-  z-index: 20;
+  inset: auto;
+  min-height: calc(100vh - 84px);
+  overflow: visible;
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+
+body.goworkora-public-feature.workora-marketplace-active > #global-footer {
+  display: block;
 }
 
 body:not(.goworkora-home) .header {
