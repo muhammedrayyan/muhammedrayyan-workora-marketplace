@@ -338,6 +338,7 @@
       bindAuthControls();
     }
 
+    function returnDestination(role,complete){const requested=safeReturnTo(routeReturnTo,dashboardPath(role)),allowed=complete&&(!requested.startsWith('/app/jobs/new')||role==='client')&&(!requested.startsWith('/app/saved-talent')||role==='client')&&(!requested.startsWith('/app/saved-jobs')||role==='freelancer');return complete?(allowed?requested:dashboardPath(role)):postAuthenticationPath(role,complete)}
     async function loadProfileForUser(user,navigate=false){
       const metadata=user.user_metadata||{};
       const {data,error}=await supabase.from('profiles').select('role, full_name, location, headline, organization, email_verified_at, account_status, onboarding_completed, onboarding_step').eq('id',user.id).maybeSingle();
@@ -372,7 +373,7 @@
     async function finishAuthenticatedUser(user){
       const result=await loadProfileForUser(user,false);
       if(result.authorized&&result.complete&&!user.user_metadata?.profile_completed){const {data}=await supabase.auth.updateUser({data:{...user.user_metadata,profile_completed:true}});if(data.user)currentUser=data.user}
-      const destination=result.authorized?postAuthenticationPath(result.role,result.complete):result.restrictedPath||'/app/access-denied';
+      const destination=result.authorized?returnDestination(result.role,result.complete):result.restrictedPath||'/app/access-denied';routeReturnTo='/app';
       if(result.authorized)window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});
       navigateCanonical(destination,true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute();
       authStep=result.authorized?(result.complete?'complete':'loading'):'complete';
