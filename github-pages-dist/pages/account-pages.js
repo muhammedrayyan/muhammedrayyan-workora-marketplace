@@ -947,12 +947,19 @@ async function accountSettingsPage(context) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const button = event.currentTarget.querySelector("button[type=submit]");
+    const timezone = String(form.get("timezone") || "").trim() || "UTC";
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: timezone });
+    } catch {
+      status(root, "Enter a valid IANA timezone, such as America/Toronto or Europe/London.", "error");
+      return;
+    }
     button.disabled = true;
     status(root, "Saving account settings…");
     const { error: saveError } = await supabase.from("profiles").update({
       display_name: String(form.get("display_name") || "").trim(),
       full_name: String(form.get("display_name") || "").trim(),
-      timezone: String(form.get("timezone") || "").trim() || "UTC",
+      timezone,
       country_code: String(form.get("country_code") || "").trim().toUpperCase() || null,
       profile_visibility: String(form.get("profile_visibility") || "marketplace"),
     }).eq("id", user.id);
