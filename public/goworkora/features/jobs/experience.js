@@ -26,7 +26,7 @@ let notificationUser=null;
 let interviewCall=null;
 const esc=value=>{const node=document.createElement('span');node.textContent=value??'';return node.innerHTML};
 const status=value=>String(value||'').replaceAll('_',' ').replace(/\b\w/g,letter=>letter.toUpperCase());
-const date=value=>value?new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(value)):'Not set';
+const date=value=>value?new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(/^\d{4}-\d{2}-\d{2}$/.test(value)?new Date(`${value}T00:00:00`):new Date(value)):'Not set';
 const compensation=job=>job.engagement_type==='hourly'?`${formatMoney(job.hourly_min_minor,job.currency)} – ${formatMoney(job.hourly_max_minor??job.hourly_min_minor,job.currency)}/hr`:`${formatMoney(job.budget_min_minor,job.currency)} – ${formatMoney(job.budget_max_minor??job.budget_min_minor,job.currency)}`;
 const field=(label,name,value,type='text',extra='')=>`<label class="job-field"><span>${esc(label)}</span><input data-field="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
 const select=(label,name,value,values)=>`<label class="job-field"><span>${esc(label)}</span><select data-field="${name}">${values.map(item=>{const [id,text]=Array.isArray(item)?item:[item,item];return `<option value="${esc(id)}" ${id===value?'selected':''}>${esc(text)}</option>`}).join('')}</select></label>`;
