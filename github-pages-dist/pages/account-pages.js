@@ -2,6 +2,7 @@ import { renderFreelancerWorkspacePage } from "../features/freelancer/workspace.
 import { renderClientWorkspacePage } from "../features/client/workspace.js";
 import { safeStripeNavigationUrl } from "../shared/security.js";
 import { confirmDialog } from "../shared/confirm-dialog.js";
+import { createThemeToggle } from "../shared/theme.js";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   email_enabled: true,
@@ -90,6 +91,18 @@ function shell(title, eyebrow, body, { role, path }) {
         ${body}
       </div>
     </main>`;
+}
+
+function appearancePanel() {
+  return `<section class="pages-account-panel workspace-appearance" aria-labelledby="workspace-appearance-title">
+      <div><span>Appearance</span><h2 id="workspace-appearance-title">Theme</h2><p>Dark is the default. Light mode suits bright rooms and long reading sessions. The choice is saved on this browser.</p></div>
+      <div data-appearance-toggle></div>
+    </section>`;
+}
+
+function mountAppearanceToggle(root) {
+  const slot = root.querySelector("[data-appearance-toggle]");
+  if (slot && !slot.childElementCount) slot.append(createThemeToggle());
 }
 
 function status(root, message, kind = "info") {
@@ -917,8 +930,9 @@ function settingsOverview(context) {
     ["Privacy", "Control marketplace profile and location visibility.", "/app/settings/privacy"],
     ["Support", "Open and track an authenticated support request.", "/app/support"],
   ];
-  root.innerHTML = shell("Settings", "Account controls", `<section class="pages-account-grid">${cards.map(([title, description, href]) => `<a href="${href}" data-account-route="${href}"><strong>${title}</strong><span>${description}</span><small>Open settings →</small></a>`).join("")}</section>`, { role, path });
+  root.innerHTML = shell("Settings", "Account controls", `<section class="pages-account-grid">${cards.map(([title, description, href]) => `<a href="${href}" data-account-route="${href}"><strong>${title}</strong><span>${description}</span><small>Open settings →</small></a>`).join("")}</section>${appearancePanel()}`, { role, path });
   bindRoutes(root, onNavigate);
+  mountAppearanceToggle(root);
 }
 
 async function accountSettingsPage(context) {
@@ -941,6 +955,7 @@ async function accountSettingsPage(context) {
       </div>
       <button class="pages-account-button" type="submit">Save account settings</button>
     </form>
+    ${appearancePanel()}
     <section class="pages-account-panel pages-account-danger">
       <span>Account lifecycle</span><h2>Deactivate or request deletion</h2>
       <p>Requests require recent authentication. Active contracts must be resolved first. Financial and audit records are retained where required.</p>
@@ -948,6 +963,7 @@ async function accountSettingsPage(context) {
       <div class="pages-account-button-row"><button type="button" data-account-request="deactivation">Request deactivation</button><button type="button" data-account-request="deletion">Request deletion review</button></div>
     </section>`, { role, path });
   bindRoutes(root, onNavigate);
+  mountAppearanceToggle(root);
   root.querySelector("#pages-account-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);

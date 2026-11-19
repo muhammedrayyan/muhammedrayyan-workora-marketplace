@@ -1,13 +1,13 @@
 /* Signed-in freelancer workspace: shared black/gold page language and progressive page polish. */
 body.goworkora-freelancer-workspace {
-  --workspace-ink: #111318;
-  --workspace-gold: #ffb000;
-  --workspace-gold-hover: #e69d00;
-  --workspace-cloud: #f7f8fa;
-  --workspace-line: #d9dde5;
-  --workspace-muted: #626b78;
-  --workspace-card: #fff;
-  color: var(--workspace-ink);
+  --workspace-ink: var(--nx-text);
+  --workspace-gold: var(--nx-accent);
+  --workspace-gold-hover: var(--nx-accent-hover);
+  --workspace-cloud: var(--nx-bg);
+  --workspace-line: var(--nx-line-strong);
+  --workspace-muted: var(--ws-text-muted);
+  --workspace-card: var(--nx-panel);
+  color: var(--nx-text);
 }
 
 body.goworkora-freelancer-workspace .jobs-app,
@@ -50,7 +50,7 @@ body.goworkora-freelancer-workspace .notification-shell {
 
 .workspace-summary-grid article,
 .notification-summary article {
-  background: var(--workspace-card);
+  background: var(--nx-panel);
   border: 1px solid var(--nx-line);
   border-radius: 16px;
   box-shadow: none;
@@ -62,12 +62,12 @@ body.goworkora-freelancer-workspace .notification-shell {
 
 .workspace-summary-grid article:first-child,
 .notification-summary article:first-child {
-  border-top: 4px solid var(--workspace-gold);
+  border-top: 4px solid var(--nx-accent);
 }
 
 .workspace-summary-grid span,
 .notification-summary span {
-  color: var(--workspace-muted);
+  color: var(--ws-text-muted);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -82,7 +82,7 @@ body.goworkora-freelancer-workspace .notification-shell {
 
 .workspace-summary-grid small,
 .notification-summary small {
-  color: var(--workspace-muted);
+  color: var(--ws-text-muted);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -91,7 +91,7 @@ body.goworkora-freelancer-workspace .notification-shell {
 .notification-toolbar {
   align-items: end;
   background: var(--nx-panel);
-  border: 1px solid var(--workspace-line);
+  border: 1px solid var(--nx-line);
   border-radius: 16px;
   display: flex;
   gap: 12px;
@@ -107,7 +107,7 @@ body.goworkora-freelancer-workspace .notification-shell {
 
 .workspace-list-toolbar label,
 .notification-toolbar label {
-  color: var(--workspace-muted);
+  color: var(--ws-text-muted);
   display: grid;
   font-size: 11px;
   font-weight: 800;
@@ -120,7 +120,7 @@ body.goworkora-freelancer-workspace .notification-shell {
   background: var(--nx-panel);
   border: 1px solid var(--nx-line-strong);
   border-radius: 11px;
-  color: var(--workspace-ink);
+  color: var(--nx-text);
   min-height: 46px;
   padding: 0 14px;
   width: 100%;
@@ -129,7 +129,7 @@ body.goworkora-freelancer-workspace .notification-shell {
 .workspace-list-toolbar input:focus,
 .workspace-list-toolbar select:focus,
 .notification-toolbar input:focus {
-  border-color: var(--workspace-gold);
+  border-color: var(--nx-accent);
   box-shadow: 0 0 0 3px var(--nx-accent-soft);
   outline: none;
 }
@@ -141,7 +141,7 @@ body.goworkora-freelancer-workspace .notification-shell {
 
 body.goworkora-freelancer-workspace .notification-hero {
   align-items: end;
-  background: var(--workspace-ink);
+  background: var(--nx-panel);
   border: 0;
   border-radius: 24px;
   color: var(--nx-text);
@@ -152,7 +152,7 @@ body.goworkora-freelancer-workspace .notification-hero {
 }
 
 body.goworkora-freelancer-workspace .notification-hero::after {
-  background: var(--workspace-gold);
+  background: var(--nx-accent);
   border-radius: 50%;
   bottom: -100px;
   content: "";
@@ -163,13 +163,13 @@ body.goworkora-freelancer-workspace .notification-hero::after {
   width: 220px;
 }
 
-body.goworkora-freelancer-workspace .notification-hero span { color: var(--workspace-gold); }
+body.goworkora-freelancer-workspace .notification-hero span { color: var(--ws-accent-text); }
 body.goworkora-freelancer-workspace .notification-hero p { color: var(--nx-text-2); font-size: 15px; max-width: 690px; }
 body.goworkora-freelancer-workspace .notification-hero button {
-  background: var(--workspace-gold);
+  background: var(--nx-accent);
   border: 0;
   border-radius: 11px;
-  color: var(--workspace-ink);
+  color: var(--nx-accent-ink);
   font-weight: 850;
   min-height: 46px;
   padding: 0 17px;
@@ -193,7 +193,7 @@ body.goworkora-freelancer-workspace .notification-hero button:disabled { opacity
   min-height: 40px;
   padding: 0 13px;
 }
-.notification-toolbar nav button[aria-pressed="true"] { background: var(--workspace-ink); border-color: var(--workspace-ink); color: var(--nx-text); }
+.notification-toolbar nav button[aria-pressed="true"] { background: var(--nx-panel); border-color: var(--nx-line-strong); color: var(--nx-text); }
 .notification-toolbar > label { flex-basis: 240px; }
 
 body.goworkora-freelancer-workspace .notification-layout { align-items: start; grid-template-columns: minmax(0, 1fr) 330px; }
@@ -206,14 +206,14 @@ body.goworkora-freelancer-workspace .notification-card {
   transition: background 160ms ease, transform 160ms ease;
 }
 body.goworkora-freelancer-workspace .notification-card:hover { background: var(--nx-accent-soft); transform: translateX(2px); }
-body.goworkora-freelancer-workspace .notification-card.unread { background: var(--nx-accent-soft); box-shadow: inset 4px 0 var(--workspace-gold); }
-body.goworkora-freelancer-workspace .notification-icon { background: var(--workspace-ink); color: var(--workspace-gold); }
+body.goworkora-freelancer-workspace .notification-card.unread { background: var(--nx-accent-soft); box-shadow: inset 4px 0 var(--nx-accent-soft); }
+body.goworkora-freelancer-workspace .notification-icon { background: var(--nx-panel); color: var(--ws-accent-text); }
 body.goworkora-freelancer-workspace .status-chip.interview { background: var(--nx-accent-soft); color: var(--ws-accent-text); }
 
 /* Jobs, proposals and saved work */
 body.goworkora-freelancer-workspace .marketplace-intro,
 body.goworkora-freelancer-workspace .contracts-intro {
-  background: var(--workspace-ink);
+  background: var(--nx-panel);
   border-radius: 24px;
   color: var(--nx-text);
   margin-bottom: 20px;
@@ -223,7 +223,7 @@ body.goworkora-freelancer-workspace .contracts-intro {
 }
 body.goworkora-freelancer-workspace .marketplace-intro::after,
 body.goworkora-freelancer-workspace .contracts-intro::after {
-  background: var(--workspace-gold);
+  background: var(--nx-accent);
   border-radius: 50%;
   content: "";
   height: 180px;
@@ -234,7 +234,7 @@ body.goworkora-freelancer-workspace .contracts-intro::after {
   width: 180px;
 }
 body.goworkora-freelancer-workspace .marketplace-intro > div > span,
-body.goworkora-freelancer-workspace .contracts-intro > div > span { color: var(--workspace-gold); }
+body.goworkora-freelancer-workspace .contracts-intro > div > span { color: var(--ws-accent-text); }
 body.goworkora-freelancer-workspace .marketplace-intro p,
 body.goworkora-freelancer-workspace .contracts-intro p { color: var(--nx-text-2); font-size: 15px; }
 body.goworkora-freelancer-workspace .marketplace-intro .btn,
@@ -242,12 +242,12 @@ body.goworkora-freelancer-workspace .contracts-intro .btn { position: relative; 
 
 body.goworkora-freelancer-workspace .job-search-panel {
   background: var(--nx-panel);
-  border: 1px solid var(--workspace-line);
+  border: 1px solid var(--nx-line);
   border-radius: 17px;
-  color: var(--workspace-ink);
+  color: var(--nx-text);
   margin-bottom: 20px;
 }
-body.goworkora-freelancer-workspace .job-search-panel label > span { color: var(--workspace-muted); opacity: 1; }
+body.goworkora-freelancer-workspace .job-search-panel label > span { color: var(--ws-text-muted); opacity: 1; }
 body.goworkora-freelancer-workspace .job-search-panel input,
 body.goworkora-freelancer-workspace .job-search-panel select { border: 1px solid var(--nx-line-strong); }
 body.goworkora-freelancer-workspace .real-job-card,
@@ -278,12 +278,12 @@ body.goworkora-freelancer-workspace .my-proposal-actions a { border-radius: 10px
 
 /* Earnings, profile, reports, settings and support */
 body.goworkora-freelancer-workspace .payment-intro {
-  background: var(--workspace-ink);
+  background: var(--nx-panel);
   border-radius: 24px;
   color: var(--nx-text);
   padding: clamp(28px, 4vw, 44px);
 }
-body.goworkora-freelancer-workspace .payment-intro span { color: var(--workspace-gold); }
+body.goworkora-freelancer-workspace .payment-intro span { color: var(--ws-accent-text); }
 body.goworkora-freelancer-workspace .payment-intro p { color: var(--nx-text-2); font-size: 15px; }
 body.goworkora-freelancer-workspace .payment-metrics article,
 body.goworkora-freelancer-workspace .payment-panel,
@@ -298,28 +298,28 @@ body.goworkora-freelancer-workspace .pe-stats article {
 }
 body.goworkora-freelancer-workspace .payment-metrics article:first-child,
 body.goworkora-freelancer-workspace .pages-account-grid > a:first-child,
-body.goworkora-freelancer-workspace .pe-stats article:first-child { border-top: 4px solid var(--workspace-gold); }
+body.goworkora-freelancer-workspace .pe-stats article:first-child { border-top: 4px solid var(--nx-accent); }
 body.goworkora-freelancer-workspace .pages-account-heading span,
 body.goworkora-freelancer-workspace .pages-account-panel > span,
 body.goworkora-freelancer-workspace .pe-kicker,
 body.goworkora-freelancer-workspace .pe-stats span { color: var(--ws-accent-text); }
 body.goworkora-freelancer-workspace .pages-account-heading h1,
-body.goworkora-freelancer-workspace .pe-dashboard h1 { color: var(--workspace-ink); }
+body.goworkora-freelancer-workspace .pe-dashboard h1 { color: var(--nx-text); }
 body.goworkora-freelancer-workspace .pages-account-grid > a,
 body.goworkora-freelancer-workspace .pages-account-metrics > a { min-height: 150px; position: relative; }
 body.goworkora-freelancer-workspace .pages-account-grid > a::after,
-body.goworkora-freelancer-workspace .pages-account-metrics > a::after { color: var(--workspace-gold); content: "→"; font-size: 20px; position: absolute; right: 18px; top: 16px; }
+body.goworkora-freelancer-workspace .pages-account-metrics > a::after { color: var(--ws-accent-text); content: "→"; font-size: 20px; position: absolute; right: 18px; top: 16px; }
 body.goworkora-freelancer-workspace .pages-account-button,
 body.goworkora-freelancer-workspace .pages-account-button-row button,
 body.goworkora-freelancer-workspace .pages-account-button-row a,
-body.goworkora-freelancer-workspace .pe-button.dark { background: var(--workspace-ink); border-radius: 11px; }
+body.goworkora-freelancer-workspace .pe-button.dark { background: var(--nx-panel); border-radius: 11px; }
 body.goworkora-freelancer-workspace :is(.pages-account-button, .pages-account-button-row button:not(:last-child), .pages-account-button-row a, .pe-button.dark) { color: var(--nx-text); }
 body.goworkora-freelancer-workspace .pages-account-button:hover,
 body.goworkora-freelancer-workspace .pe-button.dark:hover { background: var(--nx-panel); }
 body.goworkora-freelancer-workspace .pe-dashboard { padding: 48px clamp(20px, 4vw, 58px) 82px; }
 
 body.goworkora-freelancer-workspace :is(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid var(--workspace-gold) !important;
+  outline: 3px solid var(--nx-accent) !important;
   outline-offset: 2px !important;
 }
 
@@ -353,4 +353,4 @@ body.goworkora-freelancer-workspace :is(a, button, input, select, textarea):focu
   body.goworkora-freelancer-workspace .contract-list-card { transition: none; }
 }
 
-body.goworkora-freelancer-workspace :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--workspace-gold); }
+body.goworkora-freelancer-workspace :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ws-accent-text); }
