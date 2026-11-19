@@ -86,11 +86,21 @@ function brandMarkup() {
 }
 
 function brandLink(className = "") {
-  return `<a class="ke-brand ${escapeHtml(className)}" href="/" data-route="/" aria-label="GoWorkora home">${brandMarkup()}</a>`;
+  return `<a class="ke-brand ${escapeHtml(className)}" href="/" data-route="/" aria-label="GoWorkora home">${brandMarkup()}<span class="ke-brand-compact" aria-hidden="true">${brandMarkMarkup()}<span>GoWorkora</span></span></a>`;
 }
 
 function brandMarkMarkup() {
   return `<img src="${escapeHtml(brandMarkUrl)}" alt="" aria-hidden="true">`;
+}
+
+// Four-dot glyph used on the round floating menu control.
+const MENU_GLYPH = '<i class="ke-menu-glyph" aria-hidden="true"><b></b><b></b><b></b><b></b></i>';
+
+function menuNavigationLinks(role, authReady) {
+  const navigationRole = authReady ? role : "freelancer";
+  return navigationItemsFor(navigationRole, false)
+    .map(([label, path], index) => `<a href="${escapeHtml(path)}" data-route="${escapeHtml(path)}"><span>${String(index + 1).padStart(2, "0")}</span>${escapeHtml(label)}</a>`)
+    .join("");
 }
 
 function previewHeader({ user, role, authReady }) {
@@ -107,59 +117,94 @@ function previewHeader({ user, role, authReady }) {
       ? `${routeLink(dashboardDestination, "Dashboard", "ke-button ke-button-coral ke-button-small")}<button class="ke-button ke-button-ghost ke-button-small" type="button" data-ke-signout>Sign out</button>`
       : `${routeLink("/login", "Log In", "ke-nav-login")}${routeLink("/signup", "Sign Up", "ke-button ke-button-coral ke-button-small")}`;
   return `<header class="ke-header">
-    <div class="ke-shell ke-header-inner">
+    <div class="ke-header-inner">
       ${brandLink("ke-brand-dark")}
       <nav class="ke-desktop-nav" aria-label="Primary navigation">
         ${publicNavigationLinks(role, authReady)}
       </nav>
-      <div class="ke-header-actions">${accountActions}<button class="ke-menu-trigger" type="button" aria-expanded="false" aria-controls="ke-mobile-menu" aria-label="Open menu"><span></span><span></span></button></div>
+      <div class="ke-header-actions">${accountActions}<button class="ke-menu-trigger" type="button" aria-expanded="false" aria-controls="ke-mobile-menu" aria-label="Open menu"><span class="ke-menu-word" aria-hidden="true">Menu</span>${MENU_GLYPH}</button></div>
     </div>
     <div class="ke-mobile-backdrop" data-ke-menu-backdrop hidden></div>
     <nav class="ke-mobile-menu" id="ke-mobile-menu" aria-label="Mobile primary navigation" hidden>
-      <div class="ke-mobile-menu-head">${brandLink("ke-brand-light")}<button type="button" data-ke-menu-close aria-label="Close menu">×</button></div>
-      ${publicNavigationLinks(role, authReady)}
+      <div class="ke-mobile-menu-head">${brandLink("ke-brand-light")}<button type="button" data-ke-menu-close aria-label="Close menu"><span aria-hidden="true">Close</span><i aria-hidden="true">×</i></button></div>
+      <p class="ke-menu-label" aria-hidden="true">Navigate</p>
+      <div class="ke-menu-links">${menuNavigationLinks(role, authReady)}</div>
       <div class="ke-mobile-account">${accountActions}</div>
+      <p class="ke-menu-foot" aria-hidden="true"><span>Hire better</span><span>Work smarter</span></p>
     </nav>
   </header>`;
 }
 
+function heroDecor() {
+  return `<div class="ke-hero-decor" aria-hidden="true">
+      <span class="ke-arc"><i></i><i></i></span>
+      <span class="ke-cross ke-cross-a">+</span><span class="ke-cross ke-cross-b">+</span><span class="ke-cross ke-cross-c">+</span><span class="ke-cross ke-cross-d">+</span>
+    </div>`;
+}
+
 function previewHero(role, authReady) {
+  return `<section class="ke-hero" aria-labelledby="ke-hero-title">
+    <div class="ke-shell ke-hero-stage">
+      ${heroDecor()}
+      <p class="ke-hero-tag"><span>GoWorkora</span><span>Freelance marketplace</span></p>
+      <div class="ke-hero-aside">
+        <p class="ke-eyebrow">The professional marketplace<br>for modern work</p>
+        <p class="ke-hero-word" aria-hidden="true">work smarter</p>
+        ${routeLink("/signup/freelancer", "Start freelancing", "ke-button ke-button-violet")}
+      </div>
+      <div class="ke-hero-rule" aria-hidden="true">
+        <span class="ke-rule-label">01 · Need</span>
+        <span class="ke-rule-label">Talent · Jobs · Work</span>
+        <span class="ke-rule-label ke-rule-label-end">04 · Outcome</span>
+      </div>
+      <a class="ke-hero-strip" href="/how-it-works" data-route="/how-it-works">
+        <img src="${escapeHtml(marketplaceImageUrl)}" alt="" width="900" height="907" decoding="async" fetchpriority="high">
+        <span class="ke-hero-strip-pill"><i aria-hidden="true"></i>How it works</span>
+      </a>
+      <div class="ke-hero-main">
+        <h1 id="ke-hero-title"><span class="ke-hero-small">Hire</span><span class="ke-hero-big">better</span><span class="ke-visually-hidden">, work smarter.</span></h1>
+      </div>
+      <div class="ke-hero-closing">
+        <p class="ke-hero-lede">Connect with skilled professionals or build a managed remote team through one focused, transparent marketplace.</p>
+        <div class="ke-hero-actions">
+          ${routeLink("/find-talent", "Start hiring", "ke-button ke-button-coral")}
+          ${routeLink("/find-work", "Browse Jobs", "ke-button ke-button-violet")}
+          ${authReady && role !== "freelancer" ? routeLink("/managed-services", "Explore Managed Services", "ke-text-link") : ""}
+        </div>
+      </div>
+    </div>
+    <div class="ke-shell ke-hero-search">
+      <form class="ke-market-search" data-ke-market-search>
+        <div class="ke-search-tabs" role="tablist" aria-label="Choose what to search">
+          <button class="active" type="button" role="tab" aria-selected="true" data-ke-search-mode="talent">I want to hire</button>
+          <button type="button" role="tab" aria-selected="false" data-ke-search-mode="jobs">I want to work</button>
+        </div>
+        <label for="ke-hero-query">What do you need help with?</label>
+        <div class="ke-search-control">
+          <span aria-hidden="true">⌕</span>
+          <input id="ke-hero-query" name="q" type="search" autocomplete="off" placeholder="Search by skill, role or keyword">
+          <a class="ke-search-submit" href="/find-talent" data-route="/find-talent" data-ke-search-submit aria-label="Search talent">Search</a>
+        </div>
+      </form>
+      <div class="ke-popular-searches" aria-label="Popular searches">
+        <span>Popular</span>
+        ${routeLink("/find-talent?q=customer%20support", "Customer support")}
+        ${routeLink("/find-talent?q=web%20development", "Web development")}
+        ${routeLink("/find-talent?q=virtual%20assistant", "Virtual assistance")}
+      </div>
+    </div>
+  </section>`;
+}
+
+function reelSection() {
   const heroVideo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     ? ""
     : `<video class="ke-hero-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" data-footage-source="Pexels video 7148578">
         <source src="${escapeHtml(heroVideoUrl)}" type="video/mp4">
       </video>`;
-  return `<section class="ke-hero" aria-labelledby="ke-hero-title">
+  return `<section class="ke-section ke-reel-section" aria-label="Marketplace workflow">
     <div class="ke-shell">
-      <div class="ke-hero-grid">
-        <div class="ke-hero-copy">
-          <p class="ke-eyebrow"><span aria-hidden="true"></span>The professional marketplace for modern work</p>
-          <h1 id="ke-hero-title">Find the right talent.<br><em>Move work forward.</em><i aria-hidden="true"></i></h1>
-          <p class="ke-hero-lede">Connect with skilled professionals or build a managed remote team through one focused, transparent marketplace.</p>
-          <form class="ke-market-search" data-ke-market-search>
-            <div class="ke-search-tabs" role="tablist" aria-label="Choose what to search">
-              <button class="active" type="button" role="tab" aria-selected="true" data-ke-search-mode="talent">I want to hire</button>
-              <button type="button" role="tab" aria-selected="false" data-ke-search-mode="jobs">I want to work</button>
-            </div>
-            <label for="ke-hero-query">What do you need help with?</label>
-            <div class="ke-search-control">
-              <span aria-hidden="true">⌕</span>
-              <input id="ke-hero-query" name="q" type="search" autocomplete="off" placeholder="Search by skill, role or keyword">
-              <a class="ke-search-submit" href="/find-talent" data-route="/find-talent" data-ke-search-submit aria-label="Search talent">Search</a>
-            </div>
-          </form>
-          <div class="ke-popular-searches" aria-label="Popular searches">
-            <span>Popular:</span>
-            ${routeLink("/find-talent?q=customer%20support", "Customer support")}
-            ${routeLink("/find-talent?q=web%20development", "Web development")}
-            ${routeLink("/find-talent?q=virtual%20assistant", "Virtual assistance")}
-          </div>
-          <div class="ke-hero-actions">
-            ${routeLink("/find-talent", "Browse Talent", "ke-button ke-button-coral")}
-            ${routeLink("/find-work", "Browse Jobs", "ke-button ke-button-violet")}
-            ${authReady && role !== "freelancer" ? routeLink("/managed-services", "Explore Managed Services", "ke-text-link") : ""}
-          </div>
-        </div>
+      <figure class="ke-reel" data-ke-reveal>
         <div class="ke-hero-media" aria-label="Illustrative GoWorkora marketplace workflow from a business requirement to approved work" data-preview-content="fictional">
           ${heroVideo}
           <div class="ke-hero-media-scrim" aria-hidden="true"></div>
@@ -179,13 +224,14 @@ function previewHero(role, authReady) {
               <span>Skills and availability aligned</span>
             </button>
             <button class="ke-story-card ke-story-profile" type="button" data-ke-story-card data-step="2" data-title="A profile becomes a conversation" data-copy="Open the profile, understand the professional’s approach and decide whether the working relationship feels right." aria-pressed="false">
-              <span class="ke-story-avatar" aria-hidden="true">HO</span>
-              <div><small>Professional profile</small><strong>Healthcare Operations Specialist</strong><span>Scheduling · Insurance · Operations</span></div>
-              <b><i aria-hidden="true"></i>Available</b>
+              <small>Professional profile</small>
+              <strong>Healthcare Operations Specialist</strong>
+              <span>Scheduling · Insurance · Available</span>
             </button>
             <button class="ke-story-card ke-story-success" type="button" data-ke-story-card data-step="3" data-title="Progress stays visible" data-copy="Clear milestones and thoughtful communication help both sides understand what has moved forward." aria-pressed="false">
-              <span aria-hidden="true">✓</span>
-              <div><small>Collaboration and success</small><strong>Milestone approved</strong><span>Work reviewed and ready for the next outcome.</span></div>
+              <small>Collaboration and success</small>
+              <strong>Milestone approved</strong>
+              <span>Reviewed and ready for the next outcome</span>
             </button>
           </div>
           <div class="ke-story-live" aria-live="polite">
@@ -194,7 +240,8 @@ function previewHero(role, authReady) {
             <span class="ke-story-progress" aria-hidden="true"><i data-ke-story-progress></i></span>
           </div>
         </div>
-      </div>
+        <figcaption class="ke-caption"><span><strong>From brief to approved work</strong><small>Illustrative marketplace workflow</small></span><i class="ke-dots" aria-hidden="true"><b></b><b></b><b></b></i></figcaption>
+      </figure>
     </div>
   </section>`;
 }
@@ -209,8 +256,22 @@ const VALUE_ITEMS = [
 function valueSection() {
   return `<section class="ke-section ke-value-section" aria-labelledby="ke-value-title">
     <div class="ke-shell">
-      <div class="ke-section-heading"><div><span class="ke-momentum" aria-hidden="true"><i></i></span><p class="ke-kicker">Why GoWorkora</p><h2 id="ke-value-title">Everything you need to move from idea to done.</h2></div><p>Discover professionals, agree on the work and keep every important next step clear in one marketplace.</p></div>
-      <div class="ke-value-grid">${VALUE_ITEMS.map(([number, title, copy]) => `<article class="ke-value-card"><span>${number}</span><div class="ke-geo-icon" aria-hidden="true"><i></i></div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(copy)}</p></article>`).join("")}</div>
+      <p class="ke-kicker ke-center">Why GoWorkora</p>
+      <h2 id="ke-value-title" class="ke-statement" data-ke-reveal><span>Everything you need</span><span>to move from idea to done.</span><span>One marketplace,</span><span>every next step clear.</span></h2>
+      <div class="ke-value-grid">${VALUE_ITEMS.map(([number, title, copy], index) => `<article class="ke-value-card" data-ke-reveal style="--ke-delay:${index * 80}ms"><span>${number}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(copy)}</p></article>`).join("")}</div>
+    </div>
+  </section>`;
+}
+
+const WORKFLOW_STEPS = ["Profiles", "Jobs", "Proposals", "Contracts", "Milestones", "Payments", "Messages"];
+
+function trustStrip() {
+  return `<section class="ke-section ke-trust-section" aria-labelledby="ke-trust-title">
+    <div class="ke-shell">
+      <div class="ke-trust" data-ke-reveal>
+        <h2 id="ke-trust-title" class="ke-kicker"><span aria-hidden="true"></span>One controlled workflow</h2>
+        <ul>${WORKFLOW_STEPS.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ul>
+      </div>
     </div>
   </section>`;
 }
@@ -220,9 +281,8 @@ function humanSection() {
     <div class="ke-shell">
       <div class="ke-human-frame" data-ke-reveal>
         <figure class="ke-human-photo">
-          <img src="${escapeHtml(humanCollaborationImageUrl)}" alt="Professionals gathered around a table sharing ideas" loading="lazy" decoding="async">
-          <div class="ke-human-note"><span aria-hidden="true">✦</span><strong>Better work happens together.</strong></div>
-          <figcaption><span>People first, process second.</span><a href="https://www.pexels.com/photo/group-of-people-gathered-around-wooden-table-3184360/" target="_blank" rel="noopener noreferrer">Photo by fauxels · Pexels</a></figcaption>
+          <div class="ke-human-image"><img src="${escapeHtml(humanCollaborationImageUrl)}" alt="Professionals gathered around a table sharing ideas" loading="lazy" decoding="async"></div>
+          <figcaption class="ke-caption"><span><strong>Better work happens together.</strong><small>People first, process second</small></span><a href="https://www.pexels.com/photo/group-of-people-gathered-around-wooden-table-3184360/" target="_blank" rel="noopener noreferrer">Photo · fauxels / Pexels</a></figcaption>
         </figure>
         <div class="ke-human-copy">
           <p class="ke-kicker">The human side of work</p>
@@ -267,10 +327,10 @@ function categoryCard(category, index) {
   const count = Number(category.jobs || 0);
   const [outcome, description] = categoryPresentation(category);
   const skills = [...new Set(category.skills || [])].slice(0, 4);
-  return `<a class="ke-category-card${index < 2 ? " ke-forward-cut" : ""}" href="/categories/${escapeHtml(category.slug)}" data-route="/categories/${escapeHtml(category.slug)}" data-ke-reveal style="--ke-delay:${Math.min(index * 70, 350)}ms">
-    <div class="ke-category-icon" aria-hidden="true">${String(index + 1).padStart(2, "0")}</div>
-    <div class="ke-category-copy"><span class="ke-category-label">${escapeHtml(category.name)}</span><h3>${escapeHtml(outcome)}</h3><p>${escapeHtml(description)}</p></div>
+  return `<a class="ke-category-card" href="/categories/${escapeHtml(category.slug)}" data-route="/categories/${escapeHtml(category.slug)}" data-ke-reveal style="--ke-delay:${Math.min(index * 70, 350)}ms;--ke-tile:${index % 6}">
+    <div class="ke-category-visual" aria-hidden="true"><span class="ke-category-icon">${String(index + 1).padStart(2, "0")}</span><span class="ke-category-ring"></span></div>
     <div class="ke-category-skills" aria-label="Example skills">${skills.length ? skills.map((skill) => `<span>${escapeHtml(skill)}</span>`).join("") : "<span>Explore relevant skills</span>"}</div>
+    <div class="ke-category-copy"><h3>${escapeHtml(outcome)}</h3><span class="ke-category-label">${escapeHtml(category.name)}</span><p>${escapeHtml(description)}</p></div>
     <footer><span>${count ? `${count} public ${count === 1 ? "job" : "jobs"}` : "Marketplace category"}</span><b>Explore marketplace <i aria-hidden="true">↗</i></b></footer>
   </a>`;
 }
@@ -287,11 +347,11 @@ function categoriesSection(data) {
         <p class="ke-kicker">Explore the marketplace</p>
         <h2 id="ke-categories-title">Find talent for every kind of work.</h2>
         <p>Start with the outcome you need. Explore professional disciplines, compare relevant skills and move directly into talent discovery.</p>
-        ${routeLink("/categories", "Open the talent directory", "ke-category-directory-action")}
+        ${routeLink("/categories", "Open the talent directory", "ke-category-directory-action ke-button ke-button-violet")}
       </div>
       <figure class="ke-category-media" data-ke-reveal style="--ke-delay:120ms">
-        <img src="${escapeHtml(marketplaceImageUrl)}" alt="Illustration of professional profile cards in a talent marketplace" loading="lazy" decoding="async">
-        <figcaption><span>Explore by outcome</span><strong>From specialist skills to business results.</strong><small>Illustrative marketplace view</small></figcaption>
+        <div class="ke-category-media-frame"><img src="${escapeHtml(marketplaceImageUrl)}" alt="Illustration of professional profile cards in a talent marketplace" loading="lazy" decoding="async"></div>
+        <figcaption class="ke-caption"><span><strong>From specialist skills to business results.</strong><small>Explore by outcome · Illustrative view</small></span><i class="ke-dots" aria-hidden="true"><b></b><b></b><b></b></i></figcaption>
       </figure>
     </div>
     ${content}
@@ -308,12 +368,11 @@ function talentCard(person, index) {
   const experience = person.experience_level ? titleCase(person.experience_level) : "Professional";
   const location = person.public_location || "Location private";
   const timezone = person.timezone || "Timezone available in profile";
-  return `<a class="ke-talent-card ke-forward-cut" href="/find-talent/${escapeHtml(person.profile_slug)}" data-route="/find-talent/${escapeHtml(person.profile_slug)}" data-ke-reveal style="--ke-delay:${Math.min(index * 90, 270)}ms">
-    <header><span class="ke-talent-number">${person.is_demo ? "Demo profile" : `Featured profile ${String(index + 1).padStart(2, "0")}`}</span>${person.availability_status ? `<span class="ke-availability"><i></i>${escapeHtml(titleCase(person.availability_status))}</span>` : ""}</header>
+  return `<a class="ke-talent-card" href="/find-talent/${escapeHtml(person.profile_slug)}" data-route="/find-talent/${escapeHtml(person.profile_slug)}" data-ke-reveal style="--ke-delay:${Math.min(index * 90, 270)}ms">
+    <header><span class="ke-talent-number">${person.is_demo ? "Demo profile" : `Profile ${String(index + 1).padStart(2, "0")}`}</span>${person.availability_status ? `<span class="ke-availability"><i></i>${escapeHtml(titleCase(person.availability_status))}</span>` : ""}</header>
     <div class="ke-talent-identity"><span class="ke-talent-avatar">${person.avatar_url ? `<img src="${escapeHtml(person.avatar_url)}" alt="" loading="lazy" decoding="async">` : escapeHtml(initials)}</span><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(safePublicProfessionalTitle(person.professional_title, "Professional freelancer"))}</p></div></div>
     <div class="ke-talent-skills">${publicDetails.map((detail) => `<span>${escapeHtml(detail)}</span>`).join("")}</div>
     <div class="ke-talent-meta"><span><small>Experience</small><strong>${escapeHtml(experience)}</strong></span><span><small>Location</small><strong>${escapeHtml(location)}</strong></span><span><small>Timezone</small><strong>${escapeHtml(timezone)}</strong></span></div>
-    <div class="ke-talent-review"><span>Review the full profile</span><p>Open the public profile to explore the professional summary, portfolio and available experience.</p></div>
     <div class="ke-talent-proof">${Number(person.average_rating) > 0 ? `<span>★ ${Number(person.average_rating).toFixed(1)} genuine rating</span>` : "<span>Public professional profile</span>"}${Number(person.completed_contracts_count) > 0 ? `<span>${Number(person.completed_contracts_count)} completed contracts</span>` : ""}</div>
     ${person.is_demo ? '<p class="ke-demo-profile-copy">Fictional demonstration profile.</p>' : ""}
     <footer><div><small>Hourly rate</small><strong>${escapeHtml(formatTalentRate(person.hourly_rate_minor, person.currency))}</strong></div><span class="ke-talent-action">View Profile <b aria-hidden="true">↗</b></span></footer>
@@ -336,7 +395,7 @@ function launchSection(role) {
     </article>`;
   return `<section class="ke-section ke-talent-section ke-launch-section" aria-labelledby="ke-talent-title"><div class="ke-shell">
     <div class="ke-launch" data-ke-reveal>
-      <div class="ke-launch-copy"><span class="ke-momentum" aria-hidden="true"><i></i></span><p class="ke-kicker">Now opening</p><h2 id="ke-talent-title">A new marketplace, ready for its first members.</h2><p>GoWorkora has just opened its doors. Early profiles and briefs get noticed first — join now and help shape how great work gets done.</p></div>
+      <div class="ke-launch-copy"><p class="ke-kicker"><span class="ke-live-dot" aria-hidden="true"></span>Now opening</p><h2 id="ke-talent-title">A new marketplace, ready for its first members.</h2><p>GoWorkora has just opened its doors. Early profiles and briefs get noticed first — join now and help shape how great work gets done.</p></div>
       <div class="ke-launch-grid${freelancerCard && clientCard ? "" : " ke-launch-grid-single"}">${freelancerCard}${clientCard}</div>
     </div>
   </div></section>`;
@@ -344,12 +403,12 @@ function launchSection(role) {
 
 function talentSection(data) {
   let content;
-  if (data.loading) content = `<div class="ke-talent-grid ke-skeleton-grid" aria-label="Loading public talent">${Array.from({ length: 4 }, () => "<span></span>").join("")}</div>`;
+  if (data.loading) content = `<div class="ke-talent-grid ke-skeleton-grid" aria-label="Loading public talent">${Array.from({ length: 3 }, () => "<span></span>").join("")}</div>`;
   else if (data.error) content = sectionState("Public talent could not be loaded", "GoWorkora could not retrieve permitted public profiles. Try the full discovery page.", routeLink("/find-talent", "Find Talent", "ke-button ke-button-coral"));
   else if (!data.items.length) return launchSection(data.role);
-  else content = `<div class="ke-talent-grid">${data.items.slice(0, 4).map(talentCard).join("")}</div>`;
+  else content = `<div class="ke-talent-grid">${data.items.slice(0, 3).map(talentCard).join("")}</div>`;
   return `<section class="ke-section ke-talent-section" aria-labelledby="ke-talent-title"><div class="ke-shell">
-    <div class="ke-talent-heading ke-heading-dark" data-ke-reveal><div><span class="ke-momentum" aria-hidden="true"><i></i></span><p class="ke-kicker">Featured talent</p><h2 id="ke-talent-title">Hire professionals with the skills you need.</h2></div><p>Review the public details that matter, compare relevant experience and open the full profile when you are ready to go deeper.</p></div>
+    <div class="ke-talent-heading" data-ke-reveal><div><p class="ke-kicker">Featured talent</p><h2 id="ke-talent-title">Hire professionals with the skills you need.</h2></div><p>Review the public details that matter, compare relevant experience and open the full profile when you are ready to go deeper.</p></div>
     <div class="ke-talent-showcase">
       <aside class="ke-talent-promise" data-ke-reveal>
         <span class="ke-talent-promise-label">Build your shortlist</span>
@@ -362,7 +421,7 @@ function talentSection(data) {
         <p class="ke-talent-match-legend" aria-label="Compare skills, experience and availability"><span>Skills</span><i>+</i><span>Experience</span><i>+</i><span>Availability</span></p>
         <h3>Professional profiles, clear next steps.</h3>
         <p>Compare the signals that shape a focused shortlist, then continue into talent search.</p>
-        ${routeLink("/find-talent", "Browse all talent", "ke-talent-browse-action")}
+        ${routeLink("/find-talent", "Browse all talent", "ke-talent-browse-action ke-button ke-button-violet")}
       </aside>
       ${content}
     </div>
@@ -399,12 +458,12 @@ function jobCard(job, skillMap, index) {
   const skills = (skillMap[job.id] || []).slice(0, 4);
   const company = job.company_name || "GoWorkora client";
   const location = titleCase(job.location_type || "remote");
-  return `<a class="ke-job-card ke-forward-cut" href="/jobs/${escapeHtml(job.slug)}" data-route="/jobs/${escapeHtml(job.slug)}" data-ke-reveal style="--ke-delay:${Math.min(index * 90, 180)}ms">
-    <div class="ke-job-index"><span>${String(index + 1).padStart(2, "0")}</span><i aria-hidden="true"></i></div>
+  return `<a class="ke-job-card" href="/jobs/${escapeHtml(job.slug)}" data-route="/jobs/${escapeHtml(job.slug)}" data-ke-reveal style="--ke-delay:${Math.min(index * 90, 180)}ms">
+    <div class="ke-job-index"><span>${String(index + 1).padStart(2, "0")}</span></div>
     <div class="ke-job-main">
       <header><span>${escapeHtml(titleCase(job.engagement_type))}</span><div><strong class="ke-job-status"><i aria-hidden="true"></i>Open opportunity</strong>${job.is_demo ? '<b class="ke-demo-badge">Demo</b>' : ""}</div></header>
       <h3>${escapeHtml(job.title)}</h3>
-      <p class="ke-job-company">${escapeHtml(company)} <i aria-hidden="true"></i> ${escapeHtml(location)}</p>
+      <p class="ke-job-company">${escapeHtml(company)} · ${escapeHtml(location)}</p>
       ${job.is_demo ? '<p class="ke-demo-copy">Demonstration opportunity — not a genuine paid job.</p>' : ""}
       <div class="ke-job-skills">${skills.length ? skills.map((skill) => `<span>${escapeHtml(skill)}</span>`).join("") : "<span>Professional skills listed in opportunity</span>"}</div>
     </div>
@@ -421,7 +480,7 @@ function jobsSection(data) {
   else if (!data.items.length) return `<section class="ke-section ke-jobs-section" hidden></section>`;
   else content = `<div class="ke-job-grid">${data.items.slice(0, 3).map((job, index) => jobCard(job, data.skillMap, index)).join("")}</div>`;
   return `<section class="ke-section ke-jobs-section" aria-labelledby="ke-jobs-title"><div class="ke-shell">
-    <div class="ke-jobs-heading" data-ke-reveal><div><p class="ke-kicker">Featured jobs</p><h2 id="ke-jobs-title">Find work that fits the way you work.</h2></div><div><p>Browse public opportunities with the engagement details, timing and scope visible before you take the next step.</p>${routeLink("/find-work", "Open the opportunity board", "ke-jobs-board-action")}</div></div>
+    <div class="ke-jobs-heading" data-ke-reveal><div><p class="ke-kicker">Featured jobs</p><h2 id="ke-jobs-title">Find work that fits the way you work.</h2></div><div><p>Browse public opportunities with the engagement details, timing and scope visible before you take the next step.</p>${routeLink("/find-work", "Open the opportunity board", "ke-jobs-board-action ke-button ke-button-violet")}</div></div>
     ${content}
   </div></section>`;
 }
@@ -430,27 +489,33 @@ function managedSection() {
   const managedVideo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     ? ""
     : `<video class="ke-managed-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" data-footage-source="Pexels video 7148578"><source src="${escapeHtml(heroVideoUrl)}" type="video/mp4"></video>`;
-  return `<section class="ke-managed" aria-labelledby="ke-managed-title"><div class="ke-shell ke-managed-grid" data-ke-reveal>
-    <div class="ke-managed-citron"><span class="ke-go-spark" aria-hidden="true"></span><p class="ke-kicker">GoWorkora Managed Services</p><h2 id="ke-managed-title">Need more than a marketplace?</h2><p>Build a more supported remote workforce around clearly defined roles, responsibilities and outcomes.</p>${routeLink("/managed-services", "Design a managed team", "ke-managed-action")}</div>
-    <div class="ke-managed-plum">${managedVideo}<div class="ke-managed-scrim" aria-hidden="true"></div><div class="ke-managed-content"><span class="ke-preview-label">Remote collaboration in motion</span><ul><li><i aria-hidden="true"></i><span><strong>Talent sourcing</strong><small>Find professionals aligned to the role.</small></span></li><li><i aria-hidden="true"></i><span><strong>Managed remote professionals</strong><small>Shape a dependable long-term workforce.</small></span></li><li><i aria-hidden="true"></i><span><strong>Workforce support</strong><small>Keep expectations and communication clear.</small></span></li><li><i aria-hidden="true"></i><span><strong>Operational assistance</strong><small>Support coordination around day-to-day delivery.</small></span></li></ul><p class="ke-managed-caption"><i aria-hidden="true"></i> A more supported path from hiring need to ongoing work.</p></div></div>
+  return `<section class="ke-section ke-managed" aria-labelledby="ke-managed-title"><div class="ke-shell ke-managed-grid" data-ke-reveal>
+    <div class="ke-managed-citron"><p class="ke-kicker">GoWorkora Managed Services</p><h2 id="ke-managed-title">Need more than a marketplace?</h2><p>Build a more supported remote workforce around clearly defined roles, responsibilities and outcomes.</p>${routeLink("/managed-services", "Design a managed team", "ke-managed-action ke-button ke-button-violet")}</div>
+    <figure class="ke-managed-plum"><div class="ke-managed-media">${managedVideo}<div class="ke-managed-scrim" aria-hidden="true"></div><ul class="ke-managed-content"><li><span><strong>Talent sourcing</strong><small>Find professionals aligned to the role.</small></span></li><li><span><strong>Managed remote professionals</strong><small>Shape a dependable long-term workforce.</small></span></li><li><span><strong>Workforce support</strong><small>Keep expectations and communication clear.</small></span></li><li><span><strong>Operational assistance</strong><small>Support coordination around day-to-day delivery.</small></span></li></ul></div><figcaption class="ke-caption"><span><strong>Remote collaboration in motion</strong><small>A more supported path from hiring need to ongoing work</small></span><i class="ke-dots" aria-hidden="true"><b></b><b></b><b></b></i></figcaption></figure>
   </div></section>`;
 }
 
 function finalCta() {
-  return `<section class="ke-final-cta" aria-labelledby="ke-final-title"><div class="ke-final-glow" aria-hidden="true"></div><div class="ke-shell ke-final-inner"><div class="ke-final-brand">${brandMarkMarkup()}<div><span class="ke-go-spark" aria-hidden="true"></span><h2 id="ke-final-title">Your next great working relationship starts here.</h2><p>Hire skilled professionals or take the next step in your freelance career with GoWorkora.</p></div></div><div class="ke-final-actions"><button class="ke-button ke-button-coral" type="button" data-ke-start-hiring>Start Hiring</button>${routeLink("/signup/freelancer", "Start Freelancing", "ke-button ke-button-violet")}</div></div></section>`;
+  return `<section class="ke-final-cta" aria-labelledby="ke-final-title"><div class="ke-shell ke-final-inner">
+    <span class="ke-arc ke-final-arc" aria-hidden="true"><i></i><i></i></span>
+    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire better.</span><span>Work smarter.</span></h2><p>Hire skilled professionals or take the next step in your freelance career with GoWorkora.</p></div>
+    <div class="ke-final-actions"><button class="ke-button ke-button-coral" type="button" data-ke-start-hiring>Start Hiring</button>${routeLink("/signup/freelancer", "Start Freelancing", "ke-button ke-button-violet")}</div>
+    <div class="ke-final-rule" aria-hidden="true"><span>Talent</span><span>Jobs</span><span>Work</span></div>
+  </div></section>`;
 }
 
 function previewFooter(role, authReady) {
   const group = (title, links) => `<div><h2>${escapeHtml(title)}</h2>${links.map(([label, path]) => routeLink(path, label)).join("")}</div>`;
-  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire Better.<br>Work Smarter.</p></div><nav class="ke-footer-links" aria-label="Footer">
+  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire better.<br>Work smarter.</p></div><nav class="ke-footer-links" aria-label="Footer">
     ${footerGroupsFor(role, authReady).map(([title, links]) => group(title, links)).join("")}
   </nav></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire Better. Work Smarter.</span></div></div></footer>`;
 }
 
 function initialMarkup(context) {
   return `<div class="ke-preview">
+    <div class="ke-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
     ${previewHeader(context)}
-    <main>${previewHero(context.role, context.authReady)}${valueSection()}${humanSection()}${categoriesSection({ loading: true })}${talentSection({ loading: true })}${processSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
+    <main>${previewHero(context.role, context.authReady)}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
     ${previewFooter(context.role, context.authReady)}
   </div>`;
 }
@@ -570,6 +635,27 @@ function bindMenu(root) {
   return () => {
     document.removeEventListener("keydown", onKeydown);
     close(false);
+  };
+}
+
+// Past the hero the floating header condenses to the round logo and the round
+// menu control (plus the account actions), so it never sits on top of copy.
+function bindHeaderCondense(root) {
+  const header = root.querySelector(".ke-header");
+  if (!header) return () => {};
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    header.classList.toggle("is-condensed", window.scrollY > 120);
+  };
+  const onScroll = () => {
+    if (!frame) frame = window.requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  update();
+  return () => {
+    window.removeEventListener("scroll", onScroll);
+    if (frame) window.cancelAnimationFrame(frame);
   };
 }
 
@@ -820,9 +906,11 @@ function bindPreviewActions(root, { onSignOut, onStartHiring }) {
   root.querySelector("[data-ke-start-hiring]")?.addEventListener("click", onStartHiring);
   const cleanupMenu = bindMenu(root);
   const cleanupSearch = bindHeroSearch(root);
+  const cleanupCondense = bindHeaderCondense(root);
   refreshScrollReveals(root);
   refreshInteractiveElements(root);
   menuCleanup = () => {
+    cleanupCondense();
     cleanupSearch();
     cleanupMenu();
   };

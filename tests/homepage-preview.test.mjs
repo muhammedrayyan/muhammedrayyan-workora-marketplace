@@ -163,42 +163,36 @@ test("refined marketplace sections use media, distinct actions, and scroll-safe 
   assert.match(source, /Compare skills, experience and availability/);
   assert.match(source, /function bindScrollReveals/);
   assert.match(source, /IntersectionObserver/);
+  // Nocturne: media panels carry a caption (title + mono subtitle) below them.
+  assert.match(source, /class="ke-caption"/);
+  assert.match(source, /function reelSection/);
+  assert.match(source, /function trustStrip/);
   assert.match(styles, /\.ke-preview \[data-ke-reveal\]/);
   assert.match(styles, /@keyframes ke-rail-flow/);
-  assert.match(styles, /@keyframes ke-talent-radar/);
-  assert.match(styles, /@keyframes ke-talent-skill-scan/);
-  assert.match(styles, /@keyframes ke-human-note-settle/);
+  assert.match(styles, /\.ke-preview \.ke-caption\s*\{/);
+  assert.match(styles, /\.ke-preview \.ke-arc\s*\{/);
+  assert.match(styles, /\.ke-preview \.ke-hero-rule::before/);
   assert.match(styles, /\.ke-human-perspectives/);
   assert.match(styles, /\.ke-talent-showcase\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(styles, /\.ke-preview \.ke-talent-card\s*\{[\s\S]*?height:\s*650px/);
   assert.match(styles, /\.ke-category-media img/);
   assert.match(styles, /\.ke-job-card\s*\{[\s\S]*?grid-template-columns:/);
   assert.match(styles, /@media\s*\(max-width:\s*640px\)/);
 });
 
-test("homepage tokens, responsive rules, focus styles, and reduced motion follow the approved system", async () => {
+test("homepage tokens, responsive rules, focus styles, and reduced motion follow the Nocturne system", async () => {
   const styles = await read("../public/goworkora/styles/pages/homepage-preview.css");
 
-  for (const color of [
-    "#111318",
-    "#f7f8fa",
-    "#ffb000",
-    "#e69d00",
-    "#d9dde5",
-    "#eceef2",
-    "#16a34a",
-  ]) {
-    assert.match(styles, new RegExp(color, "i"), color);
+  // Colours come from the theme tokens so html[data-theme] switches the page.
+  for (const token of ["--nx-bg", "--nx-panel", "--nx-text", "--nx-text-2", "--nx-line", "--nx-accent", "--nx-mono", "--nx-invert"]) {
+    assert.match(styles, new RegExp(`var\\(${token}\\)`), token);
   }
-  assert.match(styles, /Inter Tight/);
-  assert.match(styles, /Inter/);
-  assert.match(styles, /Manrope/);
+  assert.match(styles, /html\[data-theme="light"\] \.ke-preview/);
+  assert.doesNotMatch(styles, /Inter Tight|Manrope/);
   assert.match(styles, /:focus-visible/);
   assert.match(styles, /@media\s*\(max-width:\s*1180px\)/);
   assert.match(styles, /@media\s*\(max-width:\s*820px\)/);
-  assert.match(styles, /@media\s*\(max-width:\s*560px\)/);
+  assert.match(styles, /@media\s*\(max-width:\s*640px\)/);
   assert.match(styles, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
-  assert.match(styles, /grid-template-columns:\s*35fr 65fr/);
   assert.match(styles, /\.ke-market-search/);
   assert.match(styles, /\.ke-marketplace-story/);
   assert.match(styles, /\.ke-category-skills/);
@@ -207,16 +201,22 @@ test("homepage tokens, responsive rules, focus styles, and reduced motion follow
   assert.match(styles, /\.ke-preview \.ke-button-violet/);
   assert.match(styles, /\.ke-preview \.ke-talent-card/);
   assert.match(styles, /filter:\s*invert\(1\) hue-rotate\(180deg\)/);
+  // Light display type, pill controls and the phone bottom bar.
+  assert.match(styles, /\.ke-preview \.ke-hero h1\s*\{[\s\S]*?font-weight:\s*400/);
+  assert.match(styles, /border-radius:\s*var\(--nx-pill\)/);
+  assert.match(styles, /@media \(max-width: 820px\) \{[\s\S]*?\.ke-preview \.ke-header-inner \{[\s\S]*?bottom:\s*12px/);
 });
 
 test("homepage typography keeps marketplace metadata readable and contrast-safe", async () => {
   const styles = await read("../public/goworkora/styles/pages/homepage-preview.css");
+  const chrome = await read("../public/goworkora/styles/site-chrome.css");
 
-  assert.match(styles, /Typography readability QA/);
-  assert.match(styles, /\.ke-preview \.ke-value-card > span\s*\{[\s\S]*?color:\s*#6b7280;[\s\S]*?font-size:\s*12px/);
-  assert.match(styles, /\.ke-preview \.ke-talent-card footer strong\s*\{\s*color:\s*#111318/);
-  assert.match(styles, /\.ke-preview \.ke-job-card footer small\s*\{[\s\S]*?color:\s*rgba\(255,\s*255,\s*255,\s*0\.76\);[\s\S]*?font-size:\s*11px/);
-  assert.match(styles, /\.ke-preview \.ke-footer-links a\s*\{[\s\S]*?font-size:\s*14px/);
+  assert.match(styles, /\.ke-preview \.ke-value-card > span\s*\{[\s\S]*?font-family:\s*var\(--nx-mono\);[\s\S]*?font-size:\s*12px/);
+  assert.match(styles, /\.ke-preview \.ke-talent-card footer strong\s*\{\s*color:\s*var\(--nx-text\)/);
+  assert.match(styles, /\.ke-preview \.ke-job-card footer small\s*\{[\s\S]*?color:\s*var\(--nx-text-2\);[\s\S]*?font-size:\s*11px/);
+  // Accent used as text gets a darker amber in the light theme (AA contrast).
+  assert.match(styles, /html\[data-theme="light"\] \.ke-preview \{\s*--ke-accent-text:\s*#7a5000;/);
+  assert.match(chrome, /\.ke-preview \.ke-footer-links\) a \{[\s\S]*?font-size:\s*15px/);
   assert.match(styles, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.ke-preview \.ke-scene-toggle\s*\{\s*font-size:\s*0/);
 });
 
