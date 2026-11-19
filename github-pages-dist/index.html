@@ -216,7 +216,7 @@
   <script type="module">
     import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=goworkora-rebrand-20260728';
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=unified-chrome-20261119';
-    import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=profile-preview-shell-20261026';
+    import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-tabbar-20261119';
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm';
     import {
       OTP_LENGTH,
@@ -263,7 +263,8 @@
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, safeReturnTo } from './routing/site-routes.js?v=proposal-routes-20261023';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=how-work-system-20260830';
     import { renderAccountPage } from './pages/account-pages.js?v=client-workspace-privacy-20260811';
-    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=client-workspace-20260811';
+    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-tabbar-20261119';
+    import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-tabbar-20261119';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=public-nav-20260830';
 
     document.documentElement.dataset.applicationName=APP_NAME;
@@ -702,6 +703,7 @@
     const postJob=()=>{const role=currentRole();if(!currentUser)navigateCanonical('/signup/client?returnTo=/app/jobs/new');else if(role==='client')navigateCanonical('/app/jobs/new');else if(role==='freelancer'){toast('Freelancer accounts can find work here.');navigateCanonical('/find-work')}else navigateCanonical('/app/admin')};
     canonicalizeLegacyLinks();
     bindCanonicalLinks();
+    bindWorkspaceTabBars();
     const canonicalLinkObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(!(node instanceof Element))return;canonicalizeLegacyLinks(node);bindCanonicalLinks(node)})));
     canonicalLinkObserver.observe(document.body,{childList:true,subtree:true});
     const footerPostJob=[...document.querySelectorAll('#global-footer a')].find(link=>link.textContent.trim()==='Post a Job');

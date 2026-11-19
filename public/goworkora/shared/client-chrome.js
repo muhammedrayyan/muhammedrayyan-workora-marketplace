@@ -1,3 +1,5 @@
+import { workspaceTabBar } from "./workspace-tabbar.js";
+
 const CLIENT_WORKSPACE_EXCLUSIONS = new Set([
   "/app/onboarding",
   "/app/restricted",
@@ -8,6 +10,15 @@ const CLIENT_WORKSPACE_MARK_URL = new URL(
   "../assets/brand/goworkora-mark-transparent.png",
   import.meta.url,
 ).href;
+
+// Primary destinations for the mobile bottom tab bar; everything else lives
+// in the "More" sheet (the full sidebar).
+export const CLIENT_WORKSPACE_TABS = Object.freeze([
+  Object.freeze(["Dashboard", "/app/client", "home"]),
+  Object.freeze(["Jobs", "/app/jobs", "jobs"]),
+  Object.freeze(["Messages", "/app/messages", "messages"]),
+  Object.freeze(["Contracts", "/app/contracts", "contracts"]),
+]);
 
 export const CLIENT_WORKSPACE_GROUPS = Object.freeze([
   Object.freeze({
@@ -146,5 +157,6 @@ export function clientWorkspaceNavigation({
         </section>`).join("")}
     </nav>
     <button class="client-workspace-signout" type="button" data-client-signout aria-label="Sign out" title="Sign out"><span aria-hidden="true">↪</span><span>Sign out</span></button>
+    ${workspaceTabBar({ items: CLIENT_WORKSPACE_TABS, pathname, isActive: isClientWorkspaceItemActive, iconFor: icon, sheetId: "client-workspace-sidebar", label: "Client workspace shortcuts" })}
   `;
 }

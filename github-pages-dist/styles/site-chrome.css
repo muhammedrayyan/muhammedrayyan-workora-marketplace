@@ -553,3 +553,215 @@ body:not(.goworkora-home) #global-header .header-actions .btn-dark:hover {
 .route-not-found p {
   font-size: 15px;
 }
+
+/* ---------- Workspace mobile navigation: bottom tab bar + More sheet ---------- */
+.workspace-tabbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --client-nav-height: 0px;
+    --freelancer-nav-height: 0px;
+    --workspace-tabbar-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The sidebar becomes the "More" sheet; only the tab bar stays visible. */
+  :is(.client-workspace-sidebar, .freelancer-workspace-sidebar) {
+    border: 0;
+    border-radius: 22px 22px 0 0;
+    bottom: var(--workspace-tabbar-height);
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    grid-template-columns: none;
+    height: auto;
+    left: 0;
+    max-height: min(78vh, 680px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 16px 16px;
+    right: 0;
+    top: auto;
+    visibility: hidden;
+    width: 100%;
+    z-index: 950;
+  }
+
+  :is(.client-workspace-sidebar, .freelancer-workspace-sidebar).is-sheet-open {
+    visibility: visible;
+  }
+
+  :is(.client-workspace-sidebar, .freelancer-workspace-sidebar).is-sheet-open > :not(.workspace-tabbar) {
+    animation: workspace-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  :is(.client-workspace-brand, .freelancer-workspace-brand) {
+    min-height: 0;
+    padding: 0 4px;
+  }
+
+  :is(.client-workspace-brand, .freelancer-workspace-brand) a {
+    width: 140px;
+  }
+
+  :is(.client-workspace-person-panel, .freelancer-workspace-person-panel) {
+    display: flex;
+    margin: 0;
+  }
+
+  .freelancer-workspace-person {
+    display: flex;
+  }
+
+  :is(.client-workspace-toggle, .freelancer-workspace-toggle) {
+    display: none;
+  }
+
+  :is(.client-workspace-nav, .freelancer-workspace-nav) {
+    display: grid;
+    gap: 14px;
+    overflow: visible;
+    padding: 0;
+  }
+
+  :is(.client-workspace-nav, .freelancer-workspace-nav) section {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :is(.client-workspace-nav, .freelancer-workspace-nav) h2 {
+    display: block;
+    font-size: 11px;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0 6px 2px;
+  }
+
+  :is(.client-workspace-nav, .freelancer-workspace-nav) a {
+    font-size: 14px;
+    min-height: 48px;
+    padding: 10px 12px;
+  }
+
+  :is(.client-workspace-signout, .freelancer-workspace-signout) {
+    flex: 0 0 auto;
+    font-size: 14px;
+    height: auto;
+    justify-content: center;
+    margin: 4px 0 0;
+    min-height: 48px;
+    width: 100%;
+  }
+
+  .freelancer-workspace-signout-label {
+    display: inline;
+  }
+
+  .workspace-tabbar {
+    background: #111318;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--workspace-tabbar-height);
+    left: 0;
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    position: fixed;
+    right: 0;
+    visibility: visible;
+    z-index: 960;
+  }
+
+  .workspace-tabbar-item {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: rgba(255, 255, 255, 0.68);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    gap: 4px;
+    justify-content: center;
+    min-height: 64px;
+    padding: 6px 2px;
+    position: relative;
+    text-decoration: none;
+  }
+
+  .workspace-tabbar-item svg {
+    height: 22px;
+    width: 22px;
+  }
+
+  .workspace-tabbar-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace-tabbar-item:is([aria-current="page"], [aria-expanded="true"], [data-more-active="true"]) {
+    color: #ffb000;
+  }
+
+  .workspace-tabbar-item:is([aria-current="page"], [aria-expanded="true"])::before {
+    background: #ffb000;
+    border-radius: 0 0 3px 3px;
+    content: "";
+    height: 3px;
+    left: 28%;
+    position: absolute;
+    right: 28%;
+    top: 0;
+  }
+
+  body.workspace-sheet-open::after {
+    animation: gw-chrome-fade 180ms ease;
+    background: rgba(10, 12, 16, 0.6);
+    content: "";
+    inset: 0;
+    position: fixed;
+    z-index: 940;
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) > #public-route {
+    margin: 0;
+    padding-bottom: calc(var(--workspace-tabbar-height) + 16px);
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-profile-root, .workora-trust-root) {
+    bottom: var(--workspace-tabbar-height);
+    left: 0;
+    top: 0;
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) > .workora-talent-root {
+    margin-left: 0;
+    padding-bottom: var(--workspace-tabbar-height);
+    padding-top: 0;
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) > .workora-messaging-root {
+    height: calc(100dvh - var(--workspace-tabbar-height));
+    left: 0;
+    top: 0;
+  }
+}
+
+@keyframes workspace-sheet-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.client-workspace-sidebar, .freelancer-workspace-sidebar).is-sheet-open > :not(.workspace-tabbar),
+  body.workspace-sheet-open::after {
+    animation: none;
+  }
+}

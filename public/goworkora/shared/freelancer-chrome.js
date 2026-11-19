@@ -1,3 +1,5 @@
+import { updateWorkspaceTabBar, workspaceTabBar } from "./workspace-tabbar.js";
+
 const FREELANCER_WORKSPACE_EXCLUSIONS = new Set([
   "/app/onboarding",
   "/app/restricted",
@@ -8,6 +10,15 @@ const FREELANCER_WORKSPACE_MARK_URL = new URL(
   "../assets/brand/goworkora-mark-transparent.png",
   import.meta.url,
 ).href;
+
+// Primary destinations for the mobile bottom tab bar; everything else lives
+// in the "More" sheet (the full sidebar).
+export const FREELANCER_WORKSPACE_TABS = Object.freeze([
+  Object.freeze(["Dashboard", "/app/freelancer", "home"]),
+  Object.freeze(["Jobs", "/find-work", "search"]),
+  Object.freeze(["Messages", "/app/messages", "messages"]),
+  Object.freeze(["Contracts", "/app/contracts", "contracts"]),
+]);
 
 export const FREELANCER_WORKSPACE_GROUPS = Object.freeze([
   Object.freeze({
@@ -137,6 +148,8 @@ export function updateFreelancerWorkspaceNavigation(root, {
     else link.removeAttribute("aria-current");
   });
 
+  updateWorkspaceTabBar(root, pathname, isFreelancerWorkspaceItemActive);
+
   const toggle = root.querySelector("[data-freelancer-sidebar-toggle]");
   if (toggle) {
     const expanded = !collapsed;
@@ -191,5 +204,6 @@ export function freelancerWorkspaceNavigation({
       <span class="freelancer-workspace-signout-icon" aria-hidden="true">↪</span>
       <span class="freelancer-workspace-signout-label">Sign out</span>
     </button>
+    ${workspaceTabBar({ items: FREELANCER_WORKSPACE_TABS, pathname, isActive: isFreelancerWorkspaceItemActive, iconFor: icon, sheetId: "freelancer-workspace-sidebar", label: "Freelancer workspace shortcuts" })}
   `;
 }
