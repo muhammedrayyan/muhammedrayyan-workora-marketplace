@@ -765,3 +765,8 @@ body:not(.goworkora-home) #global-header .header-actions .btn-dark:hover {
     animation: none;
   }
 }
+
+/* Workspace sign-out meets the 44px target on every layout. */
+:is(.client-workspace-signout, .freelancer-workspace-signout) {
+  min-height: 44px;
+}

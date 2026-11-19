@@ -4714,3 +4714,10 @@ body.ke-menu-open {
     transition: none;
   }
 }
+
+/* Tap targets: every hero/home control reaches 44px without changing its look. */
+.ke-preview .ke-search-tabs button{min-height:44px}
+.ke-preview .ke-popular-searches a{position:relative}
+.ke-preview .ke-popular-searches a::after{content:"";inset:-12px -4px;position:absolute}
+.ke-preview .ke-human-secondary{align-items:center;display:inline-flex;min-height:44px}
+.ke-preview .ke-header .ke-button-small{font-size:14px}

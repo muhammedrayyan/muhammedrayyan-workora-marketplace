@@ -424,3 +424,4 @@ a.public-card:hover{border-color:var(--green);transform:translateY(-3px)}
 .public-form .public-label{display:block}
 .public-form .public-label small{display:inline;margin-left:4px}
 .public-form .public-consent a{text-decoration:underline;text-underline-offset:3px}
+.ms-model-card>a{align-items:center;display:inline-flex;min-height:44px}

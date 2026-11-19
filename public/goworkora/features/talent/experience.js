@@ -15,7 +15,7 @@ import {
   talentTimezoneRegion,
   timezoneLabel,
   timezoneRangeForRegion,
-} from './workflow.js';
+} from './workflow.js?v=ui-refresh-20261119';
 import { featureBrandButton } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { openTalentContactDialog } from '../messaging/contact.js?v=client-contact-20260730';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';

@@ -108,7 +108,7 @@ test("every logged-out public surface uses the shared public menu", async () => 
     theme,
     /body\.goworkora-public-feature > :is\([\s\S]*?\.workora-jobs-root,[\s\S]*?\.workora-profile-root[\s\S]*?position: relative;[\s\S]*?z-index: auto;/,
   );
-  assert.match(shell, /platform-theme\.css\?v=public-nav-v3-20260830/);
+  assert.match(shell, /platform-theme\.css\?v=ui-refresh-20261119/);
 });
 
 test("every feature workspace renders the shared linked wordmark", async () => {

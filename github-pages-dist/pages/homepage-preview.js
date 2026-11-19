@@ -2,7 +2,7 @@ import {
   formatTalentRate,
   talentFiltersFromQuery,
   talentRpcArgs,
-} from "../features/talent/workflow.js";
+} from "../features/talent/workflow.js?v=ui-refresh-20261119";
 import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=unified-chrome-20261119";
@@ -58,7 +58,7 @@ async function ensurePreviewStyles() {
   const link = document.createElement("link");
   link.id = "kinetic-ember-preview-styles";
   link.rel = "stylesheet";
-  link.href = new URL("../styles/pages/homepage-preview.css?v=readability-v9-20260729", import.meta.url).href;
+  link.href = new URL("../styles/pages/homepage-preview.css?v=ui-refresh-20261119", import.meta.url).href;
   document.head.append(link);
   await new Promise((resolve) => {
     link.addEventListener("load", () => {
