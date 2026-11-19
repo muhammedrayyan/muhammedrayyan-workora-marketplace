@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const allowedEnvironments = new Set([
@@ -209,6 +209,25 @@ await Promise.all([
     versionedIndexHtml,
   ),
 ]);
+
+// GitHub Pages answers unknown paths with 404.html, so search engines saw every
+// public page as "not found". Publish a real copy of the app shell at each
+// static, indexable public route; parameterised routes keep the 404 fallback.
+const { PUBLIC_ROUTES } = await import(
+  pathToFileURL(resolve(repositoryRoot, "public/goworkora/routing/site-routes.js")).href
+);
+const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+const routePages = PUBLIC_ROUTES.filter(
+  (route) => route.indexable && route.path !== "/" && !route.path.includes(":"),
+);
+for (const route of routePages) {
+  const routeDirectory = resolve(outputRoot, `.${route.path}`);
+  await mkdir(routeDirectory, { recursive: true });
+  await atomicWrite(
+    resolve(routeDirectory, "index.html"),
+    versionedIndexHtml.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(route.title)}</title>`),
+  );
+}
 
 console.log(
   `Generated ${environment} browser configuration in ${relative(repositoryRoot, outputRoot)} for ${publicSiteUrl}.`,

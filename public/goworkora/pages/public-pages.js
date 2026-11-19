@@ -1003,7 +1003,7 @@ async function loadCategories(supabase) {
   if (!supabase) return { items: [], error: true };
   const [skills, jobs] = await Promise.all([
     supabase.from("skills").select("name,slug,category").eq("is_active", true).order("category"),
-    supabase.from("jobs").select("category").eq("status", "published").eq("visibility", "public").is("moderation_hidden_at", null),
+    supabase.from("jobs").select("category").eq("status", "published").eq("visibility", "public").eq("moderation_status", "visible"),
   ]);
   // Categories remain useful when one optional marketplace source is unavailable
   // (for example, while an additive moderation migration is still being applied).

@@ -58,7 +58,7 @@ async function secureEqual(left: string, right: string) {
 
 // Scheduled database jobs authenticate with a secret that exists only in
 // Supabase Vault; manual or GitHub Actions callers may still use the env secret.
-// deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- service client generics are not generated for this project
 async function workerAuthorized(supabase: SupabaseClient<any>, supplied: string) {
   if (!supplied) return false;
   const envSecret = Deno.env.get("WORKORA_NOTIFICATION_WORKER_SECRET")?.trim();
