@@ -320,11 +320,33 @@ function talentCard(person, index) {
   </a>`;
 }
 
+// Shown instead of empty "featured" grids while the marketplace is filling up.
+function launchSection(role) {
+  const freelancerCard = role === "client" || role === "admin" ? "" : `<article class="ke-launch-card">
+      <span class="ke-launch-label">For freelancers</span>
+      <h3>Be one of the first professionals on GoWorkora</h3>
+      <p>${role === "freelancer" ? "Polish your public profile now so clients find you first as hiring opens." : "Create a free profile today so clients can discover your skills as hiring opens."}</p>
+      ${role === "freelancer" ? routeLink("/app/freelancer", "Open your dashboard", "ke-button ke-button-coral") : routeLink("/signup/freelancer", "Create your profile", "ke-button ke-button-coral")}
+    </article>`;
+  const clientCard = role === "freelancer" ? "" : `<article class="ke-launch-card ke-launch-card-light">
+      <span class="ke-launch-label">For clients</span>
+      <h3>Post a job — vetted talent is joining</h3>
+      <p>Describe the outcome once. Your brief is ready the moment the right professionals arrive.</p>
+      ${routeLink(role === "client" ? "/app/jobs/new" : "/signup/client?returnTo=/app/jobs/new", "Post a job", "ke-button ke-button-violet")}
+    </article>`;
+  return `<section class="ke-section ke-talent-section ke-launch-section" aria-labelledby="ke-talent-title"><div class="ke-shell">
+    <div class="ke-launch" data-ke-reveal>
+      <div class="ke-launch-copy"><span class="ke-momentum" aria-hidden="true"><i></i></span><p class="ke-kicker">Now opening</p><h2 id="ke-talent-title">A new marketplace, ready for its first members.</h2><p>GoWorkora has just opened its doors. Early profiles and briefs get noticed first — join now and help shape how great work gets done.</p></div>
+      <div class="ke-launch-grid${freelancerCard && clientCard ? "" : " ke-launch-grid-single"}">${freelancerCard}${clientCard}</div>
+    </div>
+  </div></section>`;
+}
+
 function talentSection(data) {
   let content;
   if (data.loading) content = `<div class="ke-talent-grid ke-skeleton-grid" aria-label="Loading public talent">${Array.from({ length: 4 }, () => "<span></span>").join("")}</div>`;
   else if (data.error) content = sectionState("Public talent could not be loaded", "GoWorkora could not retrieve permitted public profiles. Try the full discovery page.", routeLink("/find-talent", "Find Talent", "ke-button ke-button-coral"));
-  else if (!data.items.length) content = sectionState("Be among the first professionals here", "No eligible public freelancer profiles are available right now.", `${routeLink("/signup/freelancer", "Create a freelancer profile", "ke-button ke-button-violet")}${routeLink("/find-talent", "Check talent discovery", "ke-text-link ke-text-link-light")}`);
+  else if (!data.items.length) return launchSection(data.role);
   else content = `<div class="ke-talent-grid">${data.items.slice(0, 4).map(talentCard).join("")}</div>`;
   return `<section class="ke-section ke-talent-section" aria-labelledby="ke-talent-title"><div class="ke-shell">
     <div class="ke-talent-heading ke-heading-dark" data-ke-reveal><div><span class="ke-momentum" aria-hidden="true"><i></i></span><p class="ke-kicker">Featured talent</p><h2 id="ke-talent-title">Hire professionals with the skills you need.</h2></div><p>Review the public details that matter, compare relevant experience and open the full profile when you are ready to go deeper.</p></div>
@@ -394,7 +416,9 @@ function jobsSection(data) {
   let content;
   if (data.loading) content = `<div class="ke-job-grid ke-skeleton-grid" aria-label="Loading public jobs">${Array.from({ length: 3 }, () => "<span></span>").join("")}</div>`;
   else if (data.error) content = sectionState("Published jobs could not be loaded", "GoWorkora could not retrieve publicly permitted opportunities.", routeLink("/find-work", "Browse all jobs", "ke-button ke-button-violet"));
-  else if (!data.items.length) content = sectionState("The public job board is ready for its first opportunity", "Clients can create a private draft, while freelancers can complete a profile and check back.", `${routeLink("/signup/client?returnTo=/app/jobs/new", "Post the first job", "ke-button ke-button-coral")}${routeLink("/signup/freelancer", "Create a freelancer profile", "ke-button ke-button-violet")}`);
+  // An empty board is covered by the launch section above, so the jobs block
+  // stays out of the page instead of rendering a blank grid.
+  else if (!data.items.length) return `<section class="ke-section ke-jobs-section" hidden></section>`;
   else content = `<div class="ke-job-grid">${data.items.slice(0, 3).map((job, index) => jobCard(job, data.skillMap, index)).join("")}</div>`;
   return `<section class="ke-section ke-jobs-section" aria-labelledby="ke-jobs-title"><div class="ke-shell">
     <div class="ke-jobs-heading" data-ke-reveal><div><p class="ke-kicker">Featured jobs</p><h2 id="ke-jobs-title">Find work that fits the way you work.</h2></div><div><p>Browse public opportunities with the engagement details, timing and scope visible before you take the next step.</p>${routeLink("/find-work", "Open the opportunity board", "ke-jobs-board-action")}</div></div>
@@ -824,7 +848,7 @@ export async function renderHomepagePreview({
   void loadPreviewData(supabase, role).then((data) => {
     if (activeRoot !== root || version !== renderVersion) return;
     root.querySelector(".ke-categories-section").outerHTML = categoriesSection(data.categories);
-    root.querySelector(".ke-talent-section").outerHTML = talentSection(data.talent);
+    root.querySelector(".ke-talent-section").outerHTML = talentSection({ ...data.talent, role: authReady ? role : null });
     root.querySelector(".ke-jobs-section").outerHTML = jobsSection(data.jobs);
     onBindRoutes(root);
     refreshScrollReveals(root);

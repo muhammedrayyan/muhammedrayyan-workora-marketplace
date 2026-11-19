@@ -4541,3 +4541,176 @@ body.ke-menu-open {
     font-size: 10px;
   }
 }
+
+
+/* ---------- UI refresh: fixes and launch-state sections ---------- */
+/* `.ke-preview button { font: inherit }` reset the weight of <button> CTAs. */
+.ke-preview .ke-button {
+  font-weight: 650;
+}
+
+/* Inactive perspective tabs stay readable (was 0.64 opacity, under 3:1). */
+.ke-human-perspectives > button:not(.is-active) {
+  opacity: 1;
+}
+
+.ke-human-perspectives > button:not(.is-active) strong {
+  color: #4b5563;
+}
+
+.ke-human-perspectives > button:not(.is-active) span {
+  color: #8b6100;
+}
+
+@media (max-width: 640px) {
+  .ke-preview .ke-hero-media {
+    min-height: 640px;
+  }
+
+  /* Single-line pill so it never runs into the first story card. */
+  .ke-preview .ke-media-controls .ke-media-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    max-width: none;
+    min-width: 0;
+    overflow: hidden;
+    padding: 8px 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ke-preview .ke-media-controls .ke-media-label span {
+    flex: 0 0 auto;
+  }
+
+  .ke-preview .ke-scene-toggle {
+    flex: 0 0 auto;
+    height: 44px;
+    min-height: 44px;
+    width: 44px;
+  }
+}
+
+.ke-launch {
+  display: grid;
+  gap: clamp(32px, 5vw, 72px);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+  align-items: center;
+}
+
+.ke-launch-copy h2 {
+  font-size: clamp(34px, 4.2vw, 56px);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  margin: 12px 0 18px;
+}
+
+.ke-launch-copy > p:not(.ke-kicker) {
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 520px;
+}
+
+.ke-launch-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ke-launch-grid-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 520px;
+}
+
+.ke-launch-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(24px, 3vw, 34px);
+  transition: border-color 200ms ease, transform 200ms ease;
+}
+
+.ke-launch-card:hover {
+  border-color: rgba(255, 176, 0, 0.55);
+  transform: translateY(-3px);
+}
+
+.ke-launch-card-light {
+  background: var(--ke-white);
+  border-color: var(--ke-white);
+  color: var(--ke-primary);
+}
+
+.ke-launch-label {
+  color: var(--ke-coral);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ke-launch-card-light .ke-launch-label {
+  color: #8b6100;
+}
+
+.ke-launch-card h3 {
+  font-size: clamp(22px, 2vw, 26px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.ke-launch-card p {
+  color: rgba(255, 255, 255, 0.72);
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+
+.ke-launch-card-light p {
+  color: var(--ke-secondary);
+}
+
+.ke-launch-card .ke-button {
+  align-self: flex-start;
+}
+
+.ke-preview .ke-launch-card-light .ke-button-violet {
+  background: var(--ke-violet);
+  border-color: var(--ke-violet);
+  color: var(--ke-white);
+}
+
+.ke-preview .ke-launch-card-light .ke-button-violet:hover {
+  background: var(--ke-violet-hover);
+}
+
+@media (max-width: 1180px) {
+  .ke-launch {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .ke-launch-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ke-launch-card .ke-button {
+    align-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ke-launch-card,
+  .ke-launch-card:hover {
+    transform: none;
+    transition: none;
+  }
+}
