@@ -5,7 +5,7 @@ Follow-ups from the pre-launch security review, after
 
 ## Database
 
-Migration: `supabase/migrations/20261119150000_security_hardening_round_2.sql`
+Migration: `supabase/migrations/20261119132553_security_hardening_round_2.sql`
 
 | Issue | Fix |
 |---|---|
@@ -17,9 +17,9 @@ Migration: `supabase/migrations/20261119150000_security_hardening_round_2.sql`
 | `ensure_gospark_account` was only revoked from `PUBLIC`. | Also revoked from `anon` and `authenticated`. |
 
 Related migrations from the test-suite repair:
-`20261119140000_restore_admin_action_security_events.sql`,
-`20261119141000_revoke_api_role_table_ddl_privileges.sql` (TRUNCATE/TRIGGER/REFERENCES
-removed from API roles), `20261119142000_fix_offer_acceptance_contract_creation.sql`.
+`20261119131035_restore_admin_action_security_events.sql`,
+`20261119131059_revoke_api_role_table_ddl_privileges.sql` (TRUNCATE/TRIGGER/REFERENCES
+removed from API roles), `20261119131103_fix_offer_acceptance_contract_creation.sql`.
 
 ## Edge Functions
 
