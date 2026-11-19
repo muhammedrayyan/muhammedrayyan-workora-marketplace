@@ -616,3 +616,25 @@ body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) .pages-acc
   border-color: var(--nx-danger);
   color: var(--nx-danger);
 }
+
+/* Touch: every workspace control is at least 44px tall on phones and tablets. */
+@media (max-width: 900px), (pointer: coarse) {
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :is(.pages-account, .jobs-app, .contract-app, .payment-app) :is(button, select, input:not([type="checkbox"], [type="radio"], [type="range"])) {
+    min-height: 44px;
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :is(.jobs-app, .contract-app, .payment-app) a:not(p a, li a, :is(h1, h2, h3, h4) a) {
+    min-height: 44px;
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :is(.contract-sidebar section > a, .client-candidate-list article a, .payment-section > header a, .contract-list-card footer a, .pages-account header > a, .freelancer-rail-card > a, .pages-account :is(article, section):not(.client-overview-grid, .freelancer-overview-grid, .pages-account-grid, .pages-account-metrics, .client-job-list) > a:not([class])) {
+    align-items: center;
+    display: inline-flex;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) .pages-account nav a {
+    min-height: 44px;
+  }
+}
