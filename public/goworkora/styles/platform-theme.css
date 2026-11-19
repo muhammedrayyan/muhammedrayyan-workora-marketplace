@@ -39,6 +39,35 @@
   --shadow: var(--gw-shadow-dialog);
 }
 
+/*
+ * Workspace tokens layered on Nocturne (styles/nocturne.css owns --nx-*).
+ * --ws-accent-text: gold for text and links; deepened in light mode so small
+ *   copy keeps WCAG AA contrast on white panels.
+ * --ws-text-muted: secondary copy that still clears 4.5:1 on panels in both themes.
+ */
+:root,
+html[data-theme="dark"] {
+  --ws-accent-text: #ffb000;
+  --ws-text-muted: rgba(242, 242, 239, 0.62);
+  --ws-sidebar-bg: #111113;
+  --ws-tabbar-bg: rgba(25, 25, 28, 0.86);
+  --ws-bubble-own: #ffb000;
+  --ws-bubble-own-ink: #141416;
+  --ws-bubble-other: #26262a;
+  --ws-focus: 0 0 0 3px rgba(255, 176, 0, 0.35);
+}
+
+html[data-theme="light"] {
+  --ws-accent-text: #8a5a00;
+  --ws-text-muted: rgba(18, 18, 20, 0.66);
+  --ws-sidebar-bg: #fbfaf7;
+  --ws-tabbar-bg: rgba(255, 255, 255, 0.9);
+  --ws-bubble-own: #ffb000;
+  --ws-bubble-own-ink: #141416;
+  --ws-bubble-other: #ffffff;
+  --ws-focus: 0 0 0 3px rgba(138, 90, 0, 0.3);
+}
+
 /* Author-level layout declarations can otherwise override the native hidden rule. */
 [hidden] {
   display: none !important;
@@ -695,30 +724,30 @@ a.public-card:hover {
 /* Account pages and dashboard cards */
 .pages-account {
   background:
-    radial-gradient(circle at 90% 0, rgba(255, 176, 0, 0.12), transparent 28%),
-    var(--gw-cloud);
+    radial-gradient(circle at 90% 0, var(--nx-accent-soft), transparent 28%),
+    var(--nx-panel-2);
 }
 
 .pages-account-nav a {
-  border-color: var(--gw-gray-200);
+  border-color: var(--nx-line);
   border-radius: var(--gw-radius-input);
   font-size: 13px;
 }
 
 .pages-account-nav a.active {
-  background: var(--gw-black);
-  border-color: var(--gw-black);
-  color: var(--gw-white);
+  background: var(--nx-panel);
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
 }
 
 .pages-account-heading span,
 .pages-account-panel > span {
-  color: #875c00;
+  color: var(--ws-accent-text);
   font-size: 12px;
 }
 
 .pages-account-heading h1 {
-  color: var(--gw-black);
+  color: var(--nx-text);
 }
 
 .pages-account-status,
@@ -726,19 +755,19 @@ a.public-card:hover {
 .pages-account-metrics > a,
 .pages-account-grid > a,
 .pages-account-actions > a {
-  border-color: var(--gw-gray-200);
+  border-color: var(--nx-line);
   border-radius: var(--gw-radius-card);
   box-shadow: var(--gw-shadow-card);
 }
 
 .pages-account-metrics > a {
-  border-top: 4px solid var(--gw-gold);
+  border-top: 4px solid var(--nx-accent);
 }
 
 .pages-account-metrics > a:hover,
 .pages-account-grid > a:hover,
 .pages-account-actions > a:hover {
-  border-color: var(--gw-gold);
+  border-color: var(--nx-accent);
   box-shadow: var(--gw-shadow-hover);
 }
 
@@ -750,13 +779,13 @@ a.public-card:hover {
 .pages-account-details dt,
 .pages-notification-form small,
 .pages-support-list small {
-  color: var(--gw-text-secondary);
+  color: var(--nx-text-2);
   font-size: 13px;
 }
 
 .pages-account-form :is(input, select, textarea),
 .pages-account-danger textarea {
-  border-color: var(--gw-gray-200);
+  border-color: var(--nx-line);
   border-radius: var(--gw-radius-input);
   min-height: 48px;
 }
@@ -777,8 +806,8 @@ a.public-card:hover {
   .workora-messaging-root,
   .workora-trust-root
 ) {
-  background: var(--gw-cloud);
-  color: var(--gw-text);
+  background: var(--nx-panel-2);
+  color: var(--nx-text);
   min-height: 100vh;
 }
 
@@ -799,8 +828,8 @@ a.public-card:hover {
   .message-app,
   .trust-app
 ) {
-  background: var(--gw-cloud);
-  color: var(--gw-text);
+  background: var(--nx-panel-2);
+  color: var(--nx-text);
 }
 
 :is(
@@ -836,7 +865,7 @@ a.public-card:hover {
   .text-button,
   .trust-back
 ) {
-  color: #875c00;
+  color: var(--ws-accent-text);
 }
 
 :is(
@@ -848,9 +877,9 @@ a.public-card:hover {
   .message-header,
   .trust-header
 ) {
-  background: rgba(17, 19, 24, 0.98);
-  border-bottom-color: rgba(255, 255, 255, 0.12);
-  color: var(--gw-white);
+  background: var(--nx-panel);
+  border-bottom-color: var(--nx-line);
+  color: var(--nx-text);
   min-height: 78px;
 }
 
@@ -863,7 +892,7 @@ a.public-card:hover {
   .message-header,
   .trust-header
 ) :is(.brand, a, button) {
-  color: var(--gw-white);
+  color: var(--nx-text);
 }
 
 :is(
@@ -934,7 +963,7 @@ a.public-card:hover {
   .message-header,
   .trust-header
 ) nav a {
-  color: rgba(255, 255, 255, 0.74);
+  color: var(--nx-text-2);
 }
 
 :is(
@@ -981,7 +1010,7 @@ a.public-card:hover {
   .message-header,
   .trust-header
 ) nav a.active {
-  color: var(--gw-gold);
+  color: var(--ws-accent-text);
 }
 
 :is(
@@ -1002,22 +1031,22 @@ a.public-card:hover {
   #wt-signout
 ) {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.38);
+  border: 1px solid var(--nx-line-strong);
   border-radius: var(--gw-radius-input);
-  color: var(--gw-white);
+  color: var(--nx-text);
   min-height: 40px;
   padding: 0 15px;
 }
 
 :is(.jobs-header, .contract-header) .icon-button {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.38);
-  color: var(--gw-white);
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
 }
 
 :is(.jobs-header, .contract-header) .icon-button:hover {
-  border-color: var(--gw-gold);
-  color: var(--gw-gold);
+  border-color: var(--nx-accent);
+  color: var(--ws-accent-text);
 }
 
 :is(
@@ -1037,15 +1066,15 @@ a.public-card:hover {
   #wm-signout,
   #wt-signout
 ):hover {
-  border-color: var(--gw-gold);
-  color: var(--gw-gold);
+  border-color: var(--nx-accent);
+  color: var(--ws-accent-text);
 }
 
 :is(.pe-kicker, .section-kicker, .contract-eyebrow, .trust-security-kicker),
 :is(.marketplace-intro, .talent-intro, .contracts-intro, .payment-intro) > div > span,
 .payment-section > header span,
 .trust-card > span {
-  color: #875c00;
+  color: var(--ws-accent-text);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -1079,13 +1108,13 @@ a.public-card:hover {
   .trust-card,
   .trust-table
 ) {
-  border-color: var(--gw-gray-200);
+  border-color: var(--nx-line);
   border-radius: var(--gw-radius-card);
   box-shadow: var(--gw-shadow-card);
 }
 
 :is(.real-job-card, .talent-card, .contract-list-card, .trust-card, .notification-card):hover {
-  border-color: var(--gw-gold);
+  border-color: var(--nx-accent);
   box-shadow: var(--gw-shadow-hover);
 }
 
@@ -1101,7 +1130,7 @@ a.public-card:hover {
   .public-form
 ) :is(input, select, textarea),
 :is(.talent-searchbar, .message-composer) > input {
-  border-color: var(--gw-gray-200);
+  border-color: var(--nx-line);
   border-radius: var(--gw-radius-input);
   min-height: 46px;
 }
@@ -1115,47 +1144,47 @@ a.public-card:hover {
   .workora-messaging-root,
   .workora-trust-root
 ) :is(input, select, textarea):focus {
-  border-color: var(--gw-gold);
-  box-shadow: 0 0 0 3px rgba(255, 176, 0, 0.16);
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft);
   outline: 0;
 }
 
 /* Profile and onboarding */
 .pe-side ol {
-  border-left: 2px solid var(--gw-gray-200);
+  border-left: 2px solid var(--nx-line);
 }
 
 .pe-side li.active,
 .pe-side li.done {
-  border-color: var(--gw-gold);
-  color: var(--gw-black);
+  border-color: var(--nx-accent);
+  color: var(--nx-text);
 }
 
 .pe-progress i.done,
 .pe-progress i.active {
-  background: var(--gw-gold);
+  background: var(--nx-accent);
 }
 
 .pe-card {
-  border-top: 5px solid var(--gw-gold);
+  border-top: 5px solid var(--nx-accent);
 }
 
 .pe-option.selected {
-  background: var(--gw-gold-soft);
-  border-color: var(--gw-gold);
+  background: var(--nx-accent-soft);
+  border-color: var(--nx-accent);
 }
 
 .pe-public-hero {
   background:
-    radial-gradient(circle at 92% 8%, rgba(255, 176, 0, 0.18), transparent 28%),
-    var(--gw-black);
+    radial-gradient(circle at 92% 8%, var(--nx-accent-soft), transparent 28%),
+    var(--nx-panel);
 }
 
 .pe-role,
 .pe-tags span,
 .pe-skills span {
-  background: var(--gw-gold-soft);
-  color: #735000;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 /* Jobs, proposals and invitations */
@@ -1164,25 +1193,25 @@ a.public-card:hover {
 .contracts-intro,
 .payment-intro {
   background:
-    radial-gradient(circle at 92% 10%, rgba(255, 176, 0, 0.16), transparent 28%),
-    var(--gw-black);
+    radial-gradient(circle at 92% 10%, var(--nx-accent-soft), transparent 28%),
+    var(--nx-panel);
   border-radius: var(--gw-radius-panel);
-  color: var(--gw-white);
+  color: var(--nx-text);
   margin-bottom: 28px;
   padding: clamp(28px, 4vw, 44px);
 }
 
 :is(.marketplace-intro, .talent-intro, .contracts-intro, .payment-intro) h1,
 :is(.marketplace-intro, .talent-intro, .contracts-intro, .payment-intro) h2 {
-  color: var(--gw-white);
+  color: var(--nx-text);
 }
 
 :is(.marketplace-intro, .talent-intro, .contracts-intro, .payment-intro) p {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--nx-text-2);
 }
 
 .job-search-panel {
-  background: var(--gw-black-soft);
+  background: var(--nx-panel);
   border-radius: var(--gw-radius-card);
 }
 
@@ -1192,8 +1221,8 @@ a.public-card:hover {
 }
 
 .talent-avatar {
-  background: var(--gw-gold);
-  color: var(--gw-black);
+  background: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .job-meta > *,
@@ -1202,40 +1231,40 @@ a.public-card:hover {
 .talent-card-meta span,
 .pe-tags span,
 .pe-skills span {
-  background: var(--gw-cloud);
-  border-color: var(--gw-gray-200);
-  color: var(--gw-text-secondary);
+  background: var(--nx-panel-2);
+  border-color: var(--nx-line);
+  color: var(--nx-text-2);
 }
 
 .job-meta strong {
-  background: var(--gw-gold-soft);
-  color: #735000;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 .real-job-card:hover,
 .talent-card:hover {
-  border-top-color: var(--gw-gold);
+  border-top-color: var(--nx-accent);
 }
 
 .status-chip.active,
 .status-chip.published,
 .status-chip.accepted,
 .invitation-status.accepted {
-  background: #eaf7ee;
-  color: #126c35;
+  background: var(--nx-panel-2);
+  color: var(--nx-success);
 }
 
 .status-chip.draft,
 .status-chip.paused,
 .invitation-status.pending {
-  background: var(--gw-gold-soft);
-  color: #735000;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 .talent-save.saved,
 .save-job.saved {
-  background: var(--gw-gold-soft);
-  color: #735000;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 .talent-dialog-backdrop,
@@ -1246,84 +1275,84 @@ a.public-card:hover {
 /* Contracts and milestones */
 .contract-hero {
   background:
-    radial-gradient(circle at 92% 10%, rgba(255, 176, 0, 0.2), transparent 32%),
-    var(--gw-black);
+    radial-gradient(circle at 92% 10%, var(--nx-accent-soft), transparent 32%),
+    var(--nx-panel);
 }
 
 .contract-list-card {
-  border-left: 4px solid var(--gw-gold);
+  border-left: 4px solid var(--nx-accent);
 }
 
 .milestone-sequence,
 .milestone-progress i {
-  background: var(--gw-gold);
-  color: var(--gw-black);
+  background: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .test-chip,
 .test-funding-banner {
-  background: var(--gw-gold-soft);
-  border-color: #e5c46a;
-  color: #735000;
+  background: var(--nx-accent-soft);
+  border-color: var(--nx-accent);
+  color: var(--ws-accent-text);
 }
 
 /* Payments */
 .test-mode-lock,
 .payment-safety {
-  background: var(--gw-black);
-  color: var(--gw-white);
+  background: var(--nx-panel);
+  color: var(--nx-text);
 }
 
 .test-mode-lock strong {
-  background: var(--gw-gold);
-  color: var(--gw-black);
+  background: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .payment-metrics > article,
 .payment-metrics > div {
-  border-top: 4px solid var(--gw-gold);
+  border-top: 4px solid var(--nx-accent);
   box-shadow: var(--gw-shadow-card);
 }
 
 .payment-panel {
-  background: var(--gw-white);
+  background: var(--nx-panel);
 }
 
 .payment-status.succeeded,
 .payment-status.processed,
 .payment-status.active {
-  background: #eaf7ee;
-  color: #126c35;
+  background: var(--nx-panel-2);
+  color: var(--nx-success);
 }
 
 /* Messaging and notifications */
 .message-workspace {
-  background: var(--gw-cloud);
+  background: var(--nx-panel-2);
 }
 
 .conversation-sidebar,
 .conversation-detail,
 .message-composer {
-  border-color: var(--gw-gray-200);
+  border-color: var(--nx-line);
 }
 
 .conversation-row.active {
-  background: var(--gw-gold-soft);
-  border-left: 4px solid var(--gw-gold);
+  background: var(--nx-accent-soft);
+  border-left: 4px solid var(--nx-accent);
 }
 
 .conversation-row.unread .conversation-copy strong::after {
-  background: var(--gw-gold);
+  background: var(--nx-accent);
 }
 
 .message-bubble.own {
-  background: var(--gw-black);
-  color: var(--gw-white);
+  background: var(--nx-panel);
+  color: var(--nx-text);
 }
 
 .message-bubble:not(.own) {
-  background: var(--gw-white);
-  border: 1px solid var(--gw-gray-200);
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
 }
 
 .send-button {
@@ -1332,26 +1361,26 @@ a.public-card:hover {
 
 .notification-hero {
   background:
-    radial-gradient(circle at 90% 0, rgba(255, 176, 0, 0.18), transparent 30%),
-    var(--gw-black);
+    radial-gradient(circle at 90% 0, var(--nx-accent-soft), transparent 30%),
+    var(--nx-panel);
   border-radius: var(--gw-radius-panel);
-  color: var(--gw-white);
+  color: var(--nx-text);
   padding: clamp(28px, 4vw, 44px);
 }
 
 .notification-hero p {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--nx-text-2);
 }
 
 .notification-card.unread {
-  border-left: 4px solid var(--gw-gold);
+  border-left: 4px solid var(--nx-accent);
 }
 
 /* Trust, moderation and administrator operations */
 .trust-hero {
   background:
-    radial-gradient(circle at 92% 0, rgba(255, 176, 0, 0.2), transparent 30%),
-    var(--gw-black);
+    radial-gradient(circle at 92% 0, var(--nx-accent-soft), transparent 30%),
+    var(--nx-panel);
 }
 
 .trust-tabs a,
@@ -1360,40 +1389,40 @@ a.public-card:hover {
 }
 
 .trust-tabs :is(a, button).active {
-  background: var(--gw-gold);
-  color: var(--gw-black);
+  background: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .trust-table thead,
 .transaction-head {
-  background: var(--gw-black);
-  color: var(--gw-white);
+  background: var(--nx-panel);
+  color: var(--nx-text);
 }
 
 .trust-security-summary {
-  border-left: 5px solid var(--gw-gold);
+  border-left: 5px solid var(--nx-accent);
 }
 
 .trust-status.active,
 .trust-status.visible,
 .trust-status.published,
 .trust-status.done {
-  background: #eaf7ee;
-  color: #126c35;
+  background: var(--nx-panel-2);
+  color: var(--nx-success);
 }
 
 .trust-status.pending,
 .trust-status.under_review,
 .trust-status.opened {
-  background: var(--gw-gold-soft);
-  color: #735000;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 .trust-status.suspended,
 .trust-status.cancelled,
 .trust-status.error {
-  background: #fff0ef;
-  color: #a12820;
+  background: var(--nx-danger-soft);
+  color: var(--nx-danger);
 }
 
 /* Deliberate states */
@@ -1412,8 +1441,8 @@ a.public-card:hover {
   .trust-state,
   .public-state
 ) {
-  background: var(--gw-white);
-  border: 1px solid var(--gw-gray-200);
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
   border-radius: var(--gw-radius-card);
   box-shadow: var(--gw-shadow-card);
 }
@@ -1433,7 +1462,7 @@ a.public-card:hover {
   .trust-state,
   .public-state
 )::before {
-  background: var(--gw-gold);
+  background: var(--nx-accent);
   content: "";
   display: block;
   height: 8px;
@@ -1443,9 +1472,9 @@ a.public-card:hover {
 }
 
 .demo-account-banner {
-  background: var(--gw-gold);
-  border-color: var(--gw-gold-hover);
-  color: var(--gw-black);
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 /* Keep supporting copy readable across dense marketplace and admin views. */
@@ -1524,20 +1553,20 @@ a.public-card:hover {
 
 @media (max-width: 1050px) {
   .modal {
-    background: var(--gw-white);
+    background: var(--nx-panel);
     display: block;
     max-width: 620px;
   }
 
   .modal > .brand {
-    color: var(--gw-black);
+    color: var(--nx-text);
     margin-bottom: 28px;
   }
 
   .modal .auth-brand-copy {
-    background: var(--gw-black);
+    background: var(--nx-panel);
     border-radius: var(--gw-radius-card);
-    color: rgba(255, 255, 255, 0.74);
+    color: var(--nx-text-2);
     margin: 0 0 28px;
     max-width: none;
     padding: 24px;
@@ -1651,7 +1680,7 @@ a.public-card:hover {
 
   .route-page {
     background:
-      linear-gradient(180deg, var(--gw-black) 0 310px, var(--gw-cloud) 310px 100%);
+      linear-gradient(180deg, var(--nx-panel) 0 310px, var(--nx-panel-2) 310px 100%);
     padding: 58px 16px 80px;
   }
 

@@ -1,4 +1,4 @@
-.pages-account{min-height:calc(100vh - 76px);background:#f5f6ef;padding:46px clamp(18px,5vw,70px) 80px}.pages-account-container{max-width:1250px;margin:auto}.pages-account-nav{display:flex;gap:8px;overflow:auto;padding-bottom:20px}.pages-account-nav a{border:1px solid #dfe2da;border-radius:99px;background:#fff;padding:10px 16px;font-size:12px;font-weight:800;white-space:nowrap}.pages-account-nav a.active{background:#17201c;color:#fff}.pages-account-heading{max-width:800px;padding:24px 0 30px}.pages-account-heading span,.pages-account-panel>span{color:#8b6100;font-size:11px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase}.pages-account-heading h1{font-size:clamp(38px,5vw,64px);line-height:1;margin:12px 0;letter-spacing:-3px}.pages-account-status{border:1px solid #d7dfd8;background:#fff;border-radius:13px;padding:13px 16px;margin-bottom:18px;font-size:13px}.pages-account-status.success{background:#e8f6ec;border-color:#98c8a6;color:#12663e}.pages-account-status.error{background:#fff0ef;border-color:#efc3be;color:#8c2c25}.pages-account-metrics,.pages-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:18px}.pages-account-metrics>a,.pages-account-grid>a,.pages-account-actions>a{background:#fff;border:1px solid #dfe2da;border-radius:17px;padding:22px;display:flex;flex-direction:column;gap:9px;min-width:0}.pages-account-metrics>a:hover,.pages-account-grid>a:hover,.pages-account-actions>a:hover{border-color:#17201c;transform:translateY(-2px)}.pages-account-metrics span,.pages-account-grid span{font-size:12px;color:#69736e}.pages-account-metrics strong{font-size:32px}.pages-account-metrics small,.pages-account-grid small{color:#69736e;line-height:1.45}.pages-account-panel{background:#fff;border:1px solid #dfe2da;border-radius:20px;padding:clamp(21px,4vw,36px);margin-top:17px}.pages-account-panel h2{font-size:clamp(24px,3vw,34px);margin:7px 0 18px}.pages-account-panel p{color:#52605a;line-height:1.6}.pages-account-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pages-account-actions>a{flex-direction:row;justify-content:space-between;font-weight:800}.pages-account-grid>a strong{font-size:18px}.pages-account-form label,.pages-account-danger label{font-size:12px;font-weight:800;display:grid;gap:7px;margin-top:13px}.pages-account-form input,.pages-account-form select,.pages-account-form textarea,.pages-account-danger textarea{width:100%;border:1px solid #cad1cb;border-radius:10px;padding:13px;background:#fff}.pages-account-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pages-account-button,.pages-account-button-row button,.pages-account-button-row a{border:0;border-radius:99px;background:#17201c;color:#fff;min-height:44px;padding:0 20px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:17px}.pages-account-button-row{display:flex;flex-wrap:wrap;gap:9px}.pages-account-button-row button:last-child{background:#7c2923}.pages-account-danger{border-color:#e3b3ae}.pages-account-details{display:grid;gap:1px;margin:0}.pages-account-details>div{display:grid;grid-template-columns:minmax(120px,.6fr) 1.4fr;gap:20px;border-bottom:1px solid #e4e7e1;padding:13px 0}.pages-account-details dt{color:#69736e}.pages-account-details dd{margin:0;font-weight:700;overflow-wrap:anywhere}.pages-notification-form>label{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #e4e7e1;padding:15px 0}.pages-notification-form>label span{display:grid;gap:4px}.pages-notification-form>label small{color:#69736e}.pages-notification-form input{width:20px;height:20px}.pages-support-list{display:grid;gap:9px}.pages-support-list article{display:grid;grid-template-columns:150px 1fr auto;gap:12px;border:1px solid #dfe2da;border-radius:12px;padding:13px}.pages-support-list small{color:#69736e}.pages-account a:focus-visible,.pages-account button:focus-visible,.pages-account input:focus-visible,.pages-account select:focus-visible,.pages-account textarea:focus-visible{outline:3px solid rgba(11,116,71,.35);outline-offset:3px}.freelancer-dashboard-layout,.freelancer-report-overview,.freelancer-diary-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.freelancer-dashboard-layout .pages-account-panel,.freelancer-report-overview.pages-account-panel{margin-top:0}.freelancer-profile-pulse>a,.freelancer-opportunity-panel>a,.freelancer-empty-state>a{display:inline-flex;margin-top:15px;border-bottom:1px solid currentColor;padding-bottom:4px;font-size:13px;font-weight:850}.freelancer-dashboard-jobs{display:grid;gap:9px;margin:18px 0}.freelancer-dashboard-jobs>a{display:grid;gap:5px;border:1px solid #e1e4de;border-radius:13px;padding:14px}.freelancer-dashboard-jobs>a:hover{border-color:#17201c}.freelancer-dashboard-jobs span,.freelancer-dashboard-jobs small{font-size:11px;color:#69736e}.freelancer-report-tabs{display:flex;gap:7px;overflow-x:auto;margin:0 0 20px;padding:0 0 8px}.freelancer-report-tabs a{white-space:nowrap;border:1px solid #dfe2da;border-radius:10px;background:#fff;padding:11px 15px;font-size:12px;font-weight:800}.freelancer-report-tabs a.active{background:#17201c;border-color:#17201c;color:#fff}.freelancer-money-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:18px}.freelancer-money-grid>article{background:#17201c;color:#fff;border-radius:18px;padding:25px;min-width:0}.freelancer-money-grid>article>span{color:#ffb000;font-size:11px;font-weight:900;letter-spacing:1px}.freelancer-money-grid>article>strong{display:block;font-size:clamp(27px,3vw,38px);margin:12px 0 2px;overflow-wrap:anywhere}.freelancer-money-grid>article>p{color:#bfc8c2;margin:0 0 18px}.freelancer-money-grid dl{border-top:1px solid rgba(255,255,255,.16);display:grid;gap:8px;margin:0;padding-top:15px}.freelancer-money-grid dl>div{display:flex;justify-content:space-between;gap:12px;font-size:12px}.freelancer-money-grid dd{margin:0;font-weight:800}.freelancer-report-overview>div{padding:5px}.freelancer-report-overview h2{font-size:clamp(23px,3vw,34px)}.freelancer-filter-bar{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr)) auto;align-items:end;gap:10px;margin-bottom:17px}.freelancer-filter-bar label{margin:0}.freelancer-filter-bar .pages-account-button{margin:0}.freelancer-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}.freelancer-section-heading h2{margin-bottom:0}.freelancer-section-heading button,.freelancer-document-list button,.freelancer-diary-list button{border:1px solid #17201c;border-radius:10px;background:#fff;min-height:40px;padding:0 14px;font-size:12px;font-weight:800}.freelancer-section-heading button:hover,.freelancer-document-list button:hover{background:#17201c;color:#fff}.freelancer-transaction-list,.freelancer-document-list,.freelancer-diary-list{display:grid;gap:9px}.freelancer-transaction-list article,.freelancer-document-list article,.freelancer-diary-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;border:1px solid #e0e4de;border-radius:13px;padding:15px}.freelancer-transaction-list article>div,.freelancer-document-list article>div{display:grid;gap:4px}.freelancer-transaction-list article>div:last-child,.freelancer-document-list article>div:last-child{text-align:right}.freelancer-transaction-list span,.freelancer-transaction-list small,.freelancer-document-list span,.freelancer-document-list small,.freelancer-diary-list small{color:#69736e;font-size:11px}.freelancer-status{justify-self:end;border-radius:99px;background:#eef0ed;padding:4px 8px;font-weight:800;text-transform:capitalize}.freelancer-status.succeeded{background:#e3f4e8;color:#12663e}.freelancer-status.failed,.freelancer-status.reversed{background:#fff0ef;color:#8c2c25}.freelancer-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e4e7e1;margin-top:18px;padding-top:18px;font-size:12px;color:#69736e}.freelancer-pagination div{display:flex;gap:8px}.freelancer-pagination a{border:1px solid #dfe2da;border-radius:9px;padding:8px 12px;color:#17201c;font-weight:800}.freelancer-empty-state{padding:30px;text-align:center}.freelancer-diary-layout{align-items:start}.freelancer-diary-layout>.pages-account-panel{margin-top:0}.freelancer-checkbox{display:flex!important;grid-template-columns:auto 1fr!important;align-items:center;gap:10px!important}.freelancer-checkbox input{width:20px!important;height:20px}.freelancer-diary-list article{grid-template-columns:120px minmax(0,1fr) auto;align-items:start}.freelancer-diary-list time{font-weight:800}.freelancer-diary-list p{margin:5px 0}.freelancer-diary-list article>div:last-child{display:grid;justify-items:end;gap:8px}.freelancer-diary-list button{min-height:34px;border-color:#e3b3ae;color:#8c2c25}
+.pages-account{min-height:calc(100vh - 76px);background:var(--nx-panel-2);padding:46px clamp(18px,5vw,70px) 80px}.pages-account-container{max-width:1250px;margin:auto}.pages-account-nav{display:flex;gap:8px;overflow:auto;padding-bottom:20px}.pages-account-nav a{border:1px solid var(--nx-line);border-radius:99px;background:var(--nx-panel);padding:10px 16px;font-size:12px;font-weight:800;white-space:nowrap}.pages-account-nav a.active{background:var(--nx-panel);color:var(--nx-text)}.pages-account-heading{max-width:800px;padding:24px 0 30px}.pages-account-heading span,.pages-account-panel>span{color:var(--ws-accent-text);font-size:11px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase}.pages-account-heading h1{font-size:clamp(38px,5vw,64px);line-height:1;margin:12px 0;letter-spacing:-3px}.pages-account-status{border:1px solid var(--nx-line);background:var(--nx-panel);border-radius:13px;padding:13px 16px;margin-bottom:18px;font-size:13px}.pages-account-status.success{background:var(--nx-panel-2);border-color:var(--nx-success);color:var(--nx-success)}.pages-account-status.error{background:var(--nx-danger-soft);border-color:var(--nx-danger);color:var(--nx-danger)}.pages-account-metrics,.pages-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:18px}.pages-account-metrics>a,.pages-account-grid>a,.pages-account-actions>a{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:17px;padding:22px;display:flex;flex-direction:column;gap:9px;min-width:0}.pages-account-metrics>a:hover,.pages-account-grid>a:hover,.pages-account-actions>a:hover{border-color:var(--nx-line-strong);transform:translateY(-2px)}.pages-account-metrics span,.pages-account-grid span{font-size:12px;color:var(--ws-text-muted)}.pages-account-metrics strong{font-size:32px}.pages-account-metrics small,.pages-account-grid small{color:var(--ws-text-muted);line-height:1.45}.pages-account-panel{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:20px;padding:clamp(21px,4vw,36px);margin-top:17px}.pages-account-panel h2{font-size:clamp(24px,3vw,34px);margin:7px 0 18px}.pages-account-panel p{color:var(--nx-text-2);line-height:1.6}.pages-account-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pages-account-actions>a{flex-direction:row;justify-content:space-between;font-weight:800}.pages-account-grid>a strong{font-size:18px}.pages-account-form label,.pages-account-danger label{font-size:12px;font-weight:800;display:grid;gap:7px;margin-top:13px}.pages-account-form input,.pages-account-form select,.pages-account-form textarea,.pages-account-danger textarea{width:100%;border:1px solid var(--nx-line-strong);border-radius:10px;padding:13px;background:var(--nx-panel)}.pages-account-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pages-account-button,.pages-account-button-row button,.pages-account-button-row a{border:0;border-radius:99px;background:var(--nx-panel);color:var(--nx-text);min-height:44px;padding:0 20px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:17px}.pages-account-button-row{display:flex;flex-wrap:wrap;gap:9px}.pages-account-button-row button:last-child{background:var(--nx-danger-soft)}.pages-account-danger{border-color:var(--nx-danger)}.pages-account-details{display:grid;gap:1px;margin:0}.pages-account-details>div{display:grid;grid-template-columns:minmax(120px,.6fr) 1.4fr;gap:20px;border-bottom:1px solid var(--nx-line);padding:13px 0}.pages-account-details dt{color:var(--ws-text-muted)}.pages-account-details dd{margin:0;font-weight:700;overflow-wrap:anywhere}.pages-notification-form>label{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--nx-line);padding:15px 0}.pages-notification-form>label span{display:grid;gap:4px}.pages-notification-form>label small{color:var(--ws-text-muted)}.pages-notification-form input{width:20px;height:20px}.pages-support-list{display:grid;gap:9px}.pages-support-list article{display:grid;grid-template-columns:150px 1fr auto;gap:12px;border:1px solid var(--nx-line);border-radius:12px;padding:13px}.pages-support-list small{color:var(--ws-text-muted)}.pages-account a:focus-visible,.pages-account button:focus-visible,.pages-account input:focus-visible,.pages-account select:focus-visible,.pages-account textarea:focus-visible{outline:3px solid var(--nx-success);outline-offset:3px}.freelancer-dashboard-layout,.freelancer-report-overview,.freelancer-diary-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.freelancer-dashboard-layout .pages-account-panel,.freelancer-report-overview.pages-account-panel{margin-top:0}.freelancer-profile-pulse>a,.freelancer-opportunity-panel>a,.freelancer-empty-state>a{display:inline-flex;margin-top:15px;border-bottom:1px solid currentColor;padding-bottom:4px;font-size:13px;font-weight:850}.freelancer-dashboard-jobs{display:grid;gap:9px;margin:18px 0}.freelancer-dashboard-jobs>a{display:grid;gap:5px;border:1px solid var(--nx-line);border-radius:13px;padding:14px}.freelancer-dashboard-jobs>a:hover{border-color:var(--nx-line-strong)}.freelancer-dashboard-jobs span,.freelancer-dashboard-jobs small{font-size:11px;color:var(--ws-text-muted)}.freelancer-report-tabs{display:flex;gap:7px;overflow-x:auto;margin:0 0 20px;padding:0 0 8px}.freelancer-report-tabs a{white-space:nowrap;border:1px solid var(--nx-line);border-radius:10px;background:var(--nx-panel);padding:11px 15px;font-size:12px;font-weight:800}.freelancer-report-tabs a.active{background:var(--nx-panel);border-color:var(--nx-line-strong);color:var(--nx-text)}.freelancer-money-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:18px}.freelancer-money-grid>article{background:var(--nx-panel);color:var(--nx-text);border-radius:18px;padding:25px;min-width:0}.freelancer-money-grid>article>span{color:var(--ws-accent-text);font-size:11px;font-weight:900;letter-spacing:1px}.freelancer-money-grid>article>strong{display:block;font-size:clamp(27px,3vw,38px);margin:12px 0 2px;overflow-wrap:anywhere}.freelancer-money-grid>article>p{color:var(--nx-text-2);margin:0 0 18px}.freelancer-money-grid dl{border-top:1px solid var(--nx-line-strong);display:grid;gap:8px;margin:0;padding-top:15px}.freelancer-money-grid dl>div{display:flex;justify-content:space-between;gap:12px;font-size:12px}.freelancer-money-grid dd{margin:0;font-weight:800}.freelancer-report-overview>div{padding:5px}.freelancer-report-overview h2{font-size:clamp(23px,3vw,34px)}.freelancer-filter-bar{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr)) auto;align-items:end;gap:10px;margin-bottom:17px}.freelancer-filter-bar label{margin:0}.freelancer-filter-bar .pages-account-button{margin:0}.freelancer-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}.freelancer-section-heading h2{margin-bottom:0}.freelancer-section-heading button,.freelancer-document-list button,.freelancer-diary-list button{border:1px solid var(--nx-line-strong);border-radius:10px;background:var(--nx-panel);min-height:40px;padding:0 14px;font-size:12px;font-weight:800}.freelancer-section-heading button:hover,.freelancer-document-list button:hover{background:var(--nx-panel);color:var(--nx-text)}.freelancer-transaction-list,.freelancer-document-list,.freelancer-diary-list{display:grid;gap:9px}.freelancer-transaction-list article,.freelancer-document-list article,.freelancer-diary-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;border:1px solid var(--nx-line);border-radius:13px;padding:15px}.freelancer-transaction-list article>div,.freelancer-document-list article>div{display:grid;gap:4px}.freelancer-transaction-list article>div:last-child,.freelancer-document-list article>div:last-child{text-align:right}.freelancer-transaction-list span,.freelancer-transaction-list small,.freelancer-document-list span,.freelancer-document-list small,.freelancer-diary-list small{color:var(--ws-text-muted);font-size:11px}.freelancer-status{justify-self:end;border-radius:99px;background:var(--nx-panel-2);padding:4px 8px;font-weight:800;text-transform:capitalize}.freelancer-status.succeeded{background:var(--nx-success-soft);color:var(--nx-success)}.freelancer-status.failed,.freelancer-status.reversed{background:var(--nx-danger-soft);color:var(--nx-danger)}.freelancer-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--nx-line);margin-top:18px;padding-top:18px;font-size:12px;color:var(--ws-text-muted)}.freelancer-pagination div{display:flex;gap:8px}.freelancer-pagination a{border:1px solid var(--nx-line);border-radius:9px;padding:8px 12px;color:var(--nx-text);font-weight:800}.freelancer-empty-state{padding:30px;text-align:center}.freelancer-diary-layout{align-items:start}.freelancer-diary-layout>.pages-account-panel{margin-top:0}.freelancer-checkbox{display:flex!important;grid-template-columns:auto 1fr!important;align-items:center;gap:10px!important}.freelancer-checkbox input{width:20px!important;height:20px}.freelancer-diary-list article{grid-template-columns:120px minmax(0,1fr) auto;align-items:start}.freelancer-diary-list time{font-weight:800}.freelancer-diary-list p{margin:5px 0}.freelancer-diary-list article>div:last-child{display:grid;justify-items:end;gap:8px}.freelancer-diary-list button{min-height:34px;border-color:var(--nx-danger);color:var(--nx-danger)}
 @media(max-width:860px){.pages-account-metrics,.pages-account-grid,.pages-account-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.pages-support-list article{grid-template-columns:1fr}}
 @media(max-width:980px){.freelancer-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.freelancer-filter-bar .pages-account-button{min-height:46px}.freelancer-money-grid{grid-template-columns:1fr}.freelancer-dashboard-layout,.freelancer-diary-layout{grid-template-columns:1fr}}
 @media(max-width:700px){.freelancer-report-overview{grid-template-columns:1fr}.freelancer-section-heading{align-items:flex-start;flex-direction:column}.freelancer-transaction-list article,.freelancer-document-list article,.freelancer-diary-list article{grid-template-columns:1fr}.freelancer-transaction-list article>div:last-child,.freelancer-document-list article>div:last-child{text-align:left}.freelancer-status{justify-self:start}.freelancer-diary-list article>div:last-child{justify-items:start}}
@@ -12,18 +12,18 @@
 }
 
 .pages-account-privacy-note {
-  background: #f7f8f5;
-  border: 1px solid #dfe2da;
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
   border-radius: 12px;
-  color: #4b5650;
+  color: var(--nx-text-2);
   font-size: 13px;
   margin-top: 18px;
   padding: 15px;
 }
 
 .freelancer-diary-summary article {
-  background: #fff;
-  border: 1px solid #dfe2da;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
   border-radius: 16px;
   display: grid;
   gap: 6px;
@@ -31,12 +31,12 @@
 }
 
 .freelancer-diary-summary article:first-child {
-  border-top: 4px solid #ffb000;
+  border-top: 4px solid var(--nx-accent);
   padding-top: 17px;
 }
 
 .freelancer-diary-summary span {
-  color: #69736e;
+  color: var(--ws-text-muted);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: .08em;
@@ -49,7 +49,7 @@
 }
 
 .freelancer-diary-summary small {
-  color: #69736e;
+  color: var(--ws-text-muted);
   font-size: 12px;
 }
 
@@ -65,7 +65,7 @@
 }
 
 .pages-account--freelancer {
-  background: #f7f8fa;
+  background: var(--nx-panel-2);
   min-height: 100vh;
   padding: 38px clamp(22px, 4vw, 62px) 74px;
 }
@@ -80,7 +80,7 @@
 }
 
 .pages-account--freelancer .pages-account-heading span {
-  color: #8a6500;
+  color: var(--ws-accent-text);
   font-size: 10px;
   letter-spacing: 0.16em;
 }
@@ -94,9 +94,9 @@
 
 .freelancer-dashboard-command {
   align-items: end;
-  background: #111318;
+  background: var(--nx-panel);
   border-radius: 24px;
-  color: #fff;
+  color: var(--nx-text);
   display: grid;
   gap: 32px;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -106,7 +106,7 @@
 }
 
 .freelancer-dashboard-command::after {
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 80% 0 0 0;
   bottom: -82px;
   content: "";
@@ -127,7 +127,7 @@
 .freelancer-dashboard-command span,
 .freelancer-dashboard-feed > header span,
 .freelancer-activity-card > header span {
-  color: #ffb000;
+  color: var(--ws-accent-text);
   font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.13em;
@@ -143,7 +143,7 @@
 }
 
 .freelancer-dashboard-command p {
-  color: #c9cdd4;
+  color: var(--nx-text-2);
   font-size: 15px;
   line-height: 1.65;
   margin: 0;
@@ -152,9 +152,9 @@
 
 .freelancer-dashboard-command > a {
   align-items: center;
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 12px;
-  color: #111318;
+  color: var(--nx-accent-ink);
   display: inline-flex;
   font-size: 13px;
   font-weight: 850;
@@ -168,7 +168,7 @@
 }
 
 .freelancer-dashboard-command > a:hover {
-  background: #e69d00;
+  background: var(--nx-accent-hover);
 }
 
 .freelancer-overview-grid {
@@ -179,10 +179,10 @@
 }
 
 .freelancer-overview-grid > a {
-  background: #fff;
-  border: 1px solid #dfe3e9;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
   border-radius: 16px;
-  box-shadow: 0 8px 26px rgba(17, 19, 24, 0.045);
+  box-shadow: none;
   display: grid;
   gap: 7px;
   min-height: 145px;
@@ -192,18 +192,18 @@
 }
 
 .freelancer-overview-grid > a:hover {
-  border-color: #ffb000;
-  box-shadow: 0 14px 34px rgba(17, 19, 24, 0.08);
+  border-color: var(--nx-accent);
+  box-shadow: none;
   transform: translateY(-2px);
 }
 
 .freelancer-overview-grid > a:first-child {
-  border-top: 4px solid #ffb000;
+  border-top: 4px solid var(--nx-accent);
   padding-top: 16px;
 }
 
 .freelancer-overview-grid span {
-  color: #626b78;
+  color: var(--ws-text-muted);
   font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.08em;
@@ -219,17 +219,17 @@
 }
 
 .freelancer-overview-grid small {
-  color: #69727f;
+  color: var(--ws-text-muted);
   font-size: 12px;
   line-height: 1.45;
 }
 
 .freelancer-dashboard-search {
   align-items: center;
-  background: #fff;
-  border: 1px solid #d9dde5;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
   border-radius: 15px;
-  box-shadow: 0 10px 34px rgba(17, 19, 24, 0.06);
+  box-shadow: none;
   display: grid;
   gap: 10px;
   grid-template-columns: 23px minmax(0, 1fr) auto;
@@ -238,7 +238,7 @@
 }
 
 .freelancer-dashboard-search svg {
-  color: #515967;
+  color: var(--ws-text-muted);
   height: 23px;
   width: 23px;
 }
@@ -254,10 +254,10 @@
 }
 
 .freelancer-dashboard-search button {
-  background: #111318;
+  background: var(--nx-panel);
   border: 0;
   border-radius: 10px;
-  color: #fff;
+  color: var(--nx-text);
   font-size: 12px;
   font-weight: 800;
   min-height: 44px;
@@ -266,7 +266,7 @@
 
 .freelancer-dashboard-tabs {
   align-items: center;
-  border-bottom: 1px solid #d9dde5;
+  border-bottom: 1px solid var(--nx-line);
   display: flex;
   gap: 28px;
   overflow-x: auto;
@@ -278,7 +278,7 @@
   background: transparent;
   border: 0;
   border-bottom: 3px solid transparent;
-  color: #5c6471;
+  color: var(--ws-text-muted);
   cursor: pointer;
   flex: 0 0 auto;
   font-family: inherit;
@@ -289,13 +289,13 @@
 
 .freelancer-dashboard-tabs button[aria-selected="true"],
 .freelancer-dashboard-tabs button:hover {
-  border-bottom-color: #ffb000;
-  color: #111318;
+  border-bottom-color: var(--nx-accent);
+  color: var(--nx-text);
 }
 
 .freelancer-dashboard-tabs button span {
   align-items: center;
-  background: #eceef2;
+  background: var(--nx-panel-2);
   border-radius: 99px;
   display: inline-flex;
   font-size: 10px;
@@ -307,8 +307,8 @@
 }
 
 .freelancer-dashboard-tabs button[aria-selected="true"] span {
-  background: #fff0bd;
-  color: #604600;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 .freelancer-dashboard-workspace {
@@ -326,10 +326,10 @@
 .freelancer-dashboard-feed,
 .freelancer-profile-card,
 .freelancer-activity-card {
-  background: #fff;
-  border: 1px solid #e2e5ea;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
   border-radius: 18px;
-  box-shadow: 0 9px 30px rgba(17, 19, 24, 0.045);
+  box-shadow: none;
 }
 
 .freelancer-dashboard-feed {
@@ -349,7 +349,7 @@
 }
 
 .freelancer-dashboard-feed > header {
-  border-bottom: 1px solid #e7e9ed;
+  border-bottom: 1px solid var(--nx-line);
   padding: 24px 25px 20px;
 }
 
@@ -361,7 +361,7 @@
 
 .freelancer-dashboard-feed > header > a,
 .freelancer-activity-card > header a {
-  color: #705100;
+  color: var(--ws-accent-text);
   font-size: 12px;
   font-weight: 800;
   text-decoration: underline;
@@ -375,7 +375,7 @@
 }
 
 .freelancer-dashboard-jobs article {
-  border-bottom: 1px solid #e7e9ed;
+  border-bottom: 1px solid var(--nx-line);
 }
 
 .freelancer-dashboard-jobs article:last-child {
@@ -389,7 +389,7 @@
 }
 
 .freelancer-dashboard-jobs article > a:hover {
-  background: #fbf8ef;
+  background: var(--nx-panel-2);
 }
 
 .freelancer-job-heading,
@@ -409,9 +409,9 @@
 }
 
 .freelancer-job-heading > div > span {
-  background: #fff3d2;
+  background: var(--nx-accent-soft);
   border-radius: 99px;
-  color: #7b5900;
+  color: var(--ws-accent-text);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.06em;
@@ -421,9 +421,9 @@
 
 .freelancer-job-heading em {
   align-items: center;
-  background: #111318;
+  background: var(--nx-panel);
   border-radius: 99px;
-  color: #fff;
+  color: var(--nx-text);
   display: inline-flex;
   font-size: 10px;
   font-style: normal;
@@ -433,7 +433,7 @@
 }
 
 .freelancer-job-heading small {
-  color: #7a818d;
+  color: var(--ws-text-muted);
   font-size: 11px;
 }
 
@@ -445,7 +445,7 @@
 }
 
 .freelancer-dashboard-jobs p {
-  color: #636b77;
+  color: var(--ws-text-muted);
   font-size: 14px;
   line-height: 1.65;
   margin: 0;
@@ -459,14 +459,14 @@
 }
 
 .freelancer-job-facts > div {
-  border-left: 2px solid #ffb000;
+  border-left: 2px solid var(--nx-accent);
   display: grid;
   gap: 4px;
   padding-left: 10px;
 }
 
 .freelancer-job-facts dt {
-  color: #7a818d;
+  color: var(--ws-text-muted);
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
@@ -489,10 +489,10 @@
 
 .freelancer-job-skills span,
 .freelancer-preference-skills span {
-  background: #f0f2f5;
-  border: 1px solid #e1e5ea;
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
   border-radius: 8px;
-  color: #4b5563;
+  color: var(--nx-text-2);
   font-size: 10px;
   font-weight: 750;
   padding: 6px 9px;
@@ -509,13 +509,13 @@
 }
 
 .freelancer-dashboard-jobs footer strong small {
-  color: #7a818d;
+  color: var(--ws-text-muted);
   font-size: 10px;
   font-weight: 600;
 }
 
 .freelancer-dashboard-jobs footer span {
-  color: #705100;
+  color: var(--ws-accent-text);
   font-size: 12px;
   font-weight: 800;
 }
@@ -531,7 +531,7 @@
 }
 
 .freelancer-dashboard-empty p {
-  color: #666e79;
+  color: var(--ws-text-muted);
   line-height: 1.6;
   margin: 10px auto 20px;
   max-width: 520px;
@@ -545,7 +545,7 @@
 }
 
 .freelancer-dashboard-empty a {
-  border: 1px solid #111318;
+  border: 1px solid var(--nx-line-strong);
   border-radius: 10px;
   font-size: 12px;
   font-weight: 800;
@@ -558,7 +558,7 @@
 }
 
 .freelancer-dashboard-records article {
-  border-bottom: 1px solid #e7e9ed;
+  border-bottom: 1px solid var(--nx-line);
   display: grid;
   gap: 10px;
   padding: 23px 25px;
@@ -577,9 +577,9 @@
 }
 
 .freelancer-record-status {
-  background: #fff3d2;
+  background: var(--nx-accent-soft);
   border-radius: 99px;
-  color: #705100;
+  color: var(--ws-accent-text);
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.06em;
@@ -588,7 +588,7 @@
 }
 
 .freelancer-dashboard-records small {
-  color: #7a818d;
+  color: var(--ws-text-muted);
   font-size: 11px;
 }
 
@@ -600,17 +600,17 @@
 }
 
 .freelancer-dashboard-records p {
-  color: #636b77;
+  color: var(--ws-text-muted);
   line-height: 1.55;
   margin: 0;
 }
 
 .freelancer-dashboard-records p strong {
-  color: #111318;
+  color: var(--nx-text);
 }
 
 .freelancer-dashboard-records article > a {
-  color: #705100;
+  color: var(--ws-accent-text);
   font-size: 12px;
   font-weight: 800;
   justify-self: start;
@@ -631,10 +631,10 @@
 }
 
 .freelancer-rail-card {
-  background: #fff;
-  border: 1px solid #e2e5ea;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
   border-radius: 18px;
-  box-shadow: 0 9px 30px rgba(17, 19, 24, 0.045);
+  box-shadow: none;
 }
 
 .freelancer-rail-card > header {
@@ -645,14 +645,14 @@
 }
 
 .freelancer-rail-card > header > span {
-  color: #111318;
+  color: var(--nx-text);
   font-size: 14px;
   font-weight: 850;
 }
 
 .freelancer-rail-card > header a,
 .freelancer-rail-card > a {
-  color: #705100;
+  color: var(--ws-accent-text);
   font-size: 11px;
   font-weight: 850;
   text-decoration: underline;
@@ -660,12 +660,12 @@
 }
 
 .freelancer-rail-card > header small {
-  color: #737b87;
+  color: var(--ws-text-muted);
   font-size: 10px;
 }
 
 .freelancer-rail-card > p {
-  color: #68717d;
+  color: var(--ws-text-muted);
   font-size: 11px;
   line-height: 1.55;
   margin: 15px 0 0;
@@ -680,7 +680,7 @@
 
 .freelancer-profile-card-top > span {
   align-items: center;
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 14px;
   display: flex;
   font-size: 18px;
@@ -708,7 +708,7 @@
 }
 
 .freelancer-profile-card-top small {
-  color: #707784;
+  color: var(--ws-text-muted);
   font-size: 11px;
 }
 
@@ -731,21 +731,21 @@
 }
 
 .freelancer-profile-progress > div {
-  background: #eceef2;
+  background: var(--nx-panel-2);
   border-radius: 99px;
   height: 7px;
   overflow: hidden;
 }
 
 .freelancer-profile-progress i {
-  background: #ffb000;
+  background: var(--nx-accent);
   display: block;
   height: 100%;
 }
 
 .freelancer-profile-next {
-  background: #f7f8fa;
-  border: 1px solid #eceef2;
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
   border-radius: 12px;
   margin-top: 14px;
   padding: 12px 14px;
@@ -756,7 +756,7 @@
 }
 
 .freelancer-profile-next ul {
-  color: #5f6672;
+  color: var(--ws-text-muted);
   display: grid;
   font-size: 12px;
   gap: 4px;
@@ -765,12 +765,12 @@
 }
 
 .freelancer-profile-next.complete {
-  background: #eef8f0;
-  border-color: #b9dfc1;
+  background: var(--nx-panel-2);
+  border-color: var(--nx-success);
 }
 
 .freelancer-profile-next p {
-  color: #5f6672;
+  color: var(--ws-text-muted);
   font-size: 12px;
   margin: 6px 0 0;
 }
@@ -784,7 +784,7 @@
 .freelancer-reach-card dl > div,
 .freelancer-preferences-card dl > div {
   align-items: start;
-  border-top: 1px solid #e7e9ed;
+  border-top: 1px solid var(--nx-line);
   display: flex;
   gap: 12px;
   justify-content: space-between;
@@ -793,7 +793,7 @@
 
 .freelancer-reach-card dt,
 .freelancer-preferences-card dt {
-  color: #707784;
+  color: var(--ws-text-muted);
   font-size: 10px;
 }
 
@@ -808,15 +808,15 @@
 }
 
 .freelancer-gospark-card {
-  background: #111318;
-  border-color: #111318;
-  color: #fff;
+  background: var(--nx-panel);
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
   overflow: hidden;
   position: relative;
 }
 
 .freelancer-gospark-card::after {
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 50%;
   content: "";
   height: 90px;
@@ -830,18 +830,18 @@
 .freelancer-gospark-card > header > span,
 .freelancer-gospark-card > header small,
 .freelancer-gospark-card > p {
-  color: #fff;
+  color: var(--nx-text);
   position: relative;
   z-index: 1;
 }
 
 .freelancer-gospark-card > header small,
 .freelancer-gospark-card > p {
-  color: #c6cbd2;
+  color: var(--nx-text-2);
 }
 
 .freelancer-gospark-card > strong {
-  color: #ffb000;
+  color: var(--ws-accent-text);
   display: block;
   font-size: 42px;
   line-height: 1;
@@ -850,9 +850,9 @@
 
 .freelancer-gospark-card > a {
   align-items: center;
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 10px;
-  color: #111318;
+  color: var(--nx-accent-ink);
   display: flex;
   justify-content: space-between;
   margin-top: 18px;
@@ -873,9 +873,9 @@
 }
 
 .freelancer-proposal-card > div > span {
-  background: #f7f8fa;
+  background: var(--nx-panel-2);
   border-radius: 10px;
-  color: #69717d;
+  color: var(--ws-text-muted);
   display: grid;
   font-size: 9px;
   gap: 5px;
@@ -884,15 +884,15 @@
 }
 
 .freelancer-proposal-card > div b {
-  color: #111318;
+  color: var(--nx-text);
   font-size: 18px;
 }
 
 .gospark-wallet-hero {
   align-items: center;
-  background: #111318;
+  background: var(--nx-panel);
   border-radius: 24px;
-  color: #fff;
+  color: var(--nx-text);
   display: grid;
   gap: clamp(30px, 6vw, 80px);
   grid-template-columns: minmax(220px, .7fr) minmax(0, 1.3fr);
@@ -902,7 +902,7 @@
 }
 
 .gospark-wallet-hero::after {
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 50%;
   bottom: -140px;
   content: "";
@@ -919,14 +919,14 @@
 }
 
 .gospark-wallet-hero > div:first-child {
-  border-right: 1px solid rgba(255, 255, 255, .18);
+  border-right: 1px solid var(--nx-line-strong);
   display: grid;
   gap: 4px;
 }
 
 .gospark-wallet-hero span,
 .gospark-section-heading span {
-  color: #ffb000;
+  color: var(--ws-accent-text);
   font-size: 10px;
   font-weight: 900;
   letter-spacing: .13em;
@@ -934,13 +934,13 @@
 }
 
 .gospark-wallet-hero > div:first-child strong {
-  color: #ffb000;
+  color: var(--ws-accent-text);
   font-size: clamp(62px, 10vw, 112px);
   line-height: .95;
 }
 
 .gospark-wallet-hero > div:first-child small {
-  color: #d6dae0;
+  color: var(--nx-text-2);
   font-size: 16px;
   font-weight: 750;
 }
@@ -953,7 +953,7 @@
 }
 
 .gospark-wallet-hero p {
-  color: #c7ccd3;
+  color: var(--nx-text-2);
   line-height: 1.65;
   margin: 15px 0 22px;
   max-width: 680px;
@@ -961,9 +961,9 @@
 
 .gospark-wallet-hero a {
   align-items: center;
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 11px;
-  color: #111318;
+  color: var(--nx-accent-ink);
   display: inline-flex;
   font-size: 12px;
   font-weight: 850;
@@ -984,7 +984,7 @@
 }
 
 .gospark-section-heading > small {
-  color: #6b7280;
+  color: var(--ws-text-muted);
   font-size: 11px;
 }
 
@@ -996,7 +996,7 @@
 }
 
 .gospark-pack-grid article {
-  border: 1px solid #dfe3e9;
+  border: 1px solid var(--nx-line);
   border-radius: 16px;
   display: grid;
   grid-template-rows: auto auto 1fr auto auto;
@@ -1004,7 +1004,7 @@
 }
 
 .gospark-pack-grid article > span {
-  color: #705100;
+  color: var(--ws-accent-text);
   font-size: 11px;
   font-weight: 850;
 }
@@ -1015,7 +1015,7 @@
 }
 
 .gospark-pack-grid article > strong small {
-  color: #6b7280;
+  color: var(--ws-text-muted);
   font-size: 11px;
 }
 
@@ -1026,22 +1026,22 @@
 
 .gospark-pack-grid article > div {
   align-items: center;
-  border-top: 1px solid #e8ebef;
+  border-top: 1px solid var(--nx-line);
   display: flex;
   justify-content: space-between;
   padding-top: 14px;
 }
 
 .gospark-pack-grid article > div small {
-  color: #6b7280;
+  color: var(--ws-text-muted);
   font-size: 10px;
 }
 
 .gospark-pack-grid button {
-  background: #ffb000;
+  background: var(--nx-accent);
   border: 0;
   border-radius: 11px;
-  color: #111318;
+  color: var(--nx-accent-ink);
   cursor: pointer;
   font-size: 11px;
   font-weight: 850;
@@ -1051,7 +1051,7 @@
 }
 
 .gospark-pack-grid button:hover {
-  background: #e69d00;
+  background: var(--nx-accent-hover);
 }
 
 .gospark-pack-grid button:disabled {
@@ -1060,8 +1060,8 @@
 }
 
 .gospark-terms {
-  border-top: 1px solid #e8ebef;
-  color: #6b7280;
+  border-top: 1px solid var(--nx-line);
+  color: var(--ws-text-muted);
   font-size: 11px;
   margin: 22px 0 0;
   padding-top: 16px;
@@ -1074,7 +1074,7 @@
 
 .gospark-history article {
   align-items: center;
-  border-top: 1px solid #e5e8ed;
+  border-top: 1px solid var(--nx-line);
   display: grid;
   gap: 14px;
   grid-template-columns: 48px minmax(0, 1fr) auto;
@@ -1092,13 +1092,13 @@
 }
 
 .gospark-history article > span.positive {
-  background: #e9f8ed;
-  color: #16713a;
+  background: var(--nx-panel-2);
+  color: var(--nx-success);
 }
 
 .gospark-history article > span.negative {
-  background: #fff2d3;
-  color: #705100;
+  background: var(--nx-accent-soft);
+  color: var(--ws-accent-text);
 }
 
 .gospark-history article > div {
@@ -1108,19 +1108,19 @@
 
 .gospark-history article small,
 .gospark-history article > b {
-  color: #6b7280;
+  color: var(--ws-text-muted);
   font-size: 10px;
 }
 
 .gospark-explainer > a {
-  color: #705100;
+  color: var(--ws-accent-text);
   font-weight: 800;
   text-decoration: underline;
 }
 
 .freelancer-profile-card dl > div {
   align-items: center;
-  border-top: 1px solid #e7e9ed;
+  border-top: 1px solid var(--nx-line);
   display: flex;
   gap: 12px;
   justify-content: space-between;
@@ -1128,7 +1128,7 @@
 }
 
 .freelancer-profile-card dt {
-  color: #707784;
+  color: var(--ws-text-muted);
   font-size: 11px;
 }
 
@@ -1142,9 +1142,9 @@
 
 .freelancer-profile-card > a {
   align-items: center;
-  background: #111318;
+  background: var(--nx-panel);
   border-radius: 10px;
-  color: #fff;
+  color: var(--nx-text);
   display: flex;
   font-size: 12px;
   font-weight: 800;
@@ -1154,7 +1154,7 @@
 }
 
 .freelancer-activity-card > header {
-  border-bottom: 1px solid #e7e9ed;
+  border-bottom: 1px solid var(--nx-line);
   padding-bottom: 15px;
 }
 
@@ -1166,7 +1166,7 @@
 }
 
 .freelancer-activity-card > div > a {
-  background: #f7f8fa;
+  background: var(--nx-panel-2);
   border-radius: 10px;
   display: grid;
   gap: 6px;
@@ -1175,11 +1175,11 @@
 }
 
 .freelancer-activity-card > div > a:hover {
-  background: #fff3d2;
+  background: var(--nx-accent-soft);
 }
 
 .freelancer-activity-card > div span {
-  color: #676f7b;
+  color: var(--ws-text-muted);
   font-size: 10px;
   line-height: 1.35;
 }
@@ -1219,9 +1219,9 @@
 }
 
 .status-chip.interview {
-  background: #fff3d6;
-  border-color: #e7ba52;
-  color: #6f4a00;
+  background: var(--nx-accent-soft);
+  border-color: var(--nx-accent);
+  color: var(--ws-accent-text);
 }
 
 @media (max-width: 700px) {
@@ -1257,7 +1257,7 @@
   }
 
   .gospark-wallet-hero > div:first-child {
-    border-bottom: 1px solid rgba(255, 255, 255, .18);
+    border-bottom: 1px solid var(--nx-line-strong);
     border-right: 0;
     padding-bottom: 24px;
   }
@@ -1304,7 +1304,7 @@
 /* Freelancer home refinements: keep dashboard components isolated from the
    legacy site-wide footer rule in index.html. */
 .pages-account--freelancer .freelancer-dashboard-command {
-  box-shadow: 0 18px 48px rgba(17, 19, 24, 0.12);
+  box-shadow: none;
 }
 
 .pages-account--freelancer .freelancer-overview-grid > a {
@@ -1316,7 +1316,7 @@
 .pages-account--freelancer .freelancer-dashboard-command > a:focus-visible,
 .pages-account--freelancer .freelancer-dashboard-tabs button:focus-visible,
 .pages-account--freelancer .freelancer-dashboard-jobs article > a:focus-visible {
-  outline: 3px solid rgba(112, 81, 0, 0.4);
+  outline: 3px solid var(--nx-accent);
   outline-offset: 3px;
 }
 
@@ -1325,8 +1325,8 @@
 }
 
 .pages-account--freelancer .freelancer-dashboard-search:focus-within {
-  border-color: #b98500;
-  box-shadow: 0 0 0 3px rgba(255, 176, 0, 0.18), 0 10px 34px rgba(17, 19, 24, 0.06);
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft);
 }
 
 .pages-account--freelancer .freelancer-dashboard-search button,
@@ -1337,7 +1337,7 @@
 }
 
 .pages-account--freelancer .freelancer-dashboard-search button:hover {
-  background: #292c34;
+  background: var(--nx-panel);
 }
 
 .pages-account--freelancer .freelancer-dashboard-jobs article > a {
@@ -1345,19 +1345,19 @@
 }
 
 .pages-account--freelancer .freelancer-dashboard-jobs footer {
-  background: #f7f8fa;
-  border: 1px solid #eceef2;
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
   border-radius: 12px;
-  color: #111318;
+  color: var(--nx-text);
   margin-top: 19px;
   padding: 13px 15px;
 }
 
 .pages-account--freelancer .freelancer-dashboard-jobs footer > span {
   align-items: center;
-  background: #fff0bd;
+  background: var(--nx-accent-soft);
   border-radius: 9px;
-  color: #604600;
+  color: var(--ws-accent-text);
   display: inline-flex;
   gap: 8px;
   min-height: 36px;
@@ -1380,7 +1380,7 @@
 .pages-account--freelancer .freelancer-rail-card,
 .pages-account--freelancer .freelancer-profile-card,
 .pages-account--freelancer .freelancer-activity-card {
-  box-shadow: 0 8px 26px rgba(17, 19, 24, 0.04);
+  box-shadow: none;
 }
 
 @media (max-width: 700px) {
