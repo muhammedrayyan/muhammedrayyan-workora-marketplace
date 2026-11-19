@@ -863,7 +863,8 @@ export async function mountMessagingExperience({ supabase, user, routeHash, supa
     inboxFilter: 'all',
     favoriteIds: new Set(),
     favoriteMode: 'database',
-    contextOpen: true,
+    // Below 1040px the details panel is an overlay drawer, so keep the thread visible first.
+    contextOpen: !globalThis.matchMedia?.('(max-width: 1040px)').matches,
     contextView: 'overview',
     messageSearchQuery: '',
     messageSearchResults: [],
