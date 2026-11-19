@@ -4,10 +4,10 @@
 }
 
 .freelancer-workspace-sidebar {
-  background: #111318;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--nx-panel);
+  border-right: 1px solid var(--nx-line);
   bottom: 0;
-  color: #fff;
+  color: var(--nx-text);
   display: flex;
   flex-direction: column;
   left: 0;
@@ -53,7 +53,7 @@
 
 .freelancer-workspace-person-panel {
   align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid var(--nx-line);
   display: grid;
   gap: 6px;
   grid-template-columns: minmax(0, 1fr) 38px;
@@ -72,9 +72,9 @@
 
 .freelancer-workspace-person > span:first-child {
   align-items: center;
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 12px;
-  color: #111318;
+  color: var(--nx-accent-ink);
   display: flex;
   font-size: 13px;
   font-weight: 900;
@@ -102,16 +102,16 @@
 }
 
 .freelancer-workspace-person small {
-  color: #aeb4bf;
+  color: var(--nx-text-2);
   font-size: 11px;
 }
 
 .freelancer-workspace-toggle {
   align-items: center;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line-strong);
   border-radius: 10px;
-  color: #ffb000;
+  color: var(--ws-accent-text);
   cursor: pointer;
   display: inline-flex;
   height: 38px;
@@ -122,9 +122,9 @@
 }
 
 .freelancer-workspace-toggle:hover {
-  background: #ffb000;
-  border-color: #ffb000;
-  color: #111318;
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .freelancer-workspace-toggle svg {
@@ -145,7 +145,7 @@
 }
 
 .freelancer-workspace-nav h2 {
-  color: #7f8793;
+  color: var(--ws-text-muted);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -158,7 +158,7 @@
   align-items: center;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: #d7dbe1;
+  color: var(--nx-text-2);
   display: flex;
   font-size: 13px;
   font-weight: 650;
@@ -170,18 +170,18 @@
 }
 
 .freelancer-workspace-nav a:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--nx-panel-2);
+  color: var(--nx-text);
 }
 
 .freelancer-workspace-nav a[aria-current="page"] {
-  background: #fff;
-  border-color: #fff;
-  color: #111318;
+  background: var(--nx-panel);
+  border-color: var(--nx-line);
+  color: var(--nx-text);
 }
 
 .freelancer-workspace-nav a[aria-current="page"]::after {
-  background: #ffb000;
+  background: var(--nx-accent);
   border-radius: 99px;
   content: "";
   height: 7px;
@@ -198,9 +198,9 @@
 .freelancer-workspace-signout {
   align-items: center;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.17);
+  border: 1px solid var(--nx-line-strong);
   border-radius: 10px;
-  color: #fff;
+  color: var(--nx-text);
   display: flex;
   font-size: 12px;
   font-weight: 750;
@@ -212,19 +212,19 @@
 }
 
 .freelancer-workspace-signout:hover {
-  background: #ffb000;
-  border-color: #ffb000;
-  color: #111318;
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .freelancer-workspace-sidebar a:focus-visible,
 .freelancer-workspace-sidebar button:focus-visible {
-  outline: 3px solid #ffb000;
+  outline: 3px solid var(--nx-accent);
   outline-offset: 2px;
 }
 
 body.goworkora-freelancer-workspace {
-  background: #f7f8fa;
+  background: var(--nx-panel-2);
 }
 
 body.goworkora-freelancer-workspace.goworkora-freelancer-workspace-collapsed {
@@ -507,7 +507,7 @@ body.goworkora-freelancer-workspace .talent-shell {
 
   .freelancer-workspace-sidebar {
     align-items: center;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid var(--nx-line);
     border-right: 0;
     bottom: auto;
     display: grid;
@@ -623,51 +623,6 @@ body.goworkora-freelancer-workspace .talent-shell {
 
   body.goworkora-freelancer-workspace .talent-shell {
     padding-top: 34px;
-  }
-}
-
-@media (max-width: 520px) {
-  .freelancer-workspace-sidebar {
-    grid-template-columns: 43px minmax(0, 1fr) 42px;
-  }
-
-  .freelancer-workspace-brand a {
-    overflow: hidden;
-    padding: 3px;
-    width: 43px;
-  }
-
-  .freelancer-workspace-brand img {
-    height: 36px;
-    max-width: none;
-    object-fit: cover;
-    object-position: left center;
-    width: 126px;
-  }
-
-  .freelancer-workspace-nav a {
-    gap: 7px;
-    padding-inline: 9px;
-  }
-}
-
-@media (max-width: 520px) {
-  .freelancer-workspace-brand a {
-    align-items: center;
-    justify-content: center;
-  }
-
-  .freelancer-workspace-brand .freelancer-workspace-wordmark {
-    display: none;
-  }
-
-  .freelancer-workspace-brand .freelancer-workspace-mark {
-    display: block !important;
-    height: 36px;
-    max-width: 100%;
-    object-fit: contain;
-    object-position: center;
-    width: 36px;
   }
 }
 

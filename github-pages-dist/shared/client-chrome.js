@@ -1,4 +1,4 @@
-import { workspaceTabBar } from "./workspace-tabbar.js";
+import { workspaceAccountFooter, workspaceTabBar } from "./workspace-tabbar.js";
 
 const CLIENT_WORKSPACE_EXCLUSIONS = new Set([
   "/app/onboarding",
@@ -112,6 +112,8 @@ export function isClientWorkspaceItemActive(pathname, destination) {
   const current = normalizedPathname(pathname);
   const target = normalizedPathname(destination);
   if (["/app/client", "/find-talent", "/app/jobs/new"].includes(target)) return current === target;
+  // "Post a job" owns the new-job editor; "Jobs" covers every other job page.
+  if (target === "/app/jobs" && current === "/app/jobs/new") return false;
   return current === target || current.startsWith(`${target}/`);
 }
 
@@ -132,16 +134,10 @@ export function clientWorkspaceNavigation({
     .toUpperCase() || "CL";
 
   return `
-    <div class="client-workspace-brand">
+    <div class="client-workspace-brand workspace-brand-row">
       <a href="/" data-route="/" aria-label="GoWorkora home">
         <img class="client-workspace-wordmark" src="${escapeHtml(logoUrl)}" width="2172" height="724" alt="GoWorkora" decoding="async">
         <img class="client-workspace-mark" src="${escapeHtml(markUrl)}" width="1254" height="1254" alt="" decoding="async">
-      </a>
-    </div>
-    <div class="client-workspace-person-panel">
-      <a class="client-workspace-person" href="/app/company" data-route="/app/company" aria-label="Open ${escapeHtml(fullName)} company workspace" title="Company profile">
-        <span aria-hidden="true">${escapeHtml(initials)}</span>
-        <span><strong>${escapeHtml(fullName)}</strong><small>${escapeHtml(headline || "Hiring workspace")}</small></span>
       </a>
       <button class="client-workspace-toggle" type="button" data-client-sidebar-toggle aria-controls="client-workspace-navigation" aria-expanded="${String(!collapsed)}" aria-label="${collapsed ? "Open" : "Close"} client menu" title="${collapsed ? "Open" : "Close"} menu">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
@@ -156,7 +152,15 @@ export function clientWorkspaceNavigation({
           }).join("")}
         </section>`).join("")}
     </nav>
-    <button class="client-workspace-signout" type="button" data-client-signout aria-label="Sign out" title="Sign out"><span aria-hidden="true">↪</span><span>Sign out</span></button>
+    ${workspaceAccountFooter({
+      role: "client",
+      initials,
+      fullName,
+      headline: headline || "Hiring workspace",
+      profileHref: "/app/company",
+      profileLabel: "Company profile",
+      signoutAttribute: "data-client-signout",
+    })}
     ${workspaceTabBar({ items: CLIENT_WORKSPACE_TABS, pathname, isActive: isClientWorkspaceItemActive, iconFor: icon, sheetId: "client-workspace-sidebar", label: "Client workspace shortcuts" })}
   `;
 }

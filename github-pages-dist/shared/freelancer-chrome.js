@@ -1,4 +1,4 @@
-import { updateWorkspaceTabBar, workspaceTabBar } from "./workspace-tabbar.js";
+import { updateWorkspaceTabBar, workspaceAccountFooter, workspaceTabBar } from "./workspace-tabbar.js";
 
 const FREELANCER_WORKSPACE_EXCLUSIONS = new Set([
   "/app/onboarding",
@@ -171,19 +171,10 @@ export function freelancerWorkspaceNavigation({
   const initials = freelancerInitials(fullName);
 
   return `
-    <div class="freelancer-workspace-brand">
+    <div class="freelancer-workspace-brand workspace-brand-row">
       <a href="/" data-route="/" aria-label="GoWorkora home">
         <img class="freelancer-workspace-wordmark" src="${escapeHtml(logoUrl)}" width="2172" height="724" alt="GoWorkora" decoding="async">
         <img class="freelancer-workspace-mark" src="${escapeHtml(markUrl)}" width="1254" height="1254" alt="" decoding="async">
-      </a>
-    </div>
-    <div class="freelancer-workspace-person-panel">
-      <a class="freelancer-workspace-person" href="/app/profile" data-route="/app/profile" data-freelancer-profile-link aria-label="View ${escapeHtml(fullName)} profile" title="View profile">
-        <span data-freelancer-initials aria-hidden="true">${escapeHtml(initials)}</span>
-        <span>
-          <strong data-freelancer-name>${escapeHtml(fullName)}</strong>
-          <small data-freelancer-headline>${escapeHtml(headline || "Professional workspace")}</small>
-        </span>
       </a>
       <button class="freelancer-workspace-toggle" type="button" data-freelancer-sidebar-toggle aria-controls="freelancer-workspace-navigation" aria-expanded="${String(!collapsed)}" aria-label="${collapsed ? "Open" : "Close"} freelancer menu" title="${collapsed ? "Open" : "Close"} menu">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
@@ -200,10 +191,19 @@ export function freelancerWorkspaceNavigation({
         </section>
       `).join("")}
     </nav>
-    <button class="freelancer-workspace-signout" type="button" data-freelancer-signout aria-label="Sign out" title="Sign out">
-      <span class="freelancer-workspace-signout-icon" aria-hidden="true">↪</span>
-      <span class="freelancer-workspace-signout-label">Sign out</span>
-    </button>
+    ${workspaceAccountFooter({
+      role: "freelancer",
+      initials,
+      fullName,
+      headline: headline || "Professional workspace",
+      profileHref: "/app/profile",
+      profileLabel: "View profile",
+      profileAttributes: `data-freelancer-profile-link aria-label="View ${escapeHtml(fullName)} profile"`,
+      initialsAttributes: "data-freelancer-initials",
+      nameAttributes: "data-freelancer-name",
+      headlineAttributes: "data-freelancer-headline",
+      signoutAttribute: "data-freelancer-signout",
+    })}
     ${workspaceTabBar({ items: FREELANCER_WORKSPACE_TABS, pathname, isActive: isFreelancerWorkspaceItemActive, iconFor: icon, sheetId: "freelancer-workspace-sidebar", label: "Freelancer workspace shortcuts" })}
   `;
 }

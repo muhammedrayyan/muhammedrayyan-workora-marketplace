@@ -1,5 +1,8 @@
 // Mobile workspace navigation: a five-item bottom tab bar plus a "More"
 // sheet that reuses the full workspace sidebar. Desktop keeps the sidebar.
+// Also renders the shared sidebar footer: theme switch and account menu.
+
+import { createThemeToggle } from "./theme.js";
 
 const MORE_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>';
 
@@ -10,6 +13,63 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+const CHEVRON_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>';
+
+/**
+ * Sidebar footer shared by the client and freelancer workspaces: a theme
+ * switch (filled in by bindWorkspaceTabBars with createThemeToggle()) and an
+ * account menu that holds the profile shortcut, settings, help and sign out.
+ * @param {{ role: "client" | "freelancer", initials: string, fullName: string,
+ *   headline: string, profileHref: string, profileLabel: string,
+ *   profileAttributes?: string, initialsAttributes?: string, nameAttributes?: string,
+ *   headlineAttributes?: string, signoutAttribute: string }} options
+ */
+export function workspaceAccountFooter({
+  role,
+  initials,
+  fullName,
+  headline,
+  profileHref,
+  profileLabel,
+  profileAttributes = "",
+  initialsAttributes = "",
+  nameAttributes = "",
+  headlineAttributes = "",
+  signoutAttribute,
+}) {
+  const menuId = `${role}-workspace-account-menu`;
+  return `
+    <div class="workspace-footer">
+      <div class="workspace-theme-row">
+        <span class="workspace-footer-label">Theme</span>
+        <span class="workspace-theme-slot" data-workspace-theme-slot></span>
+      </div>
+      <details class="workspace-account" data-workspace-account>
+        <summary class="workspace-account-trigger" aria-controls="${menuId}" title="Account menu">
+          <span class="workspace-avatar" ${initialsAttributes} aria-hidden="true">${escapeHtml(initials)}</span>
+          <span class="workspace-account-text"><strong ${nameAttributes}>${escapeHtml(fullName)}</strong><small ${headlineAttributes}>${escapeHtml(headline)}</small></span>
+          <span class="workspace-account-chevron">${CHEVRON_ICON}</span>
+          <span class="workspace-visually-hidden">Account menu</span>
+        </summary>
+        <div class="workspace-account-menu" id="${menuId}">
+          <a href="${escapeHtml(profileHref)}" data-route="${escapeHtml(profileHref)}" ${profileAttributes}>${escapeHtml(profileLabel)}</a>
+          <a href="/app/settings" data-route="/app/settings">Settings</a>
+          <a href="/app/support" data-route="/app/support">Help &amp; support</a>
+          <button class="${role}-workspace-signout workspace-signout" type="button" ${signoutAttribute} aria-label="Sign out" title="Sign out">
+            <span class="${role}-workspace-signout-icon" aria-hidden="true">↪</span>
+            <span class="${role}-workspace-signout-label">Sign out</span>
+          </button>
+        </div>
+      </details>
+    </div>`;
+}
+
+function mountThemeToggles(root) {
+  root?.querySelectorAll?.("[data-workspace-theme-slot]:empty").forEach((slot) => {
+    slot.append(createThemeToggle());
+  });
 }
 
 /**
@@ -61,6 +121,32 @@ export function bindWorkspaceTabBars(doc = document) {
     opener = null;
     if (restoreFocus) target?.focus?.();
   };
+  // Sidebars are re-rendered with innerHTML, so fill theme slots whenever they change.
+  const sidebars = [...doc.querySelectorAll(".client-workspace-sidebar, .freelancer-workspace-sidebar")];
+  sidebars.forEach(mountThemeToggles);
+  if (typeof MutationObserver === "function") {
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => mountThemeToggles(record.target));
+    });
+    sidebars.forEach((sidebar) => observer.observe(sidebar, { childList: true }));
+  }
+  const closeAccountMenus = (except) => {
+    doc.querySelectorAll("details[data-workspace-account][open]").forEach((menu) => {
+      if (menu !== except) menu.open = false;
+    });
+  };
+  doc.addEventListener("click", (event) => {
+    const account = event.target.closest?.("details[data-workspace-account]");
+    closeAccountMenus(account);
+    if (account && event.target.closest("a,button")) account.open = false;
+  });
+  doc.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const open = doc.querySelector("details[data-workspace-account][open]");
+    if (!open) return;
+    open.open = false;
+    open.querySelector("summary")?.focus();
+  });
   doc.addEventListener("click", (event) => {
     const trigger = event.target.closest?.("[data-workspace-more]");
     if (trigger) {
