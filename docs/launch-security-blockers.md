@@ -7,7 +7,7 @@ code, Edge Function, or user journey changes.
 
 The migration is:
 
-`supabase/migrations/20261119120000_launch_security_blockers.sql`
+`supabase/migrations/20261119101851_launch_security_blockers.sql`
 
 ## Security issues addressed
 

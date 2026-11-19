@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const MIGRATIONS = new URL("../supabase/migrations/", import.meta.url);
-const MIGRATION = "20261119120000_launch_security_blockers.sql";
+const MIGRATION = "20261119101851_launch_security_blockers.sql";
 
 async function migrations() {
   const names = (await readdir(MIGRATIONS)).filter((name) => name.endsWith(".sql")).sort();
