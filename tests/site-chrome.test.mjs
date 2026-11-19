@@ -160,12 +160,18 @@ test("homepage and global footers share one link definition", async () => {
 test("shared mobile menu matches the homepage drawer", async () => {
   const shell = await read("../public/goworkora/index.html");
   const chrome = await read("../public/goworkora/styles/site-chrome.css");
-  assert.ok(shell.includes('<button class="menu" type="button" aria-label="Open menu" aria-controls="mobile-navigation" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span></button>'));
+  // Round floating menu control (desktop) that reads "MENU" in the phone bottom bar.
+  assert.ok(shell.includes('<button class="menu" type="button" aria-label="Open menu" aria-controls="mobile-navigation" aria-expanded="false"><span class="menu-word" aria-hidden="true">Menu</span><span class="menu-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>'));
+  assert.match(shell, /class="gw-brand-compact" aria-hidden="true"><img src="\.\/assets\/brand\/goworkora-mark-transparent\.png"/);
   assert.doesNotMatch(shell, /\u2630/);
   assert.match(shell, /class="mobile-menu-close" type="button" aria-label="Close menu"/);
   assert.ok(shell.includes('<div class="mobile-auth-actions"><button class="btn btn-outline" type="button" data-modal="login">Log In</button><button class="btn btn-dark" type="button" data-modal="signup">Sign Up</button>'));
-  assert.match(chrome, /#global-header\.mobile-open \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
-  assert.match(chrome, /#global-header \.menu\[aria-expanded="true"\] span:first-child/);
+  // The header never carries a backdrop-filter itself (that would trap the fixed
+  // full-screen menu); the blur lives on a pseudo-element instead.
+  assert.match(chrome, /body:not\(\.goworkora-home\) #global-header \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
+  assert.match(chrome, /#global-header::before \{\s*-webkit-backdrop-filter: blur\(16px\);/);
+  assert.match(chrome, /#global-header\.mobile-open > \.nav \{[\s\S]*?inset: 0;[\s\S]*?position: fixed;/);
+  assert.match(chrome, /@media \(max-width: 820px\) \{\s*body:not\(\.goworkora-home\) #global-header \{[\s\S]*?bottom: 12px;[\s\S]*?position: fixed;/);
 });
 
 test("sign-in dialog keeps focus inside and links its legal terms", async () => {
