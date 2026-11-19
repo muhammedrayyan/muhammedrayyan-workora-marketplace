@@ -212,13 +212,13 @@ await Promise.all([
 
 // GitHub Pages answers unknown paths with 404.html, so search engines saw every
 // public page as "not found". Publish a real copy of the app shell at each
-// static, indexable public route; parameterised routes keep the 404 fallback.
+// static public route; parameterised routes keep the 404 fallback.
 const { PUBLIC_ROUTES } = await import(
   pathToFileURL(resolve(repositoryRoot, "public/goworkora/routing/site-routes.js")).href
 );
 const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 const routePages = PUBLIC_ROUTES.filter(
-  (route) => route.indexable && route.path !== "/" && !route.path.includes(":"),
+  (route) => route.path !== "/" && !route.path.includes(":"),
 );
 for (const route of routePages) {
   const routeDirectory = resolve(outputRoot, `.${route.path}`);
