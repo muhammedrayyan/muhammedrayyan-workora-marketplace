@@ -6,6 +6,7 @@ import {
   PublicError,
   publicFailure,
   requestIdempotencyKey,
+  requireMfaSession,
   requirePost,
   requireProfileRole,
   safeStripeFailure,
@@ -32,7 +33,8 @@ Deno.serve(async (request) => {
     const body = await parseJson<{ milestoneId?: string; amountMinor?: number; idempotencyKey?: string }>(request);
     if (typeof body.milestoneId !== "string") throw new PublicError("Choose a funded milestone.", 400, "milestone_required");
     const user = await authenticatedUser(request, supabase);
-    await requireProfileRole(supabase, user, ["client", "admin"]);
+    const role = await requireProfileRole(supabase, user, ["client", "admin"]);
+    if (role === "admin") requireMfaSession(request);
     const amount = body.amountMinor == null ? null : Number(body.amountMinor);
     if (amount != null && (!Number.isSafeInteger(amount) || amount <= 0)) {
       throw new PublicError("Refund amounts must use positive integer minor units.", 400, "invalid_refund_amount");

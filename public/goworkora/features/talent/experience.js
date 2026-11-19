@@ -144,7 +144,7 @@ async function renderDiscovery(context){
   draw();await load();
 }
 
-function invitationCard(item,owner,actions=''){return `<article class="invitation-card"><div><span class="invitation-status ${item.status}">${esc(statusLabel(item.status))}</span><h2>${esc(item.job_title)}</h2>${owner==='client'?`<p class="invitation-person">${item.freelancer_profile_slug?`<a href="#freelancers/${esc(item.freelancer_profile_slug)}">${esc(item.freelancer_display_name)}</a>`:esc(item.freelancer_display_name)}<span>${esc(item.freelancer_professional_title||'')}</span></p>`:''}<p>${esc(item.message)}</p><footer><a href="#jobs/${esc(item.job_slug)}">Open job</a><span>Expires ${esc(date(item.expires_at))}</span><span>${esc(statusLabel(item.job_visibility))} job</span></footer></div>${actions?`<div>${actions}</div>`:''}</article>`}
+function invitationCard(item,owner,actions=''){return `<article class="invitation-card"><div><span class="invitation-status ${esc(item.status)}">${esc(statusLabel(item.status))}</span><h2>${esc(item.job_title)}</h2>${owner==='client'?`<p class="invitation-person">${item.freelancer_profile_slug?`<a href="#freelancers/${esc(item.freelancer_profile_slug)}">${esc(item.freelancer_display_name)}</a>`:esc(item.freelancer_display_name)}<span>${esc(item.freelancer_professional_title||'')}</span></p>`:''}<p>${esc(item.message)}</p><footer><a href="#jobs/${esc(item.job_slug)}">Open job</a><span>Expires ${esc(date(item.expires_at))}</span><span>${esc(statusLabel(item.job_visibility))} job</span></footer></div>${actions?`<div>${actions}</div>`:''}</article>`}
 
 async function renderPipeline(context){
   const {supabase,role,onHome,onSignOut}=context;let items=[],filter='all',error='',notice='';

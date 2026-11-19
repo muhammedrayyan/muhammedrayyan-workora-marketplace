@@ -64,7 +64,7 @@ export function validateSubmission({ message, file }) {
 
 export function contractActions(contract, role) {
   const actions = [];
-  if (role === "client" && contract.status === "pending_funding") actions.push("activate_test", "cancel");
+  if (role === "client" && contract.status === "pending_funding") actions.push("cancel");
   if (["active", "paused"].includes(contract.status)) {
     actions.push(contract.status === "active" ? "pause" : "resume", "dispute");
     if (role === "client") actions.push("complete", "cancel");
@@ -100,7 +100,6 @@ export function milestoneActions(milestone, role, contract) {
   const actions = [];
   if (role === "client") {
     if (milestone.status === "draft") actions.push("edit", "request_funding", "cancel");
-    if (milestone.status === "awaiting_funding" && contract.funding_status === "test_funded") actions.push("fund_test", "cancel");
     if (milestone.status === "awaiting_funding" && milestone.funding_source === "unfunded") actions.push("fund_stripe_test", "cancel");
     if (milestone.status === "submitted") actions.push("request_revision", "approve");
     if (milestone.status === "approved" && milestone.funding_source === "verified") actions.push("release_stripe_test");

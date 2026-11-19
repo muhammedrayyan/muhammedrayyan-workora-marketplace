@@ -103,6 +103,21 @@ export async function authenticatedUser(request: Request, supabase: ServiceClien
   return data.user;
 }
 
+// The token was already verified by authenticatedUser, so its claims can be read directly.
+export function requireMfaSession(request: Request) {
+  const token = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  let aal = "";
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    aal = JSON.parse(atob(payload.padEnd(payload.length + (4 - payload.length % 4) % 4, "="))).aal || "";
+  } catch {
+    aal = "";
+  }
+  if (aal !== "aal2") {
+    throw new PublicError("Verify with your authenticator app before taking this administrator action.", 403, "mfa_required");
+  }
+}
+
 export async function requireProfileRole(supabase: ServiceClient, user: User, roles: string[]) {
   const { data, error } = await supabase.from("profiles").select("role, account_status").eq("id", user.id).maybeSingle();
   if (error || !data || data.account_status !== "active" || !roles.includes(data.role)) {

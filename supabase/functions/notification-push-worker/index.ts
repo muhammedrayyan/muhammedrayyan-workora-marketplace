@@ -57,7 +57,8 @@ Deno.serve(async (request) => {
     // for manual or GitHub Actions callers.
     const suppliedSecret = request.headers.get("x-workora-worker-secret") || "";
     const envSecret = Deno.env.get("WORKORA_NOTIFICATION_PUSH_WORKER_SECRET")?.trim();
-    let authorized = Boolean(suppliedSecret && envSecret && await secureEqual(suppliedSecret, envSecret));
+    // Short env secrets are ignored so a misconfiguration cannot weaken the check.
+    let authorized = Boolean(suppliedSecret && envSecret && envSecret.length >= 32 && await secureEqual(suppliedSecret, envSecret));
     if (!authorized && suppliedSecret) {
       const { data: matches, error: verifyError } = await supabase.rpc("verify_worker_secret", {
         p_name: "goworkora_push_worker_secret",

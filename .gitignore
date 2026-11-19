@@ -46,3 +46,6 @@ next-env.d.ts
 # private, operator-local demo credentials and reports
 /demo-credentials.local.json
 /demo-data-report.local.json
+
+# Claude Code agent worktrees
+.claude/worktrees/

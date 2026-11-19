@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js";
 
 type QueueRow = {
   id: string;
@@ -58,10 +58,12 @@ async function secureEqual(left: string, right: string) {
 
 // Scheduled database jobs authenticate with a secret that exists only in
 // Supabase Vault; manual or GitHub Actions callers may still use the env secret.
-async function workerAuthorized(supabase: ReturnType<typeof createClient>, supplied: string) {
+// deno-lint-ignore no-explicit-any
+async function workerAuthorized(supabase: SupabaseClient<any>, supplied: string) {
   if (!supplied) return false;
   const envSecret = Deno.env.get("WORKORA_NOTIFICATION_WORKER_SECRET")?.trim();
-  if (envSecret && await secureEqual(supplied, envSecret)) return true;
+  // Short env secrets are ignored so a misconfiguration cannot weaken the check.
+  if (envSecret && envSecret.length >= 32 && await secureEqual(supplied, envSecret)) return true;
   const { data, error } = await supabase.rpc("verify_worker_secret", {
     p_name: "goworkora_email_worker_secret",
     p_candidate: supplied,

@@ -54,9 +54,10 @@ function referenceNumber() {
 async function fingerprint(request: Request) {
   const salt = env("WORKORA_PUBLIC_ACTION_SALT");
   if (salt.length < 32) throw new Error("WORKORA_PUBLIC_ACTION_SALT is not configured");
+  // Keyed on the network only: the user agent is caller-controlled, so including
+  // it let a single client mint a fresh throttle bucket per request.
   const network = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0] || "unknown";
-  const agent = request.headers.get("user-agent") || "unknown";
-  return sha256(`${salt}:${network.trim()}:${agent.slice(0, 300)}`);
+  return sha256(`${salt}:${network.trim()}`);
 }
 
 async function sendResendEmail(input: { to: string; subject: string; html: string }) {
@@ -95,13 +96,20 @@ async function contact(request: Request, body: Record<string, unknown>) {
   const emailHash = await sha256(email);
   const requestFingerprint = await fingerprint(request);
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const [emailRate, networkRate] = await Promise.all([
+  const recentWindow = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const [emailRate, networkRate, globalRate] = await Promise.all([
     supabase.from("contact_submissions").select("id", { count: "exact", head: true }).eq("email_hash", emailHash).gte("created_at", since),
     supabase.from("contact_submissions").select("id", { count: "exact", head: true }).eq("request_fingerprint", requestFingerprint).gte("created_at", since),
+    supabase.from("contact_submissions").select("id", { count: "exact", head: true }).gte("created_at", recentWindow),
   ]);
-  if (emailRate.error || networkRate.error) throw new Error("Contact throttle lookup failed");
-  if ((emailRate.count ?? 0) >= 3 || (networkRate.count ?? 0) >= 8) {
+  if (emailRate.error || networkRate.error || globalRate.error) throw new Error("Contact throttle lookup failed");
+  if ((emailRate.count ?? 0) >= 3 || (networkRate.count ?? 0) >= 5) {
     throw new PublicError("Too many enquiries were sent recently. Wait an hour and try again.", 429, "contact_rate_limited");
+  }
+  // Global ceiling: every accepted enquiry triggers an acknowledgement email to a
+  // visitor-supplied address, so cap total volume across all senders.
+  if ((globalRate.count ?? 0) >= 30) {
+    throw new PublicError("We're receiving an unusual number of enquiries. Please try again in a few minutes.", 429, "contact_rate_limited");
   }
 
   const reference = referenceNumber();

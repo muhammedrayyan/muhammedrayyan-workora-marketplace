@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <base id="goworkora-base" href="/">
   <script>
+    // GitHub Pages cannot send frame-ancestors/X-Frame-Options, so refuse to
+    // render inside another site's frame (clickjacking protection).
+    if (window.top !== window.self) {
+      document.documentElement.style.display = "none";
+      try { window.top.location = window.self.location.href; } catch { /* sandboxed frame */ }
+    }
+  </script>
+  <script>
     (() => {
       const initialPath = window.location.pathname;
       const wrapperMarker = "/goworkora/index.html";
@@ -44,7 +52,7 @@
   <meta name="twitter:image" content="https://www.goworkora.com/og.png">
   <meta name="theme-color" content="#111318">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://videos.pexels.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com; frame-src https://checkout.stripe.com https://connect.stripe.com https://js.stripe.com; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; media-src 'self' https://videos.pexels.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://zjkoravrmiieclneepiy.supabase.co wss://zjkoravrmiieclneepiy.supabase.co https://api.stripe.com; frame-src https://checkout.stripe.com https://connect.stripe.com https://js.stripe.com; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'">
   <title>GoWorkora — Hire Better. Work Smarter.</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles/features/profile.css?v=0a7987e9733e">
