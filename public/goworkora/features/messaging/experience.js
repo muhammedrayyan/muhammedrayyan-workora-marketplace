@@ -33,12 +33,27 @@ const relative = (value) => {
 };
 const brandedNotificationText = (value) => String(value || '').replace(/\bWorkora\b/g, 'GoWorkora');
 
+let contextEscapeBound = false;
+
+// On narrow screens the details panel is an overlay sheet; Escape closes it.
+function closeOverlayContextOnEscape(event) {
+  if (event.key !== 'Escape' || !root || !state?.contextOpen || state.reportTarget || state.previewAttachment) return;
+  if (state.route?.view !== 'conversation' || !globalThis.matchMedia?.('(max-width: 1040px)').matches) return;
+  state.contextOpen = false;
+  renderMessages();
+  document.querySelector('#wm-context-toggle')?.focus();
+}
+
 function show(html) {
   if (!root) {
     root = document.createElement('div');
     root.className = 'workora-messaging-root';
     document.body.classList.add('workora-messaging-active');
     document.body.append(root);
+    if (!contextEscapeBound) {
+      contextEscapeBound = true;
+      document.addEventListener('keydown', closeOverlayContextOnEscape);
+    }
   }
   root.innerHTML = html;
   root.classList.toggle('workora-notifications-active', html.includes('message-app-notifications'));
@@ -412,7 +427,7 @@ function renderMessages(options = {}) {
           <span class="conversation-avatar" aria-hidden="true">${esc(initials(active.other_display_name))}</span>
           <div class="conversation-heading"><h2>${esc(active.other_display_name)}</h2><p><span>${esc(active.subject || 'GoWorkora conversation')}</span><b>${esc(active.conversation_type)}</b></p></div>
           ${active.related_url ? `<a class="conversation-related-link" href="${esc(safeLegacyAppHash(active.related_url, '#messages'))}">Related work <span aria-hidden="true">↗</span></a>` : ''}
-          <button class="conversation-tools-button" type="button" id="wm-context-toggle" aria-expanded="${state.contextOpen}" aria-label="Open conversation details">•••</button>
+          <button class="conversation-tools-button" type="button" id="wm-context-toggle" aria-expanded="${state.contextOpen}" aria-label="${state.contextOpen ? 'Hide' : 'Show'} conversation details" title="Conversation details"><span aria-hidden="true">•••</span></button>
         </header>
         ${active.other_account_status !== 'active' ? '<div class="conversation-disabled">This participant is unavailable. Existing messages remain visible, but new messages are disabled.</div>' : ''}
         <div class="message-thread" id="wm-thread" aria-live="polite" aria-label="Conversation messages">
@@ -441,6 +456,7 @@ function renderMessages(options = {}) {
         ${inboxControls(activeId)}
       </aside>
       <section class="conversation-detail${activeId ? '' : ' desktop-empty'}${active?.other_account_status !== 'active' ? ' participant-disabled' : ''}">${detail}</section>
+      ${active && state.contextOpen ? '<button type="button" class="message-context-scrim" id="wm-context-scrim" tabindex="-1" aria-label="Close conversation details"></button>' : ''}
       ${contextPanel(active)}
     </section>
     ${reportModal()}${attachmentPreviewModal()}
@@ -739,8 +755,14 @@ function bindMessages(active) {
   document.querySelector('#wm-context-toggle')?.addEventListener('click', () => {
     state.contextOpen = !state.contextOpen;
     renderMessages();
+    // In overlay mode, move focus into the sheet so keyboard users land on it.
+    if (state.contextOpen && globalThis.matchMedia?.('(max-width: 1040px)').matches) document.querySelector('#wm-context-close')?.focus();
   });
   document.querySelector('#wm-context-close')?.addEventListener('click', () => {
+    state.contextOpen = false;
+    renderMessages();
+  });
+  document.querySelector('#wm-context-scrim')?.addEventListener('click', () => {
     state.contextOpen = false;
     renderMessages();
   });

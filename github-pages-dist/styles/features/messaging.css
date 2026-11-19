@@ -1,24 +1,30 @@
+/*
+ * Messaging and notifications follow the Nocturne theme: every colour below
+ * resolves to an --nx-* / --ws-* token so dark (default) and light both work.
+ * --message-black is the strong text colour; surfaces use --nx-panel tokens.
+ */
 :root {
-  --message-black: #111318;
-  --message-gold: #ffb000;
-  --message-gold-hover: #e69d00;
-  --message-gold-soft: #fff4d6;
-  --message-cloud: #f7f8fa;
-  --message-gray-50: #fbfcfd;
-  --message-gray-100: #f2f4f7;
-  --message-gray-200: #eceef2;
-  --message-gray-300: #d9dde5;
-  --message-gray-500: #6b7280;
-  --message-gray-700: #374151;
-  --message-success: #167a68;
-  --message-error: #b42318;
+  --message-black: var(--nx-text);
+  --message-gold: var(--nx-accent);
+  --message-gold-hover: var(--nx-accent-hover);
+  --message-gold-soft: var(--nx-accent-soft);
+  --message-cloud: var(--nx-bg);
+  --message-gray-50: var(--nx-panel-2);
+  --message-gray-100: var(--nx-panel-2);
+  --message-gray-200: var(--nx-line);
+  --message-gray-300: var(--nx-line-strong);
+  --message-gray-500: var(--ws-text-muted);
+  --message-gray-700: var(--nx-text-2);
+  --message-success: var(--nx-success);
+  --message-error: var(--nx-danger);
 }
 
 body.workora-messaging-active {
   overflow: hidden;
 }
 
-body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-workspace-sidebar):not(.toast):not(.modal-wrap) {
+/* Both workspace sidebars stay mounted: on mobile they carry the bottom tab bar. */
+body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-workspace-sidebar):not(.client-workspace-sidebar):not(.toast):not(.modal-wrap) {
   display: none !important;
 }
 
@@ -157,7 +163,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   align-items: center;
   background: var(--message-gold);
   border-radius: 999px;
-  color: var(--message-black);
+  color: var(--nx-accent-ink);
   display: inline-flex;
   font-size: 10px;
   height: 19px;
@@ -178,7 +184,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 }
 
 .message-header-actions button {
-  background: var(--message-black);
+  background: var(--nx-accent);
   border: 0;
   border-radius: 10px;
   color: var(--nx-text);
@@ -368,16 +374,16 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 }
 
 .message-filter-tabs button[aria-selected="true"] {
-  background: var(--message-black);
-  border-color: var(--message-black);
-  color: var(--nx-text);
+  background: var(--nx-invert);
+  border-color: var(--nx-invert);
+  color: var(--nx-invert-ink);
 }
 
 .message-filter-tabs button b {
   align-items: center;
   background: var(--message-gold);
   border-radius: 999px;
-  color: var(--message-black);
+  color: var(--nx-accent-ink);
   display: inline-flex;
   font-size: 9px;
   height: 18px;
@@ -503,7 +509,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   align-self: end;
   background: var(--message-gold);
   border-radius: 999px;
-  color: var(--message-black);
+  color: var(--nx-accent-ink);
   display: flex;
   font-size: 9px;
   font-style: normal;
@@ -776,7 +782,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   align-items: center;
   background: var(--message-gold);
   border-radius: 7px;
-  color: var(--message-black);
+  color: var(--nx-accent-ink);
   display: flex;
   font-size: 8px;
   font-weight: 900;
@@ -823,6 +829,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 .message-attachment-actions button:first-child {
   background: var(--message-gold);
   border-color: var(--message-gold);
+  color: var(--nx-accent-ink);
 }
 
 .message-attachment-actions button:hover {
@@ -1167,7 +1174,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 }
 
 .context-safety {
-  background: var(--message-black);
+  background: var(--nx-panel-2);
   color: var(--nx-text);
   margin-top: 12px;
   padding: 17px;
@@ -1181,9 +1188,9 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 }
 
 .context-safety a {
-  color: var(--message-gold);
-  font-size: 10px;
-  font-weight: 850;
+  color: var(--ws-accent-text);
+  font-size: 12px;
+  font-weight: 600;
   text-decoration: underline;
 }
 
@@ -1384,8 +1391,8 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 }
 
 .message-app .button.button-dark {
-  background: var(--message-black);
-  color: var(--nx-text);
+  background: var(--nx-accent);
+  color: var(--nx-accent-ink);
 }
 
 .message-modal-backdrop {
@@ -1551,7 +1558,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   align-items: center;
   background: var(--message-gold);
   border-radius: 12px;
-  color: var(--message-black);
+  color: var(--nx-accent-ink);
   display: flex;
   font-size: 13px;
   font-weight: 900;
@@ -1595,7 +1602,7 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   align-items: end;
   background:
     radial-gradient(circle at 90% 0, var(--nx-accent-soft), transparent 30%),
-    var(--message-black);
+    var(--nx-panel);
   border-radius: 24px;
   color: var(--nx-text);
   display: flex;
@@ -1666,9 +1673,9 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
 
 .notification-icon {
   align-items: center;
-  background: var(--notification-icon-bg, var(--message-black));
+  background: var(--notification-icon-bg, var(--nx-panel-2));
   border-radius: 12px;
-  color: var(--notification-icon-fg, var(--message-gold));
+  color: var(--notification-icon-fg, var(--ws-accent-text));
   display: flex;
   height: 38px;
   justify-content: center;
@@ -1680,19 +1687,19 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   width: 20px;
 }
 
-.notification-icon--messages { --notification-icon-bg: #e8f1ff; --notification-icon-fg: #2363b7; }
-.notification-icon--interviews { --notification-icon-bg: #e4f7fb; --notification-icon-fg: #08798c; }
-.notification-icon--offers { --notification-icon-bg: #e5f7f1; --notification-icon-fg: #147a61; }
-.notification-icon--jobs { --notification-icon-bg: #f0eaff; --notification-icon-fg: #6643ae; }
-.notification-icon--proposals { --notification-icon-bg: #fff4d6; --notification-icon-fg: #946900; }
-.notification-icon--invitations { --notification-icon-bg: #fcecff; --notification-icon-fg: #a43280; }
-.notification-icon--contracts { --notification-icon-bg: #e5f7f1; --notification-icon-fg: #147a61; }
-.notification-icon--milestones { --notification-icon-bg: #e4f7fb; --notification-icon-fg: #08798c; }
-.notification-icon--payments { --notification-icon-bg: #e8f7e9; --notification-icon-fg: #287c36; }
-.notification-icon--reviews { --notification-icon-bg: #fff0dc; --notification-icon-fg: #a45312; }
-.notification-icon--disputes { --notification-icon-bg: #ffebeb; --notification-icon-fg: #b42318; }
-.notification-icon--account { --notification-icon-bg: #e8f1ff; --notification-icon-fg: #38589a; }
-.notification-icon--platform { --notification-icon-bg: #fff4d6; --notification-icon-fg: #946900; }
+.notification-icon--messages { --notification-icon-bg: var(--nx-info-soft); --notification-icon-fg: var(--nx-info); }
+.notification-icon--interviews { --notification-icon-bg: var(--nx-info-soft); --notification-icon-fg: var(--nx-info); }
+.notification-icon--offers { --notification-icon-bg: var(--nx-success-soft); --notification-icon-fg: var(--nx-success); }
+.notification-icon--jobs { --notification-icon-bg: var(--nx-info-soft); --notification-icon-fg: var(--nx-info); }
+.notification-icon--proposals { --notification-icon-bg: var(--nx-accent-soft); --notification-icon-fg: var(--ws-accent-text); }
+.notification-icon--invitations { --notification-icon-bg: var(--nx-accent-soft); --notification-icon-fg: var(--ws-accent-text); }
+.notification-icon--contracts { --notification-icon-bg: var(--nx-success-soft); --notification-icon-fg: var(--nx-success); }
+.notification-icon--milestones { --notification-icon-bg: var(--nx-info-soft); --notification-icon-fg: var(--nx-info); }
+.notification-icon--payments { --notification-icon-bg: var(--nx-success-soft); --notification-icon-fg: var(--nx-success); }
+.notification-icon--reviews { --notification-icon-bg: var(--nx-warning-soft); --notification-icon-fg: var(--nx-warning); }
+.notification-icon--disputes { --notification-icon-bg: var(--nx-danger-soft); --notification-icon-fg: var(--nx-danger); }
+.notification-icon--account { --notification-icon-bg: var(--nx-info-soft); --notification-icon-fg: var(--nx-info); }
+.notification-icon--platform { --notification-icon-bg: var(--nx-accent-soft); --notification-icon-fg: var(--ws-accent-text); }
 
 .notification-card:focus-visible {
   outline: 3px solid var(--nx-info);
@@ -2014,6 +2021,1316 @@ body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-wo
   .message-bubble,
   .message-spinner {
     animation: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Nocturne messaging layer
+   Three panes (inbox | thread | details) as dark rounded panels with hairlines,
+   mono micro-labels and pill / round controls. Scoped under the messaging root
+   so it outranks the shared platform overrides; every colour is a theme token.
+   ========================================================================== */
+
+.workora-messaging-root,
+.workora-messaging-root .message-app {
+  background: var(--nx-bg);
+  color: var(--nx-text);
+  font-family: var(--nx-font);
+}
+
+.workora-messaging-root .message-app :is(h1, h2, h3) {
+  font-family: var(--nx-font);
+}
+
+.workora-messaging-root .message-app :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--nx-accent);
+  outline-offset: 2px;
+}
+
+/* Shared micro-label: uppercase mono, like the reference section headers. */
+.workora-messaging-root :is(
+  .conversation-sidebar > header span,
+  .message-context-panel > header span,
+  .notification-hero span,
+  .preference-card > span,
+  .message-report-modal > span,
+  .message-attachment-preview > header span,
+  .notification-summary span,
+  .notification-card small,
+  .message-day,
+  .context-timeline > h3
+) {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Panes ------------------------------------------------------------------ */
+
+.workora-messaging-root .message-workspace,
+.workora-messaging-root .message-workspace.context-collapsed {
+  background: transparent;
+  gap: 12px;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(280px, 340px);
+  padding: 12px;
+  position: relative;
+}
+
+.workora-messaging-root .message-workspace.context-collapsed {
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+}
+
+.workora-messaging-root :is(.conversation-sidebar, .conversation-detail, .message-context-panel) {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-lg);
+  min-height: 0;
+}
+
+/* Inbox ------------------------------------------------------------------ */
+
+.workora-messaging-root .conversation-sidebar > header {
+  padding: 22px 20px 12px;
+}
+
+.workora-messaging-root .conversation-sidebar > header h1 {
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  margin-top: 8px;
+}
+
+.workora-messaging-root .conversation-sidebar > header a {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 50%;
+  color: var(--nx-text);
+  height: 44px;
+  width: 44px;
+}
+
+.workora-messaging-root .conversation-sidebar > header a:hover {
+  border-color: var(--nx-text);
+}
+
+.workora-messaging-root .message-inbox-controls {
+  border-bottom: 1px solid var(--nx-line);
+  padding: 6px 16px 14px;
+}
+
+.workora-messaging-root .message-inbox-search {
+  background: var(--nx-bg-elev);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  padding: 0 16px;
+}
+
+.workora-messaging-root .message-inbox-search:focus-within {
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft);
+}
+
+.workora-messaging-root .message-inbox-search input {
+  color: var(--nx-text);
+  font-size: 15px;
+}
+
+.workora-messaging-root .message-inbox-search input::placeholder,
+.workora-messaging-root .message-composer textarea::placeholder,
+.workora-messaging-root .context-search-form input::placeholder,
+.workora-messaging-root #wm-notification-query::placeholder {
+  color: var(--ws-text-muted);
+  opacity: 1;
+}
+
+.workora-messaging-root .message-filter-tabs button {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  min-height: 36px;
+  padding: 0 14px;
+  text-transform: uppercase;
+}
+
+.workora-messaging-root .message-filter-tabs button:hover {
+  border-color: var(--nx-text);
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .message-filter-tabs button[aria-selected="true"] {
+  background: var(--nx-invert);
+  border-color: var(--nx-invert);
+  color: var(--nx-invert-ink);
+}
+
+.workora-messaging-root .conversation-list {
+  padding: 6px 8px 14px;
+}
+
+.workora-messaging-root .conversation-row {
+  border: 0;
+  border-bottom: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-sm);
+  margin: 0;
+  min-height: 80px;
+}
+
+.workora-messaging-root .conversation-row:hover {
+  background: var(--nx-panel-hover);
+}
+
+.workora-messaging-root .conversation-row.active {
+  background: var(--nx-panel-2);
+  border-left: 0;
+  box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+
+.workora-messaging-root .conversation-row.active .conversation-copy strong {
+  font-weight: 700;
+}
+
+.workora-messaging-root .conversation-avatar,
+.workora-messaging-root .message-mini-avatar {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line-strong);
+  box-shadow: none;
+  color: var(--nx-text);
+  font-family: var(--nx-mono);
+  font-weight: 500;
+}
+
+.workora-messaging-root .conversation-row.unread .conversation-avatar {
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 1px var(--nx-accent);
+}
+
+.workora-messaging-root .conversation-copy strong {
+  color: var(--nx-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.workora-messaging-root .conversation-copy time {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+}
+
+.workora-messaging-root .conversation-copy > b {
+  color: var(--nx-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.workora-messaging-root .conversation-copy p {
+  color: var(--ws-text-muted);
+  font-size: 13px;
+}
+
+.workora-messaging-root .conversation-row-link > em {
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.workora-messaging-root .conversation-favorite {
+  border-radius: 50%;
+  color: var(--ws-text-muted);
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.workora-messaging-root .conversation-favorite.active {
+  color: var(--ws-accent-text);
+}
+
+/* Thread header ---------------------------------------------------------- */
+
+.workora-messaging-root .conversation-detail {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.workora-messaging-root #wm-notification-query {
+  font-weight: 400;
+}
+
+.workora-messaging-root .conversation-detail-header {
+  background: var(--nx-panel);
+  border-bottom: 1px solid var(--nx-line);
+  gap: 12px;
+  min-height: 76px;
+  padding: 12px 18px;
+}
+
+.workora-messaging-root .conversation-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.workora-messaging-root .conversation-detail-header h2 {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  padding-bottom: 1px;
+}
+
+.workora-messaging-root .conversation-detail-header p {
+  color: var(--ws-text-muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+.workora-messaging-root .conversation-detail-header p b {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  font-family: var(--nx-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+}
+
+.workora-messaging-root .conversation-related-link {
+  align-items: center;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  display: inline-flex;
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  min-height: 44px;
+  padding: 0 16px;
+  text-transform: uppercase;
+}
+
+/* With the details panel open, "View related work" lives there instead. */
+.workora-messaging-root .message-workspace:not(.context-collapsed) .conversation-related-link {
+  display: none;
+}
+
+.workora-messaging-root .conversation-related-link:hover,
+.workora-messaging-root .conversation-tools-button:hover,
+.workora-messaging-root .message-back:hover {
+  border-color: var(--nx-text);
+}
+
+.workora-messaging-root .conversation-tools-button,
+.workora-messaging-root .message-back {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 50%;
+  color: var(--nx-text);
+  flex: 0 0 44px;
+  font-size: 15px;
+  height: 44px;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  width: 44px;
+}
+
+.workora-messaging-root .conversation-tools-button {
+  display: inline-flex;
+  margin-left: 4px;
+}
+
+.workora-messaging-root .conversation-tools-button[aria-expanded="true"] {
+  background: var(--nx-invert);
+  border-color: var(--nx-invert);
+  color: var(--nx-invert-ink);
+}
+
+.workora-messaging-root .conversation-disabled {
+  font-size: 14px;
+}
+
+/* Thread ----------------------------------------------------------------- */
+
+.workora-messaging-root .message-thread {
+  background: var(--nx-bg-elev);
+  padding: 16px clamp(14px, 3vw, 40px) 22px;
+}
+
+.workora-messaging-root .message-day {
+  font-size: 11px;
+}
+
+.workora-messaging-root .message-day::before,
+.workora-messaging-root .message-day::after {
+  background: var(--nx-line-strong);
+}
+
+.workora-messaging-root .message-bubble {
+  max-width: min(680px, 84%);
+}
+
+.workora-messaging-root .message-bubble > div {
+  background: var(--ws-bubble-other);
+  border: 1px solid var(--nx-line);
+  border-radius: 6px 18px 18px 18px;
+  color: var(--nx-text);
+  padding: 12px 16px;
+}
+
+.workora-messaging-root .message-bubble.own > div {
+  background: var(--ws-bubble-own);
+  border-color: var(--ws-bubble-own);
+  border-radius: 18px 6px 18px 18px;
+  color: var(--ws-bubble-own-ink);
+}
+
+.workora-messaging-root .message-bubble.failed > div {
+  border-color: var(--nx-danger);
+  box-shadow: 0 0 0 1px var(--nx-danger);
+}
+
+.workora-messaging-root .message-bubble header strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workora-messaging-root .message-bubble header :is(time, small) {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+}
+
+/* Metadata on the gold bubble uses the bubble ink so it keeps AA contrast. */
+.workora-messaging-root .message-bubble.own header :is(time, small) {
+  color: var(--ws-bubble-own-ink);
+  opacity: 0.78;
+}
+
+.workora-messaging-root .message-bubble p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.workora-messaging-root .message-bubble.own .message-attachment {
+  background: rgba(20, 20, 22, 0.08);
+  border-color: rgba(20, 20, 22, 0.2);
+  color: var(--ws-bubble-own-ink);
+}
+
+.workora-messaging-root .message-attachment {
+  background: var(--nx-panel-2);
+  border-color: var(--nx-line);
+}
+
+.workora-messaging-root .message-attachment-copy b {
+  font-size: 13px;
+}
+
+.workora-messaging-root .message-attachment-copy small {
+  font-size: 12px;
+}
+
+.workora-messaging-root .message-bubble.own .message-attachment-copy small {
+  color: var(--ws-bubble-own-ink);
+}
+
+.workora-messaging-root .message-attachment-actions button {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-size: 12px;
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.workora-messaging-root .message-bubble.own .message-attachment-actions button {
+  border-color: rgba(20, 20, 22, 0.35);
+  color: var(--ws-bubble-own-ink);
+}
+
+.workora-messaging-root .message-attachment-actions button:first-child {
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
+}
+
+.workora-messaging-root .message-bubble.own .message-attachment-actions button:first-child {
+  background: var(--ws-bubble-own-ink);
+  border-color: var(--ws-bubble-own-ink);
+  color: var(--ws-bubble-own);
+}
+
+/* 44px tall tap target; negative margin keeps the bubble compact. */
+.workora-messaging-root .report-message {
+  color: var(--ws-text-muted);
+  font-size: 12px;
+  margin: -4px -6px -12px auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 6px;
+}
+
+.workora-messaging-root .report-message:hover {
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .message-load-more {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  min-height: 40px;
+  padding: 0 16px;
+  text-transform: uppercase;
+}
+
+/* Composer: pinned to the bottom of the thread pane. -------------------- */
+
+.workora-messaging-root .message-composer {
+  background: var(--nx-panel);
+  border-top: 1px solid var(--nx-line);
+  padding: 12px clamp(12px, 2.4vw, 28px) 12px;
+}
+
+.workora-messaging-root .message-compose-box {
+  background: var(--nx-bg-elev);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-radius);
+}
+
+.workora-messaging-root .message-compose-box:focus-within {
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft);
+}
+
+.workora-messaging-root .message-composer textarea {
+  border: 0;
+  border-radius: 0;
+  color: var(--nx-text);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 56px;
+}
+
+.workora-messaging-root .message-composer textarea:focus-visible {
+  outline: 0;
+}
+
+.workora-messaging-root .message-compose-actions {
+  border-top: 1px solid var(--nx-line);
+  min-height: 56px;
+  padding: 6px 6px 6px 8px;
+}
+
+.workora-messaging-root .message-compose-actions > small {
+  color: var(--ws-text-muted);
+  font-size: 12px;
+}
+
+.workora-messaging-root .attach-button {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  display: inline-flex;
+  font-size: 16px;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+}
+
+.workora-messaging-root .attach-button span {
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.workora-messaging-root .attach-button:hover:not(:disabled) {
+  border-color: var(--nx-text);
+}
+
+.workora-messaging-root .send-button {
+  align-items: center;
+  background: var(--nx-accent);
+  border: 1px solid var(--nx-accent);
+  border-radius: var(--nx-pill);
+  color: var(--nx-accent-ink);
+  display: inline-flex;
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  gap: 8px;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  padding: 0 20px;
+  text-transform: uppercase;
+}
+
+.workora-messaging-root .send-button:hover:not(:disabled) {
+  background: var(--nx-accent-hover);
+  border-color: var(--nx-accent-hover);
+}
+
+.workora-messaging-root .message-composer > small {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+  margin-top: 8px;
+}
+
+.workora-messaging-root .composer-files > span,
+.workora-messaging-root .message-upload-progress {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
+  font-size: 12px;
+}
+
+.workora-messaging-root .composer-files b {
+  font-size: 12px;
+}
+
+.workora-messaging-root .composer-files small {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+}
+
+.workora-messaging-root .composer-files button {
+  color: var(--nx-text);
+  min-height: 32px;
+  min-width: 32px;
+}
+
+/* Details panel ---------------------------------------------------------- */
+
+.workora-messaging-root .message-context-panel {
+  padding: 18px;
+}
+
+.workora-messaging-root .message-context-panel > header h2 {
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.workora-messaging-root .message-context-panel > header button {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 50%;
+  color: var(--nx-text);
+  flex: 0 0 44px;
+  height: 44px;
+  width: 44px;
+}
+
+.workora-messaging-root .message-context-panel > header button:hover {
+  border-color: var(--nx-text);
+}
+
+.workora-messaging-root :is(.context-person, .context-timeline, .context-safety) {
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius);
+}
+
+.workora-messaging-root .context-person {
+  background: var(--nx-panel-2);
+}
+
+.workora-messaging-root .context-person h3 {
+  color: var(--nx-text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.workora-messaging-root .context-person p {
+  color: var(--ws-text-muted);
+  font-size: 13px;
+}
+
+.workora-messaging-root .member-status {
+  border: 1px solid transparent;
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
+  text-transform: uppercase;
+}
+
+.workora-messaging-root .member-status.active {
+  background: var(--nx-success-soft);
+  color: var(--nx-success);
+}
+
+.workora-messaging-root .member-status.active::before {
+  background: currentColor;
+}
+
+.workora-messaging-root .context-actions a,
+.workora-messaging-root .context-actions button {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.workora-messaging-root .context-actions a:hover,
+.workora-messaging-root .context-actions button:hover {
+  border-color: var(--nx-text);
+}
+
+.workora-messaging-root .context-timeline {
+  background: transparent;
+}
+
+.workora-messaging-root .message-timeline li > span {
+  background: var(--nx-panel);
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .message-timeline li.current > span {
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
+}
+
+.workora-messaging-root .message-timeline strong {
+  color: var(--nx-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.workora-messaging-root .message-timeline p {
+  color: var(--ws-text-muted);
+  font-size: 12px;
+}
+
+.workora-messaging-root .context-safety {
+  background: var(--nx-panel-2);
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .context-safety strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.workora-messaging-root .context-safety p {
+  color: var(--nx-text-2);
+  font-size: 13px;
+}
+
+.workora-messaging-root .context-search-form input {
+  background: var(--nx-bg-elev);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-size: 15px;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.workora-messaging-root .context-search-form button,
+.workora-messaging-root .message-app .button.button-dark,
+.workora-messaging-root .message-header-actions button {
+  background: var(--nx-accent);
+  border: 1px solid var(--nx-accent);
+  border-radius: var(--nx-pill);
+  color: var(--nx-accent-ink);
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  padding: 0 20px;
+  text-transform: uppercase;
+}
+
+.workora-messaging-root .message-search-results button,
+.workora-messaging-root .message-search-results article {
+  background: var(--nx-panel-2);
+  border-color: var(--nx-line);
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .message-search-results :is(strong, p) {
+  font-size: 13px;
+}
+
+.workora-messaging-root .message-search-results time,
+.workora-messaging-root .message-search-results > small {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+}
+
+.workora-messaging-root .context-back {
+  font-size: 13px;
+  min-height: 44px;
+}
+
+.workora-messaging-root .context-state h3 {
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .context-state p {
+  font-size: 13px;
+}
+
+/* The scrim only appears where the details panel overlays the thread. */
+.message-context-scrim {
+  display: none;
+}
+
+/* Empty, loading and modal states --------------------------------------- */
+
+.workora-messaging-root .message-empty h2,
+.workora-messaging-root .message-state h1 {
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.workora-messaging-root .message-empty p,
+.workora-messaging-root .message-state p {
+  color: var(--nx-text-2);
+  font-size: 15px;
+}
+
+.workora-messaging-root .message-welcome {
+  background: var(--nx-panel);
+}
+
+.workora-messaging-root .message-empty a {
+  align-items: center;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  display: inline-flex;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.workora-messaging-root .message-report-modal,
+.workora-messaging-root .message-attachment-preview {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  color: var(--nx-text);
+}
+
+.workora-messaging-root .message-report-modal h2 {
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.workora-messaging-root .message-report-modal p {
+  color: var(--nx-text-2);
+}
+
+.workora-messaging-root .message-report-modal label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.workora-messaging-root .message-report-modal :is(select, textarea) {
+  background: var(--nx-bg-elev);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text);
+  font-size: 15px;
+  min-height: 44px;
+}
+
+.workora-messaging-root .message-modal-close {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  color: var(--nx-text);
+  height: 44px;
+  width: 44px;
+}
+
+.workora-messaging-root .message-global-alert {
+  font-size: 14px;
+}
+
+.workora-messaging-root .message-global-alert.success {
+  background: var(--nx-panel);
+}
+
+.workora-messaging-root .message-global-alert button {
+  min-height: 32px;
+  min-width: 32px;
+}
+
+/* Notifications ------------------------------------------------------- */
+
+html body .workora-messaging-root .notification-shell {
+  max-width: 1320px;
+  padding: 40px clamp(16px, 4vw, 56px) 80px;
+}
+
+html body .workora-messaging-root .notification-hero {
+  align-items: end;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-lg);
+  color: var(--nx-text);
+  gap: 24px;
+  margin-bottom: 16px;
+  padding: clamp(24px, 3vw, 36px);
+}
+
+html body .workora-messaging-root .notification-hero::after {
+  display: none;
+}
+
+html body .workora-messaging-root .notification-hero h1 {
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin: 12px 0;
+}
+
+html body .workora-messaging-root .notification-hero p {
+  color: var(--nx-text-2);
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 640px;
+}
+
+html body .workora-messaging-root .notification-hero button {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  min-height: 44px;
+  padding: 0 18px;
+  text-transform: uppercase;
+}
+
+html body .workora-messaging-root .notification-hero button:hover:not(:disabled) {
+  border-color: var(--nx-text);
+}
+
+html body .workora-messaging-root .notification-hero #wm-mark-all {
+  background: var(--nx-accent);
+  border-color: var(--nx-accent);
+  color: var(--nx-accent-ink);
+}
+
+html body .workora-messaging-root .notification-hero button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+html body .workora-messaging-root .notification-summary {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+html body .workora-messaging-root .notification-summary article {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius);
+  box-shadow: none;
+  color: var(--nx-text);
+  padding: 18px 20px;
+}
+
+html body .workora-messaging-root .notification-summary strong {
+  color: var(--nx-text);
+  display: block;
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin: 8px 0 4px;
+}
+
+html body .workora-messaging-root .notification-summary small {
+  color: var(--nx-text-2);
+  font-size: 13px;
+}
+
+html body .workora-messaging-root .notification-toolbar {
+  background: transparent;
+  border: 0;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 0;
+}
+
+html body .workora-messaging-root .notification-toolbar nav button {
+  background: transparent;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  min-height: 44px;
+  padding: 0 16px;
+  text-transform: uppercase;
+}
+
+html body .workora-messaging-root .notification-toolbar nav button:hover {
+  border-color: var(--nx-text);
+  color: var(--nx-text);
+}
+
+html body .workora-messaging-root .notification-toolbar nav button[aria-pressed="true"] {
+  background: var(--nx-invert);
+  border-color: var(--nx-invert);
+  color: var(--nx-invert-ink);
+}
+
+html body .workora-messaging-root .notification-toolbar input {
+  background: var(--nx-bg-elev);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font-size: 15px;
+  min-height: 44px;
+  padding: 0 18px;
+  width: 100%;
+}
+
+html body .workora-messaging-root .notification-toolbar input:focus {
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft);
+  outline: none;
+}
+
+html body .workora-messaging-root :is(.notification-feed, .preference-card) {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-lg);
+  box-shadow: none;
+  color: var(--nx-text);
+}
+
+html body .workora-messaging-root .notification-card {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--nx-line);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--nx-text);
+  margin: 0;
+  padding: 18px 20px;
+  transform: none;
+}
+
+html body .workora-messaging-root .notification-card:last-child {
+  border-bottom: 0;
+}
+
+html body .workora-messaging-root .notification-card:hover {
+  background: var(--nx-panel-hover);
+  border-color: var(--nx-line);
+  transform: none;
+}
+
+html body .workora-messaging-root .notification-card.unread {
+  background: transparent;
+  border-left: 0;
+  box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+
+html body .workora-messaging-root .notification-card.unread:hover {
+  background: var(--nx-panel-hover);
+}
+
+/* Unread is spelled out, never signalled by colour alone. */
+html body .workora-messaging-root .notification-card.unread small::after {
+  color: var(--ws-accent-text);
+  content: " · New";
+}
+
+html body .workora-messaging-root .notification-card strong {
+  color: var(--nx-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html body .workora-messaging-root .notification-card:not(.unread) strong {
+  font-weight: 500;
+}
+
+html body .workora-messaging-root .notification-card p {
+  color: var(--nx-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+html body .workora-messaging-root .notification-card time {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+}
+
+html body .workora-messaging-root .notification-icon {
+  background: var(--notification-icon-bg, var(--nx-panel-2));
+  border-radius: 50%;
+  color: var(--notification-icon-fg, var(--ws-accent-text));
+}
+
+html body .workora-messaging-root .preference-card h2 {
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+html body .workora-messaging-root .preference-card > p {
+  color: var(--nx-text-2);
+  font-size: 14px;
+}
+
+html body .workora-messaging-root .preference-card label {
+  border-top-color: var(--nx-line);
+  color: var(--nx-text);
+  font-size: 14px;
+  min-height: 48px;
+}
+
+html body .workora-messaging-root .preference-card label.preference-master {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
+  color: var(--nx-text);
+}
+
+html body .workora-messaging-root .preference-card input {
+  accent-color: var(--nx-accent);
+  height: 18px;
+  width: 18px;
+}
+
+@media (max-width: 1250px) {
+  .workora-messaging-root .message-workspace {
+    grid-template-columns: minmax(240px, 290px) minmax(0, 1fr) minmax(260px, 300px);
+  }
+
+  .workora-messaging-root .message-workspace.context-collapsed {
+    grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+  }
+
+  .workora-messaging-root .conversation-related-link {
+    display: none;
+  }
+}
+
+/* Tablet: the details panel slides over the thread with a scrim. -------- */
+
+@media (max-width: 1040px) {
+  .workora-messaging-root .message-workspace,
+  .workora-messaging-root .message-workspace.context-collapsed {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .workora-messaging-root .message-context-panel {
+    border-radius: var(--nx-radius-lg) 0 0 var(--nx-radius-lg);
+    box-shadow: var(--nx-shadow);
+    height: auto;
+    inset: 12px 0 12px auto;
+    max-width: min(380px, 88vw);
+    position: absolute;
+    z-index: 30;
+  }
+
+  .message-context-scrim {
+    background: var(--nx-overlay);
+    border: 0;
+    display: block;
+    inset: 0;
+    padding: 0;
+    position: absolute;
+    z-index: 25;
+  }
+}
+
+/* Phone: one pane at a time, thread first; details open as a bottom sheet. */
+
+@media (max-width: 760px) {
+  .workora-messaging-root .message-workspace,
+  .workora-messaging-root .message-workspace.context-collapsed {
+    display: block;
+    height: 100%;
+    padding: 0;
+  }
+
+  .workora-messaging-root :is(.conversation-sidebar, .conversation-detail) {
+    border: 0;
+    border-radius: 0;
+    height: 100%;
+  }
+
+  .workora-messaging-root .conversation-detail-header {
+    gap: 10px;
+    min-height: 68px;
+    padding: max(10px, env(safe-area-inset-top, 0px)) 12px 10px;
+  }
+
+  .workora-messaging-root .message-back {
+    display: inline-flex;
+  }
+
+  .workora-messaging-root .conversation-detail-header > .conversation-avatar {
+    display: none;
+  }
+
+  .workora-messaging-root .conversation-detail-header h2 {
+    font-size: 17px;
+  }
+
+  .workora-messaging-root .conversation-detail-header p {
+    font-size: 12px;
+  }
+
+  .workora-messaging-root .conversation-tools-button {
+    margin-left: auto;
+  }
+
+  .workora-messaging-root .message-thread {
+    padding: 12px 12px 16px;
+  }
+
+  .workora-messaging-root .message-bubble {
+    max-width: 92%;
+  }
+
+  .workora-messaging-root .message-mini-avatar {
+    display: none;
+  }
+
+  .workora-messaging-root .message-composer {
+    padding: 8px 10px 10px;
+  }
+
+  .workora-messaging-root .message-composer > small {
+    display: none;
+  }
+
+  .workora-messaging-root .message-composer textarea {
+    min-height: 48px;
+    resize: none;
+  }
+
+  .workora-messaging-root .message-context-panel,
+  .workora-messaging-root .message-context-panel.is-open {
+    border: 1px solid var(--nx-line-strong);
+    border-bottom: 0;
+    border-radius: var(--nx-radius-lg) var(--nx-radius-lg) 0 0;
+    inset: auto 0 var(--workspace-tabbar-height, 0px) 0;
+    max-height: min(78dvh, 640px);
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    position: fixed;
+    width: 100%;
+    z-index: 70;
+  }
+
+  .message-context-scrim {
+    position: fixed;
+    z-index: 65;
+  }
+
+  .workora-messaging-root .message-filter-tabs button {
+    min-height: 44px;
+  }
+
+  html body .workora-messaging-root .notification-shell {
+    padding: 20px 14px calc(var(--workspace-tabbar-height, 0px) + 24px);
+  }
+
+  html body .workora-messaging-root .notification-hero {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  html body .workora-messaging-root .notification-header-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  html body .workora-messaging-root .notification-summary {
+    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html body .workora-messaging-root .notification-summary article {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  html body .workora-messaging-root .notification-summary span {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The feed comes first on phones; preferences follow it. */
+  html body .workora-messaging-root .preference-card {
+    order: 0;
+  }
+
+  html body .workora-messaging-root .notification-summary strong {
+    font-size: 28px;
+  }
+
+  html body .workora-messaging-root .notification-summary small {
+    display: none;
+  }
+
+  html body .workora-messaging-root .notification-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  html body .workora-messaging-root .notification-toolbar nav {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+
+  html body .workora-messaging-root .notification-card {
+    padding: 16px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workora-messaging-root .notification-card {
     transition: none;
   }
 }
