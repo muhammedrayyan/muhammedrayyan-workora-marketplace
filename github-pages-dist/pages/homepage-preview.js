@@ -5,7 +5,7 @@ import {
 } from "../features/talent/workflow.js";
 import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
-import { navigationItemsFor } from "../shared/site-chrome.js?v=freelancer-client-services-20260831";
+import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=unified-chrome-20261119";
 
 let activeRoot = null;
 let menuCleanup = null;
@@ -417,19 +417,10 @@ function finalCta() {
 }
 
 function previewFooter(role, authReady) {
-  const group = (title, links) => `<div><h3>${escapeHtml(title)}</h3>${links.map(([label, path]) => routeLink(path, label)).join("")}</div>`;
-  const clientLinks = [["Find Talent", "/find-talent"], ["Post a Job", "/signup/client?returnTo=/app/jobs/new"]];
-  if (authReady && role !== "freelancer") {
-    clientLinks.push(["Managed Services", "/managed-services"], ["Pricing", "/pricing"]);
-  }
-  clientLinks.push(["How It Works", "/how-it-works/clients"]);
-  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire Better.<br>Work Smarter.</p></div><div class="ke-footer-links">
-    ${group("For Clients", clientLinks)}
-    ${group("For Freelancers", [["Find Work", "/find-work"], ["Create Profile", "/signup/freelancer"], ["How It Works", "/how-it-works/freelancers"], ["Freelancer Help", "/help/freelancer-getting-started"], ["Earnings & Payments", "/help/earnings-and-payments"]])}
-    ${group("GoWorkora", [["About", "/about"], ["Careers", "/careers"], ["Blog", "/blog"], ["Contact", "/contact"], ["Trust & Safety", "/trust-and-safety"]])}
-    ${group("Support", [["Help Centre", "/help"], ["Accessibility", "/accessibility"], ["Report an Issue", "/contact?subject=safety-report"], ["Contact Support", "/contact?subject=support"]])}
-    ${group("Legal", [["Terms", "/terms"], ["Privacy", "/privacy"], ["Cookie Policy", "/cookies"]])}
-  </div></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire Better. Work Smarter.</span></div></div></footer>`;
+  const group = (title, links) => `<div><h2>${escapeHtml(title)}</h2>${links.map(([label, path]) => routeLink(path, label)).join("")}</div>`;
+  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire Better.<br>Work Smarter.</p></div><nav class="ke-footer-links" aria-label="Footer">
+    ${footerGroupsFor(role, authReady).map(([title, links]) => group(title, links)).join("")}
+  </nav></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire Better. Work Smarter.</span></div></div></footer>`;
 }
 
 function initialMarkup(context) {

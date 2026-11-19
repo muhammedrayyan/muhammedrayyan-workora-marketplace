@@ -5,6 +5,7 @@ import {
   OTP_LENGTH,
   OTP_REQUEST_MESSAGE,
   classifyAuthError,
+  distributeOtpDigits,
   normalizeEmail,
   normalizeOtp,
   requestEmailOtp,
@@ -108,6 +109,14 @@ test("email aliases and the configured six-digit code length remain intact", () 
   assert.equal(OTP_LENGTH, 6);
   assert.equal(normalizeOtp("45 53-58"), "455358");
   assert.deepEqual(splitOtp("455358"), ["4", "5", "5", "3", "5", "8"]);
+});
+
+test("autofilled or pasted codes are spread across every OTP box", () => {
+  assert.deepEqual(distributeOtpDigits("", 0, "455358"), { code: "455358", focusIndex: 5 });
+  assert.deepEqual(distributeOtpDigits("12", 3, "455 358"), { code: "455358", focusIndex: 5 });
+  assert.deepEqual(distributeOtpDigits("12", 2, "3"), { code: "123", focusIndex: 3 });
+  assert.deepEqual(distributeOtpDigits("12", 1, "78"), { code: "178", focusIndex: 3 });
+  assert.deepEqual(distributeOtpDigits("123", 2, ""), { code: "12", focusIndex: 2 });
 });
 
 test("a six-digit email code is sent to Supabase for verification", async () => {

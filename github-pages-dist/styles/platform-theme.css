@@ -261,7 +261,7 @@ body:not(.goworkora-home) .header > .nav button {
   font-family: "Inter Tight", "Manrope", system-ui, sans-serif;
 }
 
-#global-footer .footer-links h3 {
+#global-footer .footer-links :is(h2, h3) {
   color: var(--gw-gold);
   font-size: 12px;
 }

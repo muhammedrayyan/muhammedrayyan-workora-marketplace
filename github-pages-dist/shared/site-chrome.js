@@ -89,3 +89,51 @@ export function featureBrandButton(id, className = "brand") {
 export function featureBrandLink(className = "brand") {
   return `<a class="${className} gw-brand-home" href="./" data-route="/" data-logo-surface="dark" aria-label="${APP_NAME} home">${brandWordmarkImage()}</a>`;
 }
+
+// One footer definition shared by the homepage and every other public page so
+// labels, order and destinations never drift between the two chromes.
+export const SITE_FOOTER_GROUPS = Object.freeze([
+  ["For Clients", [
+    ["Find Talent", "/find-talent"],
+    ["Post a Job", "/signup/client?returnTo=/app/jobs/new"],
+    ["Managed Services", "/managed-services"],
+    ["Pricing", "/pricing"],
+    ["How It Works", "/how-it-works/clients"],
+  ]],
+  ["For Freelancers", [
+    ["Find Work", "/find-work"],
+    ["Create Profile", "/signup/freelancer"],
+    ["How It Works", "/how-it-works/freelancers"],
+    ["Freelancer Help", "/help/freelancer-getting-started"],
+    ["Earnings & Payments", "/help/earnings-and-payments"],
+  ]],
+  ["GoWorkora", [
+    ["About", "/about"],
+    ["Careers", "/careers"],
+    ["Blog", "/blog"],
+    ["Contact", "/contact"],
+    ["Trust & Safety", "/trust-and-safety"],
+  ]],
+  ["Support", [
+    ["Help Centre", "/help"],
+    ["Accessibility", "/accessibility"],
+    ["Report an Issue", "/contact?subject=safety-report"],
+    ["Contact Support", "/contact?subject=support"],
+  ]],
+  ["Legal", [
+    ["Terms", "/terms"],
+    ["Privacy", "/privacy"],
+    ["Cookie Policy", "/cookies"],
+  ]],
+]);
+
+/** Footer groups for a viewer; client-only services are hidden from freelancers. */
+export function footerGroupsFor(role, authReady = true) {
+  const hideClientServices = !authReady || role === "freelancer";
+  return SITE_FOOTER_GROUPS.map(([title, links]) => [
+    title,
+    hideClientServices
+      ? links.filter(([, path]) => path === "/find-talent" || !FREELANCER_HIDDEN_PUBLIC_DESTINATIONS.includes(path))
+      : links,
+  ]);
+}

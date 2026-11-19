@@ -58,6 +58,31 @@ export function splitOtp(value) {
   return Array.from({ length: OTP_LENGTH }, (_, index) => code[index] ?? "");
 }
 
+/**
+ * Apply whatever arrived in one OTP box to the full code. Typing yields one
+ * digit; iOS/Android one-time-code autofill and some keyboards deliver the
+ * whole code into a single box, so it is spread across the following boxes.
+ */
+export function distributeOtpDigits(current, index, incoming) {
+  const digits = splitOtp(current);
+  const typed = String(incoming ?? "").replace(/\D/g, "");
+  const position = Math.min(Math.max(Number(index) || 0, 0), OTP_LENGTH - 1);
+  if (!typed) {
+    digits[position] = "";
+    return { code: digits.join(""), focusIndex: position };
+  }
+  if (typed.length >= OTP_LENGTH) {
+    return { code: typed.slice(0, OTP_LENGTH), focusIndex: OTP_LENGTH - 1 };
+  }
+  [...typed].forEach((digit, offset) => {
+    if (position + offset < OTP_LENGTH) digits[position + offset] = digit;
+  });
+  return {
+    code: digits.join(""),
+    focusIndex: Math.min(position + typed.length, OTP_LENGTH - 1),
+  };
+}
+
 export function validateSignupDetails({ role, fullName, organization, headline }) {
   if (!isAccountRole(role)) return "Choose whether you are joining as a client or freelancer.";
   if (!String(fullName ?? "").trim()) return "Enter your full name to continue.";

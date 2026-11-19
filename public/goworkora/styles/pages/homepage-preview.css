@@ -1793,7 +1793,7 @@
   gap: 13px;
 }
 
-.ke-footer-links h3 {
+.ke-footer-links :is(h2, h3) {
   color: var(--ke-coral);
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -4484,7 +4484,7 @@ body.ke-menu-open {
   line-height: 1.55;
 }
 
-.ke-preview .ke-footer-links h3 {
+.ke-preview .ke-footer-links :is(h2, h3) {
   font-size: 12px;
   line-height: 1.45;
 }

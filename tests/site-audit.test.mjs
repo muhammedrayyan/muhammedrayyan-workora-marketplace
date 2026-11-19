@@ -208,7 +208,7 @@ test("authentication routing never derives administrator access from user metada
 test("every authenticated shell provides a working sign-out action", async () => {
   const shell = await text("../public/goworkora/index.html");
   assert.match(shell, /id="header-signout"[^>]*data-signout="true"[^>]*hidden>Sign out/);
-  assert.match(shell, /data-dashboard="true">Dashboard<\/button><button type="button" data-signout="true">Sign out/);
+  assert.match(shell, /data-dashboard="true">Dashboard<\/button><button class="btn btn-outline" type="button" data-signout="true">Sign out/);
   assert.match(shell, /querySelectorAll\('\[data-signout\]'\)/);
   assert.match(shell, /void signOut\(\)/);
 

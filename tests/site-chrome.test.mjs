@@ -8,6 +8,8 @@ import {
   BRAND_WORDMARK_URL,
   FREELANCER_HIDDEN_PUBLIC_DESTINATIONS,
   PUBLIC_NAVIGATION,
+  SITE_FOOTER_GROUPS,
+  footerGroupsFor,
   brandWordmarkImage,
   isFreelancerHiddenPublicDestination,
   navigationItemsFor,
@@ -31,7 +33,9 @@ test("shared chrome uses the approved index-page wordmark everywhere", async () 
   assert.match(homepage, /ke-brand-logo/);
   assert.match(shell, /id="global-header"[\s\S]*?data-logo-surface="dark"[\s\S]*?goworkora-wordmark-transparent\.png/);
   assert.match(shell, /id="global-footer"[\s\S]*?data-logo-surface="dark"[\s\S]*?goworkora-wordmark-transparent\.png/);
-  assert.match(shell, /class="modal"[\s\S]*?data-logo-surface="light"[\s\S]*?goworkora-wordmark-on-white\.png/);
+  // The dialog's brand panel is dark on desktop, so it uses the transparent
+  // artwork (inverted there) instead of the white-boxed on-white PNG.
+  assert.match(shell, /class="modal"[\s\S]*?data-logo-surface="adaptive"[\s\S]*?goworkora-wordmark-transparent\.png/);
   assert.match(shell, /goworkora-wordmark-(?:transparent|on-white)\.png" width="2172" height="724"/);
   assert.match(sharedChrome, /brandWordmarkImage/);
   assert.match(sharedChrome, /data-logo-surface="dark"/);
@@ -92,7 +96,7 @@ test("every logged-out public surface uses the shared public menu", async () => 
   const homepage = await read("../public/goworkora/pages/homepage-preview.js");
   const theme = await read("../public/goworkora/styles/platform-theme.css");
 
-  assert.match(homepage, /import \{ navigationItemsFor \}/);
+  assert.match(homepage, /import \{ footerGroupsFor, navigationItemsFor \}/);
   assert.match(homepage, /navigationItemsFor\(navigationRole, false\)/);
   assert.match(homepage, /authReady \? role : "freelancer"/);
   assert.match(shell, /loggedOutFeature=feature&&!currentUser&&!workspace/);
@@ -133,4 +137,41 @@ test("feature menus remain available at compact widths", async () => {
   assert.match(theme, /white-space: nowrap/);
   assert.match(theme, /\.gw-brand-home/);
   assert.match(theme, /\.gw-brand-wordmark/);
+});
+
+test("homepage and global footers share one link definition", async () => {
+  const shell = await read("../public/goworkora/index.html");
+  const homepage = await read("../public/goworkora/pages/homepage-preview.js");
+  assert.match(homepage, /footerGroupsFor\(role, authReady\)/);
+  const staticFooter = shell.match(/<nav class="footer-links" aria-label="Footer">([\s\S]*?)<\/nav>/)?.[1] || "";
+  for (const [title, links] of SITE_FOOTER_GROUPS) {
+    assert.ok(staticFooter.includes(`<h2>${title}</h2>`), `static footer is missing ${title}`);
+    for (const [label, path] of links) {
+      const escaped = label.replace("&", "&amp;");
+      assert.ok(staticFooter.includes(`data-route="${path}">${escaped}</a>`), `static footer is missing ${label}`);
+      assert.ok(matchRoute(path), `footer route is missing: ${path}`);
+    }
+  }
+  const freelancerLinks = footerGroupsFor("freelancer", true).flatMap(([, links]) => links.map(([, path]) => path));
+  assert.ok(!freelancerLinks.includes("/pricing"));
+  assert.ok(!freelancerLinks.includes("/managed-services"));
+});
+
+test("shared mobile menu matches the homepage drawer", async () => {
+  const shell = await read("../public/goworkora/index.html");
+  const chrome = await read("../public/goworkora/styles/site-chrome.css");
+  assert.ok(shell.includes('<button class="menu" type="button" aria-label="Open menu" aria-controls="mobile-navigation" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span></button>'));
+  assert.doesNotMatch(shell, /\u2630/);
+  assert.match(shell, /class="mobile-menu-close" type="button" aria-label="Close menu"/);
+  assert.ok(shell.includes('<div class="mobile-auth-actions"><button class="btn btn-outline" type="button" data-modal="login">Log In</button><button class="btn btn-dark" type="button" data-modal="signup">Sign Up</button>'));
+  assert.match(chrome, /#global-header\.mobile-open \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
+  assert.match(chrome, /#global-header \.menu\[aria-expanded="true"\] span:first-child/);
+});
+
+test("sign-in dialog keeps focus inside and links its legal terms", async () => {
+  const shell = await read("../public/goworkora/index.html");
+  assert.match(shell, /function syncModalInertness\(\)/);
+  assert.ok(shell.includes("region.setAttribute('inert','')"));
+  assert.ok(shell.includes('<a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a>'));
+  assert.ok(shell.includes('<a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>'));
 });
