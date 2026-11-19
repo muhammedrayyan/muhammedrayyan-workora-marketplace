@@ -61,13 +61,16 @@ test("freelancer UI exposes job costs, wallet history and safe Stripe navigation
   assert.match(accountPages, /safeStripeNavigationUrl/);
   assert.match(accountPages, /Client-invited applications are free/);
   assert.match(accountPages, /Database-authoritative balance/);
-  assert.match(accountPages, /window\.confirm/);
+  // Spending is confirmed with the in-app dialog, never window.confirm().
+  assert.match(accountPages, /await confirmDialog\(\{/);
+  assert.doesNotMatch(accountPages, /window\.confirm|globalThis\.confirm/);
 });
 
 test("job application UI explains GoSpark cost before submission", async () => {
   const experience = await source(new URL("../public/goworkora/features/jobs/experience.js", import.meta.url));
   assert.match(experience, /Application cost/);
   assert.match(experience, /Submit proposal · \$\{applicationCost\} GoSparks/);
-  assert.match(experience, /Submit this proposal for \$\{applicationCost\} GoSparks/);
+  assert.match(experience, /await confirmDialog\(\{title:`Submit for \$\{applicationCost\} GoSparks\?`/);
+  assert.doesNotMatch(experience, /window\.confirm/);
   assert.match(experience, /Client invitation can be answered without using GoSparks/i);
 });

@@ -1,6 +1,7 @@
 import { renderFreelancerWorkspacePage } from "../features/freelancer/workspace.js";
 import { renderClientWorkspacePage } from "../features/client/workspace.js";
 import { safeStripeNavigationUrl } from "../shared/security.js";
+import { confirmDialog } from "../shared/confirm-dialog.js";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   email_enabled: true,
@@ -665,7 +666,11 @@ async function gosparkPage(context) {
     button.addEventListener("click", async () => {
       const packCode = button.dataset.gosparkPack;
       const credits = Number(button.dataset.gosparkCredits || 0);
-      const confirmed = window.confirm(`Continue to Stripe test checkout for ${credits} GoSparks? No live payment will be made in this build.`);
+      const confirmed = await confirmDialog({
+        title: `Buy ${credits} GoSparks?`,
+        message: "You'll continue to Stripe test checkout. No live payment will be made in this build.",
+        confirmLabel: "Continue to checkout",
+      });
       if (!confirmed) return;
 
       button.disabled = true;
@@ -969,7 +974,12 @@ async function accountSettingsPage(context) {
   root.querySelectorAll("[data-account-request]").forEach((button) => {
     button.addEventListener("click", async () => {
       const requestType = button.dataset.accountRequest;
-      if (!globalThis.confirm(`Submit an account ${requestType} request? Existing financial and audit records will be retained.`)) return;
+      if (!await confirmDialog({
+        title: `Submit an account ${requestType} request?`,
+        message: "Existing financial and audit records will be retained.",
+        confirmLabel: "Submit request",
+        tone: "danger",
+      })) return;
       button.disabled = true;
       const reason = root.querySelector("#account-request-reason").value.trim();
       const { error: requestError } = await supabase.rpc("request_account_change", { p_request_type: requestType, p_reason: reason });

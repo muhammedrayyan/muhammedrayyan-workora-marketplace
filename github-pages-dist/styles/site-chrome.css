@@ -447,3 +447,97 @@ body:not(.goworkora-home) #global-header .header-actions .btn-dark:hover {
     filter: none;
   }
 }
+
+/* ---------- In-app confirmation dialog (shared/confirm-dialog.js) ---------- */
+.gw-confirm-backdrop {
+  align-items: center;
+  animation: gw-chrome-fade 160ms ease;
+  background: rgba(10, 12, 16, 0.62);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 20px;
+  position: fixed;
+  z-index: 1200;
+}
+
+.gw-confirm {
+  animation: gw-confirm-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 30px 90px rgba(17, 19, 24, 0.28);
+  color: #111318;
+  max-width: 440px;
+  padding: 28px;
+  width: 100%;
+}
+
+.gw-confirm h2 {
+  font-family: "Inter Tight", "Inter", system-ui, sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 10px;
+}
+
+.gw-confirm p {
+  color: #4b5563;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 22px;
+}
+
+.gw-confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.gw-confirm-actions button {
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  min-height: 48px;
+  padding: 0 20px;
+}
+
+.gw-confirm-cancel {
+  background: #fff;
+  border: 1px solid #d9dde5;
+  color: #111318;
+}
+
+.gw-confirm-accept {
+  background: #ffb000;
+  border: 1px solid #ffb000;
+  color: #111318;
+}
+
+.gw-confirm-accept:hover {
+  background: #e69d00;
+}
+
+.gw-confirm-danger .gw-confirm-accept {
+  background: #111318;
+  border-color: #111318;
+  color: #fff;
+}
+
+@keyframes gw-confirm-rise {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+@media (max-width: 480px) {
+  .gw-confirm-actions {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-confirm-backdrop,
+  .gw-confirm {
+    animation: none;
+  }
+}
