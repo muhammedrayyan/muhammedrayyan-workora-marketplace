@@ -410,3 +410,17 @@ a.public-card:hover{border-color:var(--green);transform:translateY(-3px)}
 @media(prefers-reduced-motion:reduce){.how-work-project,.pricing-model,.ms-service-tab,.cj-talent-categories>a,.cj-job{transition:none}.how-work-project:hover,.ms-service-tab:hover,.ms-service-tab[aria-selected="true"],.cj-talent-categories>a:hover,.cj-job:hover{transform:none}}
 @media(max-width:900px){.public-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.public-card-grid,.public-form-grid{grid-template-columns:1fr}.public-sections section,.public-card,.public-state,.public-article,.public-form,.public-legal-note{padding:20px}}
+
+/* ---------- UI refresh fixes ---------- */
+/* Selected managed-service tab: keep the number dark on its gold chip. */
+.ms-service-tab>span,.ms-service-tab[aria-selected="true"]>span{color:var(--gw-black,#111318)}
+.ms-service-tab small{font-size:12px}
+/* Contact form: checkbox sits beside its text; "(optional)" never wraps. */
+.public-form .public-consent{align-items:flex-start;display:flex!important;flex-direction:row!important;gap:12px}
+.public-form .public-consent input{accent-color:#111318;flex:0 0 auto;height:20px;margin:2px 0 0;min-height:0;width:20px}
+.public-form .public-consent span{line-height:1.55}
+.public-form-grid{align-items:end}
+.public-form label small{color:var(--gw-text-muted,#6b7280);font-size:12px;font-weight:500;white-space:nowrap}
+.public-form .public-label{display:block}
+.public-form .public-label small{display:inline;margin-left:4px}
+.public-form .public-consent a{text-decoration:underline;text-underline-offset:3px}

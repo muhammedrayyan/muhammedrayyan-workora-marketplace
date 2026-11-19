@@ -1042,10 +1042,10 @@ function contactForm(search = "") {
       <label>Name *<input name="name" autocomplete="name" required></label>
       <label>Email *<input name="email" type="email" autocomplete="email" required></label>
       <label>Account type<select name="accountType"><option value="visitor">Not registered</option><option value="client">Client</option><option value="freelancer">Freelancer</option><option value="company">Company representative</option></select></label>
-      <label>Company <small>(optional)</small><input name="company" autocomplete="organization"></label>
+      <label><span class="public-label">Company <small>(optional)</small></span><input name="company" autocomplete="organization"></label>
       <label>Enquiry type *<select name="enquiryType">${options}</select></label>
       <label>Preferred contact<select name="preferredContact"><option value="email">Email</option><option value="phone">Phone</option></select></label>
-      <label>Phone <small>(optional)</small><input name="phone" type="tel" autocomplete="tel"></label>
+      <label><span class="public-label">Phone <small>(optional)</small></span><input name="phone" type="tel" autocomplete="tel"></label>
       <label class="public-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
     </div>
     <label>Subject *<input name="subject" value="${escape(subjectValue)}" minlength="5" required></label>

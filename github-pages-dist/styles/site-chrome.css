@@ -541,3 +541,15 @@ body:not(.goworkora-home) #global-header .header-actions .btn-dark:hover {
     animation: none;
   }
 }
+
+/* ---------- Static route pages ---------- */
+.route-not-found .route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.route-not-found p {
+  font-size: 15px;
+}

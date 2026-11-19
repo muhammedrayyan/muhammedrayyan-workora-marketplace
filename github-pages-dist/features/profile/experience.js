@@ -349,7 +349,7 @@ export async function mountPublicFreelancerProfile({supabase,slug,onHome,user,ro
   const ids=(links.data||[]).map(item=>item.skill_id);
   const skills=ids.length?(await supabase.from('skills').select('name').in('id',ids)).data||[]:[];
   const portfolio=await Promise.all((items.data||[]).map(async item=>({...item,url:await signedUrl(supabase,'portfolio-assets',item.image_path)})));
-  const hireAction=role==='client'?'<button class="pe-button lime" id="pe-contact-talent">Message professional</button>':!user?`<a class="pe-button lime" href="/signup/client?returnTo=${encodeURIComponent(`/find-talent/${data.profile_slug}`)}" data-route="/signup/client">Sign up to hire</a>`:'';
+  const hireAction=role==='client'?'<button class="pe-button gold" id="pe-contact-talent">Message professional</button>':!user?`<a class="pe-button gold" href="/signup/client?returnTo=${encodeURIComponent(`/find-talent/${data.profile_slug}`)}" data-route="/signup/client">Sign up to hire</a>`:'';
   const professionalMeta=[
     data.primary_category,
     data.years_experience==null?'':`${Number(data.years_experience)} years experience`,
