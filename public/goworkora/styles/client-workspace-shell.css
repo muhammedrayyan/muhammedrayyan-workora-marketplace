@@ -719,3 +719,41 @@ body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) {
     background: var(--nx-overlay);
   }
 }
+
+@media (min-width: 901px) {
+  /* The account menu pops out of the collapsed rail with full labels. */
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) .workspace-account-menu .workspace-signout > span {
+    clip: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    position: static;
+    white-space: nowrap;
+    width: auto;
+  }
+
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) .workspace-account-menu .workspace-signout {
+    flex: 0 0 auto;
+    height: auto;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0 12px;
+    width: 100%;
+  }
+
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) :is(.client-workspace-brand, .freelancer-workspace-brand),
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) :is(.client-workspace-brand, .freelancer-workspace-brand) > * {
+    flex: 0 0 auto;
+  }
+
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) :is(.client-workspace-brand, .freelancer-workspace-brand) :is(.client-workspace-wordmark, .freelancer-workspace-wordmark) {
+    display: none;
+  }
+
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) :is(.client-workspace-brand, .freelancer-workspace-brand) :is(.client-workspace-mark, .freelancer-workspace-mark) {
+    display: block !important;
+    height: 36px;
+    object-fit: contain;
+    width: 36px;
+  }
+}

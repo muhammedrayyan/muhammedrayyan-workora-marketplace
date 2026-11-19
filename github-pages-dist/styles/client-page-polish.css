@@ -638,3 +638,8 @@ body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) .pages-acc
     min-height: 44px;
   }
 }
+
+/* Focus rings: gold on dark; deeper gold on light so the ring clears 3:1. */
+html[data-theme="light"] body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--ws-accent-text);
+}
