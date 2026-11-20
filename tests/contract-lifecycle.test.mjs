@@ -66,3 +66,10 @@ test("milestone payment release and refund ask for confirmation, and contract al
   assert.match(contracts, /role="\$\{success \? 'status' : 'alert'\}"/);
   assert.match(contracts, /id="wc-deadline" type="datetime-local" aria-label="Contract deadline"/);
 });
+
+test("contract success messages are shown after the workspace re-renders, not wiped by it", async () => {
+  const contracts = await text("../public/goworkora/features/contracts/experience.js");
+  assert.match(contracts, /await renderWorkspace\(context\);\s*alert\(success, true\);/);
+  assert.match(contracts, /await renderWorkspace\(context\);\s*alert\('Work submitted for client review\.', true\);/);
+  assert.doesNotMatch(contracts, /alert\([^)]*, true\);\s*await renderWorkspace/);
+});

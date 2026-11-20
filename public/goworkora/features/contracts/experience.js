@@ -206,8 +206,9 @@ async function run(context, button, action, success) {
   if (button) button.disabled = true;
   const result = await action();
   if (result.error) { alert(safeContractError(result.error)); if (button) button.disabled = false; return null; }
-  alert(success, true);
+  // Re-render first: the workspace render replaces the alert region, which used to wipe this confirmation.
   await renderWorkspace(context);
+  alert(success, true);
   return result.data;
 }
 
@@ -246,7 +247,7 @@ function bindWorkspace(context) {
     const checkoutUrl = safeStripeNavigationUrl(result.data?.checkoutUrl);
     if (checkoutUrl) location.assign(checkoutUrl);
     else if (result.data?.checkoutUrl) alert('Stripe returned an unsafe checkout destination. Please try again.');
-    else { clearPaymentIdempotencyKey(action, milestoneId); alert('Stripe test transfer created once.', true); await renderWorkspace(context); }
+    else { clearPaymentIdempotencyKey(action, milestoneId); await renderWorkspace(context); alert('Stripe test transfer created once.', true); }
   });
   document.querySelectorAll('[data-reorder]').forEach((button) => button.onclick = () => {
     const index = drafts.findIndex((item) => item.id === button.dataset.reorder);
@@ -278,5 +279,6 @@ function bindWorkspace(context) {
     const result = await supabase.rpc('submit_milestone_work', { p_milestone_id: milestoneId, p_message: message, p_file_path: path, p_file_name: file?.name || null, p_content_type: file?.type || null, p_size_bytes: file?.size || null });
     if (result.error) { if (path) await supabase.storage.from('contract-deliverables').remove([path]); button.disabled = false; return alert(safeContractError(result.error)); }
     await renderWorkspace(context);
+    alert('Work submitted for client review.', true);
   });
 }
