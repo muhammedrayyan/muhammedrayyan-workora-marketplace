@@ -7,7 +7,7 @@
    ========================================================================== */
 
 :root {
-  --ws-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ws-motion-ease: var(--nx-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
   --ws-motion-fast: 140ms;
   --ws-motion-base: 220ms;
   --ws-motion-rise: 6px;
@@ -152,7 +152,7 @@
 }
 
 /* --- Progress bars fill from the left (milestones, reports, profile) --- */
-:is(.client-progress-track > span, .milestone-progress i, .milestone-progress span, .pe-progress i) {
+:is(.client-progress-track > span, .milestone-progress > div > span, .pe-progress i) {
   animation: ws-fill-in 480ms var(--ws-motion-ease) both;
   transform-origin: left center;
 }
@@ -238,7 +238,7 @@
     .pages-account > header, .payment-intro, .contracts-intro, .marketplace-intro, .notification-hero, .admin-page-heading,
     .pe-card, .pe-dashboard, .pe-profile-overview,
     .payment-alert, .pe-notice, .pe-error, .pages-account-status, .contract-alert, .admin-alert, .message-toast, .workspace-toast,
-    .client-progress-track > span, .milestone-progress i, .milestone-progress span, .pe-progress i,
+    .client-progress-track > span, .milestone-progress > div > span, .pe-progress i,
     .workspace-unread-badge.is-new
   ) {
     animation: none !important;

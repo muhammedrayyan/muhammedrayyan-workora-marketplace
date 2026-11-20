@@ -3334,3 +3334,9 @@ html body .workora-messaging-root .preference-card input {
     transition: none;
   }
 }
+
+/* Attachments: keep the file name readable at every width by placing the
+   Preview / Download actions on their own row under the file details. */
+.workora-messaging-root .message-attachment { align-items: start; grid-template-columns: 32px minmax(0, 1fr); }
+.workora-messaging-root .message-attachment-actions { grid-column: 1 / -1; }
+.workora-messaging-root .message-attachment-actions button { flex: 1; }

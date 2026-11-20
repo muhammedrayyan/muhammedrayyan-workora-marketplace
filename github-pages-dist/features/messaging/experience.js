@@ -457,7 +457,7 @@ function renderMessages(options = {}) {
     ${header()}${alerts()}
     <section class="message-workspace${active && !state.contextOpen ? ' context-collapsed' : ''}">
       <aside class="conversation-sidebar${activeId ? ' mobile-hidden' : ''}" aria-label="Conversation inbox">
-        <header><div><span>Private workspace</span><h1>Messages</h1></div><a href="#notifications" aria-label="Open notifications">♢${unreadNotifications ? `<b>${unreadNotifications}</b>` : ''}</a></header>
+        <header><div><span>Private workspace</span><h1>Messages</h1></div><a href="#notifications" aria-label="Open notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${unreadNotifications ? `<b>${unreadNotifications}</b>` : ''}</a></header>
         ${inboxControls(activeId)}
       </aside>
       <section class="conversation-detail${activeId ? '' : ' desktop-empty'}${active?.other_account_status !== 'active' ? ' participant-disabled' : ''}">${detail}</section>

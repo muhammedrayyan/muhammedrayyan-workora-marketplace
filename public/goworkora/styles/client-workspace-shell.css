@@ -757,3 +757,8 @@ body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) {
     width: 36px;
   }
 }
+
+/* The page canvas behind fixed workspace roots (visible under the mobile tab
+   bar and during overscroll) follows the active theme instead of the legacy
+   light cloud colour. */
+html:has(> body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace)) { background: var(--nx-bg); }
