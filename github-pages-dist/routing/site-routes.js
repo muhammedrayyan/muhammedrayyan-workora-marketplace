@@ -238,7 +238,7 @@ export function legacyHashFromPath(value, role = "client") {
   if (path === "/app/contracts") return "#contracts";
   if ((match = path.match(/^\/app\/contracts\/([^/]+)$/))) return `#contracts/${match[1]}`;
   if (path === "/app/reviews") return `#reviews${suffix}`;
-  if (path === "/app/disputes") return "#disputes";
+  if (path === "/app/disputes") return `#disputes${suffix}`;
   if ((match = path.match(/^\/app\/disputes\/([^/]+)$/))) return `#disputes/${match[1]}`;
   if (path === "/app/messages") return "#messages";
   if ((match = path.match(/^\/app\/messages\/([^/]+)$/))) return `#messages/${match[1]}`;
@@ -280,7 +280,7 @@ export function pathFromLegacyHash(value, role = "client") {
   if (hash === "contracts") return "/app/contracts";
   if (hashPath === "reviews") return `/app/reviews${suffix}`;
   if (hash.startsWith("disputes/")) return `/app/disputes/${hash.split("/")[1]}`;
-  if (hash === "disputes") return "/app/disputes";
+  if (hashPath === "disputes") return `/app/disputes${suffix}`;
   if (hash.startsWith("messages/")) return `/app/messages/${hash.split("/")[1]}`;
   if (hash === "messages") return "/app/messages";
   if (hash.startsWith("notifications")) return "/app/notifications";

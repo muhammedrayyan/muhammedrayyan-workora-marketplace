@@ -83,10 +83,21 @@ test("the post-contract review link keeps its contract through canonical routing
   assert.equal(parseTrustAdminRoute(`#reviews?contract=${id}`).section, "reviews");
 });
 
-test("completing, cancelling or disputing a contract asks for confirmation first", async () => {
+test("completing or cancelling a contract asks for confirmation first", async () => {
   const contracts = await text("../public/goworkora/features/contracts/experience.js");
   assert.match(contracts, /completed: \{ title: 'Complete this contract\?'/);
   assert.match(contracts, /cancelled: \{ title: 'Cancel this contract\?'/);
-  assert.match(contracts, /disputed: \{ title: 'Open a dispute\?'/);
   assert.match(contracts, /if \(confirmation && !await confirmDialog\(confirmation\)\) return;/);
+});
+
+test("Open dispute on a contract opens a protected dispute case for that contract", async () => {
+  const contracts = await text("../public/goworkora/features/contracts/experience.js");
+  const trust = await text("../public/goworkora/features/trust-admin/experience.js");
+  assert.doesNotMatch(contracts, /data-contract-state="disputed"/, "the contract page must not only flip the status without a case");
+  assert.match(contracts, /href="#disputes\?contract=\$\{encodeURIComponent\(contract\.id\)\}">Open dispute<\/a>/);
+  assert.match(trust, /item\.id === requestedContractId \? ' selected' : ''/);
+  const { legacyHashFromPath, pathFromLegacyHash } = await import("../public/goworkora/routing/site-routes.js");
+  const id = "0b551bf7-c849-4ea6-894d-4b4b73485eac";
+  assert.equal(pathFromLegacyHash(`#disputes?contract=${id}`), `/app/disputes?contract=${id}`);
+  assert.equal(legacyHashFromPath(`/app/disputes?contract=${id}`), `#disputes?contract=${id}`);
 });

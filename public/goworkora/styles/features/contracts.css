@@ -126,3 +126,6 @@
 .contract-layout{grid-template-columns:minmax(0,1fr) 320px}.milestone-card{grid-template-columns:25px minmax(0,1fr);min-width:0}.milestone-content{min-width:0}
 @media(max-width:1180px){.contract-layout{grid-template-columns:minmax(0,1fr)}.contract-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));position:static}.payment-placeholder{grid-column:1/-1}}
 @media(max-width:680px){.contract-layout{grid-template-columns:1fr}.contract-sidebar{grid-template-columns:1fr}.payment-placeholder{grid-column:auto}.milestone-card{grid-template-columns:18px minmax(0,1fr)}}
+/* "Open dispute" opens the protected dispute case, so it is a link styled like its danger-action siblings. */
+.danger-actions .contract-dispute-link{align-items:center;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:10px;color:var(--nx-danger);display:flex;font-size:11px;font-weight:800;justify-content:center;min-height:40px;padding:0 14px}
+.danger-actions .contract-dispute-link:hover{border-color:var(--nx-line-strong);text-decoration:underline;text-underline-offset:3px}
