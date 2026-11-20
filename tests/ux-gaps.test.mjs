@@ -51,7 +51,7 @@ test("unread badges stay compact and readable", () => {
 });
 
 test("the workspace shell syncs unread badges and messaging announces reads", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await read("../public/goworkora/main.js");
   const messaging = await read("../public/goworkora/features/messaging/experience.js");
   const badges = await read("../public/goworkora/shared/unread-badges.js");
   assert.match(shell, /import \{ syncUnreadBadges \} from '\.\/shared\/unread-badges\.js/);
