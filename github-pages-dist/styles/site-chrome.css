@@ -716,8 +716,9 @@ html[data-theme="light"] #modal .modal > .gw-brand-home .gw-brand-wordmark {
   max-width: 260px;
 }
 
+/* Brand mark inside a hairline ring, with a gold dot orbiting it. */
 #modal .modal .auth-brand-copy::before {
-  background: none;
+  background: #f6f5f1 url("../assets/brand/goworkora-mark-transparent.png") center / 40px auto no-repeat;
   border: 1px solid var(--nx-line-strong);
   border-radius: 50%;
   content: "";
@@ -726,6 +727,69 @@ html[data-theme="light"] #modal .modal > .gw-brand-home .gw-brand-wordmark {
   margin-bottom: 28px;
   transform: none;
   width: 88px;
+}
+
+#modal .modal .auth-brand-copy {
+  position: relative;
+}
+
+#modal .modal .auth-brand-copy::after {
+  animation: gw-orbit 9s linear infinite;
+  background: radial-gradient(circle at 50% 0, var(--nx-accent) 0 4px, transparent 5px);
+  content: "";
+  height: 96px;
+  left: -4px;
+  pointer-events: none;
+  position: absolute;
+  top: -4px;
+  width: 96px;
+}
+
+@keyframes gw-orbit {
+  to { transform: rotate(360deg); }
+}
+
+/* Dialog entrance: the backdrop fades and the panel rises into place. */
+#modal.modal-wrap.open {
+  animation: gw-chrome-fade 200ms ease both;
+}
+
+#modal.modal-wrap.open .modal {
+  animation: gw-dialog-in 380ms var(--nx-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+@keyframes gw-dialog-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Menu links cascade in when the full-screen menu opens. */
+body:not(.goworkora-home) #global-header.mobile-open > .nav > a {
+  animation: nx-rise 420ms var(--nx-ease-out, ease) both;
+}
+
+body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(2) { animation-delay: 40ms; }
+body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(3) { animation-delay: 80ms; }
+body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(4) { animation-delay: 120ms; }
+body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(5) { animation-delay: 160ms; }
+body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(6) { animation-delay: 200ms; }
+
+.ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a {
+  animation: nx-rise 420ms var(--nx-ease-out, ease) both;
+}
+
+.ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a:nth-child(2) { animation-delay: 40ms; }
+.ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a:nth-child(3) { animation-delay: 80ms; }
+.ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a:nth-child(4) { animation-delay: 120ms; }
+.ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a:nth-child(5) { animation-delay: 160ms; }
+.ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a:nth-child(6) { animation-delay: 200ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  #modal .modal .auth-brand-copy::after { animation: none; }
+  #modal.modal-wrap.open,
+  #modal.modal-wrap.open .modal,
+  body:not(.goworkora-home) #global-header.mobile-open > .nav > a,
+  .ke-preview .ke-mobile-menu:not([hidden]) .ke-menu-links a { animation: none; }
 }
 
 #modal .modal .auth-brand-copy strong {
