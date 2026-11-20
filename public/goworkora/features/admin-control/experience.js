@@ -69,7 +69,7 @@ const MANAGE_PERMISSIONS = {
 const SECTION_FIELDS = {
   companies: ['name', 'industry', 'verification_status', 'company_size', 'country_code', 'created_at'],
   jobs: ['title', 'category', 'status', 'moderation_status', 'visibility', 'currency', 'created_at'],
-  proposals: ['job_id', 'freelancer_user_id', 'status', 'currency', 'proposed_rate_minor', 'submitted_at'],
+  proposals: ['job_id', 'freelancer_user_id', 'status', 'proposal_amount', 'submitted_at'],
   invitations: ['job_id', 'client_user_id', 'freelancer_user_id', 'status', 'expires_at', 'created_at'],
   contracts: ['title', 'client_user_id', 'freelancer_user_id', 'status', 'contract_type', 'currency', 'created_at'],
   milestones: ['title', 'contract_id', 'status', 'amount_minor', 'currency', 'due_at'],
@@ -111,7 +111,7 @@ const FIELD_LABELS = {
   job_id: 'Job', contract_id: 'Contract', milestone_id: 'Milestone', message_id: 'Message', entity_id: 'Record',
   client_user_id: 'Client', freelancer_user_id: 'Freelancer', user_id: 'Account', reporter_user_id: 'Reported by',
   reported_user_id: 'Reported account', submitted_by_user_id: 'Submitted by', assigned_admin_user_id: 'Assigned to',
-  actor_user_id: 'Performed by', correlation_id: 'Correlation ref', proposed_rate_minor: 'Proposed amount',
+  actor_user_id: 'Performed by', correlation_id: 'Correlation ref', proposal_amount: 'Proposed amount', proposed_rate_minor: 'Hourly rate',
   amount_minor: 'Amount', platform_fee_minor: 'Platform fee', provider_reference_suffix: 'Provider ref',
   service_deadline_at: 'Respond by', created_at: 'Created', updated_at: 'Updated', submitted_at: 'Submitted',
   expires_at: 'Expires', due_at: 'Due', work_date: 'Work date', size_bytes: 'Size', content_type: 'File type',
@@ -150,8 +150,13 @@ function adminFieldMarkup(field, row, esc) {
 
 function adminFieldValue(field, row) {
   const value = row?.[field];
-  if (value === null || value === undefined || value === '') return '—';
+  if (field !== 'proposal_amount' && (value === null || value === undefined || value === '')) return '—';
   if (field.endsWith('_minor')) return adminMinorMoney(value, row.currency);
+  if (field === 'proposal_amount') {
+    if (row.proposed_budget_minor != null) return adminMinorMoney(row.proposed_budget_minor, row.currency);
+    if (row.proposed_rate_minor != null) return `${adminMinorMoney(row.proposed_rate_minor, row.currency)}/hr`;
+    return '—';
+  }
   if (field === 'minutes') return `${Math.floor(Number(value) / 60)}h ${Number(value) % 60}m`;
   if (field === 'size_bytes') { const bytes = Number(value); return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`; }
   if (ENUM_FIELDS.has(field) || field.endsWith('_status')) return adminEnumLabel(value);
@@ -226,6 +231,19 @@ function safeKeyLabel(key) {
   return String(key || '').replaceAll('_', ' ').replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+const OVERVIEW_LABELS = {
+  new_week: 'Joined this week', new_today: 'Joined today', genuine_total: 'Total accounts (excl. demo)',
+  active_clients: 'Active clients', active_freelancers: 'Active freelancers', suspended_accounts: 'Suspended',
+  pending_verification: 'Awaiting verification', incomplete_onboarding: 'Onboarding not finished',
+  active_restrictions: 'Active restrictions', published_jobs: 'Published jobs', draft_jobs: 'Draft jobs',
+  open_proposals: 'Open proposals', pending_invitations: 'Pending invitations', active_contracts: 'Active contracts',
+  pending_milestones: 'Pending milestones', open_disputes: 'Open disputes', open_reports: 'Open safety reports',
+  open_message_reports: 'Reported messages', unassigned_cases: 'Unassigned cases', urgent_cases: 'Urgent cases',
+  open_support: 'Open support requests', open_cases: 'Open cases', service_deadline_missed: 'Past response deadline',
+  failed_payments: 'Failed payments', failed_webhooks: 'Payment events needing retry', pending_credit_approvals: 'Credits awaiting approval',
+  failed_email_deliveries: 'Failed emails', notification_queue_pending: 'Notifications queued', last_health_event: 'Last health event',
+};
+
 function renderOverview(payload, esc) {
   const groups = [
     ['People', payload.users || {}, 'users'],
@@ -239,7 +257,7 @@ function renderOverview(payload, esc) {
     <article class="admin-overview-card">
       <div><span>${esc(title)}</span><a href="${esc(adminCanonicalPath(destination))}" data-admin-route="${esc(adminCanonicalPath(destination))}">Open ${esc(title.toLowerCase())} →</a></div>
       <section>${Object.entries(values).filter(([, value]) => typeof value !== 'object').map(([key, value]) => `
-        <div><small>${esc(safeKeyLabel(key))}</small><strong>${esc(compactAdminValue(value))}</strong></div>`).join('') || '<p>No safe metrics are available.</p>'}</section>
+        <div><small>${esc(OVERVIEW_LABELS[key] || safeKeyLabel(key))}</small><strong>${esc(compactAdminValue(value))}</strong></div>`).join('') || '<p>No figures to show yet.</p>'}</section>
       ${Array.isArray(values.by_currency) && values.by_currency.length ? `<div class="admin-currency-summary">${values.by_currency.map((row) => `<div><strong>${esc(row.currency)}</strong><span>${esc(adminMinorMoney(row.succeeded_amount_minor, row.currency))} succeeded transaction volume</span><small>${esc(adminMinorMoney(row.platform_fee_minor, row.currency))} fees · ${esc(adminMinorMoney(row.pending_amount_minor, row.currency))} pending · ${esc(compactAdminValue(row.failed_count))} failed</small></div>`).join('')}</div>` : ''}
     </article>`).join('')}</section>`;
 }
@@ -399,7 +417,7 @@ export function adminControlMarkup({ route, view, esc }) {
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
     <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
     <main class="admin-main">
-      <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Step-up current' : 'Step-up required'}</span></div></header>
+      <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Identity confirmed' : 'Code needed for sensitive areas'}</span></div></header>
       <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div>${managePermission && permissions.includes(managePermission) ? '<label class="admin-reason"><span>Required action reason</span><input id="admin-action-reason" minlength="10" maxlength="10000" placeholder="Explain why this administrative action is needed"></label>' : ''}</section>
       ${filterMarkup(route, esc)}
       <section class="admin-page-content">${content}</section>
@@ -471,7 +489,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const resource = resourceRpcName(route.section); if (!resource) return;
     void onHighRisk(async () => {
       const result = await supabase.rpc('admin_resource_action', { p_resource: resource, p_resource_id: button.dataset.resourceId, p_action: button.dataset.resourceAction, p_reason: reason });
-      resultData(result); onNotice('The audited administrator action was completed.'); await onReload();
+      resultData(result); onNotice('Done. The change is live and recorded in the audit history.'); await onReload();
     });
   }));
   document.querySelectorAll('[data-report-action]').forEach((button) => button.addEventListener('click', () => {

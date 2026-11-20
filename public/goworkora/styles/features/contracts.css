@@ -132,3 +132,6 @@
 
 /* Dispute hold banner */
 .contract-hold-banner{align-items:center;background:var(--nx-warning-soft);border:1px solid var(--nx-warning);border-radius:13px;color:var(--nx-text);display:flex;flex-wrap:wrap;gap:8px 16px;margin:17px 0;padding:14px 18px}.contract-hold-banner strong{color:var(--nx-warning);font-size:13px}.contract-hold-banner span{color:var(--nx-text-2);flex:1 1 320px;font-size:12px;line-height:1.5}.contract-hold-banner a{color:var(--ws-accent-text);font-size:12px;font-weight:800}
+
+/* Approved-milestone fill must read as progress, not as an empty track. */
+.milestone-progress>div span{background:var(--nx-success)}
