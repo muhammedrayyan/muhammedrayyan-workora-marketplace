@@ -53,7 +53,7 @@
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-tabbar-20261119';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-tabbar-20261119';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=ux-gaps-20261120';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=ui-refresh-20261119';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=public-polish-20261120';
 
     document.documentElement.dataset.applicationName=APP_NAME;
     document.querySelector('meta[name="description"]')?.setAttribute('content',APP_DESCRIPTION);

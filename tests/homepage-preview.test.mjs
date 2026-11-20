@@ -25,8 +25,8 @@ test("the approved marketplace homepage is canonical at root and the preview ali
 test("the actual homepage preloads the approved presentation and retires the old surface", async () => {
   const shell = await readShellSource();
 
-  assert.match(shell, /id="kinetic-ember-preview-styles"[^>]+ui-refresh-20261119/);
-  assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=ui-refresh-20261119/);
+  assert.match(shell, /id="kinetic-ember-preview-styles"[^>]+public-polish-20261120/);
+  assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=public-polish-20261120/);
   assert.match(shell, /id="gw-app-loading"/);
   assert.match(shell, /homeRoute\.hidden=true/);
   assert.match(shell, /setChrome\('preview'\)/);
@@ -127,10 +127,10 @@ test("trust, talent, job, managed-service, and conversion sections expose meanin
   const source = await read("../public/goworkora/pages/homepage-preview.js");
 
   for (const trustItem of [
-    "Professional Talent",
-    "Flexible Hiring",
-    "Transparent Collaboration",
-    "Global Opportunities",
+    "Escrow on every milestone",
+    "Proposals that mean something",
+    "One fee, only on payment",
+    "Private by default",
   ]) {
     assert.match(source, new RegExp(trustItem));
   }
@@ -259,4 +259,18 @@ test("every static preview destination resolves through the existing router", as
     const pathname = new URL(destination, "https://goworkora.invalid").pathname;
     assert.ok(matchRoute(pathname), `Missing route for ${destination}`);
   }
+});
+
+test("homepage explains protected payments with the enforced figures and honest launch copy", async () => {
+  const source = await read("../public/goworkora/pages/homepage-preview.js");
+
+  assert.match(source, /function protectionSection/);
+  assert.match(source, /\$\{processSection\(\)\}\$\{protectionSection\(\)\}/);
+  assert.match(source, /label: "Fee on released milestones"/);
+  assert.match(source, /value: 20, prefix: "", suffix: "", label: "Free GoSparks"/);
+  assert.match(source, /function bindCountUps/);
+  assert.match(source, /class="ke-hero-still"/);
+  assert.doesNotMatch(source, /vetted|genuine rating|Profile skills available|get noticed first/i);
+  assert.match(source, /"\/how-it-works\?for=clients"/);
+  assert.match(source, /"\/how-it-works\?for=freelancers"/);
 });
