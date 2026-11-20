@@ -220,7 +220,7 @@ function summaryCards(rows) {
       <strong>${escapeHtml(formatMoney(row.released_minor, row.currency))}</strong>
       <p>Released to you</p>
       <dl>
-        <div><dt>In escrow</dt><dd>${escapeHtml(formatMoney(row.pending_minor, row.currency))}</dd></div>
+        <div><dt>On the way</dt><dd>${escapeHtml(formatMoney(row.pending_minor, row.currency))}</dd></div>
         <div><dt>Platform fees</dt><dd>${escapeHtml(formatMoney(row.fee_minor, row.currency))}</dd></div>
         <div><dt>Transactions</dt><dd>${Number(row.transaction_count || 0).toLocaleString()}</dd></div>
       </dl>

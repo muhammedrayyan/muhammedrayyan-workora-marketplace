@@ -157,9 +157,9 @@ test("freelancer pages use the persistent workspace shell instead of a page shor
     "Open invitations",
     "Active contracts",
     "Released earnings",
-    "Pending payments",
+    "Payments on the way",
     "Unread messages",
-    "Recommended jobs",
+    "Jobs for you",
   ]) {
     assert.match(accountPages, new RegExp(metric));
   }

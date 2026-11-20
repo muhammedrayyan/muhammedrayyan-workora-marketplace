@@ -59,8 +59,8 @@ test("freelancer UI exposes job costs, wallet history and safe Stripe navigation
   assert.match(accountPages, /application_credit_cost/);
   assert.match(accountPages, /get_gospark_wallet/);
   assert.match(accountPages, /safeStripeNavigationUrl/);
-  assert.match(accountPages, /Client-invited applications are free/);
-  assert.match(accountPages, /Database-authoritative balance/);
+  assert.match(accountPages, /Applying to a job you were invited to is free/);
+  assert.match(accountPages, /GoSpark activity/);
   // Spending is confirmed with the in-app dialog, never window.confirm().
   assert.match(accountPages, /await confirmDialog\(\{/);
   assert.doesNotMatch(accountPages, /window\.confirm|globalThis\.confirm/);

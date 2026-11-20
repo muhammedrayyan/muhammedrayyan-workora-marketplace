@@ -4,6 +4,7 @@ import { safeStripeNavigationUrl } from "../shared/security.js";
 import { confirmDialog } from "../shared/confirm-dialog.js";
 import { loadPaymentMode } from "../shared/payment-mode.js";
 import { createThemeToggle } from "../shared/theme.js";
+import { countryName, countryOptions, timezoneOptions } from "../shared/regions.js";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   email_enabled: true,
@@ -28,6 +29,25 @@ const SUPPORT_ATTACHMENT_TYPES = new Map([
   ["png", "image/png"],
   ["webp", "image/webp"],
 ]);
+
+const ACCOUNT_STATUS_LABELS = { pending: "Pending verification", active: "Active", suspended: "Suspended" };
+const VISIBILITY_LABELS = { public: "Public", marketplace: "Marketplace members", private: "Private" };
+const AVAILABILITY_LABELS = { available: "Available now", limited: "Limited availability", unavailable: "Not available" };
+const COMPANY_SIZE_LABELS = [["solo", "Just me"], ["2-10", "2–10 people"], ["11-50", "11–50 people"], ["51-200", "51–200 people"], ["201-500", "201–500 people"], ["501-1000", "501–1,000 people"], ["1001+", "More than 1,000 people"]];
+const COMPANY_VERIFICATION_LABELS = { unverified: "Not verified yet", pending: "Verification in review", verified: "Verified", rejected: "Verification declined" };
+const COMPANY_ROLE_LABELS = { owner: "Owner", admin: "Company administrator", hiring_manager: "Hiring manager", recruiter: "Recruiter", viewer: "Viewer", billing: "Billing", member: "Member" };
+const MEMBER_STATUS_LABELS = { active: "Active", suspended: "Suspended", removed: "Removed" };
+
+function initials(name, fallback = "GW") {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return fallback;
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+}
+
+function shortDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? "" : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+}
 
 const COMPANY_LOGO_TYPES = new Map([
   ["jpg", "image/jpeg"],
@@ -206,7 +226,7 @@ async function dashboardPage(context) {
   root.innerHTML = shell(
     client ? "Manage hiring from one clear view." : "Keep your profile, work and earnings moving.",
     client ? "Client workspace" : "Freelancer workspace",
-    '<div class="pages-account-status">Loading your protected dashboard data…</div>',
+    '<div class="pages-account-status">Loading your dashboard…</div>',
     { role, path },
   );
   bindRoutes(root, onNavigate);
@@ -246,11 +266,11 @@ async function dashboardPage(context) {
       ]
     : [
         ["Saved jobs", "/app/saved-jobs", "Opportunities saved for later"],
-        ["Proposals", "/app/proposals", "Submitted application history"],
+        ["Proposals", "/app/proposals", "Every proposal you have sent"],
         ["Open invitations", "/app/invitations", "Client invitations awaiting action"],
-        ["Active contracts", "/app/contracts?status=active", "Current client work"],
-        ["Unread notifications", "/app/notifications?filter=unread", "Recent marketplace updates"],
-        ["Unread messages", "/app/messages", "Eligible client conversations"],
+        ["Active contracts", "/app/contracts?status=active", "Work in progress"],
+        ["Unread notifications", "/app/notifications?filter=unread", "Updates you have not seen"],
+        ["Unread messages", "/app/messages", "Across all your conversations"],
       ];
   const quick = [["Post a job", "/app/jobs/new"], ["Find talent", "/find-talent"], ["Review proposals", "/app/proposals"], ["View contracts", "/app/contracts"], ["Open messages", "/app/messages"], ["Request managed talent", "/contact?subject=managed-services"]];
   const freelancerAccount = client ? null : responses[6]?.data;
@@ -304,9 +324,9 @@ async function dashboardPage(context) {
   const publishedDate = (value) => {
     if (!value) return "Publication date unavailable";
     const date = new Date(value);
-    return Number.isNaN(date.valueOf()) ? "Publication date unavailable" : `Posted ${date.toLocaleDateString()}`;
+    return Number.isNaN(date.valueOf()) ? "Publication date unavailable" : `Posted ${shortDate(value)}`;
   };
-  const readableStatus = (value) => String(value || "unknown").replaceAll("_", " ");
+  const readableStatus = (value) => { const text = String(value || "unknown").replaceAll("_", " "); return text.charAt(0).toUpperCase() + text.slice(1); };
   const savedJobs = savedJobRows
     .map((saved) => ({ saved, job: relatedJobs.get(saved.job_id) }))
     .filter(({ job }) => Boolean(job));
@@ -346,16 +366,16 @@ async function dashboardPage(context) {
     ["Profile completion", "/app/profile", `${profileCompletion}%`, "Review and improve your freelancer profile"],
     ["Active proposals", "/app/proposals", countValue(activeProposalResponse), "Submitted, viewed, shortlisted or interviewing"],
     ["Open invitations", "/app/invitations", countValue(responses[2]), "Client invitations awaiting action"],
-    ["Active contracts", "/app/contracts?status=active", countValue(responses[3]), "Current protected work"],
-    ["Released earnings", "/app/earnings", financialMetric("released_minor"), "Authoritative totals by currency"],
-    ["Pending payments", "/app/reports", financialMetric("pending_minor"), "Not yet released"],
-    ["Unread messages", "/app/messages", countValue(responses[5]), "Eligible client conversations"],
-    ["Recommended jobs", "/find-work", countValue(responses[8]), "Live public opportunities"],
+    ["Active contracts", "/app/contracts?status=active", countValue(responses[3]), "Work in progress"],
+    ["Released earnings", "/app/earnings", financialMetric("released_minor"), "Paid to you, after fees"],
+    ["Payments on the way", "/app/reports", financialMetric("pending_minor"), "Released by clients, still transferring"],
+    ["Unread messages", "/app/messages", countValue(responses[5]), "Across all your conversations"],
+    ["Jobs for you", "/find-work", responses[8]?.error ? "Unavailable" : `${recentJobs.length.toLocaleString()}${recentJobs.length >= 12 ? "+" : ""}`, "Open jobs listed below"],
   ];
   const invitationDate = (value) => {
     if (!value) return "No expiry date";
     const date = new Date(value);
-    return Number.isNaN(date.valueOf()) ? "No expiry date" : `Expires ${date.toLocaleDateString()}`;
+    return Number.isNaN(date.valueOf()) ? "No expiry date" : `Expires ${shortDate(value)}`;
   };
   const shortDescription = (value) => {
     const clean = String(value || "").replace(/\s+/g, " ").trim();
@@ -385,19 +405,19 @@ async function dashboardPage(context) {
       </article>`).join("")}
     </div>`;
   const clientDashboard = `
-    ${dashboardResponses.some((response) => response.error) ? '<div class="pages-account-status error" role="alert">Some dashboard information could not be loaded. Available links remain safe to use.</div>' : ""}
+    ${dashboardResponses.some((response) => response.error) ? '<div class="pages-account-status error" role="alert">Some dashboard figures could not be loaded. Refresh the page to try again.</div>' : ""}
     <section class="pages-account-metrics">
       ${definitions.map(([label, href, note], index) => `<a href="${href}" data-account-route="${href}"><span>${label}</span><strong>${countValue(responses[index])}</strong><small>${note}</small></a>`).join("")}
     </section>
     <section class="pages-account-panel"><span>Next actions</span><h2>Continue your work</h2><div class="pages-account-actions">${quick.map(([label, href]) => `<a href="${href}" data-account-route="${href}">${label}<b aria-hidden="true">→</b></a>`).join("")}</div></section>
   `;
   const freelancerDashboard = `
-    ${dashboardResponses.some((response) => response.error) ? '<div class="pages-account-status error" role="alert">Some dashboard information could not be loaded. Available links remain safe to use.</div>' : ""}
+    ${dashboardResponses.some((response) => response.error) ? '<div class="pages-account-status error" role="alert">Some dashboard figures could not be loaded. Refresh the page to try again.</div>' : ""}
     <section class="freelancer-dashboard-command">
       <div>
         <span>Your opportunity workspace</span>
         <h2>Find relevant work. Apply with purpose.</h2>
-        <p>Discover public opportunities, tailor every proposal and keep client conversations, contracts and earnings in one protected workspace.</p>
+        <p>Browse open jobs, send tailored proposals and keep client conversations, contracts and earnings together in one place.</p>
       </div>
       <a href="/find-work" data-account-route="/find-work">Browse all opportunities <b aria-hidden="true">→</b></a>
     </section>
@@ -451,7 +471,7 @@ async function dashboardPage(context) {
         <section class="freelancer-dashboard-feed" id="freelancer-panel-proposals" role="tabpanel" aria-labelledby="freelancer-tab-proposals" tabindex="0" data-dashboard-panel="proposals" hidden>
           <header>
             <div>
-              <span>Your applications</span>
+              <span>Your proposals</span>
               <h2>Proposal activity</h2>
             </div>
             <a href="/app/proposals" data-account-route="/app/proposals">Open proposals page</a>
@@ -468,7 +488,7 @@ async function dashboardPage(context) {
             </article>`).join("")}
           </div>` : `<div class="freelancer-dashboard-empty">
             <strong>No proposals submitted yet.</strong>
-            <p>When you apply to an opportunity, its latest status will appear in this dashboard tab.</p>
+            <p>When you send a proposal, its latest status appears here.</p>
             <div><a href="/find-work" data-account-route="/find-work">Find work</a></div>
           </div>`}
         </section>
@@ -492,7 +512,7 @@ async function dashboardPage(context) {
             </article>`).join("")}
           </div>` : `<div class="freelancer-dashboard-empty">
             <strong>No invitations received yet.</strong>
-            <p>Eligible invitations from clients will appear here and remain available on the dedicated invitations page.</p>
+            <p>When a client invites you to a job, it appears here. A complete profile helps clients find you.</p>
             <div><a href="/app/profile/edit" data-account-route="/app/profile/edit">Strengthen your profile</a></div>
           </div>`}
         </section>
@@ -500,7 +520,7 @@ async function dashboardPage(context) {
       <aside class="freelancer-dashboard-rail" aria-label="Freelancer account summary">
         <section class="freelancer-profile-card">
           <div class="freelancer-profile-card-top">
-            <span aria-hidden="true">${escapeHtml((freelancerAccount?.full_name || "F").trim().slice(0, 1).toUpperCase())}</span>
+            <span aria-hidden="true">${escapeHtml(initials(freelancerAccount?.full_name, "F"))}</span>
             <div>
               <strong>${escapeHtml(freelancerAccount?.full_name || "Your freelancer profile")}</strong>
               <small>${escapeHtml(professionalTitle)}</small>
@@ -513,8 +533,8 @@ async function dashboardPage(context) {
           ${profileMissing.length ? `<div class="freelancer-profile-next"><strong>Recommended next steps</strong><ul>${profileMissing.slice(0, 3).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>` : '<div class="freelancer-profile-next complete"><strong>Profile ready</strong><p>Your professional profile includes every recommended section.</p></div>'}
           <dl>
             <div><dt>Profile</dt><dd>${freelancerAccount?.onboarding_completed ? "Complete" : "Needs attention"}</dd></div>
-            <div><dt>Visibility</dt><dd>${escapeHtml((freelancerAccount?.profile_visibility || "private").replaceAll("_", " "))}</dd></div>
-            <div><dt>Availability</dt><dd>${escapeHtml((freelancerProfile?.availability_status || "not set").replaceAll("_", " "))}</dd></div>
+            <div><dt>Visibility</dt><dd>${escapeHtml(VISIBILITY_LABELS[freelancerAccount?.profile_visibility] || "Private")}</dd></div>
+            <div><dt>Availability</dt><dd>${escapeHtml(AVAILABILITY_LABELS[freelancerProfile?.availability_status] || "Not set")}</dd></div>
             <div><dt>Capacity</dt><dd>${freelancerProfile?.weekly_capacity_hours == null ? "Not set" : `${Number(freelancerProfile.weekly_capacity_hours)} hrs/week`}</dd></div>
           </dl>
           <a href="/app/profile" data-account-route="/app/profile">Review profile <b aria-hidden="true">→</b></a>
@@ -522,25 +542,25 @@ async function dashboardPage(context) {
         <section class="freelancer-rail-card freelancer-reach-card">
           <header><span>Reach more clients</span><a href="/app/profile/edit" data-account-route="/app/profile/edit">Edit</a></header>
           <dl>
-            <div><dt>Availability</dt><dd>${escapeHtml((freelancerProfile?.availability_status || "not set").replaceAll("_", " "))}</dd></div>
+            <div><dt>Availability</dt><dd>${escapeHtml(AVAILABILITY_LABELS[freelancerProfile?.availability_status] || "Not set")}</dd></div>
             <div><dt>Public portfolio</dt><dd>${publishedPortfolioCount} item${publishedPortfolioCount === 1 ? "" : "s"}</dd></div>
-            <div><dt>Working timezone</dt><dd>${escapeHtml(freelancerAccount?.timezone || "Not set")}</dd></div>
+            <div><dt>Working timezone</dt><dd>${escapeHtml((freelancerAccount?.timezone || "Not set").replaceAll("_", " "))}</dd></div>
           </dl>
           <p>Keep availability and portfolio details current so clients can assess fit before starting a conversation.</p>
         </section>
         <section class="freelancer-rail-card freelancer-gospark-card">
-          <header><span>GoSparks</span><small>Application credits</small></header>
+          <header><span>GoSparks</span><small>Credits for proposals</small></header>
           ${gosparkWallet ? `<strong>${Number(gosparkWallet.balance || 0).toLocaleString()}</strong>
-            <p>Public applications use the GoSpark amount shown on each job. Client-invited applications are free.</p>
+            <p>Each public job shows how many GoSparks a proposal costs. Applying to a job you were invited to is free.</p>
             <a href="/app/gosparks" data-account-route="/app/gosparks">Buy or review GoSparks <b aria-hidden="true">→</b></a>` : `<strong aria-label="GoSpark balance unavailable">—</strong>
-            <p>Your GoSpark wallet will appear after the secure database update is available.</p>
+            <p>Your GoSpark balance is temporarily unavailable. Please try again shortly.</p>
             <a href="/app/support" data-account-route="/app/support">Contact support <b aria-hidden="true">→</b></a>`}
         </section>
         <section class="freelancer-rail-card freelancer-preferences-card">
           <header><span>Work preferences</span><a href="/app/profile/edit" data-account-route="/app/profile/edit">Edit</a></header>
           <dl>
             <div><dt>Matching</dt><dd>${freelancerSkillNames.length ? "Skill-aligned" : "Add skills"}</dd></div>
-            <div><dt>Location</dt><dd>${escapeHtml(freelancerAccount?.country_code || "Global")}</dd></div>
+            <div><dt>Location</dt><dd>${escapeHtml(countryName(freelancerAccount?.country_code) || "Not set")}</dd></div>
             <div><dt>Weekly capacity</dt><dd>${freelancerProfile?.weekly_capacity_hours ? `${Number(freelancerProfile.weekly_capacity_hours)} hours` : "Not set"}</dd></div>
           </dl>
           ${freelancerSkillNames.length ? `<div class="freelancer-preference-skills">${freelancerSkillNames.slice(0, 5).map((skill) => `<span>${escapeHtml(skill)}</span>`).join("")}</div>` : `<p>Add skills to improve the relevance of opportunities shown here.</p>`}
@@ -615,7 +635,7 @@ function gosparkPrice(pack) {
 
 function gosparkLedgerDate(value) {
   const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? "Date unavailable" : date.toLocaleString();
+  return Number.isNaN(date.valueOf()) ? "Date unavailable" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function paymentCopyLabel(testMode) {
@@ -627,7 +647,7 @@ async function gosparkPage(context) {
   root.innerHTML = shell(
     "Use GoSparks to pursue the right opportunities.",
     "Application credits",
-    '<div class="pages-account-status">Loading your protected GoSpark wallet…</div>',
+    '<div class="pages-account-status">Loading your GoSparks…</div>',
     { role, path },
   );
   bindRoutes(root, onNavigate);
@@ -640,8 +660,8 @@ async function gosparkPage(context) {
     root.innerHTML = shell(
       "Use GoSparks to pursue the right opportunities.",
       "Application credits",
-      `<div id="pages-account-status"><div class="pages-account-status error" role="alert">${escapeHtml(friendlyError(error, "Your GoSpark wallet is temporarily unavailable. Apply the latest protected database update or try again later."))}</div></div>
-       <section class="pages-account-panel gospark-explainer"><h2>What are GoSparks?</h2><p>GoSparks are non-transferable application credits. They have no cash value and cannot be withdrawn or sent to another account. Client-invited applications are free.</p><a href="/app/support" data-account-route="/app/support">Contact support</a></section>`,
+      `<div id="pages-account-status"><div class="pages-account-status error" role="alert">${escapeHtml(friendlyError(error, "Your GoSpark balance is temporarily unavailable. Please try again in a few minutes."))}</div></div>
+       <section class="pages-account-panel gospark-explainer"><h2>What are GoSparks?</h2><p>GoSparks are credits you use to send proposals on public jobs. They have no cash value and cannot be withdrawn or transferred. Applying to a job you were invited to is free.</p><a href="/app/support" data-account-route="/app/support">Contact support</a></section>`,
       { role, path },
     );
     bindRoutes(root, onNavigate);
@@ -655,29 +675,29 @@ async function gosparkPage(context) {
     "Application credits",
     `<section class="gospark-wallet-hero">
        <div><span>Available balance</span><strong>${Number(wallet.balance || 0).toLocaleString()}</strong><small>GoSparks</small></div>
-       <div><h2>Apply selectively. Keep every proposal intentional.</h2><p>Each public job shows its GoSpark cost before you apply. The database debits credits only when a valid proposal is successfully submitted.</p><a href="/find-work" data-account-route="/find-work">Find relevant work <b aria-hidden="true">→</b></a></div>
+       <div><h2>Spend GoSparks on the jobs that fit you best.</h2><p>Every public job shows its GoSpark cost before you apply. GoSparks are only taken from your balance when your proposal is submitted; saving a draft is free.</p><a href="/find-work" data-account-route="/find-work">Find relevant work <b aria-hidden="true">→</b></a></div>
      </section>
      <div id="pages-account-status" aria-live="polite"></div>
      <section class="pages-account-panel gospark-pack-section">
-       <div class="gospark-section-heading"><div><span>Secure top-up</span><h2>Choose a GoSpark pack</h2></div><small>${escapeHtml(payCopy.checkoutNote)}</small></div>
+       <div class="gospark-section-heading"><div><span>Top up</span><h2>Buy more GoSparks</h2></div><small>${escapeHtml(payCopy.checkoutNote)}</small></div>
        <div class="gospark-pack-grid">
          ${packs.map((pack) => `<article>
            <span>${escapeHtml(pack.name)}</span>
            <strong>${Number(pack.credits || 0).toLocaleString()} <small>GoSparks</small></strong>
-           <p>${escapeHtml(pack.description || "Application credits for public opportunities.")}</p>
+           <p>${escapeHtml(pack.description || "GoSparks for proposals on public jobs.")}</p>
            <div><b>${escapeHtml(gosparkPrice(pack))}</b><small>${escapeHtml(payCopy.testMode || pack.testMode ? paymentCopyLabel(true) : payCopy.checkoutLabel)}</small></div>
            <button type="button" data-gospark-pack="${escapeHtml(pack.code)}" data-gospark-credits="${Number(pack.credits || 0)}">${escapeHtml(payCopy.checkoutButton)}</button>
          </article>`).join("")}
        </div>
-       <p class="gospark-terms">GoSparks are non-refundable after they are used for a submitted proposal. They are not money, cannot be transferred, and cannot be withdrawn. Client invitations cost zero GoSparks.</p>
+       <p class="gospark-terms">GoSparks used on a submitted proposal are not refunded. GoSparks are not money and cannot be transferred or withdrawn. Applying to a job you were invited to costs nothing.</p>
      </section>
      <section class="pages-account-panel gospark-history">
-       <div class="gospark-section-heading"><div><span>Ledger</span><h2>GoSpark history</h2></div><small>Database-authoritative balance</small></div>
+       <div class="gospark-section-heading"><div><span>History</span><h2>GoSpark activity</h2></div><small>Every top-up and proposal, newest first</small></div>
        ${ledger.length ? `<div>${ledger.map((entry) => `<article>
          <span class="${Number(entry.delta) > 0 ? "positive" : "negative"}">${Number(entry.delta) > 0 ? "+" : ""}${Number(entry.delta)}</span>
          <div><strong>${escapeHtml(entry.description || String(entry.type || "Activity").replaceAll("_", " "))}</strong><small>${escapeHtml(gosparkLedgerDate(entry.createdAt))}</small></div>
-         <b>${Number(entry.balanceAfter || 0)} left</b>
-       </article>`).join("")}</div>` : `<div class="freelancer-dashboard-empty"><strong>No GoSpark activity yet.</strong><p>Your welcome credit and future application activity will appear here.</p></div>`}
+         <b>${Number(entry.balanceAfter || 0)} balance</b>
+       </article>`).join("")}</div>` : `<div class="freelancer-dashboard-empty"><strong>No GoSpark activity yet.</strong><p>Your welcome GoSparks, top-ups and proposals will appear here.</p></div>`}
      </section>`,
     { role, path },
   );
@@ -760,25 +780,25 @@ async function companyPage(context) {
   const logoUrl = company.logo_path ? supabase.storage.from("company-logos").getPublicUrl(company.logo_path).data.publicUrl : "";
   root.innerHTML = shell("Company profile", "Client workspace", `
     <section class="client-company-intro pages-account-panel">
-      ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" width="96" height="96" alt="${escapeHtml(company.name || "Company")} logo">` : `<span class="client-company-placeholder" aria-hidden="true">${escapeHtml((company.name || "GW").slice(0, 2).toUpperCase())}</span>`}
-      <div><span>Company workspace</span><h2>${escapeHtml(company.name || "Set up your company")}</h2><p>Keep the public company context, hiring preferences and delegated access accurate for every hiring workflow.</p></div>
+      ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" width="96" height="96" alt="${escapeHtml(company.name || "Company")} logo">` : `<span class="client-company-placeholder" aria-hidden="true">${escapeHtml(initials(company.name))}</span>`}
+      <div><span>Company workspace</span><h2>${escapeHtml(company.name || "Set up your company")}</h2><p>Freelancers see your company name, industry, size and description on your job posts. Keep them accurate so the right people apply.</p></div>
     </section>
     <form id="company-form" class="pages-account-panel pages-account-form">
-      <p>${loaded.company ? `Verification status: <strong>${escapeHtml(company.verification_status || "unverified")}</strong> · Your company role: <strong>${escapeHtml(loaded.membership?.role || "member")}</strong>` : "Create the company profile used with your client account."}</p>
-      ${canManageCompany ? "" : '<div class="pages-account-status">Your company role has read-only access to company profile details.</div>'}
+      <p>${loaded.company ? `Verification: <strong>${escapeHtml(COMPANY_VERIFICATION_LABELS[company.verification_status] || COMPANY_VERIFICATION_LABELS.unverified)}</strong> · Your role: <strong>${escapeHtml(COMPANY_ROLE_LABELS[loaded.membership?.role] || "Member")}</strong>` : "Add your company so freelancers know who they will be working with."}</p>
+      ${canManageCompany ? "" : '<div class="pages-account-status">Only the company owner or an administrator can change these details.</div>'}
       <div class="pages-account-form-grid">
         <label>Company name<input name="name" value="${escapeHtml(company.name || "")}" minlength="2" maxlength="160" required ${canManageCompany ? "" : "disabled"}></label>
         <label>Industry<input name="industry" value="${escapeHtml(company.industry || "")}" maxlength="120" ${canManageCompany ? "" : "disabled"}></label>
-        <label>Company size<select name="company_size" ${canManageCompany ? "" : "disabled"}><option value="">Not specified</option>${["solo", "2-10", "11-50", "51-200", "201-500", "501-1000", "1001+"].map((size) => `<option value="${size}" ${company.company_size === size ? "selected" : ""}>${size}</option>`).join("")}</select></label>
-        <label>Country code<input name="country_code" value="${escapeHtml(company.country_code || "")}" maxlength="2" placeholder="AU" ${canManageCompany ? "" : "disabled"}></label>
+        <label>Company size<select name="company_size" ${canManageCompany ? "" : "disabled"}><option value="">Not specified</option>${COMPANY_SIZE_LABELS.map(([size, label]) => `<option value="${size}" ${company.company_size === size ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+        <label>Country<select name="country_code" ${canManageCompany ? "" : "disabled"}>${countryOptions(company.country_code)}</select></label>
         <label>Website <small>(optional)</small><input name="website" type="url" value="${escapeHtml(company.website || "")}" placeholder="https://example.com" ${canManageCompany ? "" : "disabled"}></label>
         <label>Company logo <small>(JPG, PNG or WebP; 5 MB)</small><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" ${canManageCompany ? "" : "disabled"}></label>
       </div>
       <label>Description<textarea name="description" maxlength="2000" rows="5" ${canManageCompany ? "" : "disabled"}>${escapeHtml(company.description || "")}</textarea></label>
-      <div class="pages-account-button-row">${canManageCompany ? `<button class="pages-account-button" type="submit">${loaded.company ? "Save company profile" : "Create company profile"}</button>` : ""}<a href="/app/company/members" data-account-route="/app/company/members">Review company members</a></div>
+      <div class="pages-account-button-row">${canManageCompany ? `<button class="pages-account-button" type="submit">${loaded.company ? "Save company profile" : "Create company profile"}</button>` : ""}<a href="/app/company/members" data-account-route="/app/company/members">Manage team members</a></div>
     </form>
     <form id="client-hiring-profile-form" class="pages-account-panel pages-account-form">
-      <span>Your hiring profile</span><h2>Professional context and preferences</h2><p>These settings help keep job creation and managed-service enquiries relevant. They do not change your account role.</p>
+      <span>Your hiring profile</span><h2>Your role and hiring preferences</h2><p>Used to pre-fill new job posts and tailor talent suggestions. Changing them does not change your access.</p>
       <div class="pages-account-form-grid">
         <label>Job title<input name="job_title" value="${escapeHtml(clientProfile.job_title || "")}" maxlength="120"></label>
         <label>Department<input name="department" value="${escapeHtml(clientProfile.department || "")}" maxlength="120"></label>
@@ -787,7 +807,7 @@ async function companyPage(context) {
         <label>Typical project size<select name="typical_project_size"><option value="">Not specified</option>${[["under-1k", "Under 1,000"], ["1k-5k", "1,000–5,000"], ["5k-25k", "5,000–25,000"], ["25k-plus", "25,000+"], ["ongoing", "Ongoing work"]].map(([value, label]) => `<option value="${value}" ${clientProfile.typical_project_size === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>
         <label>Preferred engagement<select name="preferred_engagement_type"><option value="">Not specified</option>${[["hourly", "Hourly"], ["fixed", "Fixed price"], ["managed", "Managed service"], ["flexible", "Flexible"]].map(([value, label]) => `<option value="${value}" ${clientProfile.preferred_engagement_type === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>
         <label>Preferred currency<input name="preferred_currency" value="${escapeHtml(clientProfile.preferred_currency || "USD")}" maxlength="3" required></label>
-        <label>Billing country<input name="billing_country" value="${escapeHtml(clientProfile.billing_country || "")}" maxlength="2" placeholder="AU"></label>
+        <label>Billing country<select name="billing_country">${countryOptions(clientProfile.billing_country)}</select></label>
       </div>
       <label>Hiring categories <small>(comma separated)</small><input name="hiring_categories" value="${escapeHtml((clientProfile.hiring_categories || []).join(", "))}" maxlength="600" placeholder="Software Development, Design"></label>
       <button class="pages-account-button" type="submit">Save hiring profile</button>
@@ -863,7 +883,7 @@ async function companyPage(context) {
     status(root, "Saving hiring preferences…");
     const { error } = await supabase.from("client_profiles").update(profilePayload).eq("user_id", user.id);
     button.disabled = false;
-    status(root, error ? friendlyError(error, "Hiring preferences could not be saved. Apply the latest client workspace database update if this persists.") : "Hiring profile saved.", error ? "error" : "success");
+    status(root, error ? friendlyError(error, "Your hiring preferences could not be saved. Please try again.") : "Hiring profile saved.", error ? "error" : "success");
   });
 }
 
@@ -890,23 +910,23 @@ async function companyMembersPage(context) {
   const roleOptions = [["admin", "Company administrator"], ["hiring_manager", "Hiring manager"], ["recruiter", "Recruiter"], ["viewer", "Viewer"], ["billing", "Billing"], ["member", "Member"]];
   root.innerHTML = shell("Company members", "Delegated access", `
     ${error ? '<div class="pages-account-status error" role="alert">Company members could not be loaded.</div>' : ""}
-    <section class="pages-account-panel"><span>${escapeHtml(loaded.company.name)}</span><h2>Membership and permissions</h2><p>Access is enforced by database policy and company relationship. Hiring managers can manage jobs and applicants; recruiters can source and invite; viewers remain read-only.</p>
-      ${secureDirectoryAvailable ? "" : '<div class="pages-account-status">Member names and management controls require the latest client workspace database update.</div>'}
-      <div class="client-member-list">${(members || []).map((member) => `<article data-company-member="${member.user_id}"><div><strong>${member.user_id === user.id ? `${escapeHtml(member.display_name || "You")} (you)` : escapeHtml(member.display_name || "Company member")}</strong><small>Added ${new Date(member.created_at).toLocaleDateString()}</small></div>${canManage && secureDirectoryAvailable && member.role !== "owner" && member.user_id !== user.id ? `<label>Role<select data-member-role>${roleOptions.map(([value, label]) => `<option value="${value}" ${member.role === value ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>Status<select data-member-status>${["active", "suspended", "removed"].map((value) => `<option value="${value}" ${member.status === value ? "selected" : ""}>${value}</option>`).join("")}</select></label><button type="button" data-member-save>Save access</button>` : `<span class="client-status">${escapeHtml(member.role)}</span><small>${escapeHtml(member.status)}</small>`}</article>`).join("") || "<p>No membership records were returned.</p>"}</div>
+    <section class="pages-account-panel"><span>${escapeHtml(loaded.company.name)}</span><h2>Team members and what they can do</h2><p>Hiring managers post jobs and decide on proposals. Recruiters find and invite talent. Viewers can see company activity but cannot change it.</p>
+      ${secureDirectoryAvailable ? "" : '<div class="pages-account-status">Member names and access controls are temporarily unavailable. Please try again later.</div>'}
+      <div class="client-member-list">${(members || []).map((member) => `<article data-company-member="${member.user_id}"><div><strong>${member.user_id === user.id ? `${escapeHtml(member.display_name || "You")} (you)` : escapeHtml(member.display_name || "Company member")}</strong><small>Added ${escapeHtml(shortDate(member.created_at))}</small></div>${canManage && secureDirectoryAvailable && member.role !== "owner" && member.user_id !== user.id ? `<label>Role<select data-member-role>${roleOptions.map(([value, label]) => `<option value="${value}" ${member.role === value ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>Status<select data-member-status>${["active", "suspended", "removed"].map((value) => `<option value="${value}" ${member.status === value ? "selected" : ""}>${MEMBER_STATUS_LABELS[value]}</option>`).join("")}</select></label><button type="button" data-member-save>Save access</button>` : `<span class="client-status">${escapeHtml(COMPANY_ROLE_LABELS[member.role] || "Member")}</span><small>${escapeHtml(MEMBER_STATUS_LABELS[member.status] || "Active")}</small>`}</article>`).join("") || "<p>No team members yet.</p>"}</div>
       <p><a href="/app/company" data-account-route="/app/company">Edit company profile →</a></p>
     </section>
-    ${canManage && secureDirectoryAvailable ? `<form id="company-member-add" class="pages-account-panel pages-account-form"><span>Invite an existing client account</span><h2>Add a company member</h2><p>For privacy and account integrity, the email must belong to an active, verified GoWorkora client account.</p><div class="pages-account-form-grid"><label>Account email<input type="email" name="email" autocomplete="off" required></label><label>Company role<select name="member_role">${roleOptions.filter(([value]) => value !== "admin").map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label></div><button class="pages-account-button" type="submit">Add member</button></form>` : ""}`, { role, path });
+    ${canManage && secureDirectoryAvailable ? `<form id="company-member-add" class="pages-account-panel pages-account-form"><span>Add a teammate</span><h2>Add a company member</h2><p>Enter the email of a colleague who already has a verified GoWorkora client account. They get access straight away.</p><div class="pages-account-form-grid"><label>Account email<input type="email" name="email" autocomplete="off" required></label><label>Company role<select name="member_role">${roleOptions.filter(([value]) => value !== "admin").map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label></div><button class="pages-account-button" type="submit">Add member</button></form>` : ""}`, { role, path });
   bindRoutes(root, onNavigate);
   root.querySelector("#company-member-add")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const button = event.currentTarget.querySelector("button[type=submit]");
     button.disabled = true;
-    status(root, "Checking the eligible client account…");
+    status(root, "Adding team member…");
     const { error: addError } = await supabase.rpc("add_company_member_by_email", { p_company_id: loaded.company.id, p_email: String(form.get("email") || ""), p_role: String(form.get("member_role") || "viewer") });
     button.disabled = false;
     if (addError) {
-      status(root, friendlyError(addError, "The company member could not be added. Confirm the account is active, verified and uses the client role."), "error");
+      status(root, friendlyError(addError, "We couldn't add that person. Check they have a verified GoWorkora client account using that email."), "error");
       return;
     }
     await companyMembersPage(context);
@@ -930,15 +950,21 @@ async function companyMembersPage(context) {
 function settingsOverview(context) {
   const { root, role, path, onNavigate } = context;
   const cards = [
-    ["Account", "Name, timezone, country and account lifecycle requests.", "/app/settings/account"],
-    ["Profile", "Maintain professional details, skills, availability and portfolio.", role === "admin" ? "/app/profile" : "/app/profile/edit"],
-    ["Security", "Email verification, sign-in codes and session controls.", "/app/settings/security"],
-    ["Notifications", "Persist your non-essential email preferences.", "/app/settings/notifications"],
-    [role === "freelancer" ? "Payouts" : "Billing", "Review Stripe readiness and financial destinations.", "/app/settings/billing"],
-    ["Privacy", "Control marketplace profile and location visibility.", "/app/settings/privacy"],
-    ["Support", "Open and track an authenticated support request.", "/app/support"],
-  ];
-  root.innerHTML = shell("Settings", "Account controls", `<section class="pages-account-grid">${cards.map(([title, description, href]) => `<a href="${href}" data-account-route="${href}"><strong>${title}</strong><span>${description}</span><small>Open settings →</small></a>`).join("")}</section>${appearancePanel()}`, { role, path });
+    ["Account", "Your name, timezone, country and profile visibility, plus deactivation requests.", "/app/settings/account", "Edit account details"],
+    role === "admin"
+      ? null
+      : ["Profile", role === "freelancer" ? "Your title, skills, rate, availability and portfolio." : "Your role, company details and hiring preferences.", "/app/profile/edit", "Edit profile"],
+    ["Security", "Sign-in codes, signed-in devices and account protection.", "/app/settings/security", "Manage security"],
+    ["Notifications", "Choose which emails GoWorkora sends you.", "/app/settings/notifications", "Choose emails"],
+    role === "freelancer"
+      ? ["Payouts", "Check that released milestone payments can reach your bank.", "/app/settings/billing", "Check payout account"]
+      : role === "client"
+        ? ["Billing", "Your billing country, currency and how milestone payments are taken.", "/app/settings/billing", "Review billing"]
+        : ["Payments", "Platform payments are managed in the control centre.", "/app/admin/payments", "Open payments"],
+    ["Privacy", "Who can see your profile and how much of your location is shown.", "/app/settings/privacy", "Set privacy"],
+    ["Support", "Ask the GoWorkora team for help and track your requests.", "/app/support", "Get support"],
+  ].filter(Boolean);
+  root.innerHTML = shell("Settings", "Account controls", `<section class="pages-account-grid">${cards.map(([title, description, href, action]) => `<a href="${href}" data-account-route="${href}"><strong>${title}</strong><span>${description}</span><small>${action} →</small></a>`).join("")}</section>${appearancePanel()}`, { role, path });
   bindRoutes(root, onNavigate);
   mountAppearanceToggle(root);
 }
@@ -954,11 +980,11 @@ async function accountSettingsPage(context) {
   }
   root.innerHTML = shell("Account settings", "Profile preferences", `
     <form id="pages-account-form" class="pages-account-panel pages-account-form">
-      <p>Account status: <strong>${escapeHtml(profile.account_status || "unknown")}</strong></p>
+      <p>Account status: <strong>${escapeHtml(ACCOUNT_STATUS_LABELS[profile.account_status] || "Unknown")}</strong></p>
       <div class="pages-account-form-grid">
         <label>Display name<input name="display_name" value="${escapeHtml(profile.display_name || profile.full_name || "")}" minlength="2" required autocomplete="name"></label>
-        <label>Timezone<input name="timezone" value="${escapeHtml(profile.timezone || "UTC")}" placeholder="Australia/Perth"></label>
-        <label>Country code<input name="country_code" value="${escapeHtml(profile.country_code || "")}" maxlength="2" placeholder="AU"></label>
+        <label>Timezone<select name="timezone">${timezoneOptions(profile.timezone || "UTC")}</select></label>
+        <label>Country<select name="country_code">${countryOptions(profile.country_code)}</select></label>
         <label>Profile visibility<select name="profile_visibility"><option value="public" ${profile.profile_visibility === "public" ? "selected" : ""}>Public</option><option value="marketplace" ${profile.profile_visibility === "marketplace" ? "selected" : ""}>Marketplace members</option><option value="private" ${profile.profile_visibility === "private" ? "selected" : ""}>Private</option></select></label>
       </div>
       <button class="pages-account-button" type="submit">Save account settings</button>
@@ -966,7 +992,7 @@ async function accountSettingsPage(context) {
     ${appearancePanel()}
     <section class="pages-account-panel pages-account-danger">
       <span>Account lifecycle</span><h2>Deactivate or request deletion</h2>
-      <p>Requests require recent authentication. Active contracts must be resolved first. Financial and audit records are retained where required.</p>
+      <p>Our team reviews each request. Finish or close any active contracts first. Payment and contract records are kept where the law requires it.</p>
       <label>Reason <small>(optional)</small><textarea id="account-request-reason" maxlength="2000" rows="3"></textarea></label>
       <div class="pages-account-button-row"><button type="button" data-account-request="deactivation">Request deactivation</button><button type="button" data-account-request="deletion">Request deletion review</button></div>
     </section>`, { role, path });
@@ -980,7 +1006,7 @@ async function accountSettingsPage(context) {
     try {
       new Intl.DateTimeFormat("en", { timeZone: timezone });
     } catch {
-      status(root, "Enter a valid IANA timezone, such as America/Toronto or Europe/London.", "error");
+      status(root, "Choose a timezone from the list.", "error");
       return;
     }
     button.disabled = true;
@@ -1021,12 +1047,12 @@ function securityPage(context) {
       <div class="pages-account-button-row"><button type="button" id="send-access-code">Send a new sign-in code</button><button type="button" id="sign-out-this-device">Sign out of this device</button><button type="button" id="sign-out-everywhere">Sign out of all devices</button></div>
       <p>Signing out of all devices ends every active session for this account, including other browsers and phones.</p>
     </section>
-    <section class="pages-account-panel"><h2>Multi-factor authentication</h2><p>MFA is not presented as enabled because this GoWorkora environment has not completed an MFA enrolment workflow.</p><a href="/help/account-security" data-account-route="/help/account-security">Read account security guidance →</a></section>`, { role, path });
+    <section class="pages-account-panel"><h2>How your account is protected</h2><p>You sign in with a one-time code sent to your verified email address, so there is no password to steal or reuse. Authenticator-app verification is currently required for administrator accounts only.</p><a href="/help/account-security" data-account-route="/help/account-security">Read account security tips →</a></section>`, { role, path });
   bindRoutes(root, onNavigate);
   root.querySelector("#send-access-code").addEventListener("click", async () => {
-    status(root, "Requesting a secure sign-in email…");
+    status(root, "Sending a sign-in code…");
     await supabase.auth.signInWithOtp({ email: user.email, options: { shouldCreateUser: false } });
-    status(root, "If the account remains eligible, a verification code has been sent.", "success");
+    status(root, `A new sign-in code is on its way to ${user.email || "your email address"}.`, "success");
   });
   root.querySelector("#sign-out-this-device").addEventListener("click", () => void onSignOut({ scope: "local" }));
   root.querySelector("#sign-out-everywhere").addEventListener("click", async () => {
@@ -1051,22 +1077,22 @@ async function notificationPage(context) {
   }
   const preferences = { ...DEFAULT_NOTIFICATION_PREFERENCES, ...(data || {}) };
   const fields = [
-    ["email_new_jobs", "New jobs", "Relevant marketplace opportunities"],
-    ["email_proposals", "Proposals", "Proposal submission and status changes"],
-    ["email_invitations", "Invitations", "Hiring invitations and responses"],
-    ["email_messages", "Messages", "Throttled conversation alerts"],
-    ["email_contracts", "Contracts", "Contract lifecycle activity"],
-    ["email_milestones", "Milestones", "Submission, revision, and approval actions"],
-    ["email_reviews", "Reviews", "Eligible review reminders"],
-    ["email_product_announcements", "Product announcements", "Non-essential GoWorkora updates"],
+    ["email_new_jobs", "New jobs", "Jobs that match your skills and categories"],
+    ["email_proposals", "Proposals", role === "client" ? "New proposals on your jobs and changes to them" : "When a client views, shortlists or responds to your proposal"],
+    ["email_invitations", "Invitations", role === "client" ? "When a freelancer responds to your invitation" : "When a client invites you to apply"],
+    ["email_messages", "Messages", "New messages, grouped so you are not emailed for every one"],
+    ["email_contracts", "Contracts", "Offers, new contracts, pauses and completion"],
+    ["email_milestones", "Milestones", "Funding, submitted work, revisions and approvals"],
+    ["email_reviews", "Reviews", "Reminders to review a completed contract"],
+    ["email_product_announcements", "Product news", "Occasional updates about new GoWorkora features"],
   ];
   if (role === "client") {
-    fields.push(["email_managed_services", "Managed services", "Non-essential workforce service updates"]);
+    fields.push(["email_managed_services", "Managed services", "Updates about GoWorkora managed teams"]);
   }
   root.innerHTML = shell("Notification settings", "Communication preferences", `
     <form id="notification-form" class="pages-account-panel pages-notification-form">
       ${fields.map(([name, title, description]) => `<label><span><strong>${title}</strong><small>${description}</small></span><input type="checkbox" name="${name}" ${preferences[name] ? "checked" : ""}></label>`).join("")}
-      <p>Critical account, security, payment, and dispute notices remain enabled.</p>
+      <p>Emails about your account security, payments and disputes are always sent.</p>
       <button class="pages-account-button" type="submit">Save notification settings</button>
     </form>`, { role, path });
   bindRoutes(root, onNavigate);
@@ -1075,7 +1101,7 @@ async function notificationPage(context) {
     const form = new FormData(event.currentTarget);
     const payload = { user_id: user.id, email_enabled: true };
     fields.forEach(([name]) => { payload[name] = form.has(name); });
-    status(root, "Saving notification preferences…");
+    status(root, "Saving your email choices…");
     const { error: saveError } = await supabase.from("notification_preferences").upsert(payload, { onConflict: "user_id" });
     status(root, saveError ? friendlyError(saveError, "Notification settings could not be saved.") : "Notification settings saved.", saveError ? "error" : "success");
   });
@@ -1141,14 +1167,37 @@ async function privacySettingsPage(context) {
 async function billingPage(context) {
   const { root, supabase, user, role, path, onNavigate } = context;
   const client = role === "client";
-  const response = client
-    ? await supabase.from("client_profiles").select("preferred_currency, billing_country").eq("user_id", user.id).maybeSingle()
-    : await supabase.from("stripe_connected_accounts").select("charges_enabled, payouts_enabled, details_submitted, requirements_currently_due, disabled_reason, livemode").eq("user_id", user.id).maybeSingle();
+  if (role === "admin") {
+    root.innerHTML = shell("Billing settings", "Account controls", '<section class="pages-account-panel"><h2>No billing on administrator accounts</h2><p>Administrator accounts do not pay or receive money. Review escrow funding, releases and refunds in the control centre.</p><a href="/app/admin/payments" data-account-route="/app/admin/payments">Open platform payments →</a></section>', { role, path });
+    bindRoutes(root, onNavigate);
+    return;
+  }
+  root.innerHTML = shell(client ? "Billing settings" : "Payout settings", client ? "How you pay" : "How you get paid", '<div class="pages-account-status">Loading…</div>', { role, path });
+  bindRoutes(root, onNavigate);
+  const [response, payCopy] = await Promise.all([
+    client
+      ? supabase.from("client_profiles").select("preferred_currency, billing_country").eq("user_id", user.id).maybeSingle()
+      : supabase.from("stripe_connected_accounts").select("account_status, charges_enabled, payouts_enabled, details_submitted, requirements_currently_due, requirements_past_due, disabled_reason, transfers_capability").eq("user_id", user.id).maybeSingle(),
+    loadPaymentMode(supabase),
+  ]);
   const data = response.data;
-  const body = client
-    ? `<section class="pages-account-panel"><h2>Client billing profile</h2><dl class="pages-account-details"><div><dt>Preferred currency</dt><dd>${escapeHtml(data?.preferred_currency || "Not configured")}</dd></div><div><dt>Billing country</dt><dd>${escapeHtml(data?.billing_country || "Not configured")}</dd></div><div><dt>Payment storage</dt><dd>Handled by Stripe; GoWorkora does not store raw card data.</dd></div></dl><a href="/app/payments" data-account-route="/app/payments">Open payment history →</a></section>`
-    : `<section class="pages-account-panel"><h2>Stripe connected account</h2><dl class="pages-account-details"><div><dt>Onboarding details</dt><dd>${data?.details_submitted ? "Submitted" : "Incomplete"}</dd></div><div><dt>Charges enabled</dt><dd>${data?.charges_enabled ? "Yes" : "No"}</dd></div><div><dt>Payouts enabled</dt><dd>${data?.payouts_enabled ? "Yes" : "No"}</dd></div><div><dt>Mode</dt><dd>${data?.livemode ? "Live" : "Test or not connected"}</dd></div></dl><p>${data?.disabled_reason ? `Stripe status: ${escapeHtml(data.disabled_reason)}` : "Bank and identity information stays with Stripe."}</p><a href="/app/earnings" data-account-route="/app/earnings">Open earnings history →</a></section>`;
-  root.innerHTML = shell(client ? "Billing settings" : "Payout settings", "Stripe-managed financial details", `${response.error ? '<div class="pages-account-status error" role="alert">Billing status could not be loaded.</div>' : ""}${body}`, { role, path });
+  const modeRow = payCopy.testMode ? '<div><dt>Payment mode</dt><dd>Test mode — no real money moves</dd></div>' : "";
+  let body;
+  if (client) {
+    body = `<section class="pages-account-panel"><h2>Billing details</h2><dl class="pages-account-details"><div><dt>Billing country</dt><dd>${escapeHtml(countryName(data?.billing_country) || "Not set")}</dd></div><div><dt>Preferred currency</dt><dd>${escapeHtml(data?.preferred_currency || "USD")}</dd></div><div><dt>How you pay</dt><dd>You fund each milestone into escrow through secure Stripe checkout. GoWorkora never stores your card details.</dd></div>${modeRow}</dl><div class="pages-account-button-row"><a href="/app/company" data-account-route="/app/company">Change billing country or currency</a><a href="/app/payments" data-account-route="/app/payments">View milestone payments</a></div></section>`;
+  } else {
+    const due = [...(data?.requirements_past_due || []), ...(data?.requirements_currently_due || [])].length;
+    const ready = Boolean(data?.payouts_enabled && (data?.transfers_capability ? data.transfers_capability === "active" : true));
+    const state = !data
+      ? ["Not connected", "Connect a payout account so released milestone payments can reach your bank."]
+      : ready
+        ? ["Ready for payouts", "Released milestone payments are transferred to your payout account. Stripe pays out to your bank on its usual schedule."]
+        : data.details_submitted
+          ? ["Being reviewed by Stripe", "Stripe is checking the details you submitted. Payouts start as soon as the review is complete."]
+          : ["Setup not finished", "Finish your payout setup with Stripe so released payments can reach you."];
+    body = `<section class="pages-account-panel"><h2>Payout account</h2><dl class="pages-account-details"><div><dt>Status</dt><dd>${escapeHtml(state[0])}</dd></div><div><dt>Details submitted</dt><dd>${data?.details_submitted ? "Yes" : "Not yet"}</dd></div><div><dt>Payouts</dt><dd>${ready ? "Enabled" : "Not enabled yet"}</dd></div>${due ? `<div><dt>Stripe needs</dt><dd>${due} more detail${due === 1 ? "" : "s"}</dd></div>` : ""}${modeRow}</dl><p>${escapeHtml(state[1])} Your bank and identity details stay with Stripe; GoWorkora never stores them.</p><a href="/app/earnings" data-account-route="/app/earnings">${!data ? "Connect payout account" : ready ? "View earnings and payouts" : "Finish payout setup"} →</a></section>`;
+  }
+  root.innerHTML = shell(client ? "Billing settings" : "Payout settings", client ? "How you pay" : "How you get paid", `${response.error ? `<div class="pages-account-status error" role="alert">${client ? "Your billing details" : "Your payout account status"} could not be loaded. Please refresh the page.</div>` : ""}${body}`, { role, path });
   bindRoutes(root, onNavigate);
 }
 
