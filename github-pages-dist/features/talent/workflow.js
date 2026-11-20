@@ -1,3 +1,4 @@
+import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
 export const TALENT_PAGE_SIZE = 12;
 export const TALENT_CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"];
 export const TALENT_EXPERIENCE_LEVELS = ["entry", "intermediate", "expert"];
@@ -139,6 +140,7 @@ export function talentRpcArgs(filters, { savedOnly = false } = {}) {
 
 export function safeTalentError(error, fallback = "Something went wrong. Please try again.") {
   const message = String(error?.message ?? error ?? "");
+  if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/active invitation already exists|duplicate key|23505/i.test(message)) return "An active invitation already exists for this freelancer and job.";
   if (/not available for invitation|not available in talent discovery/i.test(message)) return "This freelancer is no longer available in talent discovery.";
   if (/open published job|no longer accepting|application deadline/i.test(message)) return "Choose an open, published job that is still accepting proposals.";

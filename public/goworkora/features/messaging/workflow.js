@@ -1,3 +1,4 @@
+import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
 export const MESSAGE_PAGE_SIZE = 40;
 export const NOTIFICATION_PAGE_SIZE = 20;
 export const MESSAGE_MAX_LENGTH = 5000;
@@ -45,6 +46,7 @@ export function validateMessageDraft(body, files = []) {
 
 export function safeMessagingError(error, fallback = "That action could not be completed. Please try again.") {
   const message = String(error?.message ?? error ?? "");
+  if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/not authorized|permission denied|row-level security|42501|cannot send/i.test(message)) return "You do not have permission to use this conversation.";
   if (/suspended|active GoWorkora account|participant is unavailable/i.test(message)) return "Messaging is unavailable for this account right now.";
   if (/too long|at most five|attachment|MIME|file type|10 MB/i.test(message)) return "Check the message and attachments, then try again.";

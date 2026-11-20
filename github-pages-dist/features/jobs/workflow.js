@@ -1,3 +1,4 @@
+import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
 export const JOB_CATEGORIES = [
   "Administrative Support",
   "Customer Support",
@@ -192,6 +193,7 @@ export function formatInterviewTime(value, schedulerTimezone, viewerTimezone) {
 
 export function safeMarketplaceError(error, fallback = "Something went wrong. Please try again.") {
   const message = String(error?.message ?? error ?? "");
+  if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/save_client_job|schema cache|PGRST202/i.test(message)) return "The secure job publishing service is being updated. Refresh the page and try again.";
   if (/verified active client account/i.test(message)) return "Use a verified, active client account to post a job.";
   if (/company role cannot create jobs/i.test(message)) return "Your company role does not include permission to post jobs.";

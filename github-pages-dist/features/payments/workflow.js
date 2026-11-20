@@ -1,3 +1,4 @@
+import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
 export function formatPaymentMoney(amountMinor, currency = "USD") {
   return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 })
     .format(Number(amountMinor || 0) / 100);
@@ -9,6 +10,7 @@ export function paymentStatusLabel(value) {
 
 export function safePaymentError(error, fallback = "The test payment action could not be completed. Please try again.") {
   const message = String(error?.message ?? error ?? "");
+  if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/session|jwt|authentication|401/i.test(message)) return "Your session has expired. Log in and try again.";
   if (/permission|not eligible|role|42501|row-level/i.test(message)) return "Your account cannot perform this payment action.";
   if (/connected account|payout|transfer.*active|requirements/i.test(message)) return "The freelancer must finish Stripe test onboarding before funds can be released.";
