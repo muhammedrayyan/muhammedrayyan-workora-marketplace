@@ -39,18 +39,18 @@
       writeOtpSecurityState,
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
-    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=ui-refresh-20261119';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=flow-fixes-20261120';
-    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=flow-fixes-20261120';
+    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=app-polish-20261120';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=app-polish-20261120';
+    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=app-polish-20261120';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=ui-refresh-20261119';
-    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=surface-logo-20260730';
-    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=flow-fixes-20261120';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=flow-fixes-20261120';
+    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
+    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=app-polish-20261120';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=app-polish-20261120';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=public-polish-20261120';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=public-polish-20261120';
-    import { renderAccountPage } from './pages/account-pages.js?v=ui-refresh-20261119';
-    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-tabbar-20261119';
+    import { renderAccountPage } from './pages/account-pages.js?v=app-polish-20261120';
+    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=app-polish-20261120';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-tabbar-20261119';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=ux-gaps-20261120';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=public-polish-20261120';

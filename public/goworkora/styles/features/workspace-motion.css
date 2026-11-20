@@ -249,3 +249,29 @@
   }
   :is(button, .btn, .pe-button, .pages-account-button):active { transform: none !important; }
 }
+
+/* --- Account pages: dashboard metrics, settings cards, GoSparks, team --- */
+:is(
+  .freelancer-overview-grid > a,
+  .pages-account-grid > a,
+  .pages-account-metrics > a,
+  .gospark-pack-grid > article,
+  .gospark-history article,
+  .client-member-list > article,
+  .freelancer-dashboard-jobs > article
+) {
+  animation: ws-rise-in var(--ws-motion-base) var(--ws-motion-ease) both;
+}
+:is(.freelancer-overview-grid, .pages-account-grid, .pages-account-metrics, .gospark-pack-grid, .client-member-list, .freelancer-dashboard-jobs) > :nth-child(2) { animation-delay: 30ms; }
+:is(.freelancer-overview-grid, .pages-account-grid, .pages-account-metrics, .gospark-pack-grid, .client-member-list, .freelancer-dashboard-jobs) > :nth-child(3) { animation-delay: 60ms; }
+:is(.freelancer-overview-grid, .pages-account-grid, .pages-account-metrics, .gospark-pack-grid, .client-member-list, .freelancer-dashboard-jobs) > :nth-child(4) { animation-delay: 90ms; }
+:is(.freelancer-overview-grid, .pages-account-grid, .pages-account-metrics, .gospark-pack-grid, .client-member-list, .freelancer-dashboard-jobs) > :nth-child(n + 5) { animation-delay: 120ms; }
+.freelancer-profile-progress i { animation: ws-fill-in 480ms var(--ws-motion-ease) both; transform-origin: left center; }
+@media (hover: hover) {
+  .freelancer-overview-grid > a { transition: transform var(--ws-motion-fast) var(--ws-motion-ease); }
+  .freelancer-overview-grid > a:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.freelancer-overview-grid > a, .pages-account-grid > a, .pages-account-metrics > a, .gospark-pack-grid > article, .gospark-history article, .client-member-list > article, .freelancer-dashboard-jobs > article, .freelancer-profile-progress i) { animation: none !important; }
+  .freelancer-overview-grid > a:hover { transform: none; }
+}
