@@ -39,6 +39,7 @@ let mountGeneration = 0;
 // automatically once the administrator verifies and returns to the page.
 let pendingHighRiskAction = null;
 const PENDING_HIGH_RISK_TTL_MS = 10 * 60 * 1000;
+let returnToPending = null;
 const EVIDENCE_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','image/jpeg','image/png','image/webp']);
 const EVIDENCE_EXTENSIONS = new Set(['pdf','doc','docx','txt','jpg','jpeg','png','webp']);
 
@@ -264,10 +265,12 @@ async function performAdminSecurityAction(action, success) {
     await loadAdminSecurity();
     state.notice = success;
   } catch (error) {
-    state.error = safeAdminSecurityError(error);
+    if (state) state.error = safeAdminSecurityError(error);
   } finally {
-    state.securityBusy = false;
-    await renderCurrent();
+    if (state) {
+      state.securityBusy = false;
+      await renderCurrent();
+    }
   }
 }
 
@@ -305,17 +308,18 @@ function bindAdminSecurity() {
       state.mfaEnrollment = null;
       const audit = await state.supabase.rpc('record_admin_mfa_verification');
       if (audit.error) throw audit.error;
-      await recordAdminAccess('security_status');
-    }, 'Administrator MFA verification succeeded.').then(() => {
-      // Return to the interrupted page; the pending action resumes after it mounts.
+      // Mark the interrupted action as verified before anything can remount.
       const pending = pendingHighRiskAction;
-      if (!pending || !state?.adminSecurity?.snapshot.isRecent) return;
-      if (pending.userId !== state.user?.id || pending.expiresAt < Date.now()) {
-        pendingHighRiskAction = null;
-        return;
+      if (pending && pending.userId === state.user?.id && pending.expiresAt >= Date.now()) {
+        pending.verified = true;
+        returnToPending = { navigate: state.onNavigate, returnTo: pending.returnTo };
       }
-      pending.verified = true;
-      state.onNavigate(pending.returnTo);
+      await recordAdminAccess('security_status');
+    }, 'Administrator MFA verification succeeded.').finally(() => {
+      // Return to the interrupted page; the pending action resumes after it mounts.
+      const destination = returnToPending;
+      returnToPending = null;
+      if (destination && pendingHighRiskAction?.verified) destination.navigate(destination.returnTo);
     });
   });
   document.querySelector('#wt-admin-continue')?.addEventListener('click', () => {
@@ -595,7 +599,8 @@ export async function mountTrustAdminExperience({
 
 async function resumePendingHighRiskAction() {
   const pending = pendingHighRiskAction;
-  if (!pending?.verified || !state) return;
+  // Only resume on the page the action came from, never on the security page.
+  if (!pending?.verified || !state || /^#admin\/security(?:\?|$)/.test(String(state.routeHash || ''))) return;
   pendingHighRiskAction = null;
   if (pending.userId !== state.user?.id || pending.expiresAt < Date.now()) return;
   state.notice = 'Verification complete. Finishing the action you started…';
