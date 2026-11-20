@@ -369,6 +369,25 @@
         try{localStorage.setItem(CLIENT_SIDEBAR_PREFERENCE_KEY,String(clientWorkspaceCollapsed))}catch{}
       });
     }
+    // Administrators manage marketplace records from the control centre, so the
+    // member-facing list routes (and duplicate admin entry points) forward there
+    // instead of rendering a second, member-shaped copy of the same data.
+    function adminCanonicalAlias(pathname,search){
+      const query=new URLSearchParams(search||'');let match;
+      if(pathname==='/app/admin/overview')return `/app/admin${search||''}`;
+      if(pathname==='/app/admin/transactions')return `/app/admin/payments${search||''}`;
+      if(pathname==='/app/profile')return '/app/settings/account';
+      if(pathname==='/app/jobs')return '/app/admin/jobs';
+      if(pathname==='/app/proposals')return '/app/admin/proposals';
+      if(pathname==='/app/invitations')return '/app/admin/invitations';
+      if(pathname==='/app/contracts')return '/app/admin/contracts';
+      if(pathname==='/app/disputes')return `/app/admin/disputes${query.get('status')?`?status=${encodeURIComponent(query.get('status'))}`:''}`;
+      if(pathname==='/app/payments'||pathname==='/app/earnings')return '/app/admin/payments';
+      if((match=pathname.match(/^\/app\/proposals\/([^/]+)$/)))return `/app/admin/proposals?q=${encodeURIComponent(match[1])}`;
+      if((match=pathname.match(/^\/app\/contracts\/([^/]+)$/)))return `/app/admin/contracts?q=${encodeURIComponent(match[1])}`;
+      if((match=pathname.match(/^\/app\/disputes\/([0-9a-f-]{36})$/i)))return `/app/admin/disputes/${match[1]}`;
+      return null;
+    }
     function clearExperiences(){unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();unmountHomepagePreview()}
     function setChrome(mode){
       publicRoute.classList.remove('route-client-journey','route-pricing-engagements','route-how-work','route-managed-services');
@@ -396,7 +415,7 @@
       if(/^#payments(?:\?|$)/.test(routeHash)){clearExperiences();await mountPaymentsExperience({supabase,user:currentUser,onSignOut:signOut,onHome:()=>navigateCanonical('/')});return}
       if(/^(#messages(?:\/|$)|#notifications(?:\?|$))/.test(routeHash)){clearExperiences();await mountMessagingExperience({supabase,user:currentUser,routeHash,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY,onSignOut:signOut,onHome:()=>navigateCanonical('/')});return}
       if(/^(#reviews(?:\?|$)|#disputes(?:\/|\?|$)|#admin(?:\/|\?|$))/.test(routeHash)){clearExperiences();await mountTrustAdminExperience({supabase,user:currentUser,routeHash,onSignOut:signOut,onHome:()=>navigateCanonical('/'),onNavigate:navigateCanonical});return}
-      clearExperiences();await mountProfileExperience({supabase,user:currentUser,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY,onSignOut:signOut,onHome:()=>navigateCanonical('/')})
+      clearExperiences();await mountProfileExperience({supabase,user:currentUser,routeHash,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY,onSignOut:signOut,onHome:()=>navigateCanonical('/')})
     }
     async function renderApprovedHomepage(){
       clearExperiences();setChrome('preview');
@@ -445,7 +464,10 @@
         }
         if(match.pathname==='/app'){const destination=role!=='admin'&&!currentProfile?.onboarding_completed?'/app/onboarding':dashboardPath(role);navigateCanonical(destination,true);return}
         if(role!=='admin'&&currentProfile&&!currentProfile.onboarding_completed&&!['/app/onboarding','/app/support','/app/restricted'].includes(match.pathname)){navigateCanonical('/app/onboarding',true);return}
+        if(role!=='admin'&&currentProfile?.onboarding_completed&&match.pathname==='/app/onboarding'){navigateCanonical('/app/profile/edit',true);return}
         if(!accountStateSafe&&(!role||!match.roles.includes(role))){renderAccessDenied();return}
+        const adminAlias=role==='admin'?adminCanonicalAlias(match.pathname,match.search):null;
+        if(adminAlias){navigateCanonical(adminAlias,true);return}
       }
       if(['/login','/signup','/signup/client','/signup/freelancer','/verify-email','/forgot-password','/reset-password','/auth/callback'].includes(match.pathname)){
         const role=currentRole();
@@ -464,6 +486,8 @@
         await renderAccountPage({root:publicRoute,supabase,user:currentUser,profile:currentProfile,role:currentRole(),path:match.pathname,search:match.search,accountStatus:currentProfile?.account_status||null,onNavigate:navigateCanonical,onSignOut:signOut});
         return
       }
+      const applicationsAlias=match.pathname.match(/^\/app\/jobs\/([^/]+)\/applications$/);
+      if(applicationsAlias){navigateCanonical(`/app/jobs/${applicationsAlias[1]}/proposals${match.search||''}`,true);return}
       const legacy=legacyHashFromPath(current,currentRole()||'client');
       if(legacy){setChrome('feature');await syncProtectedRoute(legacy);return}
       const publicContent=await publicPageContent(match,{supabase});

@@ -26,7 +26,6 @@ export const ADMIN_SECTIONS = [
   { key: 'reports', label: 'Safety reports', group: 'trust', permission: 'trust.read', icon: '!' },
   { key: 'support', label: 'Support queue', group: 'trust', permission: 'support.read', icon: '?' },
   { key: 'payments', label: 'Payments', group: 'finance', permission: 'finance.read', icon: '$' },
-  { key: 'transactions', label: 'Transactions', group: 'finance', permission: 'finance.read', icon: '⇄' },
   { key: 'invoices', label: 'Invoices', group: 'finance', permission: 'finance.read', icon: '▧' },
   { key: 'credits', label: 'Credits', group: 'finance', permission: 'credits.read', icon: '✦' },
   { key: 'content', label: 'Content & taxonomy', group: 'platform', permission: 'content.read', icon: '✎' },
