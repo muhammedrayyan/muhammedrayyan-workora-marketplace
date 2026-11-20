@@ -6,6 +6,7 @@ import {
 import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=unified-chrome-20261119";
+import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
 
 let activeRoot = null;
 let menuCleanup = null;
@@ -157,10 +158,7 @@ function previewHero(role, authReady) {
         <span class="ke-rule-label">Talent · Jobs · Work</span>
         <span class="ke-rule-label ke-rule-label-end">04 · Outcome</span>
       </div>
-      <a class="ke-hero-strip" href="/how-it-works" data-route="/how-it-works">
-        <img src="${escapeHtml(marketplaceImageUrl)}" alt="" width="900" height="907" decoding="async" fetchpriority="high">
-        <span class="ke-hero-strip-pill"><i aria-hidden="true"></i>How it works</span>
-      </a>
+      ${processStripMarkup()}
       <div class="ke-hero-main">
         <h1 id="ke-hero-title"><span class="ke-hero-small">Hire</span><span class="ke-hero-big">better</span><span class="ke-visually-hidden">, work smarter.</span></h1>
       </div>
@@ -517,6 +515,7 @@ function initialMarkup(context) {
     ${previewHeader(context)}
     <main>${previewHero(context.role, context.authReady)}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
     ${previewFooter(context.role, context.authReady)}
+    ${processDialogMarkup()}
   </div>`;
 }
 
@@ -907,9 +906,11 @@ function bindPreviewActions(root, { onSignOut, onStartHiring }) {
   const cleanupMenu = bindMenu(root);
   const cleanupSearch = bindHeroSearch(root);
   const cleanupCondense = bindHeaderCondense(root);
+  const cleanupProcessReel = bindProcessReel(root);
   refreshScrollReveals(root);
   refreshInteractiveElements(root);
   menuCleanup = () => {
+    cleanupProcessReel();
     cleanupCondense();
     cleanupSearch();
     cleanupMenu();

@@ -8,6 +8,9 @@
  * they sit over video or imagery in both themes.
  */
 
+/* The "How it works" reel (hero strip preview + media panel). */
+@import url("./process-reel.css?v=process-reel-20261120");
+
 .ke-preview {
   --ke-shell: 1120px;
   --ke-gutter: 16px;
