@@ -144,6 +144,22 @@ export function safeAdminControlError(error) {
   return 'GoWorkora could not complete this administrator request.';
 }
 
+// Business-rule exceptions raised by the admin RPCs (check violations and
+// invalid-parameter errors) are written for administrators, e.g. "All
+// milestones must be approved or otherwise resolved before completion". Show
+// those verbatim; anything else falls back to the generic safe message.
+const ADMIN_RULE_ERROR_CODES = new Set(['22023', '23514', 'P0001']);
+
+export function safeAdminActionError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '').replace(/\s+/g, ' ').trim();
+  const technical = /duplicate key|violates|constraint|relation |column |syntax|function |permission|row-level|recent administrator mfa/i;
+  if (ADMIN_RULE_ERROR_CODES.has(code) && message && message.length <= 200 && !/[<>]/.test(message) && !technical.test(message)) {
+    return /[.!?]$/.test(message) ? message : `${message}.`;
+  }
+  return safeAdminControlError(error);
+}
+
 export function adminRoleLabel(value) {
   return String(value || 'administrator')
     .split('_')

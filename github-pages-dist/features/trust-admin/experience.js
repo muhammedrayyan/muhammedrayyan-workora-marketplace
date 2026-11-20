@@ -21,6 +21,7 @@ import {
   adminCanonicalPath,
   adminSectionNeedsRecentMfa,
   parseAdminControlRoute,
+  safeAdminActionError,
   safeAdminControlError,
 } from '../admin-control/workflow.js';
 import {
@@ -402,6 +403,7 @@ async function disputeDetailMarkup(dispute) {
 }
 
 async function runHighRiskAdminAction(action, returnTo = '/app/admin') {
+  let actionStarted = false;
   try {
     await loadAdminSecurity();
     if (!state.adminSecurity.snapshot.isRecent) {
@@ -416,9 +418,12 @@ async function runHighRiskAdminAction(action, returnTo = '/app/admin') {
       state.onNavigate(adminSecurityDestination(returnTo));
       return;
     }
+    actionStarted = true;
     await action();
   } catch (error) {
-    state.error = safeAdminSecurityError(error);
+    // Only failures of the security check itself are security errors; a
+    // rejected admin action explains its own business rule.
+    state.error = actionStarted ? safeAdminActionError(error) : safeAdminSecurityError(error);
     await renderCurrent();
   }
 }
