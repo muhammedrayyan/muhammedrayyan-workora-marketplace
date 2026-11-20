@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { publicPageContent } from "../public/goworkora/pages/public-pages.js";
+import {
+  GOSPARK_PACKS,
+  GOSPARK_PROPOSAL_COST,
+  GOSPARK_WELCOME_GRANT,
+  platformFeeMinor,
+} from "../public/goworkora/pages/public-content.js";
+import { matchRoute } from "../public/goworkora/routing/site-routes.js";
 
 const pricingMatch = () => ({
   pathname: "/pricing",
@@ -10,48 +17,52 @@ const pricingMatch = () => ({
   search: "",
 });
 
-test("pricing presents three distinct GoWorkora engagement models", async () => {
+test("pricing states the real marketplace charges for both sides", async () => {
   const page = await publicPageContent(pricingMatch());
 
-  assert.equal(page.title, "Choose how you want to work.");
-  assert.equal((page.body.match(/class="pricing-model(?: is-featured)?" aria-labelledby=/g) || []).length, 3);
-  assert.match(page.body, /Marketplace Hiring/);
-  assert.match(page.body, /Managed Service/);
-  assert.match(page.body, /Launch &amp; Stabilisation Sprint/);
-  assert.match(page.body, /Most popular/);
-  assert.match(page.body, /Best for/);
-  assert.match(page.body, /How it works/);
-  assert.match(page.body, /What's included/);
+  assert.equal(page.title, "Free to join. One fee when work is paid.");
+  assert.equal((page.body.match(/<article class="pp-plan[ "]/g) || []).length, 2);
+  assert.match(page.body, /<strong>\$0<\/strong>/);
+  assert.match(page.body, /<strong>10%<\/strong><span>of each released milestone, US\$1 minimum/);
+  assert.match(page.body, /never on top of it/);
+  assert.match(page.body, /Managed engagements are quoted in writing/);
 });
 
-test("pricing removes all timeline content and unsupported fixed-price claims", async () => {
+test("GoSpark packs match the configured catalogue", async () => {
   const page = await publicPageContent(pricingMatch());
 
-  assert.doesNotMatch(page.body, /timeline/i);
-  assert.doesNotMatch(page.body, /\$\s*\d|£\s*\d|€\s*\d/);
-  assert.match(page.body, /custom quote/i);
-  assert.match(page.body, /shown before a commitment/i);
-  assert.match(page.body, /Taxes and payment-provider processing can vary/);
+  assert.deepEqual(GOSPARK_PACKS.map((pack) => [pack.code, pack.credits, pack.amountMinor]), [
+    ["spark-20", 20, 400],
+    ["spark-50", 50, 800],
+    ["spark-100", 100, 1300],
+  ]);
+  assert.equal(GOSPARK_WELCOME_GRANT, 20);
+  assert.equal(GOSPARK_PROPOSAL_COST, 4);
+  for (const price of ["$4", "$8", "$13"]) assert.match(page.body, new RegExp(`<b>\\${price}</b>`));
+  assert.match(page.body, /no cash value and cannot be withdrawn or transferred/);
 });
 
-test("pricing never queries or exposes raw platform configuration", async () => {
-  const supabase = {
-    from(table) {
-      throw new Error(`Pricing must not query ${table}`);
+test("the fee mirrors the release function: 10% with a US$1 floor, never above the amount", () => {
+  assert.equal(platformFeeMinor(100000), 10000);
+  assert.equal(platformFeeMinor(12345), 1234);
+  assert.equal(platformFeeMinor(500), 100);
+  assert.equal(platformFeeMinor(50), 50);
+  assert.equal(platformFeeMinor(0), 0);
+});
+
+test("pricing makes no social-proof or popularity claims and never queries data", async () => {
+  const page = await publicPageContent(pricingMatch(), {
+    supabase: {
+      from(table) {
+        throw new Error(`Pricing must not query ${table}`);
+      },
     },
-  };
+  });
 
-  const page = await publicPageContent(pricingMatch(), { supabase });
-
-  assert.doesNotMatch(page.body, /platform_settings|Configured platform setting|stripe_test_mode|minimum_milestone/i);
-  assert.match(page.body, /No hidden configuration\. No invented price\./);
-});
-
-test("pricing offers working routes for every engagement path", async () => {
-  const page = await publicPageContent(pricingMatch());
-
-  for (const path of ["/signup/client", "/managed-services", "/contact?subject=sales"]) {
-    assert.match(page.body, new RegExp(`data-route="${path.replace("?", "\\?")}"`));
-  }
+  assert.doesNotMatch(page.body, /Most popular|trusted by|customers love|★|rated \d/i);
+  assert.doesNotMatch(page.body, /platform_settings|stripe_test_mode|minimum_milestone/i);
   assert.equal((page.body.match(/<details/g) || []).length, 5);
+  for (const [, destination] of page.body.matchAll(/data-route="([^"]+)"/g)) {
+    assert.ok(matchRoute(destination), `Missing route for ${destination}`);
+  }
 });

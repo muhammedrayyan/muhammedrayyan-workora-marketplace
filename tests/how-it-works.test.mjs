@@ -2,60 +2,50 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { publicPageContent } from "../public/goworkora/pages/public-pages.js";
+import { matchRoute, publicRedirectFor } from "../public/goworkora/routing/site-routes.js";
 
-const howItWorksMatch = () => ({
+const howItWorksMatch = (search = "") => ({
   pathname: "/how-it-works",
   path: "/how-it-works",
   params: {},
-  search: "",
+  search,
 });
 
-test("how it works presents a complete multi-service outsourcing model", async () => {
+test("how it works is the single marketplace explainer for both audiences", async () => {
   const page = await publicPageContent(howItWorksMatch());
 
-  assert.equal(page.title, "Outsourcing that runs like an operation.");
-  assert.equal((page.body.match(/class="how-work-project"/g) || []).length, 8);
+  assert.equal(page.title, "Agree the work. Fund it safely. Release it when it’s right.");
+  assert.equal((page.body.match(/role="tab"/g) || []).length, 2);
+  assert.equal((page.body.match(/role="tabpanel"/g) || []).length, 2);
+  assert.match(page.body, /data-pp-tab="clients"[^>]*>I want to hire/);
+  assert.match(page.body, /data-pp-tab="freelancers"[^>]*>I want to work/);
+  // Clients are selected by default; the freelancer panel starts hidden.
+  assert.match(page.body, /aria-selected="true" tabindex="0" data-pp-tab="clients"/);
+  assert.match(page.body, /data-pp-panel="freelancers" hidden/);
+});
 
-  for (const project of [
-    "Customer Service &amp; Call Centre",
-    "Administrative Support",
-    "Billing &amp; Finance Operations",
-    "Sales &amp; Revenue Support",
-    "Healthcare Administration",
-    "E-commerce Operations",
-    "Data, Reporting &amp; Quality",
-    "IT, Product &amp; Digital Support",
-  ]) {
-    assert.match(page.body, new RegExp(project));
+test("the for= query opens the requested audience", async () => {
+  const page = await publicPageContent(howItWorksMatch("?for=freelancers"));
+
+  assert.match(page.body, /aria-selected="true" tabindex="0" data-pp-tab="freelancers"/);
+  assert.match(page.body, /data-pp-panel="clients" hidden/);
+});
+
+test("how it works explains escrow, GoSparks and fees with the enforced numbers", async () => {
+  const page = await publicPageContent(howItWorksMatch());
+
+  for (const stage of ["Agree", "Fund", "Deliver", "Approve", "Release"]) {
+    assert.match(page.body, new RegExp(`<h3>${stage}</h3>`));
   }
+  assert.match(page.body, /starts with 20 GoSparks/);
+  assert.match(page.body, /Applying to a public job uses 4 GoSparks/);
+  assert.match(page.body, /US\$4, US\$8 or US\$13/);
+  assert.match(page.body, /10% of each milestone when it is released, with a US\$1 minimum/);
+  assert.match(page.body, /data-pp-fee-calculator/);
+  assert.equal((page.body.match(/<details/g) || []).length, 6);
 });
 
-test("how it works includes engagement, lifecycle, visibility, quality, and continuity depth", async () => {
-  const page = await publicPageContent(howItWorksMatch());
-
-  assert.equal((page.body.match(/class="how-work-phase"/g) || []).length, 5);
-  assert.match(page.body, /Direct marketplace hire/);
-  assert.match(page.body, /Dedicated remote team/);
-  assert.match(page.body, /Managed function/);
-  assert.match(page.body, /Work visibility/);
-  assert.match(page.body, /Quality observations/);
-  assert.match(page.body, /Approved instructions/);
-  assert.match(page.body, /Client acceptance/);
-  assert.match(page.body, /Documented workflows/);
-  assert.match(page.body, /Complete handover/);
-});
-
-test("how it works keeps financial, healthcare, and continuity claims scoped", async () => {
-  const page = await publicPageContent(howItWorksMatch());
-
-  assert.match(page.body, /under the client&#039;s approval controls/);
-  assert.match(page.body, /carefully scoped non-clinical workflows/);
-  assert.match(page.body, /Continuity measures apply only where they are part of the approved scope/);
-  assert.doesNotMatch(page.body, /guaranteed|guarantee|same-day|\d+\s*(?:hours|days|weeks)/i);
-  assert.doesNotMatch(page.body, /timeline commitments|fixed milestones|code review before every/i);
-});
-
-test("how it works routes every next step through existing GoWorkora workflows", async () => {
+test("how it works never queries data and only links to real routes", async () => {
   const page = await publicPageContent(howItWorksMatch(), {
     supabase: {
       from(table) {
@@ -63,15 +53,16 @@ test("how it works routes every next step through existing GoWorkora workflows",
       },
     },
   });
-
-  for (const path of [
-    "/how-it-works/clients",
-    "/managed-services",
-    "/pricing",
-    "/signup/client?returnTo=/app/jobs/new",
-    "/contact?subject=managed-services",
-  ]) {
-    assert.match(page.body, new RegExp(`data-route="${path.replaceAll("?", "\\?")}"`));
+  const destinations = [...page.body.matchAll(/data-route="([^"]+)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
+  assert.ok(destinations.length >= 6);
+  for (const destination of destinations) {
+    assert.ok(matchRoute(destination), `Missing route for ${destination}`);
+    assert.equal(publicRedirectFor(destination), "", `${destination} should link to the canonical page`);
   }
-  assert.equal((page.body.match(/data-route="\/managed-services\?service=/g) || []).length, 8);
+});
+
+test("retired audience pages redirect to the matching how-it-works view", () => {
+  assert.equal(publicRedirectFor("/how-it-works/clients"), "/how-it-works?for=clients");
+  assert.equal(publicRedirectFor("/how-it-works/freelancers/"), "/how-it-works?for=freelancers");
+  assert.equal(publicRedirectFor("/how-it-works"), "");
 });

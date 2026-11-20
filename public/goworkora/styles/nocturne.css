@@ -42,6 +42,11 @@ html[data-theme="dark"] {
   --nx-radius-lg: 22px;
   --nx-pill: 999px;
   --nx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --nx-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --nx-dur-fast: 160ms;
+  --nx-dur: 320ms;
+  --nx-dur-slow: 720ms;
+  --nx-reveal-distance: 22px;
 
   /* Legacy tokens follow the active theme so older screens adapt. */
   --gw-color-black: var(--nx-text);
@@ -402,3 +407,57 @@ html body :where(a, button, input, select, textarea, summary, [tabindex]):focus-
 }
 
 html[data-theme="light"] .nx-theme-toggle__dot { box-shadow: none; background: var(--nx-accent); }
+
+/* Motion ---------------------------------------------------------------- */
+/* Scroll reveals: markup is always visible. pages/public-motion.js adds
+   .nx-reveal--armed only to below-the-fold elements when motion is allowed,
+   then .is-visible as they enter the viewport. */
+.nx-reveal--armed {
+  opacity: 0;
+  transform: translate3d(0, var(--nx-reveal-distance), 0);
+}
+
+.nx-reveal--armed.is-visible {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--nx-dur-slow) var(--nx-ease-out) calc(var(--nx-i, 0) * 70ms),
+    transform var(--nx-dur-slow) var(--nx-ease-out) calc(var(--nx-i, 0) * 70ms);
+}
+
+@keyframes nx-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes nx-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Page entry for static public pages: eyebrow, title and lede rise in turn. */
+#public-route.nx-page-enter > :is(.route-eyebrow, h1, .lede) {
+  animation: nx-rise var(--nx-dur-slow) var(--nx-ease-out) both;
+}
+
+#public-route.nx-page-enter > h1 { animation-delay: 70ms; }
+#public-route.nx-page-enter > .lede { animation-delay: 150ms; }
+
+/* Press feedback shared by pill buttons. */
+:where(.btn, .nx-btn, .ke-button):active:not([disabled]) { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-reveal--armed,
+  .nx-reveal--armed.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  #public-route.nx-page-enter > *,
+  #public-route .pp-panel-enter > * {
+    animation: none;
+  }
+
+  :where(.btn, .nx-btn, .ke-button):active:not([disabled]) { transform: none; }
+}
