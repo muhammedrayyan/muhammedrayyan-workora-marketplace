@@ -79,7 +79,8 @@ body.goworkora-client-workspace .pages-account-heading h1 { font-size: clamp(30p
 .client-delivery-list > a { align-items: center; border-top: 1px solid var(--nx-line); color: var(--nx-text); display: grid; gap: 20px; grid-template-columns: minmax(180px,.8fr) minmax(280px,1.25fr) auto 18px; padding: 19px 0; }
 .client-delivery-list > a:first-child { border-top: 0; }
 .client-delivery-list > a > b { color: var(--ws-accent-text); font-size: 18px; }
-.client-delivery-person, .client-delivery-progress { display: grid; gap: 5px; min-width: 0; }
+.client-delivery-person, .client-delivery-progress { display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.client-delivery-progress > div:first-child > span { min-width: 0; }
 .client-delivery-person strong, .client-delivery-progress strong { font-size: 14px; }
 .client-delivery-person span, .client-delivery-progress span { color: var(--nx-text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .client-delivery-person small, .client-delivery-progress small { color: var(--ws-text-muted); font-size: 11px; line-height: 1.45; }
@@ -144,7 +145,8 @@ body.goworkora-client-workspace :is(a,button,input,select,textarea):focus-visibl
   .client-report-nav a { flex: 0 0 auto; }
   .client-company-intro { align-items: start; flex-direction: column; }
   .client-member-list article { grid-template-columns: 1fr; }
-  .client-delivery-list > a { align-items: start; grid-template-columns: 1fr; }
+  .client-delivery-list > a { align-items: start; grid-template-columns: minmax(0, 1fr); }
+  .client-delivery-list > a > * { min-width: 0; }
   .client-delivery-list > a > .client-status { justify-self: start; }
 }
 

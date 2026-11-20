@@ -761,3 +761,8 @@ html body .workora-profile-root:not(:has(.pe-public)) .pe-kicker {
 html body .workora-profile-root:not(:has(.pe-public)) .pe-profile-badge.ready {
   color: var(--ws-success-text);
 }
+
+/* Long contract titles must not widen the transaction filter bar on phones. */
+.freelancer-filter-bar > label { min-width: 0; }
+.freelancer-filter-bar :is(select, input) { max-width: 100%; min-width: 0; width: 100%; }
+@media (max-width: 560px) { .freelancer-filter-bar { grid-template-columns: minmax(0, 1fr); } }

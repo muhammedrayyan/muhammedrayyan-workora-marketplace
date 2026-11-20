@@ -1,0 +1,251 @@
+/* ==========================================================================
+   Signed-in workspace motion
+   Short, transform/opacity-only feedback for the app: list and card entry,
+   panel swaps, loading shimmer, hover/press, alerts, unread-badge pulse and
+   milestone progress fills. Content is never hidden for longer than ~0.3s
+   and everything is switched off for prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --ws-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ws-motion-fast: 140ms;
+  --ws-motion-base: 220ms;
+  --ws-motion-rise: 6px;
+}
+
+@keyframes ws-rise-in {
+  from { opacity: 0; transform: translateY(var(--ws-motion-rise)); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ws-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ws-fill-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes ws-badge-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ws-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* --- List and card entry (staggered, capped so long lists never wait) --- */
+:is(
+  .client-overview-grid > a,
+  .client-candidate-list > article,
+  .client-job-list > a,
+  .client-delivery-list > a,
+  .client-transaction-list > article,
+  .client-document-list > article,
+  .client-report-summary > article,
+  .freelancer-money-grid > article,
+  .freelancer-transaction-list > article,
+  .freelancer-document-list > article,
+  .contract-list-card,
+  .milestone-card,
+  .real-job-card,
+  .manager-job,
+  .proposal-review-card,
+  .my-proposals-list > article,
+  .invitation-card,
+  .notification-card,
+  .talent-card,
+  .payment-metrics > article,
+  .payment-action-list > article,
+  .transaction-table > article,
+  .admin-overview-card,
+  .admin-resource-row,
+  .trust-card,
+  .pe-history-card
+) {
+  animation: ws-rise-in var(--ws-motion-base) var(--ws-motion-ease) both;
+}
+
+:is(
+  .client-overview-grid, .client-candidate-list, .client-job-list, .client-delivery-list,
+  .client-transaction-list, .client-document-list, .client-report-summary, .freelancer-money-grid,
+  .freelancer-transaction-list, .freelancer-document-list, .milestone-list, .my-proposals-list,
+  .payment-metrics, .payment-action-list, .transaction-table, .admin-overview-grid, .admin-resource-list
+) > :nth-child(2) { animation-delay: 30ms; }
+:is(
+  .client-overview-grid, .client-candidate-list, .client-job-list, .client-delivery-list,
+  .client-transaction-list, .client-document-list, .client-report-summary, .freelancer-money-grid,
+  .freelancer-transaction-list, .freelancer-document-list, .milestone-list, .my-proposals-list,
+  .payment-metrics, .payment-action-list, .transaction-table, .admin-overview-grid, .admin-resource-list
+) > :nth-child(3) { animation-delay: 60ms; }
+:is(
+  .client-overview-grid, .client-candidate-list, .client-job-list, .client-delivery-list,
+  .client-transaction-list, .client-document-list, .client-report-summary, .freelancer-money-grid,
+  .freelancer-transaction-list, .freelancer-document-list, .milestone-list, .my-proposals-list,
+  .payment-metrics, .payment-action-list, .transaction-table, .admin-overview-grid, .admin-resource-list
+) > :nth-child(4) { animation-delay: 90ms; }
+:is(
+  .client-overview-grid, .client-candidate-list, .client-job-list, .client-delivery-list,
+  .client-transaction-list, .client-document-list, .client-report-summary, .freelancer-money-grid,
+  .freelancer-transaction-list, .freelancer-document-list, .milestone-list, .my-proposals-list,
+  .payment-metrics, .payment-action-list, .transaction-table, .admin-overview-grid, .admin-resource-list
+) > :nth-child(n + 5) { animation-delay: 120ms; }
+
+/* --- Page and panel swaps: headings and primary panels fade up on render --- */
+:is(
+  .pages-account > header,
+  .payment-intro,
+  .contracts-intro,
+  .marketplace-intro,
+  .notification-hero,
+  .admin-page-heading,
+  .pe-card,
+  .pe-dashboard,
+  .pe-profile-overview
+) {
+  animation: ws-fade-in var(--ws-motion-base) var(--ws-motion-ease) both;
+}
+
+/* --- Alerts, notices and inline confirmations slide in --- */
+:is(
+  .payment-alert,
+  .pe-notice,
+  .pe-error,
+  .pages-account-status.success,
+  .pages-account-status.error,
+  .contract-alert,
+  .admin-alert,
+  [role="status"].jobs-alert,
+  .message-toast,
+  .workspace-toast
+) {
+  animation: ws-rise-in var(--ws-motion-base) var(--ws-motion-ease) both;
+}
+
+/* --- Loading states: a thin shimmer under the status text --- */
+.pages-account-status:not(.success):not(.error),
+.payment-state,
+.pe-empty {
+  position: relative;
+}
+
+.pages-account-status:not(.success):not(.error)::after {
+  background: linear-gradient(90deg, transparent, var(--nx-accent, #ffb000), transparent);
+  bottom: 0;
+  content: "";
+  height: 2px;
+  left: 0;
+  opacity: 0.55;
+  position: absolute;
+  right: 0;
+  transform: translateX(-100%);
+  animation: ws-shimmer 1.1s var(--ws-motion-ease) infinite;
+}
+
+.pages-account-status:not(.success):not(.error) {
+  overflow: hidden;
+}
+
+/* --- Progress bars fill from the left (milestones, reports, profile) --- */
+:is(.client-progress-track > span, .milestone-progress i, .milestone-progress span, .pe-progress i) {
+  animation: ws-fill-in 480ms var(--ws-motion-ease) both;
+  transform-origin: left center;
+}
+
+/* --- Unread badge pulse when the count goes up --- */
+.workspace-unread-badge.is-new {
+  animation: ws-badge-pulse 280ms var(--ws-motion-ease);
+}
+
+/* --- Hover and press feedback --- */
+:is(
+  .client-overview-grid > a,
+  .client-job-list > a,
+  .client-delivery-list > a,
+  .contract-list-card,
+  .real-job-card,
+  .notification-card,
+  .admin-overview-card,
+  .pages-account-grid > a
+) {
+  transition: transform var(--ws-motion-fast) var(--ws-motion-ease), border-color var(--ws-motion-fast) var(--ws-motion-ease), background-color var(--ws-motion-fast) var(--ws-motion-ease);
+}
+
+@media (hover: hover) {
+  :is(
+    .client-overview-grid > a,
+    .client-job-list > a,
+    .client-delivery-list > a,
+    .contract-list-card,
+    .pages-account-grid > a,
+    .admin-overview-card
+  ):hover {
+    transform: translateY(-2px);
+  }
+}
+
+:is(
+  .workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-messaging-root,
+  .workora-profile-root, .workora-trust-root, .workora-talent-root, .workora-admin-root, #public-route
+) :is(button, .btn, .pe-button, .pages-account-button):not(:disabled):active {
+  transform: scale(0.97);
+}
+
+:is(
+  .workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-messaging-root,
+  .workora-profile-root, .workora-trust-root, .workora-talent-root, .workora-admin-root, #public-route
+) :is(button, .btn, .pe-button, .pages-account-button) {
+  transition-property: transform, background-color, border-color, color, opacity, box-shadow;
+  transition-duration: var(--ws-motion-fast);
+  transition-timing-function: var(--ws-motion-ease);
+}
+
+/* --- Profile editor: completed profiles can jump between sections --- */
+.pe-side .pe-step-jump {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  text-align: left;
+  transition: background-color var(--ws-motion-fast) var(--ws-motion-ease);
+}
+
+.pe-side .pe-step-jump:hover,
+.pe-side .pe-step-jump:focus-visible {
+  background: var(--nx-panel-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --ws-motion-fast: 0ms; --ws-motion-base: 0ms; }
+  :is(
+    .client-overview-grid > a, .client-candidate-list > article, .client-job-list > a, .client-delivery-list > a,
+    .client-transaction-list > article, .client-document-list > article, .client-report-summary > article,
+    .freelancer-money-grid > article, .freelancer-transaction-list > article, .freelancer-document-list > article,
+    .contract-list-card, .milestone-card, .real-job-card, .manager-job, .proposal-review-card, .my-proposals-list > article,
+    .invitation-card, .notification-card, .talent-card, .payment-metrics > article, .payment-action-list > article,
+    .transaction-table > article, .admin-overview-card, .admin-resource-row, .trust-card, .pe-history-card,
+    .pages-account > header, .payment-intro, .contracts-intro, .marketplace-intro, .notification-hero, .admin-page-heading,
+    .pe-card, .pe-dashboard, .pe-profile-overview,
+    .payment-alert, .pe-notice, .pe-error, .pages-account-status, .contract-alert, .admin-alert, .message-toast, .workspace-toast,
+    .client-progress-track > span, .milestone-progress i, .milestone-progress span, .pe-progress i,
+    .workspace-unread-badge.is-new
+  ) {
+    animation: none !important;
+  }
+  .pages-account-status::after { animation: none !important; display: none; }
+  :is(.client-overview-grid > a, .client-job-list > a, .client-delivery-list > a, .contract-list-card, .pages-account-grid > a, .admin-overview-card):hover {
+    transform: none;
+  }
+  :is(button, .btn, .pe-button, .pages-account-button):active { transform: none !important; }
+}

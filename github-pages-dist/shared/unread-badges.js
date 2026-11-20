@@ -56,6 +56,15 @@ function setBadge(element, kind, count, baseLabel) {
     element.append(badge);
   }
   badge.dataset.kind = kind;
+  // Pulse once when the count goes up so new activity is noticed.
+  const previous = Number(badge.dataset.count || 0);
+  badge.dataset.count = String(count);
+  if (previous && count > previous) {
+    badge.classList.remove("is-new");
+    void badge.offsetWidth;
+    badge.classList.add("is-new");
+    badge.addEventListener("animationend", () => badge.classList.remove("is-new"), { once: true });
+  }
   badge.textContent = badgeText(count);
   element.setAttribute("aria-label", `${element.dataset.badgeBaseLabel}, ${badgeDescription(kind, count)}`);
 }
