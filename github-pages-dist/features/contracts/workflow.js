@@ -97,7 +97,7 @@ export function canCompleteContract(contract, role, milestones = []) {
 }
 
 export function milestoneActions(milestone, role, contract) {
-  if (["completed", "cancelled"].includes(contract.status)) return [];
+  if (["completed", "cancelled", "disputed"].includes(contract.status)) return [];
   const actions = [];
   if (role === "client") {
     if (milestone.status === "draft") actions.push("edit", "request_funding", "cancel");
@@ -116,6 +116,7 @@ export function safeContractError(error, fallback = "The contract action could n
   const message = String(error?.message ?? error ?? "");
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/not authorized|permission denied|row-level security|42501/i.test(message)) return "You do not have permission to perform this contract action.";
+  if (/on hold|dispute is open|open dispute/i.test(message)) return "This contract is on hold while a dispute is open. Milestone actions resume once GoWorkora resolves the dispute.";
   if (/already|duplicate|unique/i.test(message)) return "This action was already completed. Refresh the workspace to see the current state.";
   if (/fund|payment integration/i.test(message)) return "This action requires verified funding. GoWorkora will not represent test activity as real payment.";
   if (/invalid .*transition|not ready|no longer|cannot accept|cannot edit/i.test(message)) return "That action is not allowed in the milestone’s current state.";
