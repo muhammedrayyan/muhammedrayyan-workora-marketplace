@@ -73,3 +73,11 @@ test("contract success messages are shown after the workspace re-renders, not wi
   assert.match(contracts, /await renderWorkspace\(context\);\s*alert\('Work submitted for client review\.', true\);/);
   assert.doesNotMatch(contracts, /alert\([^)]*, true\);\s*await renderWorkspace/);
 });
+
+test("completing, cancelling or disputing a contract asks for confirmation first", async () => {
+  const contracts = await text("../public/goworkora/features/contracts/experience.js");
+  assert.match(contracts, /completed: \{ title: 'Complete this contract\?'/);
+  assert.match(contracts, /cancelled: \{ title: 'Cancel this contract\?'/);
+  assert.match(contracts, /disputed: \{ title: 'Open a dispute\?'/);
+  assert.match(contracts, /if \(confirmation && !await confirmDialog\(confirmation\)\) return;/);
+});

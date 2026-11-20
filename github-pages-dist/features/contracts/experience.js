@@ -218,6 +218,12 @@ function bindWorkspace(context) {
     const next = button.dataset.contractState;
     const reason = document.querySelector('#wc-contract-reason')?.value || '';
     if (['cancelled', 'disputed'].includes(next) && reason.trim().length < 5) return alert('Add a short reason before continuing.');
+    const confirmation = {
+      completed: { title: 'Complete this contract?', message: 'The contract closes and both sides can leave a review. No further milestones can be added.', confirmLabel: 'Complete contract', cancelLabel: 'Not yet' },
+      cancelled: { title: 'Cancel this contract?', message: 'The contract ends for both sides. This cannot be undone.', confirmLabel: 'Cancel contract', cancelLabel: 'Keep contract', tone: 'danger' },
+      disputed: { title: 'Open a dispute?', message: 'GoWorkora Trust & Safety reviews the contract and the reason you gave. You can keep talking in the contract conversation while it is reviewed.', confirmLabel: 'Open dispute', cancelLabel: 'Not now', tone: 'danger' },
+    }[next];
+    if (confirmation && !await confirmDialog(confirmation)) return;
     await run(context, button, () => supabase.rpc('change_contract_state', { p_contract_id: contractId, p_new_status: next, p_reason: reason || null }), `Contract ${statusLabel(next).toLowerCase()}.`);
   });
   document.querySelector('[data-contract-action="message"]')?.addEventListener('click', async (event) => {
