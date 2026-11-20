@@ -92,6 +92,8 @@ test("client reports preserve currencies and neutralize spreadsheet formula cell
     { currency: "USD", amountMinor: 20000 },
     { currency: "AUD", amountMinor: 12000 },
   ]);
+  const released = [...transactions, { id: "four", contract_id: "contract", transaction_type: "release", status: "succeeded", amount_minor: 25000, currency: "USD", created_at: "2026-08-04" }];
+  assert.deepEqual(summarizeClientSpend(released), summarizeClientSpend(transactions), "releasing funded money is not new spend");
   const csv = buildClientTransactionCsv(transactions, [{ id: "contract", title: "Project, phase one" }]);
   assert.match(csv, /"Project, phase one"/);
   assert.match(csv, /"'=unsafe"/);
