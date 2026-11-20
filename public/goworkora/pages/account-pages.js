@@ -606,10 +606,10 @@ function gosparkPrice(pack) {
   try {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
-      currency: pack.currency || "AUD",
+      currency: pack.currency || "USD",
     }).format(Number(pack.amountMinor || 0) / 100);
   } catch {
-    return `${pack.currency || "AUD"} ${(Number(pack.amountMinor || 0) / 100).toFixed(2)}`;
+    return `${pack.currency || "USD"} ${(Number(pack.amountMinor || 0) / 100).toFixed(2)}`;
   }
 }
 
