@@ -158,14 +158,14 @@ export function safeAssetPath(userId, file, kind = "avatar", randomId) {
 export function timezoneOverlapSummary(timezone, reference = new Date()) {
   if (!timezone) return "Timezone not shared";
   try {
-    const parts = new Intl.DateTimeFormat("en", {
+    const value = new Intl.DateTimeFormat("en", {
       timeZone: timezone,
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
       timeZoneName: "short",
-    }).formatToParts(reference);
-    const value = parts.filter(({ type }) => ["hour", "minute", "dayPeriod", "timeZoneName"].includes(type)).map(({ value: part }) => part).join(" ");
+    }).format(reference);
+    // Keep the hour:minute separator; joining individual parts dropped it ("08 52 AM").
     return `Local time ${value.replace(/\s+/g, " ").trim()}`;
   } catch {
     return "Timezone available on request";

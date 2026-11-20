@@ -7,6 +7,11 @@ import {
   validateLanguageEntry,
   validateWorkHistoryEntry,
 } from "../public/goworkora/features/profile/experience.js";
+import { timezoneOverlapSummary } from "../public/goworkora/features/profile/onboarding.js";
+
+test("profile local time keeps the hour and minute separator", () => {
+  assert.match(timezoneOverlapSummary("Europe/London", new Date("2026-11-20T08:52:00Z")), /^Local time 08:52 AM GMT$/);
+});
 
 const source = await readFile(
   new URL("../public/goworkora/features/profile/experience.js", import.meta.url),
