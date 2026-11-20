@@ -416,6 +416,7 @@ body:not(.goworkora-home) :is(.btn-outline, .btn-light),
   background:
     radial-gradient(circle at 15% 20%, rgba(255, 176, 0, 0.14), transparent 30%),
     rgba(4, 5, 7, 0.82);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
 
@@ -1271,6 +1272,7 @@ a.public-card:hover {
 
 .talent-dialog-backdrop,
 .message-modal-backdrop {
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 

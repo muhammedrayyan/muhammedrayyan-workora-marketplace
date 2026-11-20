@@ -180,6 +180,7 @@ html.ke-process-open {
 }
 
 .ke-preview .ke-process::backdrop {
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   background: rgba(6, 6, 8, 0.72);
 }
