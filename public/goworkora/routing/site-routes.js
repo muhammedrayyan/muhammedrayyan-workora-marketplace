@@ -6,18 +6,18 @@ const PUBLIC_ROUTE_DEFINITIONS = [
   ["/find-work", "Find Work | GoWorkora", true],
   ["/jobs/:jobSlug", "Job Details | GoWorkora", true],
   ["/how-it-works", "How GoWorkora Works", true],
-  ["/how-it-works/clients", "How It Works for Clients | GoWorkora", true],
-  ["/how-it-works/freelancers", "How It Works for Freelancers | GoWorkora", true],
+  ["/how-it-works/clients", "How It Works for Clients | GoWorkora", false],
+  ["/how-it-works/freelancers", "How It Works for Freelancers | GoWorkora", false],
   ["/pricing", "Pricing | GoWorkora", true],
   ["/managed-services", "Managed Services | GoWorkora", true],
   ["/categories", "Categories | GoWorkora", true],
   ["/categories/:categorySlug", "Category | GoWorkora", true],
-  ["/industries", "Industries | GoWorkora", true],
-  ["/industries/:industrySlug", "Industry | GoWorkora", true],
+  ["/industries", "Industries | GoWorkora", false],
+  ["/industries/:industrySlug", "Industry | GoWorkora", false],
   ["/about", "About GoWorkora", true],
   ["/contact", "Contact GoWorkora", true],
-  ["/careers", "Careers | GoWorkora", true],
-  ["/blog", "GoWorkora Blog", true],
+  ["/careers", "Careers | GoWorkora", false],
+  ["/blog", "Guides | GoWorkora", true],
   ["/blog/:articleSlug", "Article | GoWorkora", true],
   ["/help", "Help Centre | GoWorkora", true],
   ["/help/:articleSlug", "Help Article | GoWorkora", true],
@@ -113,6 +113,18 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/support", "Account Support", ["client", "freelancer", "admin"]],
   ["/app/restricted", "Restricted Account", ["client", "freelancer", "admin"]],
   ["/app/access-denied", "Access Denied", ["client", "freelancer", "admin"]],
+];
+
+// Retired public URLs that now live on one canonical page. Each entry keeps the
+// old address working: the router replaces it with the canonical destination.
+const PUBLIC_REDIRECTS = [
+  ["/how-it-works/clients", () => "/how-it-works?for=clients"],
+  ["/how-it-works/freelancers", () => "/how-it-works?for=freelancers"],
+  ["/careers", () => "/about?section=careers"],
+  ["/industries", () => "/categories"],
+  ["/industries/:industrySlug", () => "/categories"],
+  ["/forgot-password", (search) => `/login${search}`],
+  ["/reset-password", (search) => `/login${search}`],
 ];
 
 export const PUBLIC_ROUTES = PUBLIC_ROUTE_DEFINITIONS.map(([path, title, indexable]) => ({
@@ -297,4 +309,15 @@ export function pathFromLegacyHash(value, role = "client") {
   if ((match = hashPath.match(/^admin\/([a-z-]+)\/([0-9a-f-]{36})$/i))) return `/app/admin/${match[1]}/${match[2]}${suffix}`;
   if ((match = hashPath.match(/^admin\/([a-z-]+)$/))) return `/app/admin/${match[1]}${suffix}`;
   return "/";
+}
+
+/** Canonical destination for a retired public URL, or "" when the URL is canonical. */
+export function publicRedirectFor(value) {
+  const normalized = normalizePath(value);
+  const [pathname] = normalized.split("?");
+  const search = normalized.includes("?") ? `?${normalized.split("?").slice(1).join("?")}` : "";
+  for (const [pattern, destination] of PUBLIC_REDIRECTS) {
+    if (routeRegExp(pattern).test(pathname)) return destination(search);
+  }
+  return "";
 }

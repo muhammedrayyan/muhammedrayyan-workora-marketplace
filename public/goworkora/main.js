@@ -47,8 +47,8 @@
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=flow-fixes-20261120';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=flow-fixes-20261120';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, safeReturnTo } from './routing/site-routes.js?v=flow-fixes-20261120';
-    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=ui-refresh-20261119';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=public-polish-20261120';
+    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=public-polish-20261120';
     import { renderAccountPage } from './pages/account-pages.js?v=ui-refresh-20261119';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-tabbar-20261119';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-tabbar-20261119';
@@ -405,6 +405,7 @@
     async function renderCanonicalRoute(){
       const current=locationRoute(),match=matchRoute(current);closeMobileMenu(false);
       if(!match){refreshFreelancerWorkspace('/',null);refreshClientWorkspace('/',null);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
+      const retiredDestination=publicRedirectFor(current);if(retiredDestination){navigateCanonical(retiredDestination,true);return}
       document.title=match.title;
       window.goworkoraAnalytics?.page(match.path,{signedIn:Boolean(currentUser)});
       refreshGlobalNavigation(match.pathname);

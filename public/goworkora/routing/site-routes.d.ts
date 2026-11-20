@@ -25,3 +25,4 @@ export function dashboardPath(role?: AccountRole | null): string;
 export function postAuthenticationPath(role?: AccountRole | null, onboardingCompleted?: boolean): string;
 export function legacyHashFromPath(value: string, role?: AccountRole | null): string;
 export function pathFromLegacyHash(value: string, role?: AccountRole | null): string;
+export function publicRedirectFor(value: string): string;
