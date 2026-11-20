@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
+import { register } from "node:module";
 import test from "node:test";
 import { readShellSource } from "./shell-source.mjs";
+
+// The vinext worker bundle imports `cloudflare:workers` (only to look for an
+// optional tracing API), which exists in workerd but not in Node. Stand in an
+// empty module so the worker can be exercised here.
+const workerdStub = "data:text/javascript,export const env = {};";
+register(
+  `data:text/javascript,${encodeURIComponent(`
+    export async function resolve(specifier, context, nextResolve) {
+      if (specifier === "cloudflare:workers") {
+        return { url: ${JSON.stringify(workerdStub)}, shortCircuit: true };
+      }
+      return nextResolve(specifier, context);
+    }
+  `)}`,
+);
 
 async function render(path = "/", accept = "text/html") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);

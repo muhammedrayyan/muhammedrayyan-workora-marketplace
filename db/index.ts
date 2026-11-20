@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
+import { defineRelations } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
+
+// Drizzle 1.0 replaced the `schema` option with `relations`; defineRelations
+// registers every table so `db.query.<table>` keeps working once tables exist.
+const relations = defineRelations(schema);
 
 export function getDb() {
   if (!env.DB) {
@@ -9,5 +14,5 @@ export function getDb() {
     );
   }
 
-  return drizzle(env.DB, { schema });
+  return drizzle(env.DB, { relations });
 }

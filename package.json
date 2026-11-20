@@ -37,7 +37,7 @@
     "auth:verify-admin": "node scripts/provision-admin.mjs verify"
   },
   "dependencies": {
-    "drizzle-orm": "0.45.2",
+    "drizzle-orm": "1.0.0-rc.5",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -49,14 +49,14 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.2",
-    "@vitejs/plugin-rsc": "0.5.26",
-    "drizzle-kit": "0.31.10",
+    "@vitejs/plugin-rsc": "0.5.39",
+    "drizzle-kit": "1.0.0-rc.5",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
     "react-server-dom-webpack": "19.3.1",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
-    "vinext": "0.0.50",
+    "vinext": "1.4.6",
     "vite": "8.3.8",
     "wrangler": "4.165.0"
   },
@@ -70,5 +70,8 @@
     "sharp@0.34.5": true,
     "unrs-resolver@1.11.1": true,
     "workerd@1.20260515.1": true
+  },
+  "overrides": {
+    "fflate": "0.7.5"
   }
 }
