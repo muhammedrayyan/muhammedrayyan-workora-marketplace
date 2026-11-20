@@ -74,6 +74,15 @@ test("contract success messages are shown after the workspace re-renders, not wi
   assert.doesNotMatch(contracts, /alert\([^)]*, true\);\s*await renderWorkspace/);
 });
 
+test("the post-contract review link keeps its contract through canonical routing", async () => {
+  const { legacyHashFromPath, pathFromLegacyHash } = await import("../public/goworkora/routing/site-routes.js");
+  const id = "eb601e53-f4d5-42bb-9518-a7e7dfaebfd5";
+  assert.equal(pathFromLegacyHash(`#reviews?contract=${id}`), `/app/reviews?contract=${id}`);
+  assert.equal(legacyHashFromPath(`/app/reviews?contract=${id}`), `#reviews?contract=${id}`);
+  assert.equal(pathFromLegacyHash("#reviews"), "/app/reviews");
+  assert.equal(parseTrustAdminRoute(`#reviews?contract=${id}`).section, "reviews");
+});
+
 test("completing, cancelling or disputing a contract asks for confirmation first", async () => {
   const contracts = await text("../public/goworkora/features/contracts/experience.js");
   assert.match(contracts, /completed: \{ title: 'Complete this contract\?'/);
