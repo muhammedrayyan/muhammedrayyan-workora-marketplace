@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 import {
   OTP_REQUEST_MESSAGE,
@@ -24,7 +25,6 @@ import {
 } from "../public/goworkora/features/auth/otp-security.js";
 
 const configUrl = new URL("../supabase/config.toml", import.meta.url);
-const shellUrl = new URL("../public/goworkora/index.html", import.meta.url);
 
 function memoryStorage() {
   const values = new Map();
@@ -208,7 +208,7 @@ test("server-side Supabase limits bound generation, resend, expiry, and verifica
 });
 
 test("the browser flow uses shared state and never renders account-enumeration recovery", async () => {
-  const shell = await readFile(shellUrl, "utf8");
+  const shell = await readShellSource();
 
   assert.match(shell, /otpStorageKey\(email\)/);
   assert.match(shell, /loadOtpClientSecurity\(authEmail\)/);

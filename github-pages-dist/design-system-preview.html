@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'">
   <title>GoWorkora Forward Signal Design System</title>
   <meta name="description" content="Internal GoWorkora logo-led design-system reference.">
   <link rel="stylesheet" href="./styles/design-system.css?v=logo-inverse-20260811">
@@ -282,24 +283,6 @@
   </footer>
 
   <div class="gw-live-status" role="status" aria-live="polite" data-demo-status></div>
-  <script>
-    const status = document.querySelector("[data-demo-status]");
-    let statusTimer;
-    const announce = (message) => {
-      window.clearTimeout(statusTimer);
-      status.textContent = message;
-      status.dataset.visible = "true";
-      statusTimer = window.setTimeout(() => {
-        status.dataset.visible = "false";
-      }, 1800);
-    };
-    document.querySelectorAll("[data-demo-action]").forEach((button) => {
-      button.addEventListener("click", () => announce(button.dataset.demoAction));
-    });
-    document.querySelector("[data-demo-form]").addEventListener("submit", (event) => {
-      event.preventDefault();
-      announce("Visual form state confirmed; no authentication request was sent.");
-    });
-  </script>
+  <script src="./design-system-preview.js?v=csp-20261120"></script>
 </body>
 </html>

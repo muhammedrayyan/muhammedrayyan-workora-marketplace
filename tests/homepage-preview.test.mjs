@@ -3,12 +3,13 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { matchRoute } from "../public/goworkora/site-routes.js";
+import { readShellSource } from "./shell-source.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("the approved marketplace homepage is canonical at root and the preview alias redirects", async () => {
   const route = matchRoute("/homepage-preview");
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
 
   assert.equal(route?.access, "public");
   assert.equal(route?.indexable, false);
@@ -22,7 +23,7 @@ test("the approved marketplace homepage is canonical at root and the preview ali
 });
 
 test("the actual homepage preloads the approved presentation and retires the old surface", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
 
   assert.match(shell, /id="kinetic-ember-preview-styles"[^>]+ui-refresh-20261119/);
   assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=ui-refresh-20261119/);
@@ -75,7 +76,7 @@ test("hero combines marketplace search with an explicitly fictional workflow", a
 test("hero collaboration video is decorative, restrained, and motion-safe", async () => {
   const source = await read("../public/goworkora/pages/homepage-preview.js");
   const styles = await read("../public/goworkora/styles/pages/homepage-preview.css");
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
 
   assert.match(source, /7148578-sd_960_540_25fps\.mp4/);
   assert.match(source, /class="ke-hero-video" autoplay muted loop playsinline preload="metadata"/);

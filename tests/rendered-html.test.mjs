@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
-async function render() {
+async function render(path = "/", accept = "text/html") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("http://localhost/", { headers: { accept: "text/html" } }),
+    new Request(`http://localhost${path}`, { headers: { accept } }),
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
     { waitUntil() {}, passThroughOnException() {} },
   );
@@ -22,11 +22,15 @@ test("server routes the root URL into the GoWorkora application", async () => {
   assert.equal(location.searchParams.get("__goworkora_route"), "/");
 });
 
+test("server sends wrapper boot-script requests to the static files", async () => {
+  const response = await render("/boot/frame-guard.js?v=build-1", "*/*");
+  assert.equal(response.status, 307);
+  const location = new URL(response.headers.get("location"), "http://localhost");
+  assert.equal(location.pathname, "/goworkora/boot/frame-guard.js");
+});
+
 test("the hosted application shell is the branded GoWorkora experience", async () => {
-  const html = await readFile(
-    new URL("../public/goworkora/index.html", import.meta.url),
-    "utf8",
-  );
+  const html = await readShellSource();
 
   assert.match(
     html,

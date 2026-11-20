@@ -26,6 +26,7 @@ import {
   safePublicProfessionalTitle,
 } from "../public/goworkora/shared/public-privacy.js";
 import { clientJobRpcParams } from "../public/goworkora/features/jobs/workflow.js";
+import { readShellSource } from "./shell-source.mjs";
 
 async function text(path) {
   return readFile(new URL(path, import.meta.url), "utf8");
@@ -147,7 +148,7 @@ test("public talent surfaces never render contact details as names or titles", (
 
 test("client workspace is wired into the SPA and uses scoped responsive styling", async () => {
   const [index, accountPages, shellCss, polishCss] = await Promise.all([
-    text("../public/goworkora/index.html"),
+    readShellSource(),
     text("../public/goworkora/pages/account-pages.js"),
     text("../public/goworkora/styles/client-workspace-shell.css"),
     text("../public/goworkora/styles/client-page-polish.css"),

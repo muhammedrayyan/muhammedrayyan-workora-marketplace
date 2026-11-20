@@ -24,6 +24,11 @@ function serializeSearchParams(searchParams: RouteSearchParams): string {
   return serialized.toString();
 }
 
+// The static shell loads its boot scripts before it can correct <base>, so
+// under this wrapper they are requested from /boot/ instead of
+// /goworkora/boot/. Send those requests to the real files.
+const BOOT_SCRIPT = /^\/boot\/[a-z0-9-]+\.js$/;
+
 export function goworkoraWrapperDestination(
   pathname: string,
   searchParams: RouteSearchParams = {},
@@ -32,6 +37,9 @@ export function goworkoraWrapperDestination(
     ? pathname
     : `/${pathname}`;
   const query = serializeSearchParams(searchParams);
+  if (BOOT_SCRIPT.test(normalizedPathname)) {
+    return `/goworkora${normalizedPathname}${query ? `?${query}` : ""}`;
+  }
   const canonicalRoute = `${normalizedPathname}${query ? `?${query}` : ""}`;
 
   return `${GOWORKORA_ENTRY_PATH}?__goworkora_route=${encodeURIComponent(canonicalRoute)}`;

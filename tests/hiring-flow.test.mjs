@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { filterAndSortJobs, formatInterviewTime, parseJobsRoute } from "../public/goworkora/features/jobs/workflow.js";
 import { legacyHashFromPath, matchRoute, pathFromLegacyHash } from "../public/goworkora/routing/site-routes.js";
+import { readShellSource } from "./shell-source.mjs";
 
 const text = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -38,7 +39,7 @@ test("proposal hiring uses an accepted freelancer offer and schedules private sc
     text("../public/goworkora/features/jobs/experience.js"),
     text("../public/goworkora/pages/account-pages.js"),
     text("../public/goworkora/routing/site-routes.js"),
-    text("../public/goworkora/index.html"),
+    readShellSource(),
     text("../public/goworkora/features/contracts/experience.js"),
     text("../public/goworkora/features/messaging/experience.js"),
     text("../public/goworkora/features/messaging/workflow.js"),

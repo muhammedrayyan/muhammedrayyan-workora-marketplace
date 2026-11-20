@@ -13,6 +13,7 @@ import {
   safeReturnTo,
 } from "../public/goworkora/site-routes.js";
 import { safeLegacyAppHash } from "../public/goworkora/security.js";
+import { readShellSource } from "./shell-source.mjs";
 
 const SOURCE_FILES = [
   "account-pages.js",
@@ -152,20 +153,27 @@ test("source and GitHub Pages artifact stay synchronized for repaired surfaces",
 });
 
 test("the static shell derives asset and route bases for local, wrapper, and GitHub Pages hosting", async () => {
-  const source = await text("../public/goworkora/index.html");
-  const fallback = await text("../public/goworkora/404.html");
+  const source = await readShellSource();
+  const fallback = [
+    await text("../public/goworkora/404.html"),
+    await text("../public/goworkora/boot/restore-route.js"),
+  ].join("\n");
 
   assert.match(source, /<base id="goworkora-base" href="\/">/);
   assert.match(source, /const wrapperMarker = "\/goworkora\/index\.html"/);
   assert.match(source, /window\.location\.hostname\.endsWith\("\.github\.io"\)/);
-  assert.match(source, /document\.querySelector\("#goworkora-base"\)\.href = assetBase/);
+  assert.match(source, /const baseElement = document\.querySelector\("#goworkora-base"\)/);
+  assert.match(source, /baseElement\.href = assetBase/);
+  // A base path written by the deploy step wins over the github.io heuristic.
+  assert.match(source, /configuredBase !== "\/"\s*\? configuredBase/);
+  assert.match(fallback, /configuredBase !== "\/"\s*\? configuredBase/);
   assert.match(source, /if\(location\.hostname\.endsWith\('\.github\.io'\)\)/);
   assert.match(fallback, /target\.searchParams\.set\("workora_redirect", requestedPath\)/);
 });
 
 test("visible surfaces contain no empty, script, or placeholder link destination", async () => {
   const contents = await Promise.all([
-    text("../public/goworkora/index.html"),
+    readShellSource(),
     text("../public/goworkora/pages/public-pages.js"),
     text("../public/goworkora/pages/account-pages.js"),
     text("../public/goworkora/features/jobs/experience.js"),
@@ -184,7 +192,7 @@ test("visible surfaces contain no empty, script, or placeholder link destination
 });
 
 test("authentication routing never derives administrator access from user metadata", async () => {
-  const source = await text("../public/goworkora/index.html");
+  const source = await readShellSource();
   assert.match(source, /const currentRole=\(\)=>isTrustedRole\(currentProfile\?\.role\)/);
   assert.doesNotMatch(source, /currentUser\?\.user_metadata\?\.role/);
   assert.doesNotMatch(source, /pendingProfile=metadataRole\?/);
@@ -206,7 +214,7 @@ test("authentication routing never derives administrator access from user metada
 });
 
 test("every authenticated shell provides a working sign-out action", async () => {
-  const shell = await text("../public/goworkora/index.html");
+  const shell = await readShellSource();
   assert.match(shell, /id="header-signout"[^>]*data-signout="true"[^>]*hidden>Sign out/);
   assert.match(shell, /data-dashboard="true">Dashboard<\/button><button class="btn btn-outline" type="button" data-signout="true">Sign out/);
   assert.match(shell, /querySelectorAll\('\[data-signout\]'\)/);

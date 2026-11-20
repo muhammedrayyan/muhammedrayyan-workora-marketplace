@@ -15,11 +15,12 @@ import {
   navigationItemsFor,
 } from "../public/goworkora/shared/site-chrome.js";
 import { matchRoute } from "../public/goworkora/routing/site-routes.js";
+import { readShellSource } from "./shell-source.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("shared chrome uses the approved index-page wordmark everywhere", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
   const homepage = await read("../public/goworkora/pages/homepage-preview.js");
   const sharedChrome = await read("../public/goworkora/shared/site-chrome.js");
   const theme = await read("../public/goworkora/styles/platform-theme.css");
@@ -92,7 +93,7 @@ test("authenticated freelancer chrome excludes client pricing and managed-servic
 });
 
 test("every logged-out public surface uses the shared public menu", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
   const homepage = await read("../public/goworkora/pages/homepage-preview.js");
   const theme = await read("../public/goworkora/styles/platform-theme.css");
 
@@ -140,7 +141,7 @@ test("feature menus remain available at compact widths", async () => {
 });
 
 test("homepage and global footers share one link definition", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
   const homepage = await read("../public/goworkora/pages/homepage-preview.js");
   assert.match(homepage, /footerGroupsFor\(role, authReady\)/);
   const staticFooter = shell.match(/<nav class="footer-links" aria-label="Footer">([\s\S]*?)<\/nav>/)?.[1] || "";
@@ -158,7 +159,7 @@ test("homepage and global footers share one link definition", async () => {
 });
 
 test("shared mobile menu matches the homepage drawer", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
   const chrome = await read("../public/goworkora/styles/site-chrome.css");
   // Round floating menu control (desktop) that reads "MENU" in the phone bottom bar.
   assert.ok(shell.includes('<button class="menu" type="button" aria-label="Open menu" aria-controls="mobile-navigation" aria-expanded="false"><span class="menu-word" aria-hidden="true">Menu</span><span class="menu-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>'));
@@ -175,7 +176,7 @@ test("shared mobile menu matches the homepage drawer", async () => {
 });
 
 test("sign-in dialog keeps focus inside and links its legal terms", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
   assert.match(shell, /function syncModalInertness\(\)/);
   assert.ok(shell.includes("region.setAttribute('inert','')"));
   assert.ok(shell.includes('<a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a>'));

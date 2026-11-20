@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { readShellSource } from "./shell-source.mjs";
 
 const text = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const SOURCE = "../public/goworkora/shared/analytics.js";
@@ -102,8 +103,8 @@ test("analytics table stores no personal identifiers and is readable only by adm
 });
 
 test("the site loads analytics and records every canonical route render", async () => {
-  for (const path of ["../public/goworkora/index.html", "../github-pages-dist/index.html"]) {
-    const html = await text(path);
+  for (const root of ["../public/goworkora/", "../github-pages-dist/"]) {
+    const html = await readShellSource(root);
     assert.match(html, /<script src="\.\/shared\/analytics\.js\?v=[^"]+"><\/script>/);
     assert.match(html, /goworkoraAnalytics\?\.page\(match\.path,/);
     assert.match(html, /goworkoraAnalytics\?\.track\('auth_code_requested'\)/);

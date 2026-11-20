@@ -17,12 +17,26 @@ async function fixture() {
     resolve(directory, "index.html"),
     [
       '<!doctype html>',
+      '<base id="goworkora-base" href="/">',
+      '<script src="./boot/frame-guard.js?v=old-boot"></script>',
       '<link rel="stylesheet" href="./styles/app.css?v=old-style">',
       '<script src="./config.js?v=development"></script>',
-      '<script type="module">',
+      '<script type="module" src="./main.js?v=old-main"></script>',
+    ].join("\n"),
+  );
+  await writeFile(
+    resolve(directory, "main.js"),
+    [
       "import './features/app.js?v=old-script';",
+      "import '../shared/up.js?v=old-up';",
       "import 'https://cdn.example.com/library.js?v=external';",
-      '</script>',
+    ].join("\n"),
+  );
+  await writeFile(
+    resolve(directory, "404.html"),
+    [
+      '<base id="goworkora-base" href="/">',
+      '<script src="./boot/restore-route.js?v=old-restore"></script>',
     ].join("\n"),
   );
   return directory;
@@ -66,15 +80,43 @@ test("generates a production-only browser configuration without logging its key"
   const indexHtml = await readFile(resolve(directory, "index.html"), "utf8");
   assert.match(indexHtml, /config\.js\?v=test-sha-123/);
   assert.match(indexHtml, /styles\/app\.css\?v=test-sha-123/);
-  assert.match(indexHtml, /features\/app\.js\?v=test-sha-123/);
-  assert.match(indexHtml, /cdn\.example\.com\/library\.js\?v=external/);
-  assert.doesNotMatch(indexHtml, /old-style|old-script|development/);
+  assert.match(indexHtml, /boot\/frame-guard\.js\?v=test-sha-123/);
+  assert.match(indexHtml, /main\.js\?v=test-sha-123/);
+  assert.match(indexHtml, /<base id="goworkora-base" href="\/">/);
+  assert.doesNotMatch(indexHtml, /old-|development/);
+
+  // The application module moved out of index.html (CSP forbids inline
+  // scripts); its imports must still carry the build id.
+  const mainJavascript = await readFile(resolve(directory, "main.js"), "utf8");
+  assert.match(mainJavascript, /features\/app\.js\?v=test-sha-123/);
+  assert.match(mainJavascript, /shared\/up\.js\?v=test-sha-123/);
+  assert.match(mainJavascript, /cdn\.example\.com\/library\.js\?v=external/);
+  assert.doesNotMatch(mainJavascript, /old-/);
+
+  const fallbackHtml = await readFile(resolve(directory, "404.html"), "utf8");
+  assert.match(fallbackHtml, /boot\/restore-route\.js\?v=test-sha-123/);
+
+  const routeHtml = await readFile(resolve(directory, "pricing/index.html"), "utf8");
+  assert.match(routeHtml, /<base id="goworkora-base" href="\/">/);
+  assert.match(routeHtml, /main\.js\?v=test-sha-123/);
 
   const buildMetadata = JSON.parse(
     await readFile(resolve(directory, "build-meta.json"), "utf8"),
   );
   assert.equal(buildMetadata.customDomain, "www.goworkora.com");
   assert.equal(buildMetadata.environment, "production");
+});
+
+test("pins the static base to a GitHub Pages subpath so external boot scripts resolve", async (t) => {
+  const directory = await fixture();
+  t.after(() => rm(directory, { force: true, recursive: true }));
+
+  const result = run(directory, { GOWORKORA_PUBLIC_BASE_PATH: "/GoWorkora" });
+  assert.equal(result.status, 0, result.stderr);
+  for (const page of ["index.html", "404.html", "pricing/index.html"]) {
+    const html = await readFile(resolve(directory, page), "utf8");
+    assert.match(html, /<base id="goworkora-base" href="\/GoWorkora\/">/, page);
+  }
 });
 
 test("rejects a server-side Supabase key", async (t) => {

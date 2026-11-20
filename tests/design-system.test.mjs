@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 const read = (path, encoding = "utf8") =>
   readFile(new URL(path, import.meta.url), encoding);
@@ -67,8 +68,11 @@ test("code and CSS expose the approved logo-derived foundation", async () => {
 
 test("the internal showcase is isolated from the application and non-indexed", async () => {
   const [showcase, applicationShell] = await Promise.all([
-    read("../public/goworkora/design-system-preview.html"),
-    read("../public/goworkora/index.html"),
+    Promise.all([
+      read("../public/goworkora/design-system-preview.html"),
+      read("../public/goworkora/design-system-preview.js"),
+    ]).then((parts) => parts.join("\n")),
+    readShellSource(),
   ]);
 
   assert.match(showcase, /<meta name="robots" content="noindex,nofollow">/);

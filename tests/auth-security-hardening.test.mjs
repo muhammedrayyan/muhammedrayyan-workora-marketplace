@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 const migrationUrl = new URL(
   "../supabase/migrations/20260729120000_active_account_authorization.sql",
   import.meta.url,
 );
-const shellUrl = new URL("../public/goworkora/index.html", import.meta.url);
 
 async function source(url) {
   return readFile(url, "utf8");
@@ -112,7 +112,7 @@ test("security-definer read paths explicitly reject inactive accounts", async ()
 });
 
 test("browser authorization fails closed without a trusted profile", async () => {
-  const html = await source(shellUrl);
+  const html = await readShellSource();
 
   assert.doesNotMatch(html, /pendingProfile=metadataRole/);
   assert.doesNotMatch(html, /metadataRole=isAccountRole/);

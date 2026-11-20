@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 const OFFICIAL_DESCRIPTION =
   "GoWorkora connects businesses with skilled freelancers and managed remote professionals through a secure, transparent and results-focused platform.";
@@ -36,7 +37,7 @@ test("central brand configuration contains the approved identity", async () => {
 test("application and static metadata use GoWorkora", async () => {
   const [layout, sourceHtml, deployedHtml] = await Promise.all([
     text("../app/layout.tsx"),
-    text("../public/goworkora/index.html"),
+    readShellSource(),
     text("../github-pages-dist/index.html"),
   ]);
 
@@ -70,7 +71,7 @@ test("user-facing entry surfaces do not use the old standalone product name", as
   const surfaces = await Promise.all([
     text("../app/layout.tsx"),
     text("../README.md"),
-    text("../public/goworkora/index.html"),
+    readShellSource(),
     text("../public/goworkora/pages/public-pages.js"),
     text("../public/goworkora/pages/account-pages.js"),
     text("../public/goworkora/features/profile/experience.js"),

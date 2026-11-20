@@ -174,11 +174,45 @@ if (!configReference.test(indexHtml)) {
 }
 
 const localAssetVersionReference =
-  /(\.\/[^"'`\s?#]+\.(?:css|js)\?v=)[a-z0-9._-]+/gi;
-const versionedIndexHtml = indexHtml.replace(
-  localAssetVersionReference,
-  `$1${buildId}`,
-);
+  /(\.\.?\/[^"'`\s?#]+\.(?:css|js)\?v=)[a-z0-9._-]+/gi;
+const versionAssets = (source) =>
+  source.replace(localAssetVersionReference, `$1${buildId}`);
+// Boot scripts are external classic scripts that load before the router can
+// correct <base>, so the static base must already match the deployed path.
+const staticBase = /(<base id="goworkora-base" href=")[^"]*(")/;
+const withBasePath = (html) => {
+  if (!staticBase.test(html)) fail("HTML entry point is missing the goworkora-base element.");
+  return html.replace(staticBase, `$1${basePath}$2`);
+};
+const versionedIndexHtml = withBasePath(versionAssets(indexHtml));
+
+// Entry scripts that carry versioned imports or references of their own. The
+// application module used to live inline in index.html, where the rewrite
+// above versioned its imports; keep doing that now that it is external.
+const versionedSources = ["main.js", "404.html", "design-system-preview.html"];
+if (/src="\.\/main\.js\?v=/.test(indexHtml)) {
+  try {
+    await readFile(resolve(outputRoot, "main.js"), "utf8");
+  } catch {
+    fail("index.html loads main.js, but it is missing from the artifact.");
+  }
+}
+const versionedFiles = (
+  await Promise.all(
+    versionedSources.map(async (name) => {
+      const path = resolve(outputRoot, name);
+      let contents;
+      try {
+        contents = await readFile(path, "utf8");
+      } catch {
+        return null;
+      }
+      contents = versionAssets(contents);
+      if (name === "404.html") contents = withBasePath(contents);
+      return [path, contents];
+    }),
+  )
+).filter(Boolean);
 
 const config = {
   environment,
@@ -208,6 +242,7 @@ await Promise.all([
     indexPath,
     versionedIndexHtml,
   ),
+  ...versionedFiles.map(([path, contents]) => atomicWrite(path, contents)),
 ]);
 
 // GitHub Pages answers unknown paths with 404.html, so search engines saw every

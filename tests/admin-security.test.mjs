@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 import {
   ADMIN_STEP_UP_WINDOW_MS,
@@ -20,7 +21,6 @@ const migrationUrl = new URL(
   "../supabase/migrations/20260729180000_admin_mfa_security.sql",
   import.meta.url,
 );
-const shellUrl = new URL("../public/goworkora/index.html", import.meta.url);
 const experienceUrl = new URL(
   "../public/goworkora/features/trust-admin/experience.js",
   import.meta.url,
@@ -203,7 +203,7 @@ test("security logging is server-derived and redacts credential-like values", as
 
 test("browser gate applies only to trusted admin sessions", async () => {
   const [shell, experience] = await Promise.all([
-    readFile(shellUrl, "utf8"),
+    readShellSource(),
     readFile(experienceUrl, "utf8"),
   ]);
 

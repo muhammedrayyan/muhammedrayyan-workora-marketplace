@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 import {
   ACCOUNT_SPECS,
   ALLOWED_ENVIRONMENTS,
@@ -210,7 +211,7 @@ test("private credential and report files are ignored", async () => {
 
 test("demo accounts and public records are visibly distinguished", async () => {
   const [html, profileExperience, jobsExperience, styles] = await Promise.all([
-    readFile(new URL("../public/goworkora/index.html", import.meta.url), "utf8"),
+    readShellSource(),
     readFile(new URL("../public/goworkora/features/profile/experience.js", import.meta.url), "utf8"),
     readFile(new URL("../public/goworkora/features/jobs/experience.js", import.meta.url), "utf8"),
     readFile(new URL("../public/goworkora/styles/demo-data.css", import.meta.url), "utf8"),

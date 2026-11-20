@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 const migrationUrl = new URL(
   "../supabase/migrations/20260730210000_client_initiated_messaging_workflows.sql",
@@ -55,7 +56,7 @@ test("talent discovery and public profiles expose the client-only contact workfl
     readFile(new URL("../public/goworkora/features/messaging/contact.js", import.meta.url), "utf8"),
     readFile(new URL("../public/goworkora/features/talent/experience.js", import.meta.url), "utf8"),
     readFile(new URL("../public/goworkora/features/profile/experience.js", import.meta.url), "utf8"),
-    readFile(new URL("../public/goworkora/index.html", import.meta.url), "utf8"),
+    readShellSource(),
   ]);
   assert.match(contact, /start_talent_conversation/);
   assert.match(contact, /p_client_generated_id/);

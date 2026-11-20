@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readShellSource } from "./shell-source.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("the approved Forward Signal theme loads after legacy component styles", async () => {
-  const shell = await read("../public/goworkora/index.html");
+  const shell = await readShellSource();
   const featureStyleIndex = shell.indexOf("./styles/features/trust-admin.css");
   const themeIndex = shell.indexOf("./styles/platform-theme.css");
 

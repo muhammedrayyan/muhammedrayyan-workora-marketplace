@@ -17,6 +17,7 @@ import {
 } from "../public/goworkora/shared/freelancer-chrome.js";
 import { parseJobsRoute } from "../public/goworkora/features/jobs/workflow.js";
 import { legacyHashFromPath, matchRoute } from "../public/goworkora/routing/site-routes.js";
+import { readShellSource } from "./shell-source.mjs";
 
 async function text(path) {
   return readFile(new URL(path, import.meta.url), "utf8");
@@ -95,7 +96,7 @@ test("the logged-in freelancer menu keeps every supported workspace destination 
 
 test("freelancer sessions never expose client pricing or managed-service controls", async () => {
   const [index, homepage, accountPages, theme] = await Promise.all([
-    text("../public/goworkora/index.html"),
+    readShellSource(),
     text("../public/goworkora/pages/homepage-preview.js"),
     text("../public/goworkora/pages/account-pages.js"),
     text("../public/goworkora/styles/platform-theme.css"),
@@ -133,7 +134,7 @@ test("saved jobs is an independent saved-only discovery view", () => {
 });
 
 test("the canonical dispatcher accepts the saved-jobs query hash", async () => {
-  const index = await text("../public/goworkora/index.html");
+  const index = await readShellSource();
   assert.match(index, /#jobs\(\?:\\\/\|\\\?\|\$\)/);
 });
 
@@ -142,7 +143,7 @@ test("freelancer pages use the persistent workspace shell instead of a page shor
     text("../public/goworkora/pages/account-pages.js"),
     text("../public/goworkora/styles/freelancer-workspace-shell.css"),
     text("../public/goworkora/styles/freelancer-page-polish.css"),
-    text("../public/goworkora/index.html"),
+    readShellSource(),
   ]);
   assert.match(accountPages, /pages-account--freelancer/);
   assert.match(accountPages, /role === "freelancer" \|\| role === "client"/);
