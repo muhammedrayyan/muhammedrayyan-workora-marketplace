@@ -22,6 +22,8 @@ const HELP_ARTICLE_SLUGS = new Set([
   "earnings-and-payments",
   "managed-services",
   "report-a-safety-concern",
+  "gosparks-and-fees",
+  "account-security",
 ]);
 
 function env(name: string) {

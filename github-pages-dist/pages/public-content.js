@@ -673,7 +673,7 @@ export const HELP_ARTICLES = [
 ].map((article) => ({ ...article, updated: "20 November 2026" }));
 
 // Articles the help-feedback endpoint accepts (see public-page-actions).
-const FEEDBACK_SLUGS = new Set(["account-access", "client-getting-started", "freelancer-getting-started", "jobs-and-proposals", "contracts-and-milestones", "earnings-and-payments", "managed-services", "report-a-safety-concern"]);
+const FEEDBACK_SLUGS = new Set(["account-access", "client-getting-started", "freelancer-getting-started", "jobs-and-proposals", "contracts-and-milestones", "earnings-and-payments", "managed-services", "report-a-safety-concern", "gosparks-and-fees", "account-security"]);
 
 export function helpIndexPage() {
   const categories = [...new Set(HELP_ARTICLES.map((article) => article.category))];
