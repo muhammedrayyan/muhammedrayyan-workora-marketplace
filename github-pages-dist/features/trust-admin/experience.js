@@ -35,6 +35,10 @@ let state = null;
 // Each mount gets a generation so a superseded mount (for example the
 // /app/admin -> /app/admin/security redirect) stops before touching new state.
 let mountGeneration = 0;
+// A high-risk admin action that was interrupted by the TOTP step-up. It runs
+// automatically once the administrator verifies and returns to the page.
+let pendingHighRiskAction = null;
+const PENDING_HIGH_RISK_TTL_MS = 10 * 60 * 1000;
 const EVIDENCE_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','image/jpeg','image/png','image/webp']);
 const EVIDENCE_EXTENSIONS = new Set(['pdf','doc','docx','txt','jpg','jpeg','png','webp']);
 
@@ -302,7 +306,17 @@ function bindAdminSecurity() {
       const audit = await state.supabase.rpc('record_admin_mfa_verification');
       if (audit.error) throw audit.error;
       await recordAdminAccess('security_status');
-    }, 'Administrator MFA verification succeeded.');
+    }, 'Administrator MFA verification succeeded.').then(() => {
+      // Return to the interrupted page; the pending action resumes after it mounts.
+      const pending = pendingHighRiskAction;
+      if (!pending || !state?.adminSecurity?.snapshot.isRecent) return;
+      if (pending.userId !== state.user?.id || pending.expiresAt < Date.now()) {
+        pendingHighRiskAction = null;
+        return;
+      }
+      pending.verified = true;
+      state.onNavigate(pending.returnTo);
+    });
   });
   document.querySelector('#wt-admin-continue')?.addEventListener('click', () => {
     state.onNavigate(adminReturnTo());
@@ -387,6 +401,13 @@ async function runHighRiskAdminAction(action, returnTo = '/app/admin') {
   try {
     await loadAdminSecurity();
     if (!state.adminSecurity.snapshot.isRecent) {
+      pendingHighRiskAction = {
+        action,
+        returnTo,
+        userId: state.user?.id || null,
+        expiresAt: Date.now() + PENDING_HIGH_RISK_TTL_MS,
+        verified: false,
+      };
       state.securityReturnTo = returnTo;
       state.onNavigate(adminSecurityDestination(returnTo));
       return;
@@ -569,4 +590,14 @@ export async function mountTrustAdminExperience({
       : safeTrustError(error);
     await renderCurrent();
   }
+  if (generation === mountGeneration) await resumePendingHighRiskAction();
+}
+
+async function resumePendingHighRiskAction() {
+  const pending = pendingHighRiskAction;
+  if (!pending?.verified || !state) return;
+  pendingHighRiskAction = null;
+  if (pending.userId !== state.user?.id || pending.expiresAt < Date.now()) return;
+  state.notice = 'Verification complete. Finishing the action you started…';
+  await runHighRiskAdminAction(pending.action, pending.returnTo);
 }
