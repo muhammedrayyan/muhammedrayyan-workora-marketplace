@@ -263,6 +263,7 @@ async function performAdminSecurityAction(action, success) {
   state.notice = '';
   try {
     await action();
+    if (!state) return;
     await loadAdminSecurity();
     state.notice = success;
   } catch (error) {
@@ -300,22 +301,28 @@ function bindAdminSecurity() {
       void renderCurrent();
       return;
     }
+    // A successful verification fires a Supabase auth event, and main.js then
+    // remounts this experience (replacing `state`). Capture what the handler
+    // needs before the first await so the remount cannot break it.
+    const { supabase, onNavigate } = state;
+    const userId = state.user?.id;
     void performAdminSecurityAction(async () => {
-      const result = await state.supabase.auth.mfa.challengeAndVerify({
+      const result = await supabase.auth.mfa.challengeAndVerify({
         factorId,
         code: checked.value,
       });
       if (result.error) throw result.error;
-      state.mfaEnrollment = null;
-      const audit = await state.supabase.rpc('record_admin_mfa_verification');
-      if (audit.error) throw audit.error;
       // Mark the interrupted action as verified before anything can remount.
       const pending = pendingHighRiskAction;
-      if (pending && pending.userId === state.user?.id && pending.expiresAt >= Date.now()) {
+      if (pending && pending.userId === userId && pending.expiresAt >= Date.now()) {
         pending.verified = true;
-        returnToPending = { navigate: state.onNavigate, returnTo: pending.returnTo };
+        returnToPending = { navigate: onNavigate, returnTo: pending.returnTo };
       }
-      await recordAdminAccess('security_status');
+      if (state) state.mfaEnrollment = null;
+      const audit = await supabase.rpc('record_admin_mfa_verification');
+      if (audit.error) throw audit.error;
+      const access = await supabase.rpc('record_admin_access_attempt', { p_context: 'security_status' });
+      if (access.error) throw access.error;
     }, 'Administrator MFA verification succeeded.').finally(() => {
       // Return to the interrupted page; the pending action resumes after it mounts.
       const destination = returnToPending;

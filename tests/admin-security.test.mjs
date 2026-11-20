@@ -220,3 +220,15 @@ test("browser gate applies only to trusted admin sessions", async () => {
   );
   assert.doesNotMatch(shell, /role==='admin'[\s\S]{0,160}!accountStateSafe/);
 });
+
+test("TOTP verification survives the remount its own auth event triggers", async () => {
+  const source = await readFile(new URL("../public/goworkora/features/trust-admin/experience.js", import.meta.url), "utf8");
+  const handler = source.slice(source.indexOf("#wt-admin-mfa-verify"), source.indexOf("#wt-admin-continue"));
+  const captured = handler.indexOf("const { supabase, onNavigate } = state;");
+  const verify = handler.indexOf("supabase.auth.mfa.challengeAndVerify(");
+  const marked = handler.indexOf("pending.verified = true;");
+  const audit = handler.indexOf("supabase.rpc('record_admin_mfa_verification')");
+  assert.ok(captured > 0 && captured < verify, "state is captured before the first await");
+  assert.ok(verify < marked && marked < audit, "the interrupted action is marked verified before any later await");
+  assert.doesNotMatch(handler.slice(verify), /state\.supabase|state\.user\b|state\.onNavigate/, "no stale state reads after verification");
+});
