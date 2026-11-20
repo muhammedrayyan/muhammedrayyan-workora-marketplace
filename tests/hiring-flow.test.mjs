@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { filterAndSortJobs, parseJobsRoute } from "../public/goworkora/features/jobs/workflow.js";
+import { filterAndSortJobs, formatInterviewTime, parseJobsRoute } from "../public/goworkora/features/jobs/workflow.js";
 import { legacyHashFromPath, matchRoute, pathFromLegacyHash } from "../public/goworkora/routing/site-routes.js";
 
 const text = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -102,3 +102,11 @@ test("proposal hiring uses an accepted freelancer offer and schedules private sc
   assert.match(notificationWorkflow, /value\.includes\("offer"\)\) return "Offers"/);
 });
 
+
+test("interview times are labelled in the viewer timezone and name the scheduler zone when it differs", () => {
+  const london = formatInterviewTime("2026-11-24T20:00:00Z", "America/Toronto", "Europe/London");
+  assert.match(london, /^Tuesday, November 24, 2026 at 8:00 PM GMT/);
+  assert.match(london, /3:00 PM EST for the scheduler\)$/);
+  assert.equal(formatInterviewTime("2026-11-24T20:00:00Z", "America/Toronto", "America/Toronto"), "Tuesday, November 24, 2026 at 3:00 PM EST");
+  assert.equal(formatInterviewTime("not a date", "UTC", "UTC"), "Time not set");
+});

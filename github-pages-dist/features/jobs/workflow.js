@@ -166,6 +166,30 @@ export function parseJobsRoute(hash) {
   return { view: "detail", slug: decodeURIComponent(match[1]) };
 }
 
+/**
+ * Label an interview time for the person viewing it. The time is shown in the
+ * viewer's own timezone with its zone name; when the scheduler used another
+ * timezone, their local time is added so both sides read the same moment.
+ */
+export function formatInterviewTime(value, schedulerTimezone, viewerTimezone) {
+  const startsAt = new Date(value);
+  if (Number.isNaN(startsAt.getTime())) return "Time not set";
+  const format = (timeZone) => {
+    try {
+      const label = new Intl.DateTimeFormat("en", { dateStyle: "full", timeStyle: "short", timeZone }).format(startsAt);
+      const zone = new Intl.DateTimeFormat("en", { timeZone, timeZoneName: "short" }).formatToParts(startsAt).find((part) => part.type === "timeZoneName")?.value;
+      return zone ? `${label} ${zone}` : label;
+    } catch {
+      return null;
+    }
+  };
+  const viewerZone = viewerTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const local = format(viewerZone) || startsAt.toISOString();
+  if (!schedulerTimezone || schedulerTimezone === viewerZone) return local;
+  const scheduler = format(schedulerTimezone);
+  return scheduler ? `${local} (${scheduler} for the scheduler)` : local;
+}
+
 export function safeMarketplaceError(error, fallback = "Something went wrong. Please try again.") {
   const message = String(error?.message ?? error ?? "");
   if (/save_client_job|schema cache|PGRST202/i.test(message)) return "The secure job publishing service is being updated. Refresh the page and try again.";
