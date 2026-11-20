@@ -63,7 +63,7 @@ export async function mountJobsExperience({supabase,user,routeHash,onHome,onSign
 async function loadPublishedJobs(supabase){
   const pageSize=200,allJobs=[];
   for(let offset=0;;offset+=pageSize){
-    const response=await supabase.from('jobs').select('*').eq('status','published').order('published_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+    const response=await supabase.from('jobs').select('*').eq('status','published').eq('visibility','public').eq('moderation_status','visible').order('published_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
     if(response.error)return response;
     const page=response.data||[];
     allJobs.push(...page);

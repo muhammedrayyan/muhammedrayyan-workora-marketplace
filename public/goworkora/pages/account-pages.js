@@ -134,9 +134,9 @@ async function dashboardPage(context) {
   });
   const loadPublicJobs = async () => {
     const fields = "id,title,slug,description,category,engagement_type,experience_level,estimated_duration,weekly_hours,location_type,currency,budget_min_minor,budget_max_minor,hourly_min_minor,hourly_max_minor,published_at,application_deadline";
-    let response = await supabase.from("jobs").select(`${fields},application_credit_cost`, { count: "exact" }).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(12);
+    let response = await supabase.from("jobs").select(`${fields},application_credit_cost`, { count: "exact" }).eq("status", "published").eq("visibility", "public").eq("moderation_status", "visible").order("published_at", { ascending: false }).limit(12);
     if (response.error && /application_credit_cost/i.test(response.error.message || "")) {
-      response = await supabase.from("jobs").select(fields, { count: "exact" }).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(12);
+      response = await supabase.from("jobs").select(fields, { count: "exact" }).eq("status", "published").eq("visibility", "public").eq("moderation_status", "visible").order("published_at", { ascending: false }).limit(12);
     }
     return response.error ? response : withDefaultApplicationCost(response);
   };
