@@ -1434,3 +1434,49 @@ html[data-theme="light"] #modal .modal > .gw-brand-home .gw-brand-wordmark {
 :is(.client-workspace-signout, .freelancer-workspace-signout) {
   min-height: 44px;
 }
+
+/* ---------- Unread badges (Messages, Notifications) ---------- */
+.workspace-unread-badge {
+  align-items: center;
+  background: var(--nx-accent, #ffb000);
+  border-radius: 999px;
+  color: var(--nx-accent-ink, #141416);
+  display: inline-flex;
+  flex: none;
+  font-family: var(--nx-mono, "Geist Mono", ui-monospace, monospace);
+  font-size: 10.5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  height: 18px;
+  justify-content: center;
+  letter-spacing: 0;
+  line-height: 1;
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 5px;
+  pointer-events: none;
+}
+
+:is(.client-workspace-nav, .freelancer-workspace-nav) a[aria-current="page"]:has(.workspace-unread-badge)::after {
+  margin-left: 8px;
+}
+
+body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) :is(.client-workspace-nav, .freelancer-workspace-nav) .workspace-unread-badge {
+  box-shadow: 0 0 0 2px var(--nx-bg, #0a0a0c);
+  font-size: 9.5px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0 4px;
+  position: absolute;
+  right: 2px;
+  top: 2px;
+}
+
+.workspace-tabbar-item .workspace-unread-badge {
+  box-shadow: 0 0 0 2px #101012;
+  left: calc(50% + 4px);
+  margin: 0;
+  position: absolute;
+  top: 6px;
+}

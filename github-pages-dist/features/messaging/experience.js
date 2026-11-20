@@ -15,6 +15,7 @@ import {
   validateMessageDraft,
 } from './workflow.js';
 import { safeLegacyAppHash } from '../../shared/security.js';
+import { announceUnreadChange } from '../../shared/unread-badges.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 
 let root = null;
@@ -248,6 +249,7 @@ async function loadMessages(conversationId, before = null, older = false) {
   state.hasOlder = (data?.length || 0) === MESSAGE_PAGE_SIZE;
   if (!older) {
     await state.supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId });
+    announceUnreadChange();
     state.conversations = state.conversations.map((item) => item.conversation_id === conversationId ? { ...item, unread_count: 0 } : item);
   }
 }
@@ -543,7 +545,7 @@ function renderNotifications() {
   document.querySelectorAll('[data-notification]').forEach((button) => button.onclick = async () => {
     const item = state.notifications.find((notification) => notification.id === button.dataset.notification);
     if (!item) return;
-    if (!item.read_at) await state.supabase.rpc('mark_notification_read', { p_notification_id: item.id });
+    if (!item.read_at) { await state.supabase.rpc('mark_notification_read', { p_notification_id: item.id }); announceUnreadChange(); }
     const destination = safeLegacyAppHash(item.action_url, '');
     if (destination) location.hash = destination.slice(1);
     else { item.read_at = item.read_at || new Date().toISOString(); renderNotifications(); }
@@ -601,6 +603,7 @@ function renderNotifications() {
   document.querySelector('#wm-mark-all').onclick = async () => {
     const { error } = await state.supabase.rpc('mark_all_notifications_read');
     if (error) return setError(safeMessagingError(error));
+    announceUnreadChange();
     state.notifications = state.notifications.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() }));
     state.notice = 'All notifications marked as read.'; renderNotifications();
   };

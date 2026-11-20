@@ -52,6 +52,7 @@
     import { renderAccountPage } from './pages/account-pages.js?v=ui-refresh-20261119';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-tabbar-20261119';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-tabbar-20261119';
+    import { syncUnreadBadges } from './shared/unread-badges.js?v=ux-gaps-20261120';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=ui-refresh-20261119';
 
     document.documentElement.dataset.applicationName=APP_NAME;
@@ -409,6 +410,7 @@
       refreshGlobalNavigation(match.pathname);
       refreshFreelancerWorkspace(match.pathname,match);
       refreshClientWorkspace(match.pathname,match);
+      syncUnreadBadges({supabase,userId:currentUser&&['client','freelancer'].includes(currentRole())&&currentProfile?.onboarding_completed?currentUser.id:null,roots:[freelancerWorkspaceSidebar,clientWorkspaceSidebar]});
       if(!authReady&&isFreelancerHiddenPublicDestination(current)){
         staticPage({eyebrow:'GoWorkora',title:'Checking your session…',intro:'Confirming the navigation available to your account.',body:'',actions:[]});
         return
