@@ -16,6 +16,7 @@ import {
 } from './workflow.js';
 import { safeLegacyAppHash } from '../../shared/security.js';
 import { announceUnreadChange } from '../../shared/unread-badges.js';
+import { notificationDisplayText } from '../../shared/notification-text.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 
 let root = null;
@@ -34,7 +35,7 @@ const relative = (value) => {
   if (difference < 86400000) return `${Math.floor(difference / 3600000)}h ago`;
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
 };
-const brandedNotificationText = (value) => String(value || '').replace(/\bWorkora\b/g, 'GoWorkora');
+const brandedNotificationText = notificationDisplayText;
 
 let contextEscapeBound = false;
 

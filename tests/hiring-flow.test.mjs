@@ -117,5 +117,5 @@ test("irreversible proposal and offer decisions ask for confirmation first", asy
   assert.equal(source.match(/title:'Withdraw this proposal\?'/g)?.length, 2);
   assert.match(source, /title:'Decline this offer\?'/);
   assert.match(source, /title:'Accept this offer\?'/);
-  assert.equal(source.match(/title:'Reject this application\?'/g)?.length, 2);
+  assert.equal(source.match(/title:'Reject this proposal\?'/g)?.length, 2);
 });

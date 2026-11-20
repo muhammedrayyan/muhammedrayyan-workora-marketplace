@@ -68,7 +68,7 @@ test("freelancer UI exposes job costs, wallet history and safe Stripe navigation
 
 test("job application UI explains GoSpark cost before submission", async () => {
   const experience = await source(new URL("../public/goworkora/features/jobs/experience.js", import.meta.url));
-  assert.match(experience, /Application cost/);
+  assert.match(experience, /Proposal cost/);
   assert.match(experience, /Submit proposal · \$\{applicationCost\} GoSparks/);
   assert.match(experience, /await confirmDialog\(\{title:`Submit for \$\{applicationCost\} GoSparks\?`/);
   assert.doesNotMatch(experience, /window\.confirm/);

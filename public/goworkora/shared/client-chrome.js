@@ -36,7 +36,7 @@ export const CLIENT_WORKSPACE_GROUPS = Object.freeze([
       Object.freeze(["Saved talent", "/app/saved-talent", "saved"]),
       Object.freeze(["Jobs", "/app/jobs", "jobs"]),
       Object.freeze(["Post a job", "/app/jobs/new", "create"]),
-      Object.freeze(["Applications", "/app/proposals", "applications"]),
+      Object.freeze(["Proposals", "/app/proposals", "applications"]),
       Object.freeze(["Invitations", "/app/invitations", "invitations"]),
     ]),
   }),
