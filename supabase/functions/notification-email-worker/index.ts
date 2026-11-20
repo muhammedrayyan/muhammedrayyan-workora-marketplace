@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js";
+import { emailMarkup } from "./email-template.ts";
 
 type QueueRow = {
   id: string;
@@ -27,22 +28,6 @@ function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
 }
 
-function escapeHtml(value: unknown) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
-  })[character] || character);
-}
-
-function safeActionUrl(value: unknown) {
-  const hash = typeof value === "string" && /^#[A-Za-z0-9_/?=&.-]+$/.test(value) ? value : "#notifications";
-  return `${requiredEnv("WORKORA_SITE_URL").replace(/\/$/, "")}/${hash}`;
-}
-
-function safeTitle(value: unknown) {
-  const title = String(value ?? "GoWorkora update").replace(/[\r\n]+/g, " ").trim().slice(0, 120);
-  return title || "GoWorkora update";
-}
-
 async function secureEqual(left: string, right: string) {
   const encoder = new TextEncoder();
   const [leftHash, rightHash] = await Promise.all([
@@ -69,19 +54,6 @@ async function workerAuthorized(supabase: SupabaseClient<any>, supplied: string)
     p_candidate: supplied,
   });
   return !error && data === true;
-}
-
-function emailMarkup(row: QueueRow) {
-  const title = safeTitle(row.template_data.title);
-  const rawBody = String(row.template_data.body ?? "").trim().slice(0, 500);
-  const body = row.notification_type === "new_message"
-    ? "You have a new private message in GoWorkora. Sign in to read it securely."
-    : rawBody || "There is a new update in your GoWorkora account.";
-  const actionUrl = safeActionUrl(row.template_data.action_url);
-  return {
-    subject: `GoWorkora: ${title}`,
-    html: `<!doctype html><html><body style="margin:0;background:#f5f6ef;color:#17201c;font-family:Arial,sans-serif"><main style="max-width:600px;margin:0 auto;padding:40px 24px"><div style="font-size:22px;font-weight:800;margin-bottom:32px"><span style="display:inline-block;background:#c9ff4a;border-radius:8px;padding:6px 10px;margin-right:8px">W</span>GoWorkora</div><section style="background:#fff;border:1px solid #dfe2da;border-radius:20px;padding:32px"><h1 style="font-size:27px;margin:0 0 14px">${escapeHtml(title)}</h1><p style="font-size:16px;line-height:1.6;color:#4f5b55">${escapeHtml(body)}</p><a href="${escapeHtml(actionUrl)}" style="display:inline-block;margin-top:14px;background:#17201c;color:#fff;text-decoration:none;border-radius:999px;padding:13px 22px;font-weight:700">Open GoWorkora</a></section><p style="color:#69736e;font-size:12px;line-height:1.5;margin-top:20px">You received this transactional message because of activity on your GoWorkora account. Manage non-essential email preferences inside GoWorkora.</p></main></body></html>`,
-  };
 }
 
 Deno.serve(async (request) => {
@@ -118,7 +90,7 @@ Deno.serve(async (request) => {
         suppressed += 1;
         continue;
       }
-      const content = emailMarkup(row);
+      const content = emailMarkup(row, requiredEnv("WORKORA_SITE_URL"));
       const resend = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${requiredEnv("RESEND_API_KEY")}`, "Content-Type": "application/json" },
