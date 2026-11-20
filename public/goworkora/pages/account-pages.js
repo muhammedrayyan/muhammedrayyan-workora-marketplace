@@ -1010,7 +1010,8 @@ function securityPage(context) {
   root.innerHTML = shell("Security settings", "Account protection", `
     <section class="pages-account-panel"><h2>Email and session</h2>
       <dl class="pages-account-details"><div><dt>Email</dt><dd>${escapeHtml(user.email || "Unavailable")}</dd></div><div><dt>Email verified</dt><dd>${user.email_confirmed_at ? "Yes" : "No"}</dd></div><div><dt>Current session</dt><dd>Active on this browser</dd></div></dl>
-      <div class="pages-account-button-row"><button type="button" id="send-access-code">Send a new sign-in code</button><button type="button" id="sign-out-everywhere">Sign out all sessions</button></div>
+      <div class="pages-account-button-row"><button type="button" id="send-access-code">Send a new sign-in code</button><button type="button" id="sign-out-this-device">Sign out of this device</button><button type="button" id="sign-out-everywhere">Sign out of all devices</button></div>
+      <p>Signing out of all devices ends every active session for this account, including other browsers and phones.</p>
     </section>
     <section class="pages-account-panel"><h2>Multi-factor authentication</h2><p>MFA is not presented as enabled because this GoWorkora environment has not completed an MFA enrolment workflow.</p><a href="/help/account-security" data-account-route="/help/account-security">Read account security guidance →</a></section>`, { role, path });
   bindRoutes(root, onNavigate);
@@ -1019,7 +1020,16 @@ function securityPage(context) {
     await supabase.auth.signInWithOtp({ email: user.email, options: { shouldCreateUser: false } });
     status(root, "If the account remains eligible, a verification code has been sent.", "success");
   });
-  root.querySelector("#sign-out-everywhere").addEventListener("click", () => void onSignOut());
+  root.querySelector("#sign-out-this-device").addEventListener("click", () => void onSignOut({ scope: "local" }));
+  root.querySelector("#sign-out-everywhere").addEventListener("click", async () => {
+    const confirmed = await confirmDialog({
+      title: "Sign out of all devices?",
+      message: "This ends every GoWorkora session for this account, including this browser. You will need to sign in again everywhere.",
+      confirmLabel: "Sign out everywhere",
+      tone: "danger",
+    });
+    if (confirmed) void onSignOut({ scope: "global" });
+  });
 }
 
 async function notificationPage(context) {
