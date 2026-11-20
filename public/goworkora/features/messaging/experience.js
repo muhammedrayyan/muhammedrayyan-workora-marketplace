@@ -25,6 +25,8 @@ const initials = (name) => String(name || 'W').split(/\s+/).filter(Boolean).slic
 const time = (value) => value ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '';
 const dateTime = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '';
 const relative = (value) => {
+  // A conversation with no messages yet has no timestamp; never render the 1970 epoch.
+  if (!value || Number.isNaN(new Date(value).getTime())) return '';
   const difference = Math.max(0, Date.now() - new Date(value).getTime());
   if (difference < 60000) return 'Just now';
   if (difference < 3600000) return `${Math.floor(difference / 60000)}m ago`;
