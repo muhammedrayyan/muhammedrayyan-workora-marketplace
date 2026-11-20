@@ -110,3 +110,11 @@ test("interview times are labelled in the viewer timezone and name the scheduler
   assert.equal(formatInterviewTime("2026-11-24T20:00:00Z", "America/Toronto", "America/Toronto"), "Tuesday, November 24, 2026 at 3:00 PM EST");
   assert.equal(formatInterviewTime("not a date", "UTC", "UTC"), "Time not set");
 });
+
+test("irreversible proposal and offer decisions ask for confirmation first", async () => {
+  const source = await text("../public/goworkora/features/jobs/experience.js");
+  assert.equal(source.match(/title:'Withdraw this proposal\?'/g)?.length, 2);
+  assert.match(source, /title:'Decline this offer\?'/);
+  assert.match(source, /title:'Accept this offer\?'/);
+  assert.equal(source.match(/title:'Reject this application\?'/g)?.length, 2);
+});
