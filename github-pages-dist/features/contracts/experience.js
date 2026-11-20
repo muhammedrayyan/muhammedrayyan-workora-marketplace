@@ -140,7 +140,9 @@ function deliverableMarkup(items) {
 function milestoneMarkup(context, contract, milestone, index, deliverables, drafts) {
   const actions = milestoneActions(milestone, context.role, contract);
   const versions = deliverables.filter((item) => item.milestone_id === milestone.id);
-  const nextStep = context.role === 'freelancer' && milestone.status === 'awaiting_funding'
+  const nextStep = contract.status === 'disputed'
+    ? ''
+    : context.role === 'freelancer' && milestone.status === 'awaiting_funding'
     ? '<p class="milestone-next-step"><strong>Next step:</strong> Waiting for the client to fund this milestone. You can start work after funding is confirmed.</p>'
     : context.role === 'freelancer' && milestone.status === 'submitted'
       ? '<p class="milestone-next-step"><strong>Submitted for review.</strong> The client will approve the work or request a revision.</p>'
