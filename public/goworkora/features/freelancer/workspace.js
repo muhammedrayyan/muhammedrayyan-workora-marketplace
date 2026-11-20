@@ -13,7 +13,7 @@ function escapeHtml(value) {
 function safeMessage(error, fallback) {
   const message = String(error?.message ?? error ?? "").toLowerCase();
   if (message.includes("work_diary_entries") || message.includes("does not exist")) {
-    return "The work diary database migration has not been applied in this environment.";
+    return "The work diary is not available yet. Please try again later or contact support.";
   }
   if (message.includes("row-level security") || message.includes("permission") || message.includes("42501")) {
     return "Your account does not have permission to access that record.";
@@ -33,6 +33,28 @@ function formatMoney(amountMinor, currency = "USD") {
     currency,
     maximumFractionDigits: 2,
   }).format(Number(amountMinor || 0) / 100);
+}
+
+function humanStatus(value) {
+  const text = String(value || "unknown").replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? "" : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
+const TRANSACTION_LABELS = {
+  funding: "Milestone funded",
+  release: "Payment released",
+  refund: "Refund",
+  fee: "Platform fee",
+  adjustment: "Adjustment",
+};
+
+function transactionLabel(type) {
+  return TRANSACTION_LABELS[type] || humanStatus(type);
 }
 
 function localDateValue(date = new Date()) {
@@ -188,7 +210,7 @@ function summaryCards(rows) {
     return `<section class="pages-account-panel freelancer-empty-state">
       <span>Financial reports</span>
       <h2>No financial activity yet</h2>
-      <p>Released milestone earnings and transaction records will appear here after trusted payment confirmation.</p>
+      <p>Your earnings, fees and payment records appear here once a client funds and releases your first milestone.</p>
       <a href="/find-work" data-account-route="/find-work">Find opportunities →</a>
     </section>`;
   }
@@ -196,9 +218,9 @@ function summaryCards(rows) {
     ${rows.map((row) => `<article>
       <span>${escapeHtml(row.currency)}</span>
       <strong>${escapeHtml(formatMoney(row.released_minor, row.currency))}</strong>
-      <p>Released earnings</p>
+      <p>Released to you</p>
       <dl>
-        <div><dt>Pending</dt><dd>${escapeHtml(formatMoney(row.pending_minor, row.currency))}</dd></div>
+        <div><dt>In escrow</dt><dd>${escapeHtml(formatMoney(row.pending_minor, row.currency))}</dd></div>
         <div><dt>Platform fees</dt><dd>${escapeHtml(formatMoney(row.fee_minor, row.currency))}</dd></div>
         <div><dt>Transactions</dt><dd>${Number(row.transaction_count || 0).toLocaleString()}</dd></div>
       </dl>
@@ -209,7 +231,7 @@ function summaryCards(rows) {
 async function reportsOverview(context) {
   renderShell(context, "Know where your work and earnings stand.", "Freelancer reports", `
     ${reportNavigation(context.path)}
-    <div class="pages-account-status">Loading authoritative financial records…</div>
+    <div class="pages-account-status">Loading your earnings…</div>
   `);
   try {
     const [summary, contracts, diaryResult] = await Promise.all([
@@ -229,20 +251,20 @@ async function reportsOverview(context) {
         <div>
           <span>Work activity</span>
           <h2>${escapeHtml(formatWorkDuration(weeklyMinutes))} recorded in the last 7 days</h2>
-          <p>Manual diary entries are contract activity records. They do not charge a client or guarantee payment.</p>
+          <p>Log time against hourly contracts so you and your client share the same record of the work.</p>
           <a href="/app/work-diary" data-account-route="/app/work-diary">Open work diary →</a>
         </div>
         <div>
           <span>Contracts</span>
           <h2>${contracts.filter((contract) => contract.status === "active").length} active</h2>
-          <p>Use contracts for milestones, deliverables, messages, and the source of truth for agreed terms.</p>
+          <p>Agreed terms, milestones, deliverables and messages for each engagement.</p>
           <a href="/app/contracts" data-account-route="/app/contracts">Open contracts →</a>
         </div>
       </section>
       <section class="pages-account-grid freelancer-report-links">
-        <a href="/app/reports/transactions" data-account-route="/app/reports/transactions"><strong>Transaction history</strong><span>Filter payment events by contract, date, and type.</span><small>Review transactions →</small></a>
-        <a href="/app/reports/invoices" data-account-route="/app/reports/invoices"><strong>Receipts & statements</strong><span>Download records backed by successful transactions.</span><small>Open documents →</small></a>
-        <a href="/app/settings/billing" data-account-route="/app/settings/billing"><strong>Payout readiness</strong><span>Review the Stripe-managed connected-account state.</span><small>Open payout settings →</small></a>
+        <a href="/app/reports/transactions" data-account-route="/app/reports/transactions"><strong>Transaction history</strong><span>Every funding, release and refund, filterable by contract and date.</span><small>Review transactions →</small></a>
+        <a href="/app/reports/invoices" data-account-route="/app/reports/invoices"><strong>Receipts & statements</strong><span>Download a statement for each payment released to you.</span><small>Open documents →</small></a>
+        <a href="/app/settings/billing" data-account-route="/app/settings/billing"><strong>Payout account</strong><span>Check that released payments can reach your bank.</span><small>Open payout settings →</small></a>
       </section>
     `);
     if (diaryResult.error) {
@@ -259,7 +281,7 @@ async function reportsOverview(context) {
 function transactionFilters(search, contracts) {
   const params = new URLSearchParams(search || "");
   return `<form id="freelancer-transaction-filter" class="pages-account-panel freelancer-filter-bar">
-    <label>Type<select name="type"><option value="">All types</option>${["release", "refund", "fee", "adjustment"].map((value) => `<option value="${value}" ${params.get("type") === value ? "selected" : ""}>${value[0].toUpperCase()}${value.slice(1)}</option>`).join("")}</select></label>
+    <label>Type<select name="type"><option value="">All types</option>${["funding", "release", "refund", "fee", "adjustment"].map((value) => `<option value="${value}" ${params.get("type") === value ? "selected" : ""}>${escapeHtml(transactionLabel(value))}</option>`).join("")}</select></label>
     <label>Contract<select name="contract"><option value="">All contracts</option>${contracts.map((contract) => `<option value="${contract.id}" ${params.get("contract") === contract.id ? "selected" : ""}>${escapeHtml(contract.title)}</option>`).join("")}</select></label>
     <label>From<input type="date" name="from" value="${escapeHtml(params.get("from") || "")}"></label>
     <label>To<input type="date" name="to" value="${escapeHtml(params.get("to") || "")}"></label>
@@ -286,13 +308,13 @@ async function transactionsPage(context) {
       ${reportNavigation(context.path)}
       ${transactionFilters(context.search, contracts)}
       <section class="pages-account-panel">
-        <div class="freelancer-section-heading"><div><span>Authoritative records</span><h2>${count.toLocaleString()} transaction${count === 1 ? "" : "s"}</h2></div><button id="download-transactions" type="button" ${rows.length ? "" : "disabled"}>Download this page (CSV)</button></div>
+        <div class="freelancer-section-heading"><div><span>Payment history</span><h2>${count.toLocaleString()} transaction${count === 1 ? "" : "s"}</h2></div><button id="download-transactions" type="button" ${rows.length ? "" : "disabled"}>Download this page (CSV)</button></div>
         ${rows.length ? `<div class="freelancer-transaction-list">
           ${rows.map((item) => `<article>
-            <div><strong>${escapeHtml(item.transaction_type.replaceAll("_", " "))}</strong><span>${escapeHtml(contractMap.get(item.contract_id) || "Contract unavailable")}</span><small>${escapeHtml(new Date(item.processed_at || item.created_at).toLocaleString())}</small></div>
-            <div><span class="freelancer-status ${escapeHtml(item.status)}">${escapeHtml(item.status)}</span><strong>${escapeHtml(formatMoney(item.net_amount_minor, item.currency))}</strong><small>${escapeHtml(item.currency)} · net</small></div>
+            <div><strong>${escapeHtml(transactionLabel(item.transaction_type))}</strong><span>${escapeHtml(contractMap.get(item.contract_id) || "Contract unavailable")}</span><small>${escapeHtml(formatDate(item.processed_at || item.created_at))}</small></div>
+            <div><span class="freelancer-status ${escapeHtml(item.status)}">${escapeHtml(humanStatus(item.status))}</span><strong>${escapeHtml(formatMoney(item.transaction_type === "release" ? item.net_amount_minor : item.amount_minor, item.currency))}</strong><small>${escapeHtml(item.currency)} · ${item.transaction_type === "release" ? "received after fees" : item.transaction_type === "funding" ? "held in escrow" : "amount"}</small></div>
           </article>`).join("")}
-        </div>` : '<div class="freelancer-empty-state"><h3>No matching transactions</h3><p>Adjust the filters or return after a trusted payment event is confirmed.</p></div>'}
+        </div>` : '<div class="freelancer-empty-state"><h3>No matching transactions</h3><p>Try a wider date range or clear the filters.</p></div>'}
         <div class="freelancer-pagination"><span>Page ${Math.min(page + 1, pages)} of ${pages}</span><div>${page > 0 ? `<a href="/app/reports/transactions?${new URLSearchParams({ ...Object.fromEntries(params), page: String(page) })}" data-account-route="/app/reports/transactions?${new URLSearchParams({ ...Object.fromEntries(params), page: String(page) })}">Previous</a>` : ""}${page + 1 < pages ? `<a href="/app/reports/transactions?${new URLSearchParams({ ...Object.fromEntries(params), page: String(page + 2) })}" data-account-route="/app/reports/transactions?${new URLSearchParams({ ...Object.fromEntries(params), page: String(page + 2) })}">Next</a>` : ""}</div></div>
       </section>
     `);
@@ -316,11 +338,11 @@ async function transactionsPage(context) {
 
 function transactionStatement(transaction, contract) {
   const reference = transaction.provider_reference || transaction.id;
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>GoWorkora transaction statement</title><style>body{font:16px/1.55 Arial,sans-serif;color:#111318;max-width:760px;margin:48px auto;padding:0 24px}header{border-bottom:4px solid #ffb000;padding-bottom:24px}h1{font-size:34px}dl{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d9dde5;border-radius:12px;padding:20px;gap:18px}dt{color:#6b7280}dd{font-weight:700;margin:4px 0 0}.notice{background:#f7f8fa;border:1px solid #d9dde5;padding:16px;border-radius:10px;margin-top:28px}</style><body><header><strong>GoWorkora</strong><h1>Transaction statement</h1></header><dl><div><dt>Reference</dt><dd>${escapeHtml(reference)}</dd></div><div><dt>Date</dt><dd>${escapeHtml(new Date(transaction.processed_at || transaction.created_at).toLocaleString())}</dd></div><div><dt>Contract</dt><dd>${escapeHtml(contract?.title || "Contract unavailable")}</dd></div><div><dt>Transaction type</dt><dd>${escapeHtml(transaction.transaction_type)}</dd></div><div><dt>Gross amount</dt><dd>${escapeHtml(formatMoney(transaction.amount_minor, transaction.currency))}</dd></div><div><dt>Platform fee</dt><dd>${escapeHtml(formatMoney(transaction.platform_fee_minor, transaction.currency))}</dd></div><div><dt>Net amount</dt><dd>${escapeHtml(formatMoney(transaction.net_amount_minor, transaction.currency))}</dd></div><div><dt>Status</dt><dd>${escapeHtml(transaction.status)}</dd></div></dl><p class="notice">This document reflects a GoWorkora transaction record. It is not represented as a tax invoice unless the issuer and jurisdiction-specific requirements are separately confirmed.</p></body></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>GoWorkora transaction statement</title><style>body{font:16px/1.55 Arial,sans-serif;color:#111318;max-width:760px;margin:48px auto;padding:0 24px}header{border-bottom:4px solid #ffb000;padding-bottom:24px}h1{font-size:34px}dl{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d9dde5;border-radius:12px;padding:20px;gap:18px}dt{color:#6b7280}dd{font-weight:700;margin:4px 0 0}.notice{background:#f7f8fa;border:1px solid #d9dde5;padding:16px;border-radius:10px;margin-top:28px}</style><body><header><strong>GoWorkora</strong><h1>Transaction statement</h1></header><dl><div><dt>Reference</dt><dd>${escapeHtml(reference)}</dd></div><div><dt>Date</dt><dd>${escapeHtml(new Date(transaction.processed_at || transaction.created_at).toLocaleString())}</dd></div><div><dt>Contract</dt><dd>${escapeHtml(contract?.title || "Contract unavailable")}</dd></div><div><dt>Transaction type</dt><dd>${escapeHtml(transactionLabel(transaction.transaction_type))}</dd></div><div><dt>Gross amount</dt><dd>${escapeHtml(formatMoney(transaction.amount_minor, transaction.currency))}</dd></div><div><dt>Platform fee</dt><dd>${escapeHtml(formatMoney(transaction.platform_fee_minor, transaction.currency))}</dd></div><div><dt>Net amount</dt><dd>${escapeHtml(formatMoney(transaction.net_amount_minor, transaction.currency))}</dd></div><div><dt>Status</dt><dd>${escapeHtml(humanStatus(transaction.status))}</dd></div></dl><p class="notice">This document reflects a GoWorkora transaction record. It is not represented as a tax invoice unless the issuer and jurisdiction-specific requirements are separately confirmed.</p></body></html>`;
 }
 
 async function invoicesPage(context) {
-  renderShell(context, "Receipts and transaction statements", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status">Loading downloadable records…</div>`);
+  renderShell(context, "Receipts and transaction statements", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status">Loading your statements…</div>`);
   try {
     const contracts = await loadContracts(context.supabase, context.user.id);
     const { rows } = await loadTransactions(context.supabase, context.user.id, 0, { type: "release" });
@@ -329,12 +351,12 @@ async function invoicesPage(context) {
     renderShell(context, "Receipts and transaction statements", "Freelancer reports", `
       ${reportNavigation(context.path)}
       <section class="pages-account-panel">
-        <div class="freelancer-section-heading"><div><span>Successful releases</span><h2>Downloadable records</h2></div></div>
-        <p>Documents are generated only from transaction rows visible to your account. They do not expose another user’s contact or payment details.</p>
+        <div class="freelancer-section-heading"><div><span>Released payments</span><h2>Download statements</h2></div></div>
+        <p>Download a statement for each payment released to you. Statements never include anyone’s contact, card or bank details.</p>
         ${eligible.length ? `<div class="freelancer-document-list">${eligible.map((transaction) => `<article>
           <div><strong>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "GoWorkora contract")}</strong><span>${escapeHtml(new Date(transaction.processed_at || transaction.created_at).toLocaleDateString())}</span><small>Reference ${escapeHtml((transaction.provider_reference || transaction.id).slice(0, 24))}</small></div>
           <div><strong>${escapeHtml(formatMoney(transaction.net_amount_minor, transaction.currency))}</strong><button type="button" data-statement="${transaction.id}">Download statement</button></div>
-        </article>`).join("")}</div>` : '<div class="freelancer-empty-state"><h3>No statements available</h3><p>A statement becomes available after a release transaction succeeds.</p></div>'}
+        </article>`).join("")}</div>` : '<div class="freelancer-empty-state"><h3>No statements available</h3><p>A statement becomes available as soon as a client releases a milestone payment to you.</p></div>'}
       </section>
     `);
     context.root.querySelectorAll("[data-statement]").forEach((button) => {
@@ -382,10 +404,10 @@ async function workDiaryPage(context) {
     const pages = Math.max(1, Math.ceil(diary.count / WORK_DIARY_PAGE_SIZE));
     renderShell(context, "Work diary", "Freelancer reports", `
       ${reportNavigation(context.path)}
-      ${summaryResponse.error ? '<div class="pages-account-status error" role="status">Weekly and monthly totals are unavailable until the latest additive database migration is applied. Diary entries remain available below.</div>' : `<section class="freelancer-diary-summary" aria-label="Work diary summary">
+      ${summaryResponse.error ? '<div class="pages-account-status error" role="status">Weekly and monthly totals are temporarily unavailable. Your diary entries are listed below.</div>' : `<section class="freelancer-diary-summary" aria-label="Work diary summary">
         <article><span>Last 7 days</span><strong>${escapeHtml(formatWorkDuration(diarySummary?.week_minutes || 0))}</strong><small>Recorded contract activity</small></article>
-        <article><span>This month</span><strong>${escapeHtml(formatWorkDuration(diarySummary?.month_minutes || 0))}</strong><small>Server-calculated total</small></article>
-        <article><span>All entries</span><strong>${Number(diarySummary?.total_entries || 0).toLocaleString()}</strong><small>Excludes void activity</small></article>
+        <article><span>This month</span><strong>${escapeHtml(formatWorkDuration(diarySummary?.month_minutes || 0))}</strong><small>Recorded this calendar month</small></article>
+        <article><span>All entries</span><strong>${Number(diarySummary?.total_entries || 0).toLocaleString()}</strong><small>Excludes voided entries</small></article>
       </section>`}
       <section class="freelancer-diary-layout">
         <form id="work-diary-form" class="pages-account-panel pages-account-form">

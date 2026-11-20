@@ -4,3 +4,6 @@
 
 /* Freelancer net received with fee line */
 .transaction-table .transaction-amount{display:flex;flex-direction:column;gap:3px}.transaction-table .transaction-amount small{font-size:11px;font-weight:600}
+
+/* Recent payments: contract title under the label, date column, empty-state action */
+.transaction-table time{font-size:13px;color:var(--ws-text-muted)}.transaction-table article>div small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.payment-empty p{margin:0 auto;max-width:460px;line-height:1.6}.payment-empty a{display:inline-flex;margin-top:16px;border:1px solid var(--nx-line-strong);border-radius:999px;padding:10px 18px;color:var(--nx-text);font-weight:700;text-decoration:none}.payment-empty a:hover{border-color:var(--nx-accent)}.payment-history-link{white-space:nowrap}

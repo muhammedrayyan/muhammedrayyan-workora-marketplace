@@ -16,6 +16,36 @@ import {
 
 const PAGE_SIZE = 30;
 
+// One-line purpose statement shown under each control-centre heading.
+const SECTION_INTROS = {
+  overview: 'Live counts across people, marketplace activity, trust cases, support and payments.',
+  search: 'Find any person, job, contract, case or payment reference across the marketplace.',
+  users: 'Every account on GoWorkora. Open a person to review activity, add notes or restrict access.',
+  clients: 'Client accounts, their companies and hiring activity.',
+  freelancers: 'Freelancer accounts, profile status and marketplace visibility.',
+  companies: 'Client companies, verification status and size.',
+  jobs: 'Every job post with its publication and moderation status. Hide or restore listings here.',
+  proposals: 'Proposals freelancers have submitted, with their current status.',
+  invitations: 'Invitations clients have sent to freelancers and whether they were answered.',
+  contracts: 'Every contract between a client and a freelancer, with its current status.',
+  milestones: 'Milestones across all contracts: funding, submission and approval status.',
+  deliverables: 'Files freelancers submitted against milestones.',
+  'work-diaries': 'Time freelancers recorded against hourly contracts.',
+  messages: 'Messages members reported as unsafe or against the rules.',
+  disputes: 'Open and closed dispute cases. Open a case to review evidence, assign it and record a decision.',
+  reports: 'Safety reports about accounts. Triage, investigate and resolve each case.',
+  support: 'Support requests from members, ordered by response deadline.',
+  payments: 'Every escrow funding, release and refund, with platform fees and provider references.',
+  invoices: 'Statements generated from successful payments.',
+  credits: 'GoSparks and account credit adjustments. Large credits need a second administrator to approve.',
+  content: 'Categories and skills that power job posts and talent search.',
+  settings: 'Platform-wide settings. Changes apply immediately and are audited.',
+  'feature-flags': 'Switch platform features on or off. Changes apply immediately and are audited.',
+  audit: 'A permanent record of every administrator and system action.',
+  system: 'Service health signals reported by the platform.',
+  'admin-team': 'Administrators, their roles and access status.',
+};
+
 const MANAGE_PERMISSIONS = {
   // User detail pages carry the restrict/release controls, which need the action reason field.
   users: 'users.restrict',
@@ -46,7 +76,7 @@ const SECTION_FIELDS = {
   deliverables: ['milestone_id', 'submitted_by_user_id', 'version_number', 'file_name', 'content_type', 'size_bytes', 'created_at'],
   'work-diaries': ['contract_id', 'freelancer_user_id', 'work_date', 'minutes', 'billable', 'status'],
   messages: ['message_id', 'reporter_user_id', 'reason', 'status', 'created_at'],
-  payments: ['transaction_type', 'contract_id', 'amount_minor', 'platform_fee_minor', 'currency', 'status', 'created_at'],
+  payments: ['transaction_type', 'contract_id', 'amount_minor', 'platform_fee_minor', 'currency', 'status', 'provider_reference_suffix', 'created_at'],
   transactions: ['transaction_type', 'contract_id', 'amount_minor', 'currency', 'status', 'provider_reference_suffix', 'created_at'],
   invoices: ['invoice_number', 'contract_id', 'amount_minor', 'currency', 'status', 'created_at'],
   credits: ['user_id', 'credit_type', 'direction', 'amount', 'currency', 'reason_code', 'created_at'],
@@ -73,10 +103,58 @@ function adminMinorMoney(value, currency) {
 }
 
 // Money columns are stored in minor units; GoSpark (application) credits are counts.
+// Columns whose values are stored as machine keys (snake_case enums) and should
+// read as plain words in the console.
+const ENUM_FIELDS = new Set(['status', 'category', 'credit_type', 'direction', 'reason_code', 'role_key', 'transaction_type', 'contract_type', 'visibility', 'priority', 'action', 'entity_table', 'company_size', 'reason', 'experience_level', 'engagement_type']);
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FIELD_LABELS = {
+  job_id: 'Job', contract_id: 'Contract', milestone_id: 'Milestone', message_id: 'Message', entity_id: 'Record',
+  client_user_id: 'Client', freelancer_user_id: 'Freelancer', user_id: 'Account', reporter_user_id: 'Reported by',
+  reported_user_id: 'Reported account', submitted_by_user_id: 'Submitted by', assigned_admin_user_id: 'Assigned to',
+  actor_user_id: 'Performed by', correlation_id: 'Correlation ref', proposed_rate_minor: 'Proposed amount',
+  amount_minor: 'Amount', platform_fee_minor: 'Platform fee', provider_reference_suffix: 'Provider ref',
+  service_deadline_at: 'Respond by', created_at: 'Created', updated_at: 'Updated', submitted_at: 'Submitted',
+  expires_at: 'Expires', due_at: 'Due', work_date: 'Work date', size_bytes: 'Size', content_type: 'File type',
+  version_number: 'Version', role_key: 'Role', flag_key: 'Flag', is_active: 'Active', is_public: 'Public',
+  entity_table: 'Record type', reason_code: 'Reason', credit_type: 'Credit type', moderation_status: 'Moderation',
+  verification_status: 'Verification', country_code: 'Country', company_size: 'Company size', minutes: 'Time',
+};
+
+export function adminFieldLabel(field) {
+  return FIELD_LABELS[field] || safeKeyLabel(String(field).replace(/_minor$/, '').replace(/_at$/, '').replace(/_id$/, ''));
+}
+
+export function adminEnumLabel(value) {
+  const text = String(value ?? '').replace(/[._]+/g, ' ').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : '—';
+}
+
+// UUID references render as a short, copy-friendly code that links to the
+// most useful admin view for that record rather than a wall of raw ids.
+function adminReferenceHref(field, value) {
+  if (field === 'contract_id') return adminCanonicalPath('contracts', null, { q: value });
+  if (field === 'job_id') return adminCanonicalPath('jobs', null, { q: value });
+  if (field === 'milestone_id') return adminCanonicalPath('milestones', null, { q: value });
+  if (/user_id$/.test(field) || field === 'user_id') return adminCanonicalPath('users', value);
+  return adminCanonicalPath('search', null, { q: value });
+}
+
+function adminFieldMarkup(field, row, esc) {
+  const value = row?.[field];
+  if (typeof value === 'string' && UUID_PATTERN.test(value)) {
+    const href = adminReferenceHref(field, value);
+    return `<a class="admin-ref" href="${esc(href)}" data-admin-route="${esc(href)}" title="${esc(value)}"><code>${esc(value.slice(0, 8))}</code></a>`;
+  }
+  return esc(adminFieldValue(field, row));
+}
+
 function adminFieldValue(field, row) {
   const value = row?.[field];
   if (value === null || value === undefined || value === '') return '—';
   if (field.endsWith('_minor')) return adminMinorMoney(value, row.currency);
+  if (field === 'minutes') return `${Math.floor(Number(value) / 60)}h ${Number(value) % 60}m`;
+  if (field === 'size_bytes') { const bytes = Number(value); return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`; }
+  if (ENUM_FIELDS.has(field) || field.endsWith('_status')) return adminEnumLabel(value);
   if (field === 'amount' && row.credit_type) {
     return row.credit_type === 'application' || !row.currency
       ? `${Number(value).toLocaleString('en')} GoSparks`
@@ -216,7 +294,7 @@ function renderSearch(rows, route, esc) {
 
 function renderSystem(payload, esc) {
   const summary = Object.entries(payload || {}).filter(([key]) => key !== 'recent_events');
-  return `<section class="admin-system-grid">${summary.map(([key, value]) => `<article><span>${esc(safeKeyLabel(key))}</span><strong>${esc(compactAdminValue(value))}</strong></article>`).join('')}</section><article class="admin-panel"><div class="admin-panel-heading"><div><span>Sanitized telemetry</span><h2>Recent health events</h2></div></div>${(payload.recent_events || []).length ? `<div class="admin-record-stack">${payload.recent_events.map((event) => `<article><div><strong>${esc(event.component)}</strong><small>${esc(event.safe_message || 'No public detail')}</small></div><span class="admin-status ${statusClass(event.status)}">${esc(event.status)}</span><time>${esc(compactAdminValue(event.observed_at))}</time></article>`).join('')}</div>` : emptyState('No health events', 'The database is reachable; no additional sanitized events are recorded.')}</article>`;
+  return `<section class="admin-system-grid">${summary.map(([key, value]) => `<article><span>${esc(safeKeyLabel(key))}</span><strong>${esc(compactAdminValue(value))}</strong></article>`).join('')}</section><article class="admin-panel"><div class="admin-panel-heading"><div><span>Service signals</span><h2>Recent health events</h2></div></div>${(payload.recent_events || []).length ? `<div class="admin-record-stack">${payload.recent_events.map((event) => `<article><div><strong>${esc(event.component)}</strong><small>${esc(event.safe_message || 'No public detail')}</small></div><span class="admin-status ${statusClass(event.status)}">${esc(event.status)}</span><time>${esc(compactAdminValue(event.observed_at))}</time></article>`).join('')}</div>` : emptyState('No health events', 'All services are reporting normally. New health events will appear here.')}</article>`;
 }
 
 function renderCredits(payload, route, permissions, esc) {
@@ -227,7 +305,7 @@ function renderCredits(payload, route, permissions, esc) {
   return `<section class="admin-detail-stack">
     ${canIssue ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Immutable ledger</span><h2>Issue a controlled credit</h2></div><strong>Recent MFA required</strong></div><p>Application credits are GoSparks. Monetary credit amounts are entered in minor currency units and never alter payment records.</p><form id="admin-credit-form" class="admin-form admin-credit-form"><label>User ID<input name="user_id" required pattern="[0-9a-fA-F\\-]{36}" placeholder="Authenticated user UUID"></label><label>Credit type<select name="credit_type"><option value="application">GoSparks application credit</option><option value="promotional">Promotional monetary credit</option><option value="client_spending">Client spending credit</option><option value="financial_adjustment">Financial adjustment</option></select></label><label>Amount<input name="amount" type="number" min="1" step="1" required></label><label>Currency<input name="currency" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="USD (not used for GoSparks)"></label><label>Reason code<input name="reason_code" value="service_adjustment" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input name="expires_at" type="datetime-local"></label><label class="admin-form-wide">Internal note<textarea name="internal_note" maxlength="10000" placeholder="Non-secret operational context"></textarea></label><button type="submit">Submit credit request</button></form></article>` : ''}
     <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>User ${esc(String(request.user_id).slice(0, 12))}… · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
-    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Append only</span><h2>Credit ledger</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(safeKeyLabel(entry.credit_type))}</span><code>${esc(String(entry.id).slice(0, 18))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(safeKeyLabel(field))}</dt><dd>${esc(adminFieldValue(field, entry))}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<div class="admin-row-actions"><button type="button" data-credit-reverse="${esc(entry.id)}">Create reversal</button></div>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Ledger entries appear only after an authorized, idempotent adjustment posts.')}</article>
+    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Permanent record</span><h2>Credit history</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(adminEnumLabel(entry.credit_type))}</span><code title="${esc(entry.id)}">${esc(String(entry.id).slice(0, 8))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd>${adminFieldMarkup(field, entry, esc)}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<div class="admin-row-actions"><button type="button" data-credit-reverse="${esc(entry.id)}">Create reversal</button></div>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Credit adjustments appear here once they are approved and posted.')}</article>
   </section>`;
 }
 
@@ -239,7 +317,7 @@ function renderDisputeDetail(detail, permissions, esc) {
   const transitions = adminDisputeTransitions(dispute.status);
   const assignees = detail.eligible_assignees || [];
   return `<section class="admin-detail-stack admin-dispute-detail">
-    <article class="admin-panel"><a href="${esc(adminCanonicalPath('disputes'))}" data-admin-route="${esc(adminCanonicalPath('disputes'))}">← Dispute queue</a><div class="admin-panel-heading"><div><span>${esc(dispute.category)}</span><h2>${esc(contract.title || 'Contract dispute')}</h2></div><span class="admin-status ${statusClass(dispute.status)}">${esc(safeKeyLabel(dispute.status))}</span></div><p>${esc(dispute.reason)}</p><dl class="admin-case-facts">${[['Dispute ID', dispute.id], ['Contract ID', dispute.contract_id], ['Milestone ID', dispute.milestone_id], ['Opened by', dispute.opened_by_user_id], ['Assigned admin', dispute.assigned_admin_user_id], ['Created', compactAdminValue(dispute.created_at)], ['Updated', compactAdminValue(dispute.updated_at)]].map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(compactAdminValue(value))}</dd></div>`).join('')}</dl>${(detail.participants || []).length ? `<section class="admin-mini-metrics">${detail.participants.map((person) => `<div><strong>${esc(person.display_name || 'Account')}</strong><span>${esc(safeKeyLabel(person.role))} · ${esc(safeKeyLabel(person.account_status))}</span></div>`).join('')}</section>` : ''}</article>
+    <article class="admin-panel"><a href="${esc(adminCanonicalPath('disputes'))}" data-admin-route="${esc(adminCanonicalPath('disputes'))}">← Dispute queue</a><div class="admin-panel-heading"><div><span>${esc(adminEnumLabel(dispute.category))}</span><h2>${esc(contract.title || 'Contract dispute')}</h2></div><span class="admin-status ${statusClass(dispute.status)}">${esc(safeKeyLabel(dispute.status))}</span></div><p>${esc(dispute.reason)}</p><dl class="admin-case-facts">${[['Case reference', 'id'], ['Contract', 'contract_id'], ['Milestone', 'milestone_id'], ['Opened by', 'opened_by_user_id'], ['Assigned to', 'assigned_admin_user_id'], ['Opened', 'created_at'], ['Last updated', 'updated_at']].map(([label, field]) => `<div><dt>${esc(label)}</dt><dd>${field === 'id' ? `<code title="${esc(dispute.id)}">${esc(String(dispute.id).slice(0, 8))}</code>` : adminFieldMarkup(field, dispute, esc)}</dd></div>`).join('')}</dl>${(detail.participants || []).length ? `<section class="admin-mini-metrics">${detail.participants.map((person) => `<div><strong>${esc(person.display_name || 'Account')}</strong><span>${esc(safeKeyLabel(person.role))} · ${esc(safeKeyLabel(person.account_status))}</span></div>`).join('')}</section>` : ''}</article>
     ${canManage ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Audited workflow</span><h2>Assignment and resolution</h2></div><strong>Recent MFA required</strong></div><div class="admin-case-actions"><form id="admin-dispute-assignment" class="admin-form"><label>Eligible administrator<select name="admin_user_id" required><option value="">Choose an administrator</option>${assignees.map((admin) => `<option value="${esc(admin.user_id)}" ${admin.user_id === dispute.assigned_admin_user_id ? 'selected' : ''}>${esc(admin.display_name || String(admin.user_id).slice(0, 8))} · ${esc(adminRoleLabel(admin.role_key))}</option>`).join('')}</select></label><button type="submit">Assign case</button></form>${transitions.length ? `<form id="admin-dispute-transition" class="admin-form"><label>Next legal status<select name="status">${transitions.map((status) => `<option value="${esc(status)}">${esc(safeKeyLabel(status))}</option>`).join('')}</select></label><label>Public note<textarea name="public_note" maxlength="2000"></textarea></label><label>Internal resolution note<textarea name="internal_note" minlength="10" maxlength="10000" required></textarea></label><label>Resolution action (when applicable)<input name="resolution_action" maxlength="500"></label>${contract.status === 'disputed' ? `<label>Contract after resolution<select name="contract_outcome"><option value="restore">Lift the hold (contract continues as before)</option><option value="completed">Mark contract completed</option><option value="cancelled">Cancel contract</option></select><small>Applies when the case is resolved or cancelled and no other dispute on this contract is open. Funds never move automatically.</small></label>` : ''}<button type="submit">Update dispute status</button></form>` : '<p>This case has no further legal state transition.</p>'}</div></article>` : ''}
     ${canManage && contract.id && contract.status === 'disputed' && /^(resolved_|closed$|cancelled$)/.test(dispute.status) ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Contract outcome</span><h2>The contract is still on dispute hold</h2></div><strong>Recent MFA required</strong></div><p>The case is ${esc(safeKeyLabel(dispute.status).toLowerCase())}, but the contract is still held — another dispute on it may be open, or the hold came from a payment chargeback. Once no dispute is open, apply the outcome so both participants can continue or close it. Funds never move automatically.</p><div class="admin-row-actions"><button type="button" data-dispute-contract-state="active">Return contract to active</button><button type="button" data-dispute-contract-state="completed">Mark contract completed</button><button type="button" data-dispute-contract-state="cancelled">Cancel contract</button></div></article>` : ''}
     <article class="admin-panel"><div class="admin-panel-heading"><div><span>Case chronology</span><h2>Events</h2></div><strong>${esc(String((detail.events || []).length))}</strong></div>${(detail.events || []).length ? `<div class="admin-timeline">${detail.events.map((event) => `<article><span aria-hidden="true"></span><div><strong>${esc(safeKeyLabel(event.event_type))}</strong><small>${esc(compactAdminValue(event.created_at))}</small><p>${esc(event.public_note || event.internal_note || 'Recorded case event')}</p>${event.from_status || event.to_status ? `<small>${esc(safeKeyLabel(event.from_status || 'start'))} → ${esc(safeKeyLabel(event.to_status || 'current'))}</small>` : ''}</div></article>`).join('')}</div>` : emptyState('No case events', 'Case history will appear as participants and administrators act.')}</article>
@@ -263,8 +341,8 @@ function renderResourceRows(section, payload, route, permissions, esc) {
     const id = rowIdentity(row);
     const actions = canManage ? resourceActionOptions(section, row) : [];
     return `<article class="admin-resource-row" ${route.selected === id ? 'data-selected="true"' : ''}>
-      <div class="admin-resource-id"><span>${esc(safeKeyLabel(section.replace(/s$/, '')))}</span><code>${esc(String(id || 'record').slice(0, 18))}</code></div>
-      <dl>${fields.map((field) => `<div><dt>${esc(safeKeyLabel(field.replace(/_minor$/, '')))}</dt><dd class="${field === 'status' || field.endsWith('_status') ? `admin-status ${statusClass(row[field])}` : ''}">${esc(adminFieldValue(field, row))}</dd></div>`).join('')}</dl>
+      <div class="admin-resource-id"><span>${esc(safeKeyLabel(section.replace(/s$/, '')))}</span><code title="${esc(id)}">${esc(UUID_PATTERN.test(String(id)) ? String(id).slice(0, 8) : String(id || 'record').slice(0, 24))}</code></div>
+      <dl>${fields.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd class="${field === 'status' || field.endsWith('_status') ? `admin-status ${statusClass(row[field])}` : ''}">${adminFieldMarkup(field, row, esc)}</dd></div>`).join('')}</dl>
       ${actions.length ? `<div class="admin-row-actions">${actions.map(([action, label]) => `<button type="button" data-resource-action="${esc(action)}" data-resource-id="${esc(id)}">${esc(label)}</button>`).join('')}</div>` : ''}
       ${section === 'reports' && canManage && !['resolved','dismissed'].includes(row.status) ? `<div class="admin-row-actions"><button type="button" data-report-action="${row.status === 'submitted' ? 'triaged' : row.status === 'triaged' ? 'investigating' : 'resolved'}" data-resource-id="${esc(id)}">Advance case</button><button type="button" data-report-action="dismissed" data-resource-id="${esc(id)}">Dismiss</button></div>` : ''}
       ${section === 'disputes' ? `<a href="${esc(adminCanonicalPath('disputes', id))}" data-admin-route="${esc(adminCanonicalPath('disputes', id))}">Open dispute case →</a>` : ''}
@@ -319,10 +397,10 @@ export function adminControlMarkup({ route, view, esc }) {
   const detailTitle = route.section === 'disputes' ? 'Dispute case' : 'User detail';
   return `<section class="admin-control" data-admin-section="${esc(route.section)}">
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
-    <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${esc(context.aal?.toUpperCase() || 'AAL1')} · ${context.recent_mfa ? 'Recently verified' : 'Step-up required'}</small></footer></aside>
+    <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
     <main class="admin-main">
       <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Step-up current' : 'Step-up required'}</span></div></header>
-      <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id ? 'A permission-scoped operational summary with audited controls.' : 'Database-connected records, safe states, and permission-scoped actions.')}</p></div>${managePermission && permissions.includes(managePermission) ? '<label class="admin-reason"><span>Required action reason</span><input id="admin-action-reason" minlength="10" maxlength="10000" placeholder="Explain why this administrative action is needed"></label>' : ''}</section>
+      <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div>${managePermission && permissions.includes(managePermission) ? '<label class="admin-reason"><span>Required action reason</span><input id="admin-action-reason" minlength="10" maxlength="10000" placeholder="Explain why this administrative action is needed"></label>' : ''}</section>
       ${filterMarkup(route, esc)}
       <section class="admin-page-content">${content}</section>
     </main>
@@ -467,7 +545,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
       }));
       onNotice(response?.approval_required
         ? 'The credit request is awaiting a different authorized approver.'
-        : 'The credit was posted to the immutable ledger.');
+        : 'Credit posted. It now appears in the credit history.');
       await onReload();
     });
   });
@@ -475,7 +553,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const reason = assertReason(onError); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_approve_credit', { p_request_id: button.dataset.creditApprove, p_reason: reason }));
-      onNotice('The independently approved credit was posted to the ledger.'); await onReload();
+      onNotice('Credit approved and posted to the account.'); await onReload();
     });
   }));
   document.querySelectorAll('[data-credit-reverse]').forEach((button) => button.addEventListener('click', () => {

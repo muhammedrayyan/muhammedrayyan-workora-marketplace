@@ -31,8 +31,22 @@ function formatMoney(amountMinor, currency = "USD") {
 }
 
 function humanStatus(value) {
-  return String(value || "unknown").replaceAll("_", " ");
+  const text = String(value || "unknown").replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const TRANSACTION_LABELS = {
+  funding: "Milestone funded",
+  release: "Payment released",
+  refund: "Refund",
+  fee: "Platform fee",
+  adjustment: "Adjustment",
+};
+
+function transactionLabel(type) {
+  return TRANSACTION_LABELS[type] || humanStatus(type);
+}
+
 
 function formatDate(value, fallback = "Not available") {
   if (!value) return fallback;
@@ -219,14 +233,14 @@ async function loadClientDashboardData(supabase, userId) {
 export function clientDashboardMetrics(data) {
   const proposalDestination = data.canManageJobs === false ? "/app/jobs" : "/app/proposals";
   return [
-    ["Active jobs", data.jobs.filter((job) => ["published", "paused"].includes(job.status)).length, "/app/jobs?status=published", "Published and paused hiring work"],
-    ["Draft jobs", data.jobs.filter((job) => job.status === "draft").length, "/app/jobs?status=draft", "Job posts ready to continue"],
-    ["New applications", data.proposals.filter((proposal) => proposal.status === "submitted").length, `${proposalDestination}${data.canManageJobs === false ? "" : "?status=submitted"}`, data.canManageJobs === false ? "Job-manager access is required" : "Proposals awaiting review"],
-    ["Shortlisted candidates", data.proposals.filter((proposal) => ["shortlisted", "interview"].includes(proposal.status)).length, `${proposalDestination}${data.canManageJobs === false ? "" : "?status=shortlisted"}`, data.canManageJobs === false ? "Job-manager access is required" : "Candidates in active consideration"],
-    ["Active contracts", data.contracts.filter((contract) => ["pending_funding", "active", "paused", "disputed"].includes(contract.status)).length, "/app/contracts?status=active", "Protected client engagements"],
-    ["Pending approvals", data.milestones.filter((milestone) => milestone.status === "submitted").length, "/app/contracts?attention=submitted", "Submitted milestones to review"],
-    ["Upcoming payments", data.transactions.filter((transaction) => ["pending", "processing"].includes(transaction.status)).length, "/app/payments?status=pending", "Payment records not yet complete"],
-    ["Unread messages", data.conversations.reduce((total, conversation) => total + Number(conversation.unread_count || 0), 0), "/app/messages", "New messages in eligible conversations"],
+    ["Active jobs", data.jobs.filter((job) => ["published", "paused"].includes(job.status)).length, "/app/jobs?status=published", "Published or paused job posts"],
+    ["Draft jobs", data.jobs.filter((job) => job.status === "draft").length, "/app/jobs?status=draft", "Drafts you can finish and publish"],
+    ["New proposals", data.proposals.filter((proposal) => proposal.status === "submitted").length, `${proposalDestination}${data.canManageJobs === false ? "" : "?status=submitted"}`, data.canManageJobs === false ? "Ask a company owner for hiring-manager access" : "Submitted and waiting for your review"],
+    ["Shortlisted candidates", data.proposals.filter((proposal) => ["shortlisted", "interview"].includes(proposal.status)).length, `${proposalDestination}${data.canManageJobs === false ? "" : "?status=shortlisted"}`, data.canManageJobs === false ? "Ask a company owner for hiring-manager access" : "Shortlisted or in interview"],
+    ["Active contracts", data.contracts.filter((contract) => ["pending_funding", "active", "paused", "disputed"].includes(contract.status)).length, "/app/contracts?status=active", "Work in progress, including funding and disputes"],
+    ["Pending approvals", data.milestones.filter((milestone) => milestone.status === "submitted").length, "/app/contracts?attention=submitted", "Delivered work waiting for your approval"],
+    ["Payments processing", data.transactions.filter((transaction) => ["pending", "processing"].includes(transaction.status)).length, "/app/payments?status=pending", "Escrow funding or releases still in progress"],
+    ["Unread messages", data.conversations.reduce((total, conversation) => total + Number(conversation.unread_count || 0), 0), "/app/messages", "Across all your conversations"],
   ];
 }
 
@@ -237,7 +251,7 @@ function renderMetricCards(metrics) {
 
 export async function renderClientDashboard(context, shell, bindRoutes) {
   const { root, path, role, onNavigate } = context;
-  root.innerHTML = shell("Run hiring from one accountable workspace.", "Client command center", '<div class="pages-account-status">Loading your protected hiring data…</div>', { role, path });
+  root.innerHTML = shell("Your hiring at a glance.", "Client dashboard", '<div class="pages-account-status">Loading your hiring dashboard…</div>', { role, path });
   bindRoutes(root, onNavigate);
   try {
     const data = await loadClientDashboardData(context.supabase, context.user.id);
@@ -268,37 +282,37 @@ export async function renderClientDashboard(context, shell, bindRoutes) {
       : data.canRecruit
         ? '<a href="/find-talent" data-account-route="/find-talent">Find talent</a>'
         : '<a href="/app/company" data-account-route="/app/company">Review company access</a>';
-    root.innerHTML = shell("Run hiring from one accountable workspace.", "Client command center", `
+    root.innerHTML = shell("Your hiring at a glance.", "Client dashboard", `
       <section class="client-command-hero">
-        <div><span>Hiring workspace</span><h2>${escapeHtml(data.company?.name || "Your GoWorkora company")}</h2><p>Publish roles, evaluate applicants, invite professionals and move approved work through contracts, milestones and payments.</p></div>
+        <div><span>Hiring workspace</span><h2>${escapeHtml(data.company?.name || "Your GoWorkora company")}</h2><p>Post jobs, review proposals, invite professionals and pay for approved work through escrow-protected milestones.</p></div>
         <div>${primaryAction}<a href="/find-talent" data-account-route="/find-talent">Find talent</a></div>
       </section>
       ${renderMetricCards(metrics)}
       <section class="client-dashboard-layout">
         <div class="client-dashboard-main">
           <section class="client-dashboard-panel">
-            <header><div><span>Hiring pipeline</span><h2>Recent applications</h2></div>${applicationPanelAction}</header>
+            <header><div><span>Hiring pipeline</span><h2>Recent proposals</h2></div>${applicationPanelAction}</header>
             ${recentProposals.length ? `<div class="client-candidate-list">${recentProposals.map((proposal) => {
               const profile = profileMap.get(proposal.freelancer_user_id);
               const job = jobMap.get(proposal.job_id);
               const publicName = safePublicDisplayName(profile?.display_name);
-              return `<article><span class="client-avatar" aria-hidden="true">${escapeHtml(publicName.slice(0, 2).toUpperCase())}</span><div><strong>${escapeHtml(publicName)}</strong><small>${escapeHtml(safePublicProfessionalTitle(profile?.professional_title, "Public profile unavailable"))}</small><p>${escapeHtml(job?.title || "Job no longer available")}</p></div><div><span class="client-status">${escapeHtml(humanStatus(proposal.status))}</span><a href="/app/proposals/${escapeHtml(proposal.id)}" data-account-route="/app/proposals/${escapeHtml(proposal.id)}">Open application</a></div></article>`;
-            }).join("")}</div>` : `<div class="client-empty"><h3>No applications yet</h3><p>${data.canManageJobs ? "New proposals for jobs your account manages will appear here." : "Proposal decisions are available to company owners, administrators and hiring managers."}</p>${emptyApplicationAction}</div>`}
+              return `<article><span class="client-avatar" aria-hidden="true">${escapeHtml(publicName.slice(0, 2).toUpperCase())}</span><div><strong>${escapeHtml(publicName)}</strong><small>${escapeHtml(safePublicProfessionalTitle(profile?.professional_title, "Public profile unavailable"))}</small><p>${escapeHtml(job?.title || "Job no longer available")}</p></div><div><span class="client-status">${escapeHtml(humanStatus(proposal.status))}</span><a href="/app/proposals/${escapeHtml(proposal.id)}" data-account-route="/app/proposals/${escapeHtml(proposal.id)}">Open proposal</a></div></article>`;
+            }).join("")}</div>` : `<div class="client-empty"><h3>No proposals yet</h3><p>${data.canManageJobs ? "New proposals for jobs your account manages will appear here." : "Only company owners, administrators and hiring managers can review proposals."}</p>${emptyApplicationAction}</div>`}
           </section>
           <section class="client-dashboard-panel">
-            <header><div><span>Job portfolio</span><h2>Managed jobs</h2></div><a href="/app/jobs" data-account-route="/app/jobs">Open all jobs</a></header>
-            ${recentJobs.length ? `<div class="client-job-list">${recentJobs.map((job) => `<a href="/app/jobs/${escapeHtml(job.slug)}" data-account-route="/app/jobs/${escapeHtml(job.slug)}"><div><strong>${escapeHtml(job.title)}</strong><small>${escapeHtml(job.category)} · updated ${escapeHtml(formatDate(job.updated_at))}</small></div><span class="client-status">${escapeHtml(humanStatus(job.status))}</span><b aria-hidden="true">→</b></a>`).join("")}</div>` : `<div class="client-empty"><h3>No jobs available</h3><p>${data.canManageJobs ? "Start with a draft and publish only when the role is ready." : "Company jobs will appear here when a hiring manager creates them."}</p>${emptyJobAction}</div>`}
+            <header><div><span>Job posts</span><h2>Your jobs</h2></div><a href="/app/jobs" data-account-route="/app/jobs">Open all jobs</a></header>
+            ${recentJobs.length ? `<div class="client-job-list">${recentJobs.map((job) => `<a href="/app/jobs/${escapeHtml(job.slug)}" data-account-route="/app/jobs/${escapeHtml(job.slug)}"><div><strong>${escapeHtml(job.title)}</strong><small>${escapeHtml(job.category)} · updated ${escapeHtml(formatDate(job.updated_at))}</small></div><span class="client-status">${escapeHtml(humanStatus(job.status))}</span><b aria-hidden="true">→</b></a>`).join("")}</div>` : `<div class="client-empty"><h3>No jobs yet</h3><p>${data.canManageJobs ? "Write a draft brief now and publish it when you are ready for proposals." : "Company jobs will appear here when a hiring manager creates them."}</p>${emptyJobAction}</div>`}
           </section>
         </div>
         <aside class="client-dashboard-rail">
-          <section><span>Company readiness</span><h2>${data.company ? "Profile connected" : "Setup required"}</h2><dl><div><dt>Company</dt><dd>${escapeHtml(data.company?.name || "Not configured")}</dd></div><div><dt>Your access</dt><dd>${escapeHtml(humanStatus(data.companyRole || "independent client"))}</dd></div><div><dt>Saved talent</dt><dd>${data.savedTalentCount.toLocaleString()}</dd></div></dl><a href="/app/company" data-account-route="/app/company">Manage company</a></section>
-          <section><span>Financial activity</span><h2>${spend.length ? spend.map((item) => formatMoney(item.amountMinor, item.currency)).join(" · ") : "No processed spend"}</h2><p>Totals remain separated by currency and come from transaction records visible to this account.</p><a href="/app/reports" data-account-route="/app/reports">Open reports</a></section>
-          <section><span>Actions waiting</span><h2>${attentionMilestones.length.toLocaleString()} milestone${attentionMilestones.length === 1 ? "" : "s"}</h2>${attentionMilestones.length ? `<ul>${attentionMilestones.map((milestone) => `<li><strong>${escapeHtml(milestone.title)}</strong><small>${escapeHtml(humanStatus(milestone.status))} · ${escapeHtml(formatMoney(milestone.amount_minor, milestone.currency))}</small></li>`).join("")}</ul>` : "<p>No milestone actions need attention.</p>"}<a href="/app/contracts" data-account-route="/app/contracts">Review contracts</a></section>
+          <section><span>Company</span><h2>${data.company ? "Company profile set up" : "Add your company"}</h2><dl><div><dt>Company</dt><dd>${escapeHtml(data.company?.name || "Not configured")}</dd></div><div><dt>Your access</dt><dd>${escapeHtml(humanStatus(data.companyRole || "independent_client"))}</dd></div><div><dt>Saved talent</dt><dd>${data.savedTalentCount.toLocaleString()}</dd></div></dl><a href="/app/company" data-account-route="/app/company">Manage company</a></section>
+          <section><span>Spend to date</span><h2>${spend.length ? spend.map((item) => formatMoney(item.amountMinor, item.currency)).join(" · ") : "No spend yet"}</h2><p>Milestones you funded, less refunds. Each currency is totalled separately.</p><a href="/app/reports" data-account-route="/app/reports">Open reports</a></section>
+          <section><span>Needs your action</span><h2>${attentionMilestones.length.toLocaleString()} milestone${attentionMilestones.length === 1 ? "" : "s"}</h2>${attentionMilestones.length ? `<ul>${attentionMilestones.map((milestone) => `<li><strong>${escapeHtml(milestone.title)}</strong><small>${escapeHtml(humanStatus(milestone.status))} · ${escapeHtml(formatMoney(milestone.amount_minor, milestone.currency))}</small></li>`).join("")}</ul>` : "<p>Nothing needs your attention right now.</p>"}<a href="/app/contracts" data-account-route="/app/contracts">Review contracts</a></section>
         </aside>
       </section>`, { role, path });
     bindRoutes(root, onNavigate);
   } catch (error) {
-    root.innerHTML = shell("Run hiring from one accountable workspace.", "Client command center", `<section class="pages-account-panel client-empty"><h2>Hiring data is temporarily unavailable</h2><p>${escapeHtml(safeMessage(error, "Your client workspace could not be loaded."))}</p><div class="pages-account-button-row"><a href="/app/jobs" data-account-route="/app/jobs">Open jobs</a><a href="/app/support" data-account-route="/app/support">Contact support</a></div></section>`, { role, path });
+    root.innerHTML = shell("Your hiring at a glance.", "Client dashboard", `<section class="pages-account-panel client-empty"><h2>We couldn’t load your dashboard</h2><p>${escapeHtml(safeMessage(error, "Your client workspace could not be loaded."))}</p><div class="pages-account-button-row"><a href="/app/jobs" data-account-route="/app/jobs">Open jobs</a><a href="/app/support" data-account-route="/app/support">Contact support</a></div></section>`, { role, path });
     bindRoutes(root, onNavigate);
   }
 }
@@ -347,7 +361,7 @@ function statementDocument(transaction, contract, company) {
 
 async function reportsOverview(context, shell, bindRoutes) {
   const { root, role, path, onNavigate } = context;
-  root.innerHTML = shell("Know where hiring spend and delivery stand.", "Client reports", `${reportNavigation(path)}<div class="pages-account-status">Loading client reports…</div>`, { role, path });
+  root.innerHTML = shell("Spending and delivery reports", "Client reports", `${reportNavigation(path)}<div class="pages-account-status">Loading client reports…</div>`, { role, path });
   bindRoutes(root, onNavigate);
   try {
     const data = await loadClientReportData(context.supabase, context.user.id);
@@ -355,14 +369,14 @@ async function reportsOverview(context, shell, bindRoutes) {
     const active = data.contracts.filter((contract) => ["pending_funding", "active", "paused", "disputed"].includes(contract.status)).length;
     const completed = data.contracts.filter((contract) => contract.status === "completed").length;
     const deliveryRows = clientDeliveryRows(data.contracts, data.milestones, data.freelancerProfiles);
-    root.innerHTML = shell("Know where hiring spend and delivery stand.", "Client reports", `
+    root.innerHTML = shell("Spending and delivery reports", "Client reports", `
       ${reportNavigation(path)}
-      <section class="client-report-summary"><article><span>Processed spend</span><strong>${spend.length ? spend.map((item) => formatMoney(item.amountMinor, item.currency)).join(" · ") : "No activity"}</strong><small>Funded milestones, less refunds</small></article><article><span>Active contracts</span><strong>${active}</strong><small>Pending funding, active, paused or disputed</small></article><article><span>Completed contracts</span><strong>${completed}</strong><small>Finished hiring engagements</small></article><article><span>Payment records</span><strong>${data.transactionCount.toLocaleString()}</strong><small>Visible through participant RLS</small></article></section>
-      <section class="pages-account-grid client-report-links"><a href="/app/reports/transactions" data-account-route="/app/reports/transactions"><strong>Transaction history</strong><span>Review status, contract and currency without combining currencies.</span><small>Open transactions →</small></a><a href="/app/reports/invoices" data-account-route="/app/reports/invoices"><strong>Payment statements</strong><span>Download records created only from successful transactions.</span><small>Open statements →</small></a><a href="/app/payments" data-account-route="/app/payments"><strong>Payment actions</strong><span>Fund eligible milestones through the configured Stripe workflow.</span><small>Open payments →</small></a></section>
-      <section class="pages-account-panel client-delivery-report"><div class="client-section-heading"><div><span>Delivery performance</span><h2>Contracts and professional progress</h2></div><a href="/app/contracts" data-account-route="/app/contracts">Open contracts</a></div>${deliveryRows.length ? `<div class="client-delivery-list">${deliveryRows.map((row) => `<a href="/app/contracts/${escapeHtml(row.contractId)}" data-account-route="/app/contracts/${escapeHtml(row.contractId)}"><div class="client-delivery-person"><strong>${escapeHtml(row.professionalName)}</strong><span>${escapeHtml(row.professionalTitle)}</span><small>${row.averageRating > 0 ? `${row.averageRating.toFixed(2)} published rating · ` : ""}${row.completedContractsCount.toLocaleString()} completed marketplace contract${row.completedContractsCount === 1 ? "" : "s"}</small></div><div class="client-delivery-progress"><div><span>${escapeHtml(row.title)}</span><strong>${row.totalValueMinor != null ? escapeHtml(formatMoney(row.totalValueMinor, row.currency)) : row.hourlyRateMinor != null ? `${escapeHtml(formatMoney(row.hourlyRateMinor, row.currency))}/hr` : "Terms unavailable"}</strong></div><div class="client-progress-track" role="progressbar" aria-label="${escapeHtml(row.title)} milestone progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.progressPercent}"><span style="width:${row.progressPercent}%"></span></div><small>${row.completedMilestones}/${row.milestoneCount} milestones approved or released${row.submittedMilestones ? ` · ${row.submittedMilestones} awaiting review` : ""}${row.revisionMilestones ? ` · ${row.revisionMilestones} in revision` : ""}</small></div><span class="client-status">${escapeHtml(humanStatus(row.status))}</span><b aria-hidden="true">→</b></a>`).join("")}</div>` : '<div class="client-empty"><h3>No contract delivery data</h3><p>Milestone progress appears after a proposal is hired into a contract.</p><a href="/app/proposals" data-account-route="/app/proposals">Review applications</a></div>'}</section>`, { role, path });
+      <section class="client-report-summary"><article><span>Spend to date</span><strong>${spend.length ? spend.map((item) => formatMoney(item.amountMinor, item.currency)).join(" · ") : "No spend yet"}</strong><small>Funded milestones, less refunds</small></article><article><span>Active contracts</span><strong>${active}</strong><small>Awaiting funding, in progress, paused or disputed</small></article><article><span>Completed contracts</span><strong>${completed}</strong><small>Work delivered and paid</small></article><article><span>Payment records</span><strong>${data.transactionCount.toLocaleString()}</strong><small>Across all your contracts</small></article></section>
+      <section class="pages-account-grid client-report-links"><a href="/app/reports/transactions" data-account-route="/app/reports/transactions"><strong>Transaction history</strong><span>Every funding, release and refund, with its contract and status.</span><small>Open transactions →</small></a><a href="/app/reports/invoices" data-account-route="/app/reports/invoices"><strong>Payment statements</strong><span>Download a statement for any successful payment.</span><small>Open statements →</small></a><a href="/app/payments" data-account-route="/app/payments"><strong>Payment actions</strong><span>Fund milestones into escrow and release payment for approved work.</span><small>Open payments →</small></a></section>
+      <section class="pages-account-panel client-delivery-report"><div class="client-section-heading"><div><span>Delivery</span><h2>Progress by contract</h2></div><a href="/app/contracts" data-account-route="/app/contracts">Open contracts</a></div>${deliveryRows.length ? `<div class="client-delivery-list">${deliveryRows.map((row) => `<a href="/app/contracts/${escapeHtml(row.contractId)}" data-account-route="/app/contracts/${escapeHtml(row.contractId)}"><div class="client-delivery-person"><strong>${escapeHtml(row.professionalName)}</strong><span>${escapeHtml(row.professionalTitle)}</span><small>${row.averageRating > 0 ? `${row.averageRating.toFixed(2)} average rating · ` : ""}${row.completedContractsCount.toLocaleString()} completed contract${row.completedContractsCount === 1 ? "" : "s"}</small></div><div class="client-delivery-progress"><div><span>${escapeHtml(row.title)}</span><strong>${row.totalValueMinor != null ? escapeHtml(formatMoney(row.totalValueMinor, row.currency)) : row.hourlyRateMinor != null ? `${escapeHtml(formatMoney(row.hourlyRateMinor, row.currency))}/hr` : "Terms unavailable"}</strong></div><div class="client-progress-track" role="progressbar" aria-label="${escapeHtml(row.title)} milestone progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.progressPercent}"><span style="width:${row.progressPercent}%"></span></div><small>${row.completedMilestones}/${row.milestoneCount} milestones approved or released${row.submittedMilestones ? ` · ${row.submittedMilestones} awaiting review` : ""}${row.revisionMilestones ? ` · ${row.revisionMilestones} in revision` : ""}</small></div><span class="client-status">${escapeHtml(humanStatus(row.status))}</span><b aria-hidden="true">→</b></a>`).join("")}</div>` : '<div class="client-empty"><h3>No contracts yet</h3><p>Milestone progress appears here once you hire a freelancer from a proposal.</p><a href="/app/proposals" data-account-route="/app/proposals">Review proposals</a></div>'}</section>`, { role, path });
     bindRoutes(root, onNavigate);
   } catch (error) {
-    root.innerHTML = shell("Know where hiring spend and delivery stand.", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel client-empty"><h2>Reports unavailable</h2><p>${escapeHtml(safeMessage(error, "Client reports could not be loaded."))}</p></section>`, { role, path });
+    root.innerHTML = shell("Spending and delivery reports", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel client-empty"><h2>Reports unavailable</h2><p>${escapeHtml(safeMessage(error, "Client reports could not be loaded."))}</p></section>`, { role, path });
     bindRoutes(root, onNavigate);
   }
 }
@@ -371,30 +385,30 @@ async function transactionsPage(context, shell, bindRoutes) {
   const { root, role, path, onNavigate } = context;
   const params = new URLSearchParams(context.search || "");
   const page = Math.max(0, Number(params.get("page") || 1) - 1);
-  root.innerHTML = shell("Client transaction history", "Client reports", `${reportNavigation(path)}<div class="pages-account-status">Loading payment records…</div>`, { role, path });
+  root.innerHTML = shell("Transaction history", "Client reports", `${reportNavigation(path)}<div class="pages-account-status">Loading payment records…</div>`, { role, path });
   bindRoutes(root, onNavigate);
   try {
     const data = await loadClientReportData(context.supabase, context.user.id, page);
     const contractMap = new Map(data.contracts.map((contract) => [contract.id, contract]));
     const pages = Math.max(1, Math.ceil(data.transactionCount / CLIENT_TRANSACTION_PAGE_SIZE));
-    root.innerHTML = shell("Client transaction history", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel"><div class="client-section-heading"><div><span>Authoritative records</span><h2>${data.transactionCount.toLocaleString()} payment event${data.transactionCount === 1 ? "" : "s"}</h2></div><button id="client-download-transactions" type="button" ${data.transactions.length ? "" : "disabled"}>Download this page (CSV)</button></div>${data.transactions.length ? `<div class="client-transaction-list">${data.transactions.map((transaction) => `<article><div><strong>${escapeHtml(humanStatus(transaction.transaction_type))}</strong><span>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "Contract unavailable")}</span><small>${escapeHtml(formatDate(transaction.processed_at || transaction.created_at))}</small></div><div><span class="client-status">${escapeHtml(humanStatus(transaction.status))}</span><strong>${escapeHtml(formatMoney(transaction.amount_minor, transaction.currency))}</strong><small>${escapeHtml(transaction.currency)}</small></div></article>`).join("")}</div>` : '<div class="client-empty"><h3>No payment records</h3><p>Transactions will appear only after a trusted payment workflow creates them.</p></div>'}<div class="client-pagination"><span>Page ${Math.min(page + 1, pages)} of ${pages}</span><div>${page > 0 ? `<a href="/app/reports/transactions?page=${page}" data-account-route="/app/reports/transactions?page=${page}">Previous</a>` : ""}${page + 1 < pages ? `<a href="/app/reports/transactions?page=${page + 2}" data-account-route="/app/reports/transactions?page=${page + 2}">Next</a>` : ""}</div></div></section>`, { role, path });
+    root.innerHTML = shell("Transaction history", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel"><div class="client-section-heading"><div><span>Payment history</span><h2>${data.transactionCount.toLocaleString()} transaction${data.transactionCount === 1 ? "" : "s"}</h2></div><button id="client-download-transactions" type="button" ${data.transactions.length ? "" : "disabled"}>Download this page (CSV)</button></div>${data.transactions.length ? `<div class="client-transaction-list">${data.transactions.map((transaction) => `<article><div><strong>${escapeHtml(transactionLabel(transaction.transaction_type))}</strong><span>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "Contract unavailable")}</span><small>${escapeHtml(formatDate(transaction.processed_at || transaction.created_at))}</small></div><div><span class="client-status">${escapeHtml(humanStatus(transaction.status))}</span><strong>${escapeHtml(formatMoney(transaction.amount_minor, transaction.currency))}</strong><small>${escapeHtml(transaction.currency)}</small></div></article>`).join("")}</div>` : '<div class="client-empty"><h3>No payments yet</h3><p>Fundings, releases and refunds appear here once you fund your first milestone.</p></div>'}<div class="client-pagination"><span>Page ${Math.min(page + 1, pages)} of ${pages}</span><div>${page > 0 ? `<a href="/app/reports/transactions?page=${page}" data-account-route="/app/reports/transactions?page=${page}">Previous</a>` : ""}${page + 1 < pages ? `<a href="/app/reports/transactions?page=${page + 2}" data-account-route="/app/reports/transactions?page=${page + 2}">Next</a>` : ""}</div></div></section>`, { role, path });
     bindRoutes(root, onNavigate);
     root.querySelector("#client-download-transactions")?.addEventListener("click", () => downloadFile(buildClientTransactionCsv(data.transactions, data.contracts), "text/csv;charset=utf-8", `goworkora-client-transactions-page-${page + 1}.csv`));
   } catch (error) {
-    root.innerHTML = shell("Client transaction history", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel client-empty"><h2>Transactions unavailable</h2><p>${escapeHtml(safeMessage(error, "Payment records could not be loaded."))}</p></section>`, { role, path });
+    root.innerHTML = shell("Transaction history", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel client-empty"><h2>Transactions unavailable</h2><p>${escapeHtml(safeMessage(error, "Payment records could not be loaded."))}</p></section>`, { role, path });
     bindRoutes(root, onNavigate);
   }
 }
 
 async function statementsPage(context, shell, bindRoutes) {
   const { root, role, path, onNavigate } = context;
-  root.innerHTML = shell("Receipts and payment statements", "Client reports", `${reportNavigation(path)}<div class="pages-account-status">Loading downloadable records…</div>`, { role, path });
+  root.innerHTML = shell("Receipts and payment statements", "Client reports", `${reportNavigation(path)}<div class="pages-account-status">Loading your statements…</div>`, { role, path });
   bindRoutes(root, onNavigate);
   try {
     const data = await loadClientReportData(context.supabase, context.user.id);
     const eligible = data.transactions.filter((transaction) => transaction.status === "succeeded" && ["funding", "release", "refund"].includes(transaction.transaction_type));
     const contractMap = new Map(data.contracts.map((contract) => [contract.id, contract]));
-    root.innerHTML = shell("Receipts and payment statements", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel"><div class="client-section-heading"><div><span>Successful payment records</span><h2>Downloadable statements</h2></div></div><p>Statements are generated from records your account is authorized to read. Raw payment methods and provider secrets are never included.</p>${eligible.length ? `<div class="client-document-list">${eligible.map((transaction) => `<article><div><strong>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "GoWorkora contract")}</strong><span>${escapeHtml(humanStatus(transaction.transaction_type))} · ${escapeHtml(formatDate(transaction.processed_at || transaction.created_at))}</span><small>Reference ${escapeHtml((transaction.provider_reference || transaction.id).slice(0, 24))}</small></div><div><strong>${escapeHtml(formatMoney(transaction.amount_minor, transaction.currency))}</strong><button type="button" data-client-statement="${transaction.id}">Download statement</button></div></article>`).join("")}</div>` : '<div class="client-empty"><h3>No statements available</h3><p>A statement becomes available after an eligible payment transaction succeeds.</p></div>'}</section>`, { role, path });
+    root.innerHTML = shell("Receipts and payment statements", "Client reports", `${reportNavigation(path)}<section class="pages-account-panel"><div class="client-section-heading"><div><span>Successful payments</span><h2>Download statements</h2></div></div><p>Download a statement for each successful funding, release or refund. Statements never include card or bank details.</p>${eligible.length ? `<div class="client-document-list">${eligible.map((transaction) => `<article><div><strong>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "GoWorkora contract")}</strong><span>${escapeHtml(transactionLabel(transaction.transaction_type))} · ${escapeHtml(formatDate(transaction.processed_at || transaction.created_at))}</span><small>Reference ${escapeHtml((transaction.provider_reference || transaction.id).slice(0, 24))}</small></div><div><strong>${escapeHtml(formatMoney(transaction.amount_minor, transaction.currency))}</strong><button type="button" data-client-statement="${transaction.id}">Download statement</button></div></article>`).join("")}</div>` : '<div class="client-empty"><h3>No statements available</h3><p>A statement becomes available as soon as you fund your first milestone.</p></div>'}</section>`, { role, path });
     bindRoutes(root, onNavigate);
     root.querySelectorAll("[data-client-statement]").forEach((button) => button.addEventListener("click", () => {
       const transaction = eligible.find((item) => item.id === button.dataset.clientStatement);

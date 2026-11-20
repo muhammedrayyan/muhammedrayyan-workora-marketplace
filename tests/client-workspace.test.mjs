@@ -77,7 +77,7 @@ test("client overview uses eight real data-backed metrics with useful destinatio
   });
   assert.equal(metrics.length, 8);
   assert.deepEqual(metrics.map(([label, value]) => [label, value]), [
-    ["Active jobs", 1], ["Draft jobs", 1], ["New applications", 1], ["Shortlisted candidates", 1],
+    ["Active jobs", 1], ["Draft jobs", 1], ["New proposals", 1], ["Shortlisted candidates", 1],
     ["Active contracts", 1], ["Pending approvals", 1], ["Upcoming payments", 1], ["Unread messages", 3],
   ]);
   metrics.forEach(([, , destination]) => assert.ok(matchRoute(destination.split("?")[0]), destination));

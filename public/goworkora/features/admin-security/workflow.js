@@ -93,7 +93,7 @@ export function safeAdminSecurityError(error) {
     return "That authenticator code is invalid or expired. Wait for a new code and try again.";
   }
   if (message.includes("mfa") && message.includes("disabled")) {
-    return "Authenticator verification is disabled in the Supabase project configuration.";
+    return "Authenticator sign-in is not enabled for this environment yet. Ask the platform owner to turn it on.";
   }
   if (
     message.includes("permission") ||

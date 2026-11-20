@@ -48,14 +48,14 @@ export function paymentCopy(testMode) {
       checkoutFailed: "The secure test checkout could not be prepared. Try again.",
       fundingHint: "complete Stripe test checkout",
       sidebarTitle: "Stripe test mode only",
-      sidebarBody: "Signed webhooks confirm funding. Live payments are not enabled.",
+      sidebarBody: "This environment uses Stripe's test system, so no real money moves.",
       releaseDone: "Stripe test transfer created once.",
       onboardingDone: "Stripe test onboarding is complete.",
       dashboardUnavailable: "The Stripe test payout dashboard is not available yet.",
       submitted: (action) => `${action} submitted in Stripe test mode.`,
       lockTitle: "TEST",
-      lockBody: "Live mode disabled",
-      payoutReady: "This test account can receive milestone transfers. Stripe controls the later bank payout schedule.",
+      lockBody: "No real money moves",
+      payoutReady: "This test payout account can receive released milestone payments. Stripe sets the bank payout schedule.",
     }
     : {
       testMode: false,
@@ -68,13 +68,13 @@ export function paymentCopy(testMode) {
       checkoutFailed: "The secure checkout could not be prepared. Try again.",
       fundingHint: "complete secure checkout by Stripe",
       sidebarTitle: "Secure checkout by Stripe",
-      sidebarBody: "Signed Stripe webhooks confirm every funding, release and refund.",
+      sidebarBody: "Stripe confirms every funding, release and refund.",
       releaseDone: "Payment release submitted.",
       onboardingDone: "Stripe onboarding is complete.",
       dashboardUnavailable: "The Stripe payout dashboard is not available yet.",
       submitted: (action) => `${action} submitted.`,
       lockTitle: "LIVE",
       lockBody: "Payments by Stripe",
-      payoutReady: "This account can receive milestone transfers. Stripe controls the later bank payout schedule.",
+      payoutReady: "Your payout account can receive released milestone payments. Stripe pays out to your bank on its usual schedule.",
     };
 }

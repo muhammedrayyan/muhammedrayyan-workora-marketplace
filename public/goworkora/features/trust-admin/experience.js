@@ -200,7 +200,7 @@ function adminSecurityMarkup() {
       ? `<section class="trust-card admin-mfa-enrollment">
           <span class="trust-security-kicker">Authenticator setup</span>
           <h2>Scan the QR code</h2>
-          <p>Add this account to a TOTP authenticator, then enter the current six-digit code. The secret is shown only during this setup session.</p>
+          <p>Scan the code with an authenticator app (such as 1Password, Authy or Google Authenticator), then enter the six-digit code it shows. The secret is shown only during this setup session.</p>
           ${safeQrCode ? `<img src="${esc(safeQrCode)}" alt="GoWorkora administrator authenticator QR code">` : ''}
           <label>Manual setup key<code>${esc(enrollment.totp?.secret || 'Unavailable')}</code></label>
           <form class="trust-form" id="wt-admin-mfa-verify">
@@ -211,12 +211,12 @@ function adminSecurityMarkup() {
       : `<section class="trust-card">
           <span class="trust-security-kicker">Required setup</span>
           <h2>Enable administrator MFA</h2>
-          <p>Administrator access requires a second factor from a TOTP authenticator app. Email login codes do not satisfy this requirement.</p>
+          <p>Administrator access requires a code from an authenticator app. Email login codes do not satisfy this requirement.</p>
           <button id="wt-admin-mfa-enroll" type="button" ${state.securityBusy ? 'disabled' : ''}>Set up authenticator</button>
         </section>`
     : `<section class="trust-card">
-        <span class="trust-security-kicker">Step-up verification</span>
-        <h2>${snapshot.isRecent ? 'Verification is current' : 'Verify a recent code'}</h2>
+        <span class="trust-security-kicker">Confirm it's you</span>
+        <h2>${snapshot.isRecent ? 'Verification is current' : 'Enter a fresh authenticator code'}</h2>
         <p>${snapshot.isRecent ? 'High-risk administrator actions are unlocked for the fixed ten-minute verification window.' : `Use ${esc(factorName)} to unlock high-risk actions and sensitive audit or financial records.`}</p>
         <form class="trust-form" id="wt-admin-mfa-verify">
           <label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
@@ -225,13 +225,13 @@ function adminSecurityMarkup() {
       </section>`;
 
   return `<section class="trust-hero admin">
-    <div><span>Administrator identity protection</span><h1>Security status</h1><p>GoWorkora combines the trusted administrator profile with Supabase Auth TOTP assurance. Browser role values never grant access.</p></div>
-    <strong>${snapshot.hasAal2 ? 'AAL2' : 'MFA REQUIRED'}</strong>
+    <div><span>Administrator identity protection</span><h1>Security status</h1><p>Administrator access needs two things: an administrator role on your account and a code from your authenticator app. Sensitive areas ask for a fresh code.</p></div>
+    <strong>${snapshot.hasAal2 ? 'Verified' : 'Authenticator required'}</strong>
   </section>
   <section class="trust-security-summary">
     <article><span>MFA enabled</span><strong>${snapshot.verifiedFactors.length ? 'Yes' : 'No'}</strong><small>${esc(snapshot.verifiedFactors.length ? factorName : 'Enrollment required')}</small></article>
-    <article><span>Current assurance</span><strong>${esc((snapshot.currentLevel || 'none').toUpperCase())}</strong><small>Email OTP alone remains AAL1</small></article>
-    <article><span>Last TOTP verification</span><strong>${snapshot.isRecent ? 'Recent' : 'Step-up required'}</strong><small>${esc(lastVerified)}</small></article>
+    <article><span>This session</span><strong>${snapshot.currentLevel === 'aal2' ? 'Authenticator verified' : 'Email code only'}</strong><small>An email sign-in code alone does not unlock administration</small></article>
+    <article><span>Last authenticator code</span><strong>${snapshot.isRecent ? 'Recent' : 'New code needed'}</strong><small>${esc(lastVerified)}</small></article>
   </section>
   <section class="trust-grid">
     ${enrollmentPanel}
@@ -241,9 +241,9 @@ function adminSecurityMarkup() {
       <ul class="trust-security-list">
         <li class="done">Valid authenticated session</li>
         <li class="done">Verified email and active trusted profile</li>
-        <li class="done">Administrator role from public.profiles</li>
-        <li class="${snapshot.hasAal2 ? 'done' : ''}">TOTP-backed AAL2 session</li>
-        <li class="${snapshot.isRecent ? 'done' : ''}">Recent step-up for high-risk actions</li>
+        <li class="done">Administrator role on your account</li>
+        <li class="${snapshot.hasAal2 ? 'done' : ''}">Signed in with your authenticator app</li>
+        <li class="${snapshot.isRecent ? 'done' : ''}">Fresh authenticator code for sensitive actions</li>
       </ul>
       ${snapshot.hasAal2 ? `<button id="wt-admin-continue" type="button">Continue to administration</button>` : ''}
       <button class="trust-secondary-button" id="wt-admin-security-refresh" type="button">Refresh security status</button>
