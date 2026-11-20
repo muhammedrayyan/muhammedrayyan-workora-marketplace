@@ -410,7 +410,9 @@ select throws_ok(
       '75000000-0000-4000-8000-000000000001'
     )$$,
   '42501',
-  'Only the job client may start this conversation',
+  -- The accepted offer's contract thread is linked to the proposal, so the
+  -- conversation already exists and the caller is rejected as an outsider.
+  'Not authorized to open this conversation',
   'an unrelated client cannot open the proposal conversation'
 );
 
