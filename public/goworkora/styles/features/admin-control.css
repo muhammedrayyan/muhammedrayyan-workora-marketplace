@@ -1897,3 +1897,6 @@ html body .admin-control :is(a, button, input, select, textarea, summary):focus-
     padding: 0 16px;
   }
 }
+
+/* Feature flag creation */
+.admin-form .admin-checkbox{align-items:center;display:flex;flex-direction:row;gap:8px}.admin-form .admin-checkbox input{min-height:auto;width:auto}

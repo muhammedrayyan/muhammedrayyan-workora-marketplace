@@ -8,12 +8,12 @@ export function paymentStatusLabel(value) {
   return String(value || "unknown").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function safePaymentError(error, fallback = "The test payment action could not be completed. Please try again.") {
+export function safePaymentError(error, fallback = "The payment action could not be completed. Please try again.") {
   const message = String(error?.message ?? error ?? "");
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/session|jwt|authentication|401/i.test(message)) return "Your session has expired. Log in and try again.";
   if (/permission|not eligible|role|42501|row-level/i.test(message)) return "Your account cannot perform this payment action.";
-  if (/connected account|payout|transfer.*active|requirements/i.test(message)) return "The freelancer must finish Stripe test onboarding before funds can be released.";
+  if (/connected account|payout|transfer.*active|requirements/i.test(message)) return "The freelancer must finish Stripe onboarding before funds can be released.";
   if (/currency|amount|minimum|canonical|tamper/i.test(message)) return "The milestone amount or currency does not meet the configured payment rules.";
   if (/already|duplicate|idempot/i.test(message)) return "This payment action is already being processed. Refresh to see its current status.";
   if (/network|fetch|functionshttperror/i.test(message)) return "The secure payment service could not be reached. Check the connection and try again.";

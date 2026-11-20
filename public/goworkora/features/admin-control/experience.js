@@ -234,6 +234,13 @@ function renderDisputeDetail(detail, permissions, esc) {
   </section>`;
 }
 
+function renderFeatureFlags(payload, route, permissions, esc) {
+  const createForm = permissions.includes('feature_flags.manage')
+    ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Audited change</span><h2>Create flag</h2></div><strong>Recent MFA required</strong></div><p>New flags are recorded in the audit log with the action reason above. Keys use lowercase letters, numbers, dots, dashes or underscores.</p><form id="admin-flag-create" class="admin-form"><label>Key<input name="flag_key" required maxlength="80" pattern="[a-z0-9]+([._\-][a-z0-9]+)*" placeholder="new_checkout_flow"></label><label class="admin-form-wide">Description<textarea name="description" required minlength="5" maxlength="500" placeholder="What the flag controls and who it affects"></textarea></label><label class="admin-checkbox"><input type="checkbox" name="enabled"> Enabled when created</label><button type="submit">Create flag</button></form></article>`
+    : '';
+  return `<section class="admin-detail-stack">${createForm}${renderResourceRows('feature-flags', payload, route, permissions, esc)}</section>`;
+}
+
 function renderResourceRows(section, payload, route, permissions, esc) {
   const rows = payload?.rows || [];
   if (!rows.length) return emptyState(`No ${safeKeyLabel(section).toLowerCase()} found`, 'Adjust the filters or wait for new platform activity.');
@@ -292,6 +299,7 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (route.section === 'disputes' && route.id) content = renderDisputeDetail(view.payload, permissions, esc);
   else if (route.section === 'system') content = renderSystem(view.payload, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
+  else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
   const managePermission = MANAGE_PERMISSIONS[route.section];
@@ -395,6 +403,18 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const reason = assertReason(onError); if (!reason) return;
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_release_restriction', { p_restriction_id: button.dataset.releaseRestriction, p_reason: reason })); onNotice('The restriction was released.'); await onReload(); });
   }));
+  document.querySelector('#admin-flag-create')?.addEventListener('submit', (event) => {
+    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
+    const form = new FormData(event.currentTarget);
+    const flagKey = String(form.get('flag_key') || '').trim().toLowerCase();
+    const description = String(form.get('description') || '').trim();
+    if (!/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(flagKey)) return onError('Use a lowercase flag key such as new_checkout_flow.');
+    if (description.length < 5) return onError('Describe the flag in at least 5 characters.');
+    void onHighRisk(async () => {
+      resultData(await supabase.rpc('admin_create_feature_flag', { p_flag_key: flagKey, p_description: description, p_enabled: form.get('enabled') === 'on', p_reason: reason }));
+      onNotice(`The feature flag ${flagKey} was created and audited.`); await onReload();
+    });
+  });
   document.querySelectorAll('[data-feature-flag]').forEach((button) => button.addEventListener('click', () => {
     const reason = assertReason(onError); if (!reason) return;
     const row = (view.payload.rows || []).find((item) => item.flag_key === button.dataset.featureFlag);

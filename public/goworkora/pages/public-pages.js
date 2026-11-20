@@ -404,7 +404,7 @@ const STATIC_CONTENT = {
     ["Build your profile", "Verify your email, add a professional summary, skills, rate, availability and only portfolio work you may publish."],
     ["Find opportunities", "Search public jobs, respond to valid invitations and submit one active proposal for an eligible job."],
     ["Deliver professionally", "Use the contract workspace, messages and milestone submissions to keep work and decisions connected."],
-    ["Earnings and reputation", "Complete Stripe test or live onboarding when enabled, monitor verified payment states and build reputation through eligible reviews."],
+    ["Earnings and reputation", "Complete Stripe onboarding to receive payouts, monitor verified payment states and build reputation through eligible reviews."],
     ["Account safety", "Keep one-time codes private, avoid external payment requests and report suspicious behaviour."],
   ], [["Create freelancer account", "/signup/freelancer"], ["Browse jobs", "/find-work"], ["Freelancer help", "/help/freelancer-getting-started"]]],
   "/about": ["About GoWorkora", "Hire Better. Work Smarter.", "GoWorkora connects businesses with skilled freelancers and managed remote professionals through a secure, transparent and results-focused platform.", [

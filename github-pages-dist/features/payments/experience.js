@@ -10,9 +10,11 @@ import {
 import { safeStripeNavigationUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
+import { loadPaymentMode, paymentCopy } from '../../shared/payment-mode.js';
 
 let root = null;
 let context = null;
+let copy = paymentCopy(true);
 const esc = (value) => { const node = document.createElement('span'); node.textContent = value ?? ''; return node.innerHTML; };
 
 function show(html) {
@@ -63,6 +65,7 @@ export async function mountPaymentsExperience({ supabase, user, onHome, onSignOu
   const role = await roleFor(supabase, user);
   if (!role) return state('Payments unavailable', 'Complete your GoWorkora account first.');
   context = { supabase, user, role, onHome, onSignOut };
+  copy = await loadPaymentMode(supabase);
   await renderPayments();
 }
 
@@ -85,13 +88,21 @@ async function renderPayments(notice = '', error = '') {
   const totals = transactionTotals(transactions);
   const currency = transactions[0]?.currency || 'USD';
   const metric = (label, value) => `<article><span>${label}</span><strong>${esc(formatPaymentMoney(value, currency))}</strong></article>`;
-  const history = transactions.map((item) => `<article><div><strong>${esc(paymentStatusLabel(item.transaction_type))}</strong><small>${esc(new Date(item.created_at).toLocaleString())}</small></div><code>${esc(item.provider_reference || item.id.slice(0, 12))}</code><span class="payment-status ${esc(item.status)}">${esc(paymentStatusLabel(item.status))}</span><strong>${esc(formatPaymentMoney(item.amount_minor, item.currency))}</strong></article>`).join('');
+  const history = transactions.map((item) => `<article><div><strong>${esc(paymentStatusLabel(item.transaction_type))}</strong><small>${esc(new Date(item.created_at).toLocaleString())}</small></div><code>${esc(item.provider_reference || item.id.slice(0, 12))}</code><span class="payment-status ${esc(item.status)}">${esc(paymentStatusLabel(item.status))}</span>${transactionAmountMarkup(item, role)}</article>`).join('');
   const contractMap = new Map(contracts.map((item) => [item.id, item]));
   const actions = milestones.filter((item) => milestonePaymentActions(item, role).length).map((item) => `<article><div><span>${esc(paymentStatusLabel(item.status))}</span><h3>${esc(item.title)}</h3><p>${esc(contractMap.get(item.contract_id)?.title || 'GoWorkora contract')}</p></div><strong>${esc(formatPaymentMoney(item.amount_minor, item.currency))}</strong><div>${milestonePaymentActions(item, role).map((action) => `<button class="${action === 'refund' ? 'secondary' : ''}" data-payment="${action}" data-milestone="${item.id}">${action === 'fund' ? 'Fund milestone' : action === 'release' ? 'Release approved milestone' : 'Request full refund'}</button>`).join('')}</div></article>`).join('');
-  const accountPanel = role === 'freelancer' ? `<section class="payment-panel"><div><span>Freelancer payout account</span><h2>${esc(account ? paymentStatusLabel(account.account_status) : 'Not connected')}</h2><p>${account?.payouts_enabled && account?.transfers_capability === 'active' ? 'This test account can receive milestone transfers. Stripe controls the later bank payout schedule.' : 'Use Stripe-hosted onboarding. GoWorkora never stores bank details or identity documents.'}</p></div><div class="payment-panel-actions"><button id="wp-connect">${account ? 'Continue Stripe onboarding' : 'Connect with Stripe'}</button>${account ? '<button class="secondary" id="wp-refresh">Refresh status</button><button class="secondary" id="wp-dashboard">Open Stripe payout dashboard</button>' : ''}</div></section>` : '';
+  const accountPanel = role === 'freelancer' ? `<section class="payment-panel"><div><span>Freelancer payout account</span><h2>${esc(account ? paymentStatusLabel(account.account_status) : 'Not connected')}</h2><p>${account?.payouts_enabled && account?.transfers_capability === 'active' ? esc(copy.payoutReady) : 'Use Stripe-hosted onboarding. GoWorkora never stores bank details or identity documents.'}</p></div><div class="payment-panel-actions"><button id="wp-connect">${account ? 'Continue Stripe onboarding' : 'Connect with Stripe'}</button>${account ? '<button class="secondary" id="wp-refresh">Refresh status</button><button class="secondary" id="wp-dashboard">Open Stripe payout dashboard</button>' : ''}</div></section>` : '';
   const adminPanel = role === 'admin' ? `<section class="payment-section"><header><div><span>Administrator</span><h2>Webhook reconciliation</h2></div></header><div class="webhook-list">${webhooks.slice(0, 20).map((event) => `<article><div><strong>${esc(event.event_type)}</strong><small>${esc(event.provider_event_id)}</small></div><span class="payment-status ${esc(event.processing_status)}">${esc(paymentStatusLabel(event.processing_status))}</span><time>${esc(new Date(event.received_at).toLocaleString())}</time></article>`).join('')}</div></section>` : '';
-  show(`<main class="payment-app">${paymentHeader(role)}<section class="payment-shell"><div class="payment-intro"><div><span>Stripe test mode</span><h1>${role === 'client' ? 'Milestone payments' : role === 'freelancer' ? 'Earnings and payouts' : 'Payment operations'}</h1><p>Database amounts and signature-verified webhooks control every financial state.</p></div><div class="test-mode-lock"><strong>TEST</strong><span>Live mode disabled</span></div></div>${notice ? `<div class="payment-alert success" role="status">✓ ${esc(notice)}</div>` : ''}${error ? `<div class="payment-alert error" role="alert">${esc(error)}</div>` : ''}<section class="payment-metrics">${metric('Funded', totals.funded)}${metric(role === 'client' ? 'Paid to freelancers' : 'Released earnings', totals.released)}${metric('Platform fees', totals.fees)}${metric('Refunded', totals.refunded)}</section>${accountPanel}${role === 'client' ? `<section class="payment-section"><header><div><span>Client controls</span><h2>Milestones requiring action</h2></div></header>${actions ? `<div class="payment-action-list">${actions}</div>` : '<div class="payment-empty"><h3>No payment actions right now</h3><p>Eligible milestones will appear here.</p></div>'}</section>` : ''}<section class="payment-section"><header><div><span>Immutable history</span><h2>Transactions</h2></div></header>${history ? `<div class="transaction-table"><div class="transaction-head"><span>Operation</span><span>Reference</span><span>Status</span><span>Amount</span></div>${history}</div>` : '<div class="payment-empty"><h3>No transactions yet</h3></div>'}</section>${adminPanel}<section class="payment-safety"><div><span>Configuration</span><h2>Protected payment rules</h2></div><dl><div><dt>Feature</dt><dd>${settings['payments.enabled'] === true ? 'Test enabled' : 'Disabled'}</dd></div><div><dt>Live mode</dt><dd>${settings['payments.live_mode_enabled'] === true ? 'Approval required' : 'Disabled'}</dd></div></dl></section></section></main>`);
+  show(`<main class="payment-app">${paymentHeader(role)}<section class="payment-shell"><div class="payment-intro"><div><span>${esc(copy.badge)}</span><h1>${role === 'client' ? 'Milestone payments' : role === 'freelancer' ? 'Earnings and payouts' : 'Payment operations'}</h1><p>Database amounts and signature-verified webhooks control every financial state.</p></div><div class="test-mode-lock"><strong>${esc(copy.lockTitle)}</strong><span>${esc(copy.lockBody)}</span></div></div>${notice ? `<div class="payment-alert success" role="status">✓ ${esc(notice)}</div>` : ''}${error ? `<div class="payment-alert error" role="alert">${esc(error)}</div>` : ''}<section class="payment-metrics">${metric('Funded', totals.funded)}${metric(role === 'client' ? 'Paid to freelancers' : 'Released earnings', totals.released)}${metric('Platform fees', totals.fees)}${metric('Refunded', totals.refunded)}</section>${accountPanel}${role === 'client' ? `<section class="payment-section"><header><div><span>Client controls</span><h2>Milestones requiring action</h2></div></header>${actions ? `<div class="payment-action-list">${actions}</div>` : '<div class="payment-empty"><h3>No payment actions right now</h3><p>Eligible milestones will appear here.</p></div>'}</section>` : ''}<section class="payment-section"><header><div><span>Immutable history</span><h2>Transactions</h2></div></header>${history ? `<div class="transaction-table"><div class="transaction-head"><span>Operation</span><span>Reference</span><span>Status</span><span>Amount</span></div>${history}</div>` : '<div class="payment-empty"><h3>No transactions yet</h3></div>'}</section>${adminPanel}<section class="payment-safety"><div><span>Configuration</span><h2>Protected payment rules</h2></div><dl><div><dt>Feature</dt><dd>${settings['payments.enabled'] === true ? 'Test enabled' : 'Disabled'}</dd></div><div><dt>Live mode</dt><dd>${settings['payments.live_mode_enabled'] === true ? 'Approval required' : 'Disabled'}</dd></div></dl></section></section></main>`);
   bindPayments();
+}
+
+function transactionAmountMarkup(item, role) {
+  // Freelancers see what they received; the platform fee sits on its own line.
+  if (role === 'freelancer' && item.transaction_type === 'release') {
+    return `<strong class="transaction-amount">${esc(formatPaymentMoney(item.net_amount_minor, item.currency))}<small>Received · fee ${esc(formatPaymentMoney(item.platform_fee_minor, item.currency))} of ${esc(formatPaymentMoney(item.amount_minor, item.currency))}</small></strong>`;
+  }
+  return `<strong>${esc(formatPaymentMoney(item.amount_minor, item.currency))}</strong>`;
 }
 
 async function invoke(name, body) {
@@ -108,7 +119,7 @@ function bindPayments() {
     const onboardingUrl = safeStripeNavigationUrl(data?.onboardingUrl);
     if (onboardingUrl) location.assign(onboardingUrl);
     else if (data?.onboardingUrl) await renderPayments('', 'Stripe returned an unsafe onboarding destination. Please try again.');
-    else if (data) await renderPayments('Stripe test onboarding is complete.');
+    else if (data) await renderPayments(copy.onboardingDone);
   });
   document.querySelector('#wp-refresh')?.addEventListener('click', async () => {
     if (await invoke('stripe-connect-status', {})) await renderPayments('Stripe account status refreshed.');
@@ -118,7 +129,7 @@ function bindPayments() {
     const dashboardUrl = safeStripeNavigationUrl(data?.dashboardUrl);
     if (dashboardUrl) location.assign(dashboardUrl);
     else if (data?.dashboardUrl) await renderPayments('', 'Stripe returned an unsafe dashboard destination. Please try again.');
-    else if (data) await renderPayments('', 'The Stripe test payout dashboard is not available yet.');
+    else if (data) await renderPayments('', copy.dashboardUnavailable);
   });
   document.querySelectorAll('[data-payment]').forEach((button) => button.onclick = async () => {
     const action = button.dataset.payment, milestoneId = button.dataset.milestone;
@@ -131,6 +142,6 @@ function bindPayments() {
     const checkoutUrl = safeStripeNavigationUrl(data.checkoutUrl);
     if (checkoutUrl) location.assign(checkoutUrl);
     else if (data.checkoutUrl) await renderPayments('', 'Stripe returned an unsafe checkout destination. Please try again.');
-    else { clearPaymentIdempotencyKey(action, milestoneId); await renderPayments(`${paymentStatusLabel(action)} submitted in Stripe test mode.`); }
+    else { clearPaymentIdempotencyKey(action, milestoneId); await renderPayments(copy.submitted(paymentStatusLabel(action))); }
   });
 }

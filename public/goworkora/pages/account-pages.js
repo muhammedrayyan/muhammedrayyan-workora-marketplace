@@ -2,6 +2,7 @@ import { renderFreelancerWorkspacePage } from "../features/freelancer/workspace.
 import { renderClientWorkspacePage } from "../features/client/workspace.js";
 import { safeStripeNavigationUrl } from "../shared/security.js";
 import { confirmDialog } from "../shared/confirm-dialog.js";
+import { loadPaymentMode } from "../shared/payment-mode.js";
 import { createThemeToggle } from "../shared/theme.js";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
@@ -617,6 +618,10 @@ function gosparkLedgerDate(value) {
   return Number.isNaN(date.valueOf()) ? "Date unavailable" : date.toLocaleString();
 }
 
+function paymentCopyLabel(testMode) {
+  return testMode ? "Test checkout" : "Secure checkout";
+}
+
 async function gosparkPage(context) {
   const { root, supabase, role, path, onNavigate } = context;
   root.innerHTML = shell(
@@ -627,7 +632,10 @@ async function gosparkPage(context) {
   );
   bindRoutes(root, onNavigate);
 
-  const { data: wallet, error } = await supabase.rpc("get_gospark_wallet");
+  const [{ data: wallet, error }, payCopy] = await Promise.all([
+    supabase.rpc("get_gospark_wallet"),
+    loadPaymentMode(supabase),
+  ]);
   if (error || !wallet) {
     root.innerHTML = shell(
       "Use GoSparks to pursue the right opportunities.",
@@ -651,14 +659,14 @@ async function gosparkPage(context) {
      </section>
      <div id="pages-account-status" aria-live="polite"></div>
      <section class="pages-account-panel gospark-pack-section">
-       <div class="gospark-section-heading"><div><span>Secure top-up</span><h2>Choose a GoSpark pack</h2></div><small>Stripe test mode · no live charge</small></div>
+       <div class="gospark-section-heading"><div><span>Secure top-up</span><h2>Choose a GoSpark pack</h2></div><small>${escapeHtml(payCopy.checkoutNote)}</small></div>
        <div class="gospark-pack-grid">
          ${packs.map((pack) => `<article>
            <span>${escapeHtml(pack.name)}</span>
            <strong>${Number(pack.credits || 0).toLocaleString()} <small>GoSparks</small></strong>
            <p>${escapeHtml(pack.description || "Application credits for public opportunities.")}</p>
-           <div><b>${escapeHtml(gosparkPrice(pack))}</b><small>${pack.testMode ? "Test checkout" : "Secure checkout"}</small></div>
-           <button type="button" data-gospark-pack="${escapeHtml(pack.code)}" data-gospark-credits="${Number(pack.credits || 0)}">Continue to secure test checkout</button>
+           <div><b>${escapeHtml(gosparkPrice(pack))}</b><small>${escapeHtml(payCopy.testMode || pack.testMode ? paymentCopyLabel(true) : payCopy.checkoutLabel)}</small></div>
+           <button type="button" data-gospark-pack="${escapeHtml(pack.code)}" data-gospark-credits="${Number(pack.credits || 0)}">${escapeHtml(payCopy.checkoutButton)}</button>
          </article>`).join("")}
        </div>
        <p class="gospark-terms">GoSparks are non-refundable after they are used for a submitted proposal. They are not money, cannot be transferred, and cannot be withdrawn. Client invitations cost zero GoSparks.</p>
@@ -681,7 +689,7 @@ async function gosparkPage(context) {
       const credits = Number(button.dataset.gosparkCredits || 0);
       const confirmed = await confirmDialog({
         title: `Buy ${credits} GoSparks?`,
-        message: "You'll continue to Stripe test checkout. No live payment will be made in this build.",
+        message: payCopy.checkoutConfirm,
         confirmLabel: "Continue to checkout",
       });
       if (!confirmed) return;
@@ -689,7 +697,7 @@ async function gosparkPage(context) {
       button.disabled = true;
       const originalLabel = button.textContent;
       button.textContent = "Preparing secure checkout…";
-      status(root, "Preparing your Stripe test checkout…");
+      status(root, payCopy.checkoutPreparing);
       const storageKey = `goworkora.gosparks.purchase.${packCode}`;
       let idempotencyKey = sessionStorage.getItem(storageKey);
       if (!idempotencyKey) {
@@ -703,7 +711,7 @@ async function gosparkPage(context) {
       if (result.error || (!checkoutUrl && result.data?.status !== "succeeded")) {
         button.disabled = false;
         button.textContent = originalLabel;
-        status(root, friendlyError(result.error, "The secure test checkout could not be prepared. Try again."), "error");
+        status(root, friendlyError(result.error, payCopy.checkoutFailed), "error");
         return;
       }
       if (result.data?.status === "succeeded") {
