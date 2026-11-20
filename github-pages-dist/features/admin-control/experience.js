@@ -72,6 +72,19 @@ function adminMinorMoney(value, currency) {
   }
 }
 
+// Money columns are stored in minor units; GoSpark (application) credits are counts.
+function adminFieldValue(field, row) {
+  const value = row?.[field];
+  if (value === null || value === undefined || value === '') return '—';
+  if (field.endsWith('_minor')) return adminMinorMoney(value, row.currency);
+  if (field === 'amount' && row.credit_type) {
+    return row.credit_type === 'application' || !row.currency
+      ? `${Number(value).toLocaleString('en')} GoSparks`
+      : adminMinorMoney(value, row.currency);
+  }
+  return compactAdminValue(value);
+}
+
 function resultData(result) {
   if (result.error) throw result.error;
   return result.data;
@@ -213,8 +226,8 @@ function renderCredits(payload, route, permissions, esc) {
   const canApprove = permissions.includes('credits.approve');
   return `<section class="admin-detail-stack">
     ${canIssue ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Immutable ledger</span><h2>Issue a controlled credit</h2></div><strong>Recent MFA required</strong></div><p>Application credits are GoSparks. Monetary credit amounts are entered in minor currency units and never alter payment records.</p><form id="admin-credit-form" class="admin-form admin-credit-form"><label>User ID<input name="user_id" required pattern="[0-9a-fA-F\\-]{36}" placeholder="Authenticated user UUID"></label><label>Credit type<select name="credit_type"><option value="application">GoSparks application credit</option><option value="promotional">Promotional monetary credit</option><option value="client_spending">Client spending credit</option><option value="financial_adjustment">Financial adjustment</option></select></label><label>Amount<input name="amount" type="number" min="1" step="1" required></label><label>Currency<input name="currency" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="USD (not used for GoSparks)"></label><label>Reason code<input name="reason_code" value="service_adjustment" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input name="expires_at" type="datetime-local"></label><label class="admin-form-wide">Internal note<textarea name="internal_note" maxlength="10000" placeholder="Non-secret operational context"></textarea></label><button type="submit">Submit credit request</button></form></article>` : ''}
-    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(String(request.amount))} ${esc(request.currency || 'units')}</strong><small>User ${esc(String(request.user_id).slice(0, 12))}… · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
-    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Append only</span><h2>Credit ledger</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(safeKeyLabel(entry.credit_type))}</span><code>${esc(String(entry.id).slice(0, 18))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(safeKeyLabel(field))}</dt><dd>${esc(compactAdminValue(entry[field]))}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<div class="admin-row-actions"><button type="button" data-credit-reverse="${esc(entry.id)}">Create reversal</button></div>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Ledger entries appear only after an authorized, idempotent adjustment posts.')}</article>
+    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>User ${esc(String(request.user_id).slice(0, 12))}… · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
+    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Append only</span><h2>Credit ledger</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(safeKeyLabel(entry.credit_type))}</span><code>${esc(String(entry.id).slice(0, 18))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(safeKeyLabel(field))}</dt><dd>${esc(adminFieldValue(field, entry))}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<div class="admin-row-actions"><button type="button" data-credit-reverse="${esc(entry.id)}">Create reversal</button></div>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Ledger entries appear only after an authorized, idempotent adjustment posts.')}</article>
   </section>`;
 }
 
@@ -251,7 +264,7 @@ function renderResourceRows(section, payload, route, permissions, esc) {
     const actions = canManage ? resourceActionOptions(section, row) : [];
     return `<article class="admin-resource-row" ${route.selected === id ? 'data-selected="true"' : ''}>
       <div class="admin-resource-id"><span>${esc(safeKeyLabel(section.replace(/s$/, '')))}</span><code>${esc(String(id || 'record').slice(0, 18))}</code></div>
-      <dl>${fields.map((field) => `<div><dt>${esc(safeKeyLabel(field))}</dt><dd class="${field === 'status' || field.endsWith('_status') ? `admin-status ${statusClass(row[field])}` : ''}">${esc(compactAdminValue(row[field]))}</dd></div>`).join('')}</dl>
+      <dl>${fields.map((field) => `<div><dt>${esc(safeKeyLabel(field))}</dt><dd class="${field === 'status' || field.endsWith('_status') ? `admin-status ${statusClass(row[field])}` : ''}">${esc(adminFieldValue(field, row))}</dd></div>`).join('')}</dl>
       ${actions.length ? `<div class="admin-row-actions">${actions.map(([action, label]) => `<button type="button" data-resource-action="${esc(action)}" data-resource-id="${esc(id)}">${esc(label)}</button>`).join('')}</div>` : ''}
       ${section === 'reports' && canManage && !['resolved','dismissed'].includes(row.status) ? `<div class="admin-row-actions"><button type="button" data-report-action="${row.status === 'submitted' ? 'triaged' : row.status === 'triaged' ? 'investigating' : 'resolved'}" data-resource-id="${esc(id)}">Advance case</button><button type="button" data-report-action="dismissed" data-resource-id="${esc(id)}">Dismiss</button></div>` : ''}
       ${section === 'disputes' ? `<a href="${esc(adminCanonicalPath('disputes', id))}" data-admin-route="${esc(adminCanonicalPath('disputes', id))}">Open dispute case →</a>` : ''}
