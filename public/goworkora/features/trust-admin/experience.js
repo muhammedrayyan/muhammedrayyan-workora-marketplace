@@ -73,7 +73,7 @@ function header() {
 }
 
 function alerts() {
-  return `${state.notice ? `<div class="trust-alert success">✓ ${esc(state.notice)}</div>` : ''}${state.error ? `<div class="trust-alert error">${esc(state.error)}</div>` : ''}`;
+  return `${state.notice ? `<div class="trust-alert success" role="status">✓ ${esc(state.notice)}</div>` : ''}${state.error ? `<div class="trust-alert error" role="alert">${esc(state.error)}</div>` : ''}`;
 }
 
 function shell(content) {

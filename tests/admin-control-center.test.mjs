@@ -267,3 +267,15 @@ test("the control-center UI uses database RPCs and never embeds privileged ident
   assert.match(workflow, /key: 'deliverables'/);
   assert.match(routes, /\/app\/admin\/deliverables/);
 });
+
+test("user detail pages render the action reason needed to restrict or release an account", async () => {
+  const experience = await source("../public/goworkora/features/admin-control/experience.js");
+  for (const section of ["users", "clients", "freelancers"]) assert.match(experience, new RegExp(`\\n  ${section}: 'users\\.restrict',`));
+});
+
+test("admin form patterns stay valid under the browser v-flag pattern rules", async () => {
+  const experience = await source("../public/goworkora/features/admin-control/experience.js");
+  const patterns = [...experience.matchAll(/pattern="([^"]+)"/g)].map((match) => match[1].replaceAll("\\\\", "\\")); // template-literal source: "\\-" renders as "\-"
+  assert.ok(patterns.length >= 3);
+  for (const pattern of patterns) assert.doesNotThrow(() => new RegExp(`^(?:${pattern})$`, "v"), pattern);
+});
