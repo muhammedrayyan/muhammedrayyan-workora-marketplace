@@ -402,21 +402,44 @@ async function renderInterviewRoom(context){
   shell(role,user,`<section class="jobs-shell interview-room"><div class="marketplace-intro"><div><span>Private interview room</span><h1>${esc(job.title)}</h1><p>${esc(scheduledLabel)} · ${esc(interview.duration_minutes)} minutes</p></div><a class="text-link" href="#proposals/${esc(proposal.id)}">← Application</a></div><div id="wj-alert"></div>${available?`<div class="interview-video-grid"><article><video id="wj-local-video" autoplay playsinline muted></video><span>You</span></article><article><video id="wj-remote-video" autoplay playsinline></video><span>Other participant</span></article></div><p id="wj-call-status" class="interview-call-status" role="status" aria-live="polite">Join when you are ready. Your browser will ask to use your camera and microphone.</p><div class="proposal-review-actions"><button class="primary" id="wj-call-join">Join call</button><button id="wj-call-mic" disabled>Mute microphone</button><button id="wj-call-camera" disabled>Turn camera off</button><button class="reject" id="wj-call-leave" disabled>Leave call</button><a href="#messages" class="btn btn-dark">Open messages</a></div>`:`<section class="proposal-stage-card"><h2>${now<openAt?'The room is not open yet':'This interview window has ended'}</h2><p>${now<openAt?`The room opens ${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(openAt)}.`:'Ask the client to schedule another time from the application.'}</p></section>`}</section>`,onHome,onSignOut);
   if(!available)return;
   const statusNode=document.querySelector('#wj-call-status'),joinButton=document.querySelector('#wj-call-join'),micButton=document.querySelector('#wj-call-mic'),cameraButton=document.querySelector('#wj-call-camera'),leaveButton=document.querySelector('#wj-call-leave');
-  let peer=null,channel=null,stream=null,remoteUserId=role==='client'?proposal.freelancer_user_id:job.client_user_id,creatingOffer=false,remoteDescriptionReady=false,pendingCandidates=[];
+  let peer=null,channel=null,stream=null,remoteUserId=role==='client'?proposal.freelancer_user_id:job.client_user_id,creatingOffer=false,remoteDescriptionReady=false,pendingCandidates=[],remotePresent=false,session=null;
   const setCallStatus=value=>{if(statusNode)statusNode.textContent=value};
-  const stopCall=async()=>{peer?.close();stream?.getTracks().forEach(track=>track.stop());if(channel)await supabase.removeChannel(channel).catch(()=>{});interviewCall=null;peer=null;stream=null;channel=null;joinButton.disabled=false;micButton.disabled=true;cameraButton.disabled=true;leaveButton.disabled=true;setCallStatus('You left the call. Join again if the interview is still in progress.')};
-  const sendSignal=payload=>channel?.send({type:'broadcast',event:'signal',payload:{...payload,from:user.id,to:remoteUserId}});
-  const startOffer=async()=>{if(role!=='client'||creatingOffer||peer?.localDescription)return;creatingOffer=true;try{const offer=await peer.createOffer();await peer.setLocalDescription(offer);await sendSignal({kind:'offer',description:peer.localDescription})}catch{setCallStatus('The call could not start. Check your connection and try again.')}finally{creatingOffer=false}};
+  const clearRemoteVideo=()=>{const remote=document.querySelector('#wj-remote-video');if(remote)remote.srcObject=null};
+  // One RTCPeerConnection per meeting attempt. When either participant leaves or
+  // rejoins, both sides build a fresh connection so the next offer/answer starts
+  // from a clean state instead of renegotiating a closed transport.
+  const createPeer=()=>{
+    peer?.close();
+    remoteDescriptionReady=false;pendingCandidates=[];creatingOffer=false;
+    const connection=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});
+    peer=connection;
+    if(interviewCall)interviewCall.peer=connection;
+    stream?.getTracks().forEach(track=>connection.addTrack(track,stream));
+    connection.ontrack=event=>{if(peer!==connection)return;const remote=document.querySelector('#wj-remote-video');if(remote)remote.srcObject=event.streams[0]};
+    connection.onicecandidate=event=>{if(peer===connection&&event.candidate)void sendSignal({kind:'ice',candidate:event.candidate.toJSON()})};
+    connection.onconnectionstatechange=()=>{if(peer!==connection)return;if(connection.connectionState==='connected')setCallStatus('You are connected.');else if(connection.connectionState==='failed')setCallStatus('A direct video connection could not be made. Continue screening in Messages or ask to reschedule.')};
+    return connection;
+  };
+  const resetForRejoin=()=>{if(!stream)return;clearRemoteVideo();createPeer();setCallStatus('The other participant left. Waiting for them to rejoin…')};
+  const stopCall=async()=>{if(channel)await sendSignal({kind:'bye'})?.catch?.(()=>{});peer?.close();stream?.getTracks().forEach(track=>track.stop());if(channel)await supabase.removeChannel(channel).catch(()=>{});clearRemoteVideo();interviewCall=null;peer=null;stream=null;channel=null;remotePresent=false;joinButton.disabled=false;micButton.disabled=true;cameraButton.disabled=true;leaveButton.disabled=true;micButton.textContent='Mute microphone';cameraButton.textContent='Turn camera off';setCallStatus('You left the call. Join again if the interview is still in progress.')};
+  const sendSignal=payload=>channel?.send({type:'broadcast',event:'signal',payload:{...payload,session,from:user.id,to:remoteUserId}});
+  const startOffer=async()=>{if(role!=='client'||creatingOffer||!peer)return;if(peer.localDescription||peer.signalingState!=='stable')createPeer();creatingOffer=true;session=globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random();const connection=peer;try{const offer=await connection.createOffer();await connection.setLocalDescription(offer);await sendSignal({kind:'offer',description:connection.localDescription})}catch{setCallStatus('The call could not start. Check your connection and try again.')}finally{creatingOffer=false}};
   const flushCandidates=async()=>{for(const candidate of pendingCandidates.splice(0)){try{await peer.addIceCandidate(candidate)}catch{}}};
   const handleSignal=async payload=>{
-    if(!payload||payload.from===user.id||payload.to!==user.id)return;
+    if(!payload||payload.from===user.id||payload.to!==user.id||!peer)return;
     try{
+      if(payload.kind==='bye'){resetForRejoin();return}
+      if(payload.kind==='hello'&&role==='client'){void startOffer();return}
       if(payload.kind==='offer'&&role==='freelancer'){
+        if(peer.remoteDescription||peer.signalingState!=='stable'){clearRemoteVideo();createPeer()}
+        session=payload.session;
         await peer.setRemoteDescription(payload.description);remoteDescriptionReady=true;await flushCandidates();
         const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await sendSignal({kind:'answer',description:peer.localDescription});
       }else if(payload.kind==='answer'&&role==='client'){
+        if(payload.session!==session||peer.signalingState!=='have-local-offer')return;
         await peer.setRemoteDescription(payload.description);remoteDescriptionReady=true;await flushCandidates();
       }else if(payload.kind==='ice'&&payload.candidate){
+        if(payload.session!==session)return;
         const candidate=new RTCIceCandidate(payload.candidate);
         if(remoteDescriptionReady)await peer.addIceCandidate(candidate);else pendingCandidates.push(candidate);
       }
@@ -428,18 +451,20 @@ async function renderInterviewRoom(context){
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera and microphone are unavailable in this browser.');
       stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});
       document.querySelector('#wj-local-video').srcObject=stream;
-      peer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});
-      interviewCall={supabase,peer,stream,channel:null};
-      stream.getTracks().forEach(track=>peer.addTrack(track,stream));
-      peer.ontrack=event=>{const remote=document.querySelector('#wj-remote-video');if(remote)remote.srcObject=event.streams[0]};
-      peer.onicecandidate=event=>{if(event.candidate)void sendSignal({kind:'ice',candidate:event.candidate.toJSON()})};
-      peer.onconnectionstatechange=()=>{if(peer.connectionState==='connected')setCallStatus('You are connected.');else if(peer.connectionState==='failed')setCallStatus('A direct video connection could not be made. Continue screening in Messages or ask to reschedule.')};
+      interviewCall={supabase,peer:null,stream,channel:null};
+      createPeer();
       channel=supabase.channel(`workora-interview-${interview.meeting_room_key}`,{config:{presence:{key:user.id},broadcast:{self:false}}})
         .on('broadcast',{event:'signal'},event=>void handleSignal(event.payload))
-        .on('presence',{event:'sync'},()=>{const present=Object.keys(channel.presenceState()).some(key=>key!==user.id);if(present&&role==='client')void startOffer()});
+        .on('presence',{event:'sync'},()=>{
+          const present=Object.keys(channel.presenceState()).some(key=>key!==user.id);
+          if(present&&!remotePresent&&role==='client')void startOffer();
+          else if(!present&&remotePresent&&(peer?.remoteDescription||peer?.localDescription))resetForRejoin();
+          remotePresent=present;
+        });
       interviewCall.channel=channel;
       await new Promise((resolve,reject)=>channel.subscribe(state=>{if(state==='SUBSCRIBED')resolve();else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')reject(new Error('The private call channel could not connect.'))}));
       await channel.track({user_id:user.id,role});
+      if(role==='freelancer')void sendSignal({kind:'hello'});
       setCallStatus('Waiting for the other participant to join…');micButton.disabled=false;cameraButton.disabled=false;leaveButton.disabled=false;
       micButton.onclick=()=>{const track=stream?.getAudioTracks()[0];if(track){track.enabled=!track.enabled;micButton.textContent=track.enabled?'Mute microphone':'Unmute microphone'}};
       cameraButton.onclick=()=>{const track=stream?.getVideoTracks()[0];if(track){track.enabled=!track.enabled;cameraButton.textContent=track.enabled?'Turn camera off':'Turn camera on'}};
