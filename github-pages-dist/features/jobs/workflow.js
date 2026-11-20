@@ -1,16 +1,8 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
-export const JOB_CATEGORIES = [
-  "Administrative Support",
-  "Customer Support",
-  "Data & Analytics",
-  "Design & Creative",
-  "Finance & Accounting",
-  "Healthcare Administration",
-  "Marketing",
-  "Operations",
-  "Sales",
-  "Software Development",
-];
+import { MARKETPLACE_CATEGORIES, canonicalCategory } from '../../shared/categories.js';
+export { canonicalCategory };
+// Job categories are the unified marketplace list (the skill categories).
+export const JOB_CATEGORIES = MARKETPLACE_CATEGORIES;
 
 export const JOB_CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"];
 export const JOB_PAGE_SIZE = 8;
@@ -130,7 +122,7 @@ export function filterAndSortJobs(jobs, filters = {}) {
   const filtered = (jobs ?? []).filter((job) => {
     const skillNames = Array.isArray(job.skillNames) ? job.skillNames.join(" ") : Array.isArray(job.skills) ? job.skills.join(" ") : "";
     if (query && !`${job.title} ${job.description} ${job.category} ${skillNames}`.toLowerCase().includes(query)) return false;
-    if (filters.category && filters.category !== "all" && job.category !== filters.category) return false;
+    if (filters.category && filters.category !== "all" && canonicalCategory(job.category) !== canonicalCategory(filters.category)) return false;
     if (filters.engagement && filters.engagement !== "all" && job.engagement_type !== filters.engagement) return false;
     if (filters.experience && filters.experience !== "all" && job.experience_level !== filters.experience) return false;
     if (filters.savedOnly && !filters.savedIds?.has(job.id)) return false;

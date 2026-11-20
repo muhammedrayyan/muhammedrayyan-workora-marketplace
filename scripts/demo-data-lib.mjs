@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { canonicalCategory } from "../public/goworkora/shared/categories.js";
 
 export const DEMO_PREFIX = "goworkora-demo";
 export const DEMO_NOTICE = "Demonstration opportunity — not a genuine paid job.";
@@ -129,7 +130,7 @@ export function buildDemoManifest(environment, accountIds) {
       user_id: user(account), professional_title: title,
       bio: `Fictional demonstration profile for a ${title.toLowerCase()}. This profile exists only to validate GoWorkora workflows and privacy controls.`,
       hourly_rate_minor: rate, currency: "AUD", experience_level: index < 2 ? "expert" : "intermediate",
-      primary_category: skillCategory[skills[0]], years_experience: 5,
+      primary_category: canonicalCategory(skillCategory[skills[0]]), years_experience: 5,
       availability_status: index === 7 ? "limited" : "available", weekly_capacity_hours: 30,
       minimum_project_minor: 50000, country_code: "AU", timezone: "Australia/Perth",
       profile_slug: `demo-${slug}`, verification_status: "unverified",
@@ -140,7 +141,7 @@ export function buildDemoManifest(environment, accountIds) {
       user_id: user("suspended"), professional_title: "Restricted Demo Specialist",
       bio: "Fictional suspended profile for restriction testing.", hourly_rate_minor: 5000, currency: "AUD",
       experience_level: "intermediate", availability_status: "unavailable",
-      primary_category: "IT Support", years_experience: 5,
+      primary_category: canonicalCategory("IT Support"), years_experience: 5,
       weekly_capacity_hours: 0, minimum_project_minor: 50000, country_code: "AU",
       timezone: "Australia/Perth", profile_slug: "demo-suspended-specialist",
       verification_status: "unverified",
@@ -154,7 +155,7 @@ export function buildDemoManifest(environment, accountIds) {
     },
   ];
   const skills = SKILL_SPECS.map(([slug, name, category]) => ({
-    id: id("skill", slug), slug: `demo-${slug}`, name: `Demo ${name}`, category, is_active: true,
+    id: id("skill", slug), slug: `demo-${slug}`, name: `Demo ${name}`, category: canonicalCategory(category), is_active: true,
   }));
   const skillId = Object.fromEntries(SKILL_SPECS.map(([slug]) => [slug, id("skill", slug)]));
   const jobs = JOB_SPECS.map(([slug, title, category, status, visibility, type, min, max], index) => ({
@@ -166,7 +167,7 @@ export function buildDemoManifest(environment, accountIds) {
         : company["northstar-digital-labs"],
     title, slug: `demo-${slug}`,
     description: `${DEMO_NOTICE}\n\nThis fictional brief contains enough detail to demonstrate search, proposal, contract and moderation workflows without representing real paid work.`,
-    category, experience_level: index % 3 === 0 ? "expert" : "intermediate", engagement_type: type,
+    category: canonicalCategory(category), experience_level: index % 3 === 0 ? "expert" : "intermediate", engagement_type: type,
     budget_min_minor: type === "hourly" ? null : min, budget_max_minor: type === "hourly" ? null : max,
     hourly_min_minor: type === "hourly" ? min : null, hourly_max_minor: type === "hourly" ? max : null,
     currency: "AUD", estimated_duration: "1–3 months", weekly_hours: 20, location_type: "remote",

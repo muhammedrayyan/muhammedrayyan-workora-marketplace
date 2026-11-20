@@ -1,3 +1,5 @@
+import { MARKETPLACE_CATEGORIES } from "../../shared/categories.js";
+
 export const CLIENT_ONBOARDING_STEPS = [
   "Personal details",
   "Company details",
@@ -16,17 +18,8 @@ export const FREELANCER_ONBOARDING_STEPS = [
   "Confirmation",
 ];
 
-export const HIRING_CATEGORIES = [
-  "Admin & Support",
-  "AI Services",
-  "Data Science",
-  "Design & Creative",
-  "Development & IT",
-  "Finance & Accounting",
-  "Healthcare",
-  "Sales & Marketing",
-  "Writing & Translation",
-];
+// Hiring categories are the unified marketplace list (the skill categories).
+export const HIRING_CATEGORIES = MARKETPLACE_CATEGORIES;
 
 export const PROFILE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;

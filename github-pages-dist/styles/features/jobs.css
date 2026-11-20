@@ -31,3 +31,18 @@
 .jobs-empty>.jobs-empty-kicker{background:none;border-radius:0;display:block;font-size:12px;height:auto;margin-top:16px;width:auto}
 .jobs-board-empty .job-search-panel,.jobs-board-empty .results-summary{display:none}
 body.goworkora-public-feature>.workora-jobs-root .jobs-shell{padding-top:clamp(28px,4vw,54px)}
+
+/* Saved jobs that stopped accepting proposals stay listed, visibly retired. */
+.job-card-chips{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
+.real-job-card.is-closed{background:var(--nx-panel-2);border-style:dashed}
+.real-job-card.is-closed:hover{transform:none}
+.real-job-card.is-closed h2{color:var(--ws-text-muted)}
+.job-closed-note{color:var(--ws-text-muted);font-size:13px;line-height:1.5;margin:0 0 14px}
+.save-job{min-height:44px;min-width:44px}
+
+/* Save job on the job detail page. */
+.detail-save{align-items:flex-end;display:flex;flex:none;flex-direction:column;gap:6px}
+.detail-save .save-large{align-items:center;display:inline-flex;gap:8px;min-height:44px}
+.detail-save .save-large span{font-size:18px}
+.detail-save-status{color:var(--ws-text-muted);font-size:11px;min-height:14px;text-align:right}
+@media(max-width:700px){.detail-title{flex-direction:column;gap:14px}.detail-save{align-items:flex-start}.detail-save-status{text-align:left}}
