@@ -9,6 +9,7 @@ import {
 } from './workflow.js';
 import { safeStripeNavigationUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { confirmDialog } from '../../shared/confirm-dialog.js';
 
 let root = null;
 let context = null;
@@ -120,8 +121,10 @@ function bindPayments() {
     else if (data) await renderPayments('', 'The Stripe test payout dashboard is not available yet.');
   });
   document.querySelectorAll('[data-payment]').forEach((button) => button.onclick = async () => {
-    button.disabled = true;
     const action = button.dataset.payment, milestoneId = button.dataset.milestone;
+    if (action === 'release' && !await confirmDialog({title:'Release this milestone payment?',message:'The approved amount, less the platform fee, is paid to the freelancer. Released payments cannot be reversed here.',confirmLabel:'Release payment',cancelLabel:'Not yet'})) return;
+    if (action === 'refund' && !await confirmDialog({title:'Refund this milestone?',message:'The funded amount is returned to the client and the milestone closes.',confirmLabel:'Refund milestone',cancelLabel:'Keep funds',tone:'danger'})) return;
+    button.disabled = true;
     const name = action === 'fund' ? 'stripe-fund-milestone' : action === 'release' ? 'stripe-release-milestone' : 'stripe-refund-milestone';
     const data = await invoke(name, { milestoneId, idempotencyKey: paymentIdempotencyKey(action, milestoneId) });
     if (!data) return;

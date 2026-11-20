@@ -56,3 +56,13 @@ test("database blocks contract completion while any milestone is unresolved", as
   const migration = await text("../supabase/migrations/20260717190000_contracts_milestones_workflow.sql");
   assert.match(migration, /p_new_status = 'completed' and exists\s*\([\s\S]*?m\.status not in \('approved', 'released', 'refunded', 'cancelled'\)/);
 });
+
+test("milestone payment release and refund ask for confirmation, and contract alerts are announced", async () => {
+  const contracts = await text("../public/goworkora/features/contracts/experience.js");
+  const payments = await text("../public/goworkora/features/payments/experience.js");
+  assert.match(contracts, /action === 'release' && !await confirmDialog\(/);
+  assert.match(payments, /action === 'release' && !await confirmDialog\(/);
+  assert.match(payments, /action === 'refund' && !await confirmDialog\(/);
+  assert.match(contracts, /role="\$\{success \? 'status' : 'alert'\}"/);
+  assert.match(contracts, /id="wc-deadline" type="datetime-local" aria-label="Contract deadline"/);
+});
