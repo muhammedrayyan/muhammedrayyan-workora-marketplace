@@ -125,7 +125,7 @@ export function reviewBannerMarkup(profile, escape) {
     const reasons = (profile.profile_review_reasons || []).map(reviewReasonLabel);
     return `<section class="profile-review-banner" data-review-status="rejected" role="status">
       <div class="profile-review-banner-head"><span class="profile-review-chip">Not approved</span><h2>Your profile was not approved</h2></div>
-      <p>We reviewed your profile and can’t approve it on GoWorkora. You can still sign in, read your messages and download your information.</p>
+      <p>We reviewed your profile and can’t approve it on GoWorkora. You can still sign in, read your messages and contact our support team.</p>
       ${reasons.length ? `<p><strong>Reason:</strong> ${escape(reasons.join(", "))}</p>` : ""}
       ${profile.profile_review_note ? `<blockquote>${escape(profile.profile_review_note)}</blockquote>` : ""}
       <div class="profile-review-actions"><a class="profile-review-button" href="/app/support" data-route="/app/support">Contact support</a></div>

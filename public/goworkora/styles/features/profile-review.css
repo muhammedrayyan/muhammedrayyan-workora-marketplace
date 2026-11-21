@@ -106,8 +106,8 @@
 .pe-agreements{display:grid;gap:6px;margin-top:16px}
 .pe-check a{color:var(--nx-accent)}
 .pe-public-card--preview{margin:0 0 18px}
-.pe-actions .pe-button.dark{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
-.pe-actions .pe-button.dark:hover{background:var(--nx-accent-hover)}
+#pe-form .pe-actions .pe-button.dark{background:var(--nx-accent);border-color:var(--nx-accent);border-radius:var(--nx-pill);color:var(--nx-accent-ink)}
+#pe-form .pe-actions .pe-button.dark:hover{background:var(--nx-accent-hover)}
 .pe-actions .pe-button[disabled]{opacity:.5}
 
 /* Administrator approvals ------------------------------------------------- */
@@ -129,6 +129,8 @@
 .admin-approval-checks small{color:var(--nx-text-2);font-size:12px}
 .admin-completeness{background:var(--nx-panel-2);border-radius:var(--nx-pill);display:inline-block;height:6px;overflow:hidden;width:80px}
 .admin-completeness i{background:var(--nx-accent);display:block;height:100%}
+.admin-approval-detail .admin-user-summary .admin-case-facts{grid-template-columns:1fr}
+.admin-approval-detail .admin-user-summary .admin-case-facts div{grid-template-columns:120px minmax(0,1fr);padding:10px 0}
 .admin-approval-photo{border:2px solid var(--nx-accent);border-radius:50%;height:72px;object-fit:cover;width:72px}
 .admin-approval-checklist{border-top:1px solid var(--nx-line);display:grid;gap:10px;margin-top:16px;padding-top:16px}
 .admin-approval-checklist h3{font-size:14px;margin:0}
@@ -148,6 +150,7 @@
 @media (max-width:620px){
   .role-choice-options,.profile-review-columns,.pe-choice-row{grid-template-columns:1fr}
   .pe-language-row{grid-template-columns:1fr 1fr}
+  .pe-steps li span,.pe-steps .pe-step-jump span{font-size:11px}
   .pe-language-row .pe-collection-remove{grid-column:1/-1;justify-self:start}
   .admin-approvals-tile em{margin-left:0}
 }

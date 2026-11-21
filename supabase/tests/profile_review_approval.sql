@@ -78,11 +78,15 @@ on conflict (user_id) do update set role_key = excluded.role_key, status = exclu
 -- Backfill and catalogue -----------------------------------------------------
 
 select is(
-  (select count(*) from public.profiles
-   where role in ('client', 'freelancer') and onboarding_completed and created_at < now() - interval '1 second'
-     and profile_review_status <> 'approved'),
+  (select count(*) from public.profiles profile
+   where profile.role in ('client', 'freelancer') and profile.onboarding_completed
+     and profile.profile_review_status <> 'approved'
+     and not exists (
+       select 1 from public.profile_review_events event
+       where event.user_id = profile.id and event.event_type in ('submitted', 'resubmitted')
+     )),
   0::bigint,
-  'every existing completed client and freelancer profile is approved by the backfill'
+  'every completed profile that predates review (never submitted) is approved by the backfill'
 );
 select ok(
   exists (select 1 from public.admin_role_permissions where role_key = 'super_admin' and permission_key = 'users.review')
