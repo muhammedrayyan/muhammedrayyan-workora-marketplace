@@ -121,6 +121,7 @@ update public.profiles
 set account_status = 'active',
     email_verified_at = now(),
     onboarding_completed = true,
+    profile_review_status = 'approved',
     -- Completeness triggers recompute onboarding_completed when skills are
     -- added, so the freelancer fixtures complete the real onboarding
     -- requirements instead of only setting the flag.

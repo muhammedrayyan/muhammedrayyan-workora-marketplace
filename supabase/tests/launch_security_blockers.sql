@@ -50,7 +50,8 @@ values
 
 select set_config('workora.allow_admin_moderation', 'on', true);
 update public.profiles
-set account_status = 'active', email_verified_at = now(), onboarding_completed = true
+set account_status = 'active', email_verified_at = now(), onboarding_completed = true,
+    profile_review_status = 'approved'
 where id in ('81000000-0000-4000-8000-000000000001', '82000000-0000-4000-8000-000000000001');
 select set_config('workora.allow_admin_moderation', 'off', true);
 

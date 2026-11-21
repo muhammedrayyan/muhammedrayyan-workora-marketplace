@@ -39,6 +39,7 @@ values
 
 update public.profiles
 set onboarding_completed = true,
+    profile_review_status = 'approved',
     email_verified_at = coalesce(email_verified_at, now())
 where id in ('e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000002');
 
