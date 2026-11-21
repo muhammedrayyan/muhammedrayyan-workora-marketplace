@@ -8,6 +8,7 @@ import {
   distributeOtpDigits,
   normalizeEmail,
   normalizeOtp,
+  presetRoleForAuthRoute,
   requestEmailOtp,
   signupRoleFromReturnTo,
   splitOtp,
@@ -18,81 +19,61 @@ import {
   postAuthenticationPath,
 } from "../github-pages-dist/site-routes.js";
 
-test("login requests never create a missing Supabase user", async () => {
-  let request;
+test("every email request uses one entry that never sends role or profile metadata", async () => {
+  const requests = [];
   const auth = {
     async signInWithOtp(payload) {
-      request = payload;
+      requests.push(payload);
       return { error: null };
     },
   };
 
-  const result = await requestEmailOtp(auth, {
-    email: "  Rayyan.Muhammed.A+Admin@Gmail.com ",
-    mode: "login",
-    now: 42,
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(result.email, "rayyan.muhammed.a+admin@gmail.com");
-  assert.deepEqual(request, {
-    email: "rayyan.muhammed.a+admin@gmail.com",
-    options: {
-      shouldCreateUser: false,
-      data: undefined,
-    },
-  });
+  for (const mode of ["login", "signup", undefined]) {
+    const result = await requestEmailOtp(auth, {
+      email: "  Rayyan.Muhammed.A+Admin@Gmail.com ",
+      mode,
+      role: "admin",
+      signupDetails: { fullName: "Injected", headline: "admin" },
+      now: 42,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.email, "rayyan.muhammed.a+admin@gmail.com");
+  }
+  for (const request of requests) {
+    assert.deepEqual(request, {
+      email: "rayyan.muhammed.a+admin@gmail.com",
+      options: { shouldCreateUser: true, data: undefined },
+    });
+  }
 });
 
-test("signup requests create only an explicitly selected marketplace role", async () => {
-  let request;
-  const auth = {
-    async signInWithOtp(payload) {
-      request = payload;
-      return { error: null };
-    },
-  };
+test("new and existing emails receive the same response, so accounts cannot be enumerated", async () => {
+  const existing = await requestEmailOtp(
+    { async signInWithOtp() { return { error: null }; } },
+    { email: "existing@example.com" },
+  );
+  const created = await requestEmailOtp(
+    { async signInWithOtp() { return { error: null }; } },
+    { email: "brand-new@example.com" },
+  );
+  const duplicate = await requestEmailOtp(
+    { async signInWithOtp() { return { error: { status: 422, code: "user_already_exists", message: "User already registered" } }; } },
+    { email: "existing@example.com" },
+  );
 
-  const result = await requestEmailOtp(auth, {
-    email: "freelancer@example.com",
-    mode: "signup",
-    role: "freelancer",
-    signupDetails: {
-      fullName: "Taylor Example",
-      headline: "Healthcare administrator",
-    },
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(request.options.shouldCreateUser, true);
-  assert.equal(request.options.data.role, "freelancer");
-  assert.equal(request.options.data.full_name, "Taylor Example");
-  assert.equal(request.options.data.headline, "Healthcare administrator");
-  assert.notEqual(request.options.data.role, "admin");
+  for (const result of [existing, created, duplicate]) {
+    assert.equal(result.ok, true);
+    assert.equal(result.message, OTP_REQUEST_MESSAGE);
+    assert.equal("error" in result, false);
+  }
 });
 
-test("a missing login account receives the same neutral request response", async () => {
-  const auth = {
-    async signInWithOtp() {
-      return {
-        error: {
-          status: 422,
-          code: "otp_disabled",
-          message: "Signups not allowed for otp",
-        },
-      };
-    },
-  };
-
-  const result = await requestEmailOtp(auth, {
-    email: "missing@example.com",
-    mode: "login",
-  });
-
-  assert.equal(result.ok, true);
-  assert.equal(result.message, OTP_REQUEST_MESSAGE);
-  assert.equal(result.deliveryUnconfirmed, true);
-  assert.equal("error" in result, false);
+test("signup routes only suggest an account type for the post-verification choice", () => {
+  assert.equal(presetRoleForAuthRoute("/signup/client"), "client");
+  assert.equal(presetRoleForAuthRoute("/signup/freelancer/"), "freelancer");
+  assert.equal(presetRoleForAuthRoute("/signup"), "");
+  assert.equal(presetRoleForAuthRoute("/login", "/app/freelancer"), "freelancer");
+  assert.equal(presetRoleForAuthRoute("/login", "/app/admin"), "");
 });
 
 test("disabled signup is not misreported as a login failure", () => {

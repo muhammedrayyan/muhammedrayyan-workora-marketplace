@@ -119,67 +119,105 @@ test("language validation accepts complete entries and rejects partial or unsafe
   );
 });
 
-test("freelancer profile depth requires an explicit category and experience value", async () => {
+test("freelancer expertise requires a category, specialty, title, experience and 3 to 15 skills", async () => {
   const { validateFreelancerStep } = await import("../public/goworkora/features/profile/onboarding.js");
   const valid = {
-    primaryCategory: "Software Development",
-    availableCategories: ["Software Development"],
+    primaryCategory: "Development & IT",
+    availableCategories: ["Development & IT"],
+    specialties: "APIs, Accessibility",
+    professionalTitle: "Senior full-stack developer",
+    experienceLevel: "expert",
     yearsExperience: "4.5",
     skillIds: ["one", "two", "three"],
   };
 
   assert.equal(validateFreelancerStep(2, valid), null);
   assert.match(validateFreelancerStep(2, { ...valid, yearsExperience: "" }), /experience/i);
-  assert.match(validateFreelancerStep(2, { ...valid, primaryCategory: "Other" }), /available marketplace categories/i);
+  assert.match(validateFreelancerStep(2, { ...valid, primaryCategory: "Other" }), /main category from the list/i);
+  assert.match(validateFreelancerStep(2, { ...valid, specialties: "" }), /specialty/i);
+  assert.match(validateFreelancerStep(2, { ...valid, specialties: "a, b, c, d" }), /up to three/i);
+  assert.match(validateFreelancerStep(2, { ...valid, skillIds: ["one", "two"] }), /at least three skills/i);
+  assert.match(validateFreelancerStep(2, { ...valid, skillIds: Array.from({ length: 16 }, (_, index) => String(index)) }), /up to 15/i);
+  assert.match(validateFreelancerStep(2, { ...valid, professionalTitle: "Call me on +64 21 555 0199" }), /phone numbers/i);
 });
 
-test("client onboarding validates professional, company and hiring-preference depth", async () => {
-  const { validateClientStep } = await import("../public/goworkora/features/profile/onboarding.js");
+test("freelancer about-you step requires a real photo and location; bio blocks contact details", async () => {
+  const { validateFreelancerStep, containsContactDetails, MIN_BIO_LENGTH } = await import("../public/goworkora/features/profile/onboarding.js");
+  const about = { firstName: "Rae", lastName: "Fielding", countryCode: "NZ", city: "Wellington", timezone: "Pacific/Auckland", hasAvatar: true };
+  assert.equal(validateFreelancerStep(1, about), null);
+  assert.match(validateFreelancerStep(1, { ...about, hasAvatar: false }), /photo/i);
+  assert.match(validateFreelancerStep(1, { ...about, city: "" }), /city/i);
+
+  const offer = { bio: "x".repeat(MIN_BIO_LENGTH), hourlyRate: "45", currency: "NZD", weeklyCapacity: "30", languages: [{ code: "en", proficiency: "native" }] };
+  assert.equal(validateFreelancerStep(3, offer), null);
+  assert.match(validateFreelancerStep(3, { ...offer, bio: "Too short" }), /at least 100 characters/i);
+  assert.match(validateFreelancerStep(3, { ...offer, bio: `${"x".repeat(100)} email me at rae@example.com` }), /email addresses/i);
+  assert.match(validateFreelancerStep(3, { ...offer, languages: [] }), /language/i);
+
+  for (const text of ["me@example.com", "call +61 412 345 678", "www.example.org", "visit mysite.com today", "https://x.y"]) {
+    assert.equal(containsContactDetails(text), true, text);
+  }
+  for (const text of ["Worked 2015-2020 on ASP.NET and Node.js", "Socket.io and Vue.js expert", "Delivered 120 projects"]) {
+    assert.equal(containsContactDetails(text), false, text);
+  }
+});
+
+test("client onboarding is a short four-step form with individual or company hiring", async () => {
+  const { validateClientStep, CLIENT_ONBOARDING_STEPS } = await import("../public/goworkora/features/profile/onboarding.js");
+  assert.deepEqual(CLIENT_ONBOARDING_STEPS, ["About you", "Hiring as", "What you need", "Billing and submit"]);
   const valid = {
-    displayName: "Alex Morgan",
-    jobTitle: "Operations Director",
-    department: "Operations",
-    hiringRole: "Hiring manager",
-    languageCode: "en",
+    firstName: "Alex",
+    lastName: "Morgan",
     countryCode: "CA",
     timezone: "America/Toronto",
     independentClient: false,
     companyName: "Northstar Digital Labs",
     companySize: "11-50",
     industry: "Technology",
-    companyCountryCode: "CA",
-    companyDescription: "A fictional demonstration company building digital products.",
     hiringCategories: ["Development & IT"],
     typicalProjectSize: "5k-25k",
     preferredEngagementType: "fixed",
+    hiringUrgency: "within_month",
     billingCountry: "CA",
     preferredCurrency: "CAD",
     acceptedTerms: true,
     acceptedPrivacy: true,
   };
 
-  for (const step of [1, 2, 3, 4, 5]) assert.equal(validateClientStep(step, valid), null, `step ${step}`);
-  assert.match(validateClientStep(1, { ...valid, department: "" }), /department/i);
-  assert.match(validateClientStep(2, { ...valid, companyDescription: "Too short" }), /description/i);
+  for (const step of [1, 2, 3, 4]) assert.equal(validateClientStep(step, valid), null, `step ${step}`);
+  assert.equal(validateClientStep(2, { ...valid, independentClient: true, companyName: "" }), null);
+  assert.match(validateClientStep(2, { ...valid, independentClient: null }), /individual or a company/i);
+  assert.match(validateClientStep(2, { ...valid, industry: "" }), /industry/i);
+  assert.match(validateClientStep(1, { ...valid, lastName: "" }), /last name/i);
   assert.match(validateClientStep(3, { ...valid, hiringCategories: [] }), /category/i);
-  assert.match(validateClientStep(3, { ...valid, typicalProjectSize: "" }), /project size/i);
+  assert.match(validateClientStep(3, { ...valid, hiringUrgency: "" }), /how soon/i);
+  assert.match(validateClientStep(4, { ...valid, acceptedPrivacy: false }), /Privacy Policy/);
+});
+
+test("profile strength suggests the next best thing to add", async () => {
+  const { profileStrength } = await import("../public/goworkora/features/profile/onboarding.js");
+  const empty = profileStrength("freelancer", {});
+  assert.equal(empty.percent, 0);
+  assert.match(empty.next, /name/i);
+  const partial = profileStrength("freelancer", { firstName: "Rae", lastName: "Fielding" });
+  assert.match(partial.next, /photo/i);
+  assert.ok(partial.percent > 0 && partial.percent < 100);
+  const client = profileStrength("client", { firstName: "A", lastName: "B", countryCode: "NZ", timezone: "UTC", hasAvatar: true, jobTitle: "Lead", independentClient: true, hiringCategories: ["Design & Creative"], typicalProjectSize: "1k-5k", preferredEngagementType: "fixed", hiringUrgency: "now", billingCountry: "NZ", preferredCurrency: "NZD" });
+  assert.equal(client.percent, 100);
+  assert.equal(client.next, null);
 });
 
 test("client onboarding persists role-appropriate fields and safely replaces company logos", () => {
-  assert.match(source, /client\.department/);
-  assert.match(source, /client\.hiringRole/);
-  assert.match(source, /client\.languageCode/);
   assert.match(source, /client\.companyDescription/);
   assert.match(source, /client\.typicalProjectSize/);
   assert.match(source, /client\.preferredEngagementType/);
+  assert.match(source, /hiring_urgency:state\.client\.hiringUrgency/);
   assert.match(source, /bucket:'company-logos'/);
   assert.match(source, /if\(logoUpdate\.error\)\{await supabase\.storage\.from\('company-logos'\)\.remove\(\[path\]\)/);
   assert.match(source, /if\(previous\)await supabase\.storage\.from\('company-logos'\)\.remove\(\[previous\]\)/);
 });
 
 test("onboarding loads and persists all owner-scoped history entries", () => {
-  assert.match(source, /workHistory:\[blankWorkEntry\(\)\]/);
-  assert.match(source, /educationHistory:\[blankEducationEntry\(\)\]/);
   assert.match(source, /languages:\[blankLanguageEntry\(\)\]/);
   assert.match(source, /data-add-collection="workHistory"/);
   assert.match(source, /data-add-collection="educationHistory"/);
@@ -195,10 +233,6 @@ test("onboarding loads and persists all owner-scoped history entries", () => {
     source,
     /from\('education'\)\.select\('\*'\)\.eq\('freelancer_user_id',user\.id\)\.order\('end_year',\{ascending:false\}\)\.limit\(1\)/,
   );
-  assert.doesNotMatch(
-    source,
-    /from\('freelancer_languages'\)\.select\('\*'\)\.eq\('freelancer_user_id',user\.id\)\.order\('language_name'\)\.limit\(1\)/,
-  );
   assert.match(
     source,
     /from\('work_experience'\)\.delete\(\)\.eq\('freelancer_user_id',state\.user\.id\)\.in\('id',state\.removedWorkIds\)/,
@@ -209,7 +243,7 @@ test("onboarding loads and persists all owner-scoped history entries", () => {
   );
   assert.match(
     source,
-    /from\('freelancer_languages'\)\.delete\(\)\.eq\('freelancer_user_id',state\.user\.id\)\.in\('language_code',state\.removedLanguageCodes\)/,
+    /from\('freelancer_languages'\)\.delete\(\)\.eq\('freelancer_user_id',state\.user\.id\)\.in\('language_code',stale\)/,
   );
 });
 

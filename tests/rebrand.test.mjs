@@ -62,7 +62,7 @@ test("visible profile links use the current route, not an obsolete domain", asyn
   ]);
 
   for (const contents of [source, deployed]) {
-    assert.match(contents, /\/find-talent\/\$\{esc\(freelancer\.profileSlug\)\}/);
+    assert.match(contents, /\/find-talent\/\$\{esc\((?:state\.)?freelancer\.profileSlug\)\}/);
     assert.doesNotMatch(contents, /workora\.com\/freelancers/i);
   }
 });

@@ -33,8 +33,8 @@ async function text(path) {
 
 test("the public and authenticated route inventory is unique and complete", () => {
   assert.equal(PUBLIC_ROUTES.length, 35);
-  assert.equal(AUTHENTICATED_ROUTES.length, 76);
-  assert.equal(ROUTES.length, 111);
+  assert.equal(AUTHENTICATED_ROUTES.length, 78);
+  assert.equal(ROUTES.length, 113);
   assert.equal(new Set(ROUTES.map((route) => route.path)).size, ROUTES.length);
 
   for (const path of [
@@ -205,6 +205,11 @@ test("authentication routing never derives administrator access from user metada
     source,
     /select\('role, full_name, location, headline, organization, email_verified_at, account_status, onboarding_completed, onboarding_step'\)/,
     "authentication-critical profile loading must not depend on optional demo-data columns",
+  );
+  assert.match(
+    source,
+    /optionalReview\.error&&optionalReview\.data/,
+    "optional approval columns must not block sign-in on an older database",
   );
   assert.match(
     source,

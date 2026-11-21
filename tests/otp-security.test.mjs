@@ -38,7 +38,7 @@ function memoryStorage() {
   };
 }
 
-test("new signup preserves role metadata and receives a neutral delivery response", async () => {
+test("a new email gets a code without any role metadata and a neutral response", async () => {
   let payload;
   const auth = {
     async signInWithOtp(value) {
@@ -46,22 +46,13 @@ test("new signup preserves role metadata and receives a neutral delivery respons
       return { error: null };
     },
   };
-  const result = await requestEmailOtp(auth, {
-    email: "new-client@example.com",
-    mode: "signup",
-    role: "client",
-    signupDetails: {
-      fullName: "Demo Client",
-      organization: "Example Organisation",
-    },
-    now: 1000,
-  });
+  const result = await requestEmailOtp(auth, { email: "new-client@example.com", now: 1000 });
 
   assert.equal(result.ok, true);
   assert.equal(result.message, OTP_REQUEST_MESSAGE);
   assert.equal(result.deliveryUnconfirmed, false);
   assert.equal(payload.options.shouldCreateUser, true);
-  assert.equal(payload.options.data.role, "client");
+  assert.equal(payload.options.data, undefined);
 });
 
 test("existing-account login and missing-account login have indistinguishable public messages", async () => {
@@ -88,7 +79,6 @@ test("existing-account login and missing-account login have indistinguishable pu
   assert.equal(missing.ok, true);
   assert.equal(existing.message, OTP_REQUEST_MESSAGE);
   assert.equal(missing.message, OTP_REQUEST_MESSAGE);
-  assert.equal(missing.deliveryUnconfirmed, true);
 });
 
 test("duplicate signup does not disclose that an account already exists", async () => {

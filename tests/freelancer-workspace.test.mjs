@@ -326,17 +326,11 @@ test("freelancer signup still uses the complete profile onboarding", async () =>
     text("../public/goworkora/features/profile/onboarding.js"),
     text("../public/goworkora/features/profile/experience.js"),
   ]);
-  for (const step of [
-    "Professional identity",
-    "Skills and experience",
-    "Rate and availability",
-    "Work and education",
-    "Portfolio",
-    "Public profile preview",
-    "Confirmation",
-  ]) {
+  for (const step of ["About you", "Expertise", "Your offer", "Proof of work", "Review and submit"]) {
     assert.match(onboarding, new RegExp(step));
   }
   assert.match(profile, /finalize_profile_onboarding/);
+  assert.match(profile, /Submit for approval/);
+  assert.match(profile, /Resubmit for approval/);
   assert.match(profile, /location\.hash=roleOnboardingDestination\(state\.role,true\)/);
 });
