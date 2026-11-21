@@ -120,8 +120,10 @@ export function classifyAuthError(error, operation = "generic") {
       message: OTP_REQUEST_MESSAGE,
     };
   }
+  // A refusal to create a missing user must look exactly like a sent code;
+  // otherwise the response would reveal which emails already have accounts.
   if (
-    operation === "login_send" &&
+    (operation === "login_send" || operation === "signup_send") &&
     /otp_disabled|signups not allowed for otp|user not found/.test(text)
   ) {
     return {

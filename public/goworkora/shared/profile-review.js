@@ -82,7 +82,9 @@ export function submissionGapLabels(gaps) {
 /** Normalised approval state for a loaded profile row. */
 export function profileReviewState(profile) {
   if (!profile || profile.role === "admin") return { status: "approved", locked: false, badge: null };
-  const status = PROFILE_REVIEW_STATUSES.includes(profile.profile_review_status) ? profile.profile_review_status : "draft";
+  // Unknown (for example the column could not be read): show nothing rather than guess.
+  if (!PROFILE_REVIEW_STATUSES.includes(profile.profile_review_status)) return { status: "unknown", locked: false, badge: null };
+  const status = profile.profile_review_status;
   const badge = {
     draft: "Profile not submitted",
     pending: "Profile approval pending",

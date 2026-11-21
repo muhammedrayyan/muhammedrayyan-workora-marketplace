@@ -1,0 +1,157 @@
+/* ==========================================================================
+   Sign-up and profile approval
+   Role choice after email verification, the approval badge and dashboard
+   banner, wizard additions and the administrator approvals queue.
+   Uses Nocturne tokens; motion reuses workspace-motion.css keyframes.
+   ========================================================================== */
+
+/* Role choice ------------------------------------------------------------- */
+.role-choice{margin:0 auto;max-width:760px;padding:clamp(28px,6vw,72px) 0 64px;animation:ws-rise-in var(--ws-motion-base,220ms) var(--nx-ease-out) both}
+.role-choice-kicker{color:var(--nx-accent);font-family:var(--nx-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.role-choice h1{color:var(--nx-text);font-size:clamp(32px,5vw,52px);letter-spacing:-.03em;line-height:1.02;margin:14px 0 12px}
+.role-choice-intro{color:var(--nx-text-2);font-size:15px;line-height:1.6;margin:0 0 28px;max-width:560px}
+.role-choice-form fieldset{border:0;margin:0;padding:0}
+.role-choice-options{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.role-choice-option{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:var(--nx-radius);color:var(--nx-text);cursor:pointer;display:grid;gap:8px;padding:22px;position:relative;transition:border-color var(--nx-dur-fast) var(--nx-ease),background var(--nx-dur-fast) var(--nx-ease),transform var(--nx-dur-fast) var(--nx-ease)}
+.role-choice-option:hover{background:var(--nx-panel-hover);transform:translateY(-1px)}
+.role-choice-option.selected{background:var(--nx-accent-soft);border-color:var(--nx-accent)}
+.role-choice-option:focus-within{outline:2px solid var(--nx-accent);outline-offset:3px}
+.role-choice-option input{height:1px;opacity:0;position:absolute;width:1px}
+.role-choice-option strong{font-size:19px}
+.role-choice-option span:not(.role-choice-mark){color:var(--nx-text-2);font-size:14px;line-height:1.5}
+.role-choice-option small{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:11px}
+.role-choice-mark{align-items:center;background:var(--nx-panel-2);border-radius:50%;color:var(--nx-accent);display:inline-flex;font-weight:600;height:38px;justify-content:center;width:38px}
+.role-choice-option.selected .role-choice-mark{background:var(--nx-accent);color:var(--nx-accent-ink)}
+.role-choice-note{color:var(--nx-text-3);font-size:13px;margin:18px 0 0}
+.role-choice-error{background:var(--nx-danger-soft);border-radius:var(--nx-radius-sm);color:var(--nx-danger);font-size:13px;margin:16px 0 0;padding:12px 14px}
+.role-choice-actions{align-items:center;display:flex;flex-wrap:wrap;gap:14px;margin-top:22px}
+.role-choice-actions .btn[disabled]{cursor:not-allowed;opacity:.55}
+.role-choice-signout{background:transparent;border:0;color:var(--nx-text-2);cursor:pointer;font-size:13px;text-decoration:underline}
+.sr-only{border:0;clip:rect(0 0 0 0);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;white-space:nowrap;width:1px}
+
+/* Auth modal: role hint on the single email step ------------------------- */
+#auth-content .role-summary small{color:var(--nx-text-3);display:block;font-size:12px;margin-top:2px}
+
+/* Approval badge (workspace sidebars) ------------------------------------- */
+.profile-review-badge{align-items:center;background:var(--nx-accent-soft);border:1px solid color-mix(in srgb,var(--nx-accent) 45%,transparent);border-radius:var(--nx-pill);color:var(--nx-accent);display:inline-flex;font-size:12px;font-weight:600;gap:8px;line-height:1.2;margin:10px 14px;padding:8px 12px;text-decoration:none}
+.profile-review-badge span{background:var(--nx-accent);border-radius:50%;flex:none;height:7px;width:7px;animation:ws-badge-pulse 1.8s var(--nx-ease) 2}
+.profile-review-badge[data-review-status="rejected"]{background:var(--nx-danger-soft);border-color:color-mix(in srgb,var(--nx-danger) 45%,transparent);color:var(--nx-danger)}
+.profile-review-badge[data-review-status="rejected"] span{background:var(--nx-danger)}
+.profile-review-badge:hover{filter:brightness(1.08)}
+.goworkora-freelancer-workspace-collapsed .profile-review-badge,.is-collapsed .profile-review-badge{font-size:0;gap:0;justify-content:center;margin:10px auto;padding:9px;width:28px}
+
+/* Dashboard banner -------------------------------------------------------- */
+.profile-review-banner{background:linear-gradient(135deg,var(--nx-accent-soft),transparent 70%),var(--nx-panel);border:1px solid color-mix(in srgb,var(--nx-accent) 38%,var(--nx-line));border-radius:var(--nx-radius-lg);color:var(--nx-text);margin:0 0 24px;padding:clamp(18px,3vw,28px);animation:ws-rise-in var(--ws-motion-base,220ms) var(--nx-ease-out) both}
+.profile-review-banner[data-review-status="rejected"]{background:linear-gradient(135deg,var(--nx-danger-soft),transparent 70%),var(--nx-panel);border-color:color-mix(in srgb,var(--nx-danger) 38%,var(--nx-line))}
+.profile-review-banner-head{display:grid;gap:10px}
+.profile-review-banner h2{font-size:clamp(20px,2.4vw,26px);letter-spacing:-.02em;line-height:1.15;margin:0}
+.profile-review-banner p{color:var(--nx-text-2);font-size:14px;line-height:1.6;margin:12px 0 0}
+.profile-review-banner ul{color:var(--nx-text-2);font-size:14px;line-height:1.7;margin:8px 0 0;padding-left:18px}
+.profile-review-banner h3{font-size:13px;margin:0 0 4px}
+.profile-review-chip{align-self:start;background:var(--nx-accent);border-radius:var(--nx-pill);color:var(--nx-accent-ink);font-family:var(--nx-mono);font-size:11px;font-weight:600;justify-self:start;letter-spacing:.04em;padding:5px 10px;text-transform:uppercase}
+.profile-review-banner[data-review-status="rejected"] .profile-review-chip{background:var(--nx-danger);color:var(--nx-invert-ink)}
+.profile-review-columns{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+.profile-review-reasons{list-style:none;padding:0!important}
+.profile-review-reasons li{border-top:1px solid var(--nx-line);display:grid;gap:2px;padding:10px 0}
+.profile-review-reasons strong{color:var(--nx-text)}
+.profile-review-banner blockquote,.pe-review-panel blockquote{background:var(--nx-panel-2);border-left:3px solid var(--nx-accent);border-radius:0 var(--nx-radius-sm) var(--nx-radius-sm) 0;color:var(--nx-text);font-size:14px;line-height:1.6;margin:14px 0 0;padding:12px 14px}
+.profile-review-banner blockquote span{color:var(--nx-text-3);display:block;font-family:var(--nx-mono);font-size:11px;margin-bottom:4px;text-transform:uppercase}
+.profile-review-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.profile-review-button{align-items:center;border:1px solid var(--nx-line-strong);border-radius:var(--nx-pill);color:var(--nx-text);display:inline-flex;font-size:13px;font-weight:600;min-height:42px;padding:0 18px;text-decoration:none;transition:background var(--nx-dur-fast) var(--nx-ease)}
+.profile-review-button:hover{background:var(--nx-panel-hover)}
+.profile-review-button.primary{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+.profile-review-button.primary:hover{background:var(--nx-accent-hover)}
+
+/* Wizard additions -------------------------------------------------------- */
+.pe-hint{color:var(--nx-text-3);font-size:11px;font-weight:500;line-height:1.5}
+.pe-hint--error{color:var(--nx-danger)}
+.pe-required{background:var(--nx-accent-soft);border-radius:var(--nx-pill);color:var(--nx-accent);font-family:var(--nx-mono);font-size:10px;margin-left:6px;padding:2px 7px;text-transform:uppercase}
+.pe-field input,.pe-field select,.pe-field textarea{background:var(--nx-bg-elev);color:var(--nx-text);font-family:var(--nx-font)}
+.pe-field input:focus,.pe-field select:focus,.pe-field textarea:focus{border-color:var(--nx-accent);outline:2px solid var(--nx-accent-soft);outline-offset:0}
+.pe-strength{display:grid;gap:8px}
+.pe-strength-head{align-items:baseline;display:flex;justify-content:space-between}
+.pe-strength-head small{color:var(--nx-text-2);font-size:12px}
+.pe-strength-head strong{color:var(--nx-accent);font-size:22px}
+.pe-strength .pe-progress i{background:var(--nx-accent);transform-origin:left;transition:width var(--nx-dur) var(--nx-ease-out)}
+.pe-next{color:var(--nx-text-2);font-size:12px;line-height:1.5;margin:0}
+.pe-steps{margin-top:22px!important}
+.pe-step-jump{align-items:center;background:transparent;border:0;color:inherit;cursor:pointer;display:inline-flex;font:inherit;padding:0;text-align:left}
+.pe-step-jump:focus-visible{outline:2px solid var(--nx-accent);outline-offset:3px}
+.pe-side li.done span{color:var(--nx-accent)}
+.pe-card{animation:ws-fade-in var(--ws-motion-base,220ms) var(--nx-ease-out) both}
+.pe-review-panel{background:var(--nx-accent-soft);border:1px solid color-mix(in srgb,var(--nx-accent) 40%,transparent);border-radius:var(--nx-radius);margin:0 0 22px;padding:16px 18px}
+.pe-review-panel[data-review-status="rejected"]{background:var(--nx-danger-soft);border-color:color-mix(in srgb,var(--nx-danger) 40%,transparent)}
+.pe-review-panel h3{font-size:15px;margin:6px 0 8px}
+.pe-review-panel p,.pe-review-panel li{color:var(--nx-text-2);font-size:13px;line-height:1.6}
+.pe-review-panel ul{margin:0;padding-left:18px}
+.pe-review-panel .pe-kicker{color:var(--nx-accent)}
+.pe-review-panel a{color:var(--nx-accent)}
+.pe-choice-row{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+.pe-choice-row .pe-option{display:grid;font-size:13px;gap:4px;padding:16px}
+.pe-choice-row .pe-option small{color:var(--nx-text-2);font-weight:500}
+.pe-option.selected{background:var(--nx-accent-soft);color:var(--nx-accent)}
+.pe-option:focus-within{outline:2px solid var(--nx-accent);outline-offset:2px}
+.pe-option input[disabled]+*,.pe-option:has(input[disabled]){opacity:.45}
+.pe-fieldset{border:0;margin:16px 0;padding:0}
+.pe-fieldset legend{color:var(--nx-text);font-size:12px;font-weight:700;margin-bottom:10px}
+.pe-counter{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:11px;font-weight:500;margin-left:8px}
+.pe-collection summary{cursor:pointer;font-size:13px;font-weight:600}
+.pe-collection details[open] summary,.pe-collection[open] summary{margin-bottom:10px}
+.pe-language-row{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto}
+.pe-language-row .pe-field{margin:6px 0}
+.pe-collection-add,.pe-collection-remove{background:transparent;border:1px solid var(--nx-line-strong);border-radius:var(--nx-pill);color:var(--nx-text);cursor:pointer;font-size:12px;min-height:36px;padding:0 14px}
+.pe-collection-remove{margin-bottom:8px}
+.pe-button--quiet{border-color:var(--nx-line);margin-left:8px;min-height:36px}
+.pe-file--spaced{margin-top:10px}
+.pe-agreements{display:grid;gap:6px;margin-top:16px}
+.pe-check a{color:var(--nx-accent)}
+.pe-public-card--preview{margin:0 0 18px}
+.pe-actions .pe-button.dark{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+.pe-actions .pe-button.dark:hover{background:var(--nx-accent-hover)}
+.pe-actions .pe-button[disabled]{opacity:.5}
+
+/* Administrator approvals ------------------------------------------------- */
+.admin-approvals-tile{align-items:baseline;background:linear-gradient(135deg,var(--nx-accent-soft),transparent 75%),var(--nx-panel);border:1px solid color-mix(in srgb,var(--nx-accent) 38%,var(--nx-line));border-radius:var(--nx-radius);color:var(--nx-text);display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 18px;padding:18px 20px;text-decoration:none}
+.admin-approvals-tile span{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:11px;text-transform:uppercase;width:100%}
+.admin-approvals-tile strong{color:var(--nx-accent);font-size:34px;line-height:1}
+.admin-approvals-tile small{color:var(--nx-text-2);font-size:14px}
+.admin-approvals-tile em{color:var(--nx-accent);font-size:13px;font-style:normal;margin-left:auto}
+.admin-approval-tabs,.admin-approval-roles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.admin-approval-tabs a,.admin-approval-roles a{align-items:center;border:1px solid var(--nx-line);border-radius:var(--nx-pill);color:var(--nx-text-2);display:inline-flex;font-size:13px;gap:8px;min-height:38px;padding:0 14px;text-decoration:none}
+.admin-approval-tabs a strong{background:var(--nx-panel-2);border-radius:var(--nx-pill);color:var(--nx-text);font-size:11px;padding:2px 8px}
+.admin-approval-tabs a.active,.admin-approval-roles a.active{background:var(--nx-accent-soft);border-color:var(--nx-accent);color:var(--nx-accent)}
+.admin-approval-list{display:grid;gap:10px}
+.admin-approval-row{align-items:center;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:var(--nx-radius);color:var(--nx-text);display:grid;gap:14px;grid-template-columns:auto minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.4fr);padding:14px 16px;text-decoration:none;transition:background var(--nx-dur-fast) var(--nx-ease);animation:ws-rise-in var(--ws-motion-base,220ms) var(--nx-ease-out) both}
+.admin-approval-row:hover{background:var(--nx-panel-hover)}
+.admin-approval-main,.admin-approval-meta{display:grid;gap:3px;min-width:0}
+.admin-approval-main small,.admin-approval-meta small{color:var(--nx-text-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-approval-checks{align-items:center;display:flex;flex-wrap:wrap;gap:6px}
+.admin-approval-checks small{color:var(--nx-text-2);font-size:12px}
+.admin-completeness{background:var(--nx-panel-2);border-radius:var(--nx-pill);display:inline-block;height:6px;overflow:hidden;width:80px}
+.admin-completeness i{background:var(--nx-accent);display:block;height:100%}
+.admin-approval-photo{border:2px solid var(--nx-accent);border-radius:50%;height:72px;object-fit:cover;width:72px}
+.admin-approval-checklist{border-top:1px solid var(--nx-line);display:grid;gap:10px;margin-top:16px;padding-top:16px}
+.admin-approval-checklist h3{font-size:14px;margin:0}
+.admin-approval-score{align-items:center;display:flex;gap:10px}
+.admin-approval-flags{display:flex;flex-wrap:wrap;gap:6px}
+.admin-approval-bio{color:var(--nx-text);font-size:14px;line-height:1.65;white-space:pre-wrap}
+.admin-approval-decisions{display:grid;gap:12px}
+.admin-approval-decisions fieldset{border:0;display:grid;gap:6px;grid-column:1/-1;margin:0;padding:0}
+.admin-approval-decisions legend{font-size:13px;font-weight:600;margin-bottom:6px}
+.admin-approve-button{background:var(--nx-success)!important;border-color:var(--nx-success)!important;color:var(--nx-invert-ink)!important}
+.admin-danger-button{background:var(--nx-danger)!important;border-color:var(--nx-danger)!important;color:var(--nx-invert-ink)!important}
+
+@media (max-width:880px){
+  .admin-approval-row{grid-template-columns:auto minmax(0,1fr)}
+  .admin-approval-meta,.admin-approval-checks{grid-column:2}
+}
+@media (max-width:620px){
+  .role-choice-options,.profile-review-columns,.pe-choice-row{grid-template-columns:1fr}
+  .pe-language-row{grid-template-columns:1fr 1fr}
+  .pe-language-row .pe-collection-remove{grid-column:1/-1;justify-self:start}
+  .admin-approvals-tile em{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .role-choice,.profile-review-banner,.pe-card,.admin-approval-row,.profile-review-badge span{animation:none!important}
+  .role-choice-option,.pe-strength .pe-progress i{transition:none!important}
+}

@@ -142,13 +142,19 @@
 
     function returnDestination(role,complete){const requested=safeReturnTo(routeReturnTo,dashboardPath(role)),allowed=complete&&(!requested.startsWith('/app/jobs/new')||role==='client')&&(!requested.startsWith('/app/saved-talent')||role==='client')&&(!requested.startsWith('/app/saved-jobs')||role==='freelancer');return complete?(allowed?requested:dashboardPath(role)):postAuthenticationPath(role,complete)}
     async function loadProfileForUser(user,navigate=false){
-      const {data,error}=await supabase.from('profiles').select('role, full_name, location, headline, organization, email_verified_at, account_status, onboarding_completed, onboarding_step, profile_review_status, profile_review_reasons, profile_review_note, profile_review_submitted_at').eq('id',user.id).maybeSingle();
-      let demoFlag=false;
+      const {data,error}=await supabase.from('profiles').select('role, full_name, location, headline, organization, email_verified_at, account_status, onboarding_completed, onboarding_step').eq('id',user.id).maybeSingle();
+      let demoFlag=false,review={};
       if(!error&&data){
-        const optionalDemo=await supabase.from('profiles').select('is_demo').eq('id',user.id).maybeSingle();
-        demoFlag=!optionalDemo.error&&optionalDemo.data?.is_demo===true
+        // Optional columns are read separately so an older database never blocks sign-in.
+        // Approval state only drives badges here; the database enforces every lock.
+        const [optionalDemo,optionalReview]=await Promise.all([
+          supabase.from('profiles').select('is_demo').eq('id',user.id).maybeSingle(),
+          supabase.from('profiles').select('profile_review_status, profile_review_reasons, profile_review_note, profile_review_submitted_at').eq('id',user.id).maybeSingle(),
+        ]);
+        demoFlag=!optionalDemo.error&&optionalDemo.data?.is_demo===true;
+        if(!optionalReview.error&&optionalReview.data)review=optionalReview.data;
       }
-      const profileData=data?{...data,is_demo:demoFlag}:data;
+      const profileData=data?{...data,...review,is_demo:demoFlag}:data;
       const profile=profileData&&isTrustedRole(profileData.role)?profileData:null,role=profile?.role||'';
       currentProfile=profile?{...profile,role}:null;
       syncDemoAccountBanner(currentProfile);
