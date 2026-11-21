@@ -2,7 +2,7 @@
 // client hiring preferences all use these names, so the job editor, Find work
 // filters, onboarding and the freelancer feed compare like with like.
 // Mirrors public.canonical_marketplace_category() in
-// supabase/migrations/20261120151142_unify_marketplace_categories.sql.
+// supabase/migrations/20261121103920_unify_marketplace_categories.sql.
 
 export const MARKETPLACE_CATEGORIES = Object.freeze([
   "Admin & Support",

@@ -27,7 +27,7 @@ test("legacy category names map onto the unified list", () => {
 });
 
 test("the JS mapping mirrors the database mapping", async () => {
-  const migration = await read("../supabase/migrations/20261120151142_unify_marketplace_categories.sql");
+  const migration = await read("../supabase/migrations/20261121103920_unify_marketplace_categories.sql");
   for (const [legacy, target] of Object.entries(LEGACY_CATEGORY_MAP)) {
     assert.ok(migration.includes(`when '${legacy}' then '${target}'`), `${legacy} -> ${target}`);
   }
