@@ -389,7 +389,7 @@ function launchSection(role) {
       <span class="ke-launch-label">For freelancers</span>
       <h3>Build your profile and start applying</h3>
       <p>${role === "freelancer" ? "Keep your profile complete and your availability current so clients can find and invite you." : "Create a free profile, claim your 20 free GoSparks and apply to jobs that fit your skills."}</p>
-      ${role === "freelancer" ? routeLink("/app/freelancer", "Open your dashboard", "ke-button ke-button-coral") : routeLink("/signup/freelancer", "Create your profile", "ke-button ke-button-coral")}
+      ${role === "freelancer" ? routeLink("/app/freelancer", "Open your dashboard", "ke-button ke-button-coral") : routeLink("/signup/freelancer", "Create profile", "ke-button ke-button-coral")}
     </article>`;
   const clientCard = role === "freelancer" ? "" : `<article class="ke-launch-card ke-launch-card-light">
       <span class="ke-launch-label">For clients</span>

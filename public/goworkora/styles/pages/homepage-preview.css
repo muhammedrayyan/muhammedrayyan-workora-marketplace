@@ -1769,15 +1769,22 @@ html[data-theme="light"] .ke-preview .ke-category-visual {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Flex column: the card's content can never grow wider than the card, and the
+   buttons line up along the bottom of both cards. */
 .ke-preview .ke-launch-card {
-  align-content: start;
+  align-items: flex-start;
   background: var(--nx-bg-elev);
   border: 1px solid var(--nx-line);
   border-radius: var(--nx-radius);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-  justify-items: start;
+  min-width: 0;
   padding: 24px;
+}
+
+.ke-preview .ke-launch-card > * {
+  max-width: 100%;
 }
 
 .ke-preview .ke-launch-label {
@@ -1800,6 +1807,8 @@ html[data-theme="light"] .ke-preview .ke-category-visual {
 
 .ke-preview .ke-launch-card .ke-button {
   margin-top: auto;
+  text-align: center;
+  white-space: normal;
 }
 
 .ke-preview .ke-talent-heading,
