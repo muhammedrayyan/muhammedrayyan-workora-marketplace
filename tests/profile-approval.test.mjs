@@ -109,10 +109,10 @@ test("sign-up has one email entry and the role is chosen only after verification
 
 test("review status is guarded and enforced in the database, not only in the browser", async () => {
   const [schema, flow, locks, admin] = await Promise.all([
-    text("../supabase/migrations/20261121120000_profile_review_schema.sql"),
-    text("../supabase/migrations/20261121120100_profile_review_signup_flow.sql"),
-    text("../supabase/migrations/20261121120200_profile_approval_locks.sql"),
-    text("../supabase/migrations/20261121120300_admin_profile_review.sql"),
+    text("../supabase/migrations/20261121203726_profile_review_schema.sql"),
+    text("../supabase/migrations/20261121203809_profile_review_signup_flow.sql"),
+    text("../supabase/migrations/20261121204028_profile_approval_locks.sql"),
+    text("../supabase/migrations/20261121204549_admin_profile_review.sql"),
   ]);
   assert.match(schema, /coalesce\(current_setting\('workora\.allow_profile_review', true\), ''\) = 'on'/);
   assert.match(schema, /'users\.review'/);
