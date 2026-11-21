@@ -252,9 +252,15 @@ const { PUBLIC_ROUTES } = await import(
   pathToFileURL(resolve(repositoryRoot, "public/goworkora/routing/site-routes.js")).href
 );
 const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
-const routePages = PUBLIC_ROUTES.filter(
-  (route) => route.path !== "/" && !route.path.includes(":"),
+const { HELP_ARTICLES, GUIDES } = await import(
+  pathToFileURL(resolve(repositoryRoot, "public/goworkora/pages/public-content.js")).href
 );
+// Help articles and guides have a known slug list, so they get real pages too.
+const routePages = [
+  ...PUBLIC_ROUTES.filter((route) => route.path !== "/" && !route.path.includes(":")),
+  ...HELP_ARTICLES.map((article) => ({ path: `/help/${article.slug}`, title: `${article.title} | GoWorkora` })),
+  ...GUIDES.map((guide) => ({ path: `/blog/${guide.slug}`, title: `${guide.title} | GoWorkora` })),
+];
 for (const route of routePages) {
   const routeDirectory = resolve(outputRoot, `.${route.path}`);
   await mkdir(routeDirectory, { recursive: true });
