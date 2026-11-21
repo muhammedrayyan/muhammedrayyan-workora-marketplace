@@ -8,7 +8,6 @@
     import {
       OTP_LENGTH,
       OTP_REQUEST_MESSAGE,
-      buildSignupMetadata,
       callbackCodeFromUrl,
       classifyAuthError,
       cooldownRemaining,
@@ -17,16 +16,17 @@
       isProfileComplete,
       maskEmail,
       normalizeOtp,
+      presetRoleForAuthRoute,
       removeAuthCallbackParameters,
       requestEmailOtp,
       resolveProtectedAccountRoute,
       restoreAuthenticatedUser,
-      signupRoleFromReturnTo,
       splitOtp,
       distributeOtpDigits,
-      validateSignupDetails,
       verifyEmailOtp,
-    } from './features/auth/flow.js?v=ui-refresh-20261119';
+    } from './features/auth/flow.js?v=signup-review-20261121';
+    import { bindRoleChoice, roleChoiceMarkup } from './features/profile/role-choice.js?v=signup-review-20261121';
+    import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=signup-review-20261121';
     import {
       markOtpFailure,
       markOtpRequested,
@@ -39,7 +39,7 @@
       writeOtpSecurityState,
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
-    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=app-polish-20261120';
+    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=signup-review-20261121';
     import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=app-polish-20261120';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=app-polish-20261120';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=ui-refresh-20261119';
@@ -65,8 +65,13 @@
     document.documentElement.style.setProperty('--otp-length',String(OTP_LENGTH));
     function toast(text){const el=document.querySelector('#toast');el.textContent='✓  '+text;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
 
-    let currentUser=null,currentProfile=null,authMode='signup',authStep='role',selectedRole='',authEmail='',authCode='',authError='',authErrorKind='',authNotice='',authBusy=false,authReady=false,lastCodeSentAt=0,verificationSucceeded=false,verificationSubmitting=false,lastAutoSubmittedCode='',otpSecurityStorageKey='',otpClientSecurityState=normalizeOtpSecurityState(null);
-    let signupFullName='',signupLocation='',signupOrganization='',signupHeadline='';
+    let currentUser=null,currentProfile=null,authMode='signup',authStep='email',authEmail='',authCode='',authError='',authErrorKind='',authNotice='',authBusy=false,authReady=false,lastCodeSentAt=0,verificationSucceeded=false,verificationSubmitting=false,lastAutoSubmittedCode='',otpSecurityStorageKey='',otpClientSecurityState=normalizeOtpSecurityState(null);
+    // A verified email without a profile still has to choose Freelancer or Client.
+    let profileMissing=false,roleChoiceSelection='',roleChoiceBusy=false,roleChoiceError='';
+    const PRESET_ROLE_KEY='goworkora.presetRole';
+    const readPresetRole=()=>{try{const value=sessionStorage.getItem(PRESET_ROLE_KEY);return isAccountRole(value)?value:''}catch{return ''}};
+    const writePresetRole=value=>{try{if(isAccountRole(value))sessionStorage.setItem(PRESET_ROLE_KEY,value);else sessionStorage.removeItem(PRESET_ROLE_KEY)}catch{}};
+    const needsRoleChoice=()=>Boolean(currentUser&&profileMissing&&!currentProfile&&currentUser.email_confirmed_at);
     const modal=document.querySelector('#modal'),authContent=document.querySelector('#auth-content');
     // Keep keyboard and screen-reader focus inside the open dialog: every other
     // top-level region becomes inert, and focus returns to the opener on close.
@@ -80,9 +85,9 @@
     new MutationObserver(syncModalInertness).observe(modal,{attributes:true,attributeFilter:['class']});
     modal.addEventListener('keydown',event=>{if(event.key!=='Tab'||!modal.classList.contains('open'))return;const focusable=[...modal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(item=>item.offsetParent!==null);if(!focusable.length)return;const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}});
     const escapeHtml=value=>{const node=document.createElement('span');node.textContent=value??'';return node.innerHTML};
-    const displayName=()=>currentUser?.user_metadata?.full_name||signupFullName||currentUser?.email?.split('@')[0]||'Account';
+    const displayName=()=>currentProfile?.full_name||currentUser?.email?.split('@')[0]||'Account';
     const isTrustedRole=value=>value==='client'||value==='freelancer'||value==='admin';
-    const currentRole=()=>isTrustedRole(currentProfile?.role)?currentProfile.role:(!currentUser&&isAccountRole(selectedRole)?selectedRole:'');
+    const currentRole=()=>isTrustedRole(currentProfile?.role)?currentProfile.role:'';
     const profileHasVerifiedActiveAccess=(profile=currentProfile,user=currentUser)=>Boolean(
       user
       && profile
@@ -103,7 +108,7 @@
     }
 
     function clearAuthFeedback(){authError='';authErrorKind='';authNotice=''}
-    function resetAuthForm(){selectedRole='';authEmail='';authCode='';signupFullName='';signupLocation='';signupOrganization='';signupHeadline='';authBusy=false;lastCodeSentAt=0;verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';otpSecurityStorageKey='';otpClientSecurityState=normalizeOtpSecurityState(null);clearAuthFeedback()}
+    function resetAuthForm(){authEmail='';authCode='';authBusy=false;lastCodeSentAt=0;verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';otpSecurityStorageKey='';otpClientSecurityState=normalizeOtpSecurityState(null);clearAuthFeedback()}
 
     function updateAccountHeader(){
       const login=document.querySelector('#login-button'),join=document.querySelector('#join-button'),signout=document.querySelector('#header-signout'),mobileAuth=document.querySelector('.mobile-auth-actions');
@@ -120,19 +125,14 @@
 
     function renderAuth(){
       const resendSeconds=Math.max(cooldownRemaining(lastCodeSentAt),otpRequestGate(otpClientSecurityState).retryAfterSeconds);
-      if(authStep==='role'){
-        authContent.innerHTML=`<span class="modal-kicker">Join GoWorkora</span><form id="role-form"><h2 id="modal-title">Join as a client or freelancer</h2><p class="auth-intro">Choose your path now. You can add another profile type later.</p><div class="role-options"><button class="role-option ${selectedRole==='client'?'selected':''}" type="button" data-role="client" aria-pressed="${selectedRole==='client'}"><i class="role-icon">C</i><strong>I’m a client, hiring for a project</strong><small>Find and work with independent talent</small><b class="role-check">${selectedRole==='client'?'✓':'○'}</b></button><button class="role-option ${selectedRole==='freelancer'?'selected':''}" type="button" data-role="freelancer" aria-pressed="${selectedRole==='freelancer'}"><i class="role-icon">F</i><strong>I’m a freelancer, looking for work</strong><small>Build a profile and connect with clients</small><b class="role-check">${selectedRole==='freelancer'?'✓':'○'}</b></button></div>${authMessage()}<button class="btn btn-dark" type="submit">Continue</button><p class="modal-switch">Already have an account? <button type="button" data-auth-mode="login">Log in</button></p></form>`;
-      }else if(authStep==='details'){
-        authContent.innerHTML=`<span class="modal-kicker">Join GoWorkora</span><form id="details-form"><button class="auth-back" type="button" data-auth-step="role">← Account type</button><h2 id="modal-title">Tell us about your ${selectedRole==='client'?'team':'work'}</h2><p class="auth-intro">We’ll validate these required details before creating your authentication account.</p><div class="form-grid"><label>Full name<input name="full_name" autocomplete="name" value="${escapeHtml(signupFullName)}" placeholder="Your full name" autofocus></label><label>Location <small>(optional)</small><input name="location" value="${escapeHtml(signupLocation)}" placeholder="City, country"></label></div>${selectedRole==='client'?`<label>Company or organisation<input name="organization" autocomplete="organization" value="${escapeHtml(signupOrganization)}" placeholder="Your organisation"></label>`:`<label>Professional title<input name="headline" value="${escapeHtml(signupHeadline)}" placeholder="e.g. Senior product designer"></label>`}${authMessage()}<button class="btn btn-dark" type="submit">Continue to email verification</button></form>`;
-      }else if(authStep==='email'){
-        authContent.innerHTML=`<span class="modal-kicker">${authMode==='signup'?'Join GoWorkora':'Welcome back'}</span><form id="email-form">${authMode==='signup'?'<button class="auth-back" type="button" data-auth-step="details">← Signup details</button>':''}<h2 id="modal-title">${authMode==='signup'?'Create your GoWorkora account':'Log in with your email'}</h2>${selectedRole?`<div class="role-summary"><span>${selectedRole==='client'?'Client':'Freelancer'} account</span><button type="button" data-auth-step="role">Change</button></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label><p class="field-help">We’ll email you a one-time verification code. No password needed.</p>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Email me a code'}</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p><p class="modal-switch">${authMode==='signup'?'Already have an account?':'New to GoWorkora?'} <button type="button" data-auth-mode="${authMode==='signup'?'login':'signup'}">${authMode==='signup'?'Log in':'Join now'}</button></p></form>`;
+      if(authStep==='email'){
+        const preset=readPresetRole();
+        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code, so there’s no password to remember.</p>${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
       }else if(authStep==='verify'){
         const inputs=splitOtp(authCode).map((digit,index)=>`<input data-otp-index="${index}" aria-label="Verification code digit ${index+1}" aria-invalid="${Boolean(authError)}" inputmode="numeric" pattern="[0-9]*" maxlength="${OTP_LENGTH}" autocomplete="${index===0?'one-time-code':'off'}" value="${escapeHtml(digit)}" ${authBusy||verificationSucceeded?'disabled':''}>`).join('');
-        authContent.innerHTML=`<span class="modal-kicker">Secure email verification</span><form id="verify-form"><button class="auth-back" type="button" id="correct-email" ${authBusy?'disabled':''}>← Correct email</button><h2 id="modal-title">Check your inbox</h2><p class="auth-intro">Enter the ${OTP_LENGTH}-digit code sent to <strong>${escapeHtml(maskEmail(authEmail))}</strong>.</p><fieldset class="otp-fieldset" ${authBusy||verificationSucceeded?'disabled':''}><legend>Verification code</legend><div class="otp-inputs" id="otp-inputs">${inputs}</div></fieldset>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy||verificationSucceeded||authCode.length!==OTP_LENGTH?'disabled':''}>${verificationSucceeded?'Email verified':authBusy?'Verifying…':'Verify email'}</button><div class="resend-row"><span>Didn’t receive it?</span><button type="button" id="resend-code" ${authBusy||verificationSucceeded||resendSeconds>0?'disabled':''}>${resendSeconds>0?`Resend in 0:${String(resendSeconds).padStart(2,'0')}`:'Resend code'}</button></div><div class="verification-links"><button type="button" data-auth-mode="login" ${authBusy?'disabled':''}>Back to login</button>${authMode==='signup'?`<button type="button" id="restart-signup" ${authBusy?'disabled':''}>Restart signup</button>`:''}</div></form>`;
+        authContent.innerHTML=`<span class="modal-kicker">Secure email verification</span><form id="verify-form"><button class="auth-back" type="button" id="correct-email" ${authBusy?'disabled':''}>← Correct email</button><h2 id="modal-title">Check your inbox</h2><p class="auth-intro">Enter the ${OTP_LENGTH}-digit code sent to <strong>${escapeHtml(maskEmail(authEmail))}</strong>.</p><fieldset class="otp-fieldset" ${authBusy||verificationSucceeded?'disabled':''}><legend>Verification code</legend><div class="otp-inputs" id="otp-inputs">${inputs}</div></fieldset>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy||verificationSucceeded||authCode.length!==OTP_LENGTH?'disabled':''}>${verificationSucceeded?'Email verified':authBusy?'Verifying…':'Verify email'}</button><div class="resend-row"><span>Didn’t receive it?</span><button type="button" id="resend-code" ${authBusy||verificationSucceeded||resendSeconds>0?'disabled':''}>${resendSeconds>0?`Resend in 0:${String(resendSeconds).padStart(2,'0')}`:'Resend code'}</button></div></form>`;
       }else if(authStep==='loading'){
         authContent.innerHTML=`<span class="modal-kicker">Restoring your session</span><div class="auth-loading" role="status"><span class="auth-spinner" aria-hidden="true"></span><h2 id="modal-title">Restoring your secure session</h2><p class="auth-intro">Checking your verified profile and account role…</p></div>`;
-      }else if(authStep==='profile'){
-        authContent.innerHTML=`<span class="modal-kicker">One last step</span><form id="profile-form"><div class="progress"><i class="done"></i><i class="done"></i><i></i></div><h2 id="modal-title">Complete your ${escapeHtml(selectedRole)} profile</h2><p class="auth-intro">Your email is verified. Confirm the details people will see on GoWorkora.</p><div class="form-grid"><label>Full name<input name="full_name" autocomplete="name" value="${escapeHtml(signupFullName)}" placeholder="Your full name" autofocus></label><label>Location<input name="location" value="${escapeHtml(signupLocation)}" placeholder="City, country"></label></div>${selectedRole==='client'?`<label>Company or organisation<input name="organization" autocomplete="organization" value="${escapeHtml(signupOrganization)}" placeholder="Your organisation"></label>`:`<label>Professional title<input name="headline" value="${escapeHtml(signupHeadline)}" placeholder="e.g. Senior product designer"></label>`}${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Saving profile…':'Finish creating my profile'}</button></form>`;
       }else{
         const role=currentRole();
         authContent.innerHTML=`<span class="modal-kicker">Your GoWorkora account</span><div class="account-complete"><div class="success-seal">✓</div><h2 id="modal-title">Welcome, ${escapeHtml(displayName())}.</h2><p class="auth-intro">Your email is verified and your GoWorkora session is active.</p>${authNoticeMessage()}${authMessage()}<div class="account-summary"><div><span>Email</span><strong>${escapeHtml(currentUser?.email||'')}</strong></div><div><span>Profile</span><strong>${role==='client'?'Client':role==='freelancer'?'Freelancer':role==='admin'?'Administrator':'Member'}</strong></div><div><span>Status</span><strong class="verified">● Verified</strong></div></div><button class="btn btn-lime" type="button" id="explore-account">Open dashboard</button><button class="signout" type="button" id="signout" ${authBusy?'disabled':''}>${authBusy?'Signing out…':'Sign out'}</button></div>`;
@@ -142,8 +142,7 @@
 
     function returnDestination(role,complete){const requested=safeReturnTo(routeReturnTo,dashboardPath(role)),allowed=complete&&(!requested.startsWith('/app/jobs/new')||role==='client')&&(!requested.startsWith('/app/saved-talent')||role==='client')&&(!requested.startsWith('/app/saved-jobs')||role==='freelancer');return complete?(allowed?requested:dashboardPath(role)):postAuthenticationPath(role,complete)}
     async function loadProfileForUser(user,navigate=false){
-      const metadata=user.user_metadata||{};
-      const {data,error}=await supabase.from('profiles').select('role, full_name, location, headline, organization, email_verified_at, account_status, onboarding_completed, onboarding_step').eq('id',user.id).maybeSingle();
+      const {data,error}=await supabase.from('profiles').select('role, full_name, location, headline, organization, email_verified_at, account_status, onboarding_completed, onboarding_step, profile_review_status, profile_review_reasons, profile_review_note, profile_review_submitted_at').eq('id',user.id).maybeSingle();
       let demoFlag=false;
       if(!error&&data){
         const optionalDemo=await supabase.from('profiles').select('is_demo').eq('id',user.id).maybeSingle();
@@ -153,7 +152,14 @@
       const profile=profileData&&isTrustedRole(profileData.role)?profileData:null,role=profile?.role||'';
       currentProfile=profile?{...profile,role}:null;
       syncDemoAccountBanner(currentProfile);
-      selectedRole=role;authEmail=user.email||'';signupFullName=profile?.full_name||metadata.full_name||'';signupLocation=profile?.location||metadata.location||'';signupHeadline=profile?.headline||metadata.headline||'';signupOrganization=profile?.organization||metadata.organization||'';
+      authEmail=user.email||'';
+      profileMissing=!error&&!data;
+      if(profileMissing&&user.email_confirmed_at){
+        // Verified, but no account type yet: continue to the role choice.
+        authStep='complete';
+        if(navigate){navigateCanonical('/app/onboarding',true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute()}
+        renderAuth();return{role:'',complete:false,authorized:true,needsRole:true}
+      }
       if(error||!profile){
         authStep='complete';authErrorKind='profile_recovery_required';authError='Your authenticated account needs profile recovery before protected areas can open. Contact GoWorkora support.';
         if(navigate){navigateCanonical('/app/access-denied',true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute()}
@@ -175,20 +181,20 @@
     async function finishAuthenticatedUser(user){
       const result=await loadProfileForUser(user,false);
       if(result.authorized&&result.complete&&!user.user_metadata?.profile_completed){const {data}=await supabase.auth.updateUser({data:{...user.user_metadata,profile_completed:true}});if(data.user)currentUser=data.user}
-      const destination=result.authorized?returnDestination(result.role,result.complete):result.restrictedPath||'/app/access-denied';routeReturnTo='/app';
+      const destination=result.needsRole?'/app/onboarding':result.authorized?returnDestination(result.role,result.complete):result.restrictedPath||'/app/access-denied';routeReturnTo='/app';
       if(result.authorized)window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});
       navigateCanonical(destination,true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute();
-      authStep=result.authorized?(result.complete?'complete':'loading'):'complete';
+      authStep=result.authorized?(result.complete||result.needsRole?'complete':'loading'):'complete';
       if(result.authorized)authNotice=result.complete?'Email verified. Your secure session is active.':'Email verified. Continue your saved profile setup.';
       updateAccountHeader();
-      toast(result.authorized?(result.complete?'You are securely signed in':'Email verified — let’s complete your profile'):'Protected access is unavailable until account recovery is complete');
+      toast(result.needsRole?'Email verified — choose how you’ll use GoWorkora':result.authorized?(result.complete?'You are securely signed in':'Email verified — let’s complete your profile'):'Protected access is unavailable until account recovery is complete');
     }
 
     function openModal(type){
       authMode=type;clearAuthFeedback();authCode='';verificationSucceeded=false;
       modal.classList.add('open');document.body.style.overflow='hidden';
       if(currentUser){authStep='loading';authBusy=true;renderAuth();loadProfileForUser(currentUser,true).finally(()=>{authBusy=false;renderAuth()})}
-      else{resetAuthForm();authMode=type;authStep=type==='signup'?'role':'email';renderAuth()}
+      else{resetAuthForm();authMode=type;authStep='email';renderAuth()}
     }
 
     function closeModal(){modal.classList.remove('open');document.body.style.overflow='';if(['/login','/signup','/signup/client','/signup/freelancer','/verify-email'].includes(locationRoute().split('?')[0]))navigateCanonical('/',true)}
@@ -212,7 +218,7 @@
       authBusy=true;renderAuth();await loadOtpClientSecurity(authEmail);
       const requestGate=otpRequestGate(otpClientSecurityState);
       if(!requestGate.allowed){authBusy=false;authErrorKind='rate_limit';authNotice=OTP_REQUEST_MESSAGE;authError=`Please wait ${requestGate.retryAfterSeconds} seconds before requesting another code.`;renderAuth();return}
-      const result=await requestEmailOtp(supabase.auth,{email:authEmail,mode:authMode,role:selectedRole,signupDetails:{fullName:signupFullName,location:signupLocation,organization:signupOrganization,headline:signupHeadline}});
+      const result=await requestEmailOtp(supabase.auth,{email:authEmail});
       authBusy=false;
       if(!result.ok){const issue=result.error||classifyAuthError(null,'send');if(issue.kind==='rate_limit'){persistOtpClientSecurity(markOtpRequested(otpClientSecurityState));authNotice=OTP_REQUEST_MESSAGE}authErrorKind=issue.kind;authError=issue.message;renderAuth();return}
       authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);window.goworkoraAnalytics?.track('auth_code_requested');
@@ -229,16 +235,6 @@
       currentUser=result.user;verificationSucceeded=true;authNotice='Email verified. Finishing your account…';updateAccountHeader();renderAuth();await finishAuthenticatedUser(result.user);verificationSubmitting=false;authBusy=false;renderAuth();
     }
 
-    async function completeProfile(event){
-      event.preventDefault();clearAuthFeedback();const fields=new FormData(event.currentTarget);signupFullName=(fields.get('full_name')||'').toString().trim();signupLocation=(fields.get('location')||'').toString().trim();signupOrganization=(fields.get('organization')||'').toString().trim();signupHeadline=(fields.get('headline')||'').toString().trim();
-      const validation=validateSignupDetails({role:selectedRole,fullName:signupFullName,organization:signupOrganization,headline:signupHeadline});if(validation){authErrorKind='validation';authError=validation;renderAuth();return}
-      if(!currentUser){authErrorKind='session';authError='Your verified session has expired. Please start again.';authStep='email';renderAuth();return}
-      const profile={...buildSignupMetadata({role:selectedRole,fullName:signupFullName,location:signupLocation,organization:signupOrganization,headline:signupHeadline}),profile_completed:true};authBusy=true;renderAuth();
-      const {data,error}=await supabase.auth.updateUser({data:profile});if(error||!data.user){const issue=classifyAuthError(error,'profile');authBusy=false;authErrorKind=issue.kind;authError=issue.message;renderAuth();return}
-      currentUser=data.user;const {error:profileError}=await supabase.from('profiles').upsert({id:data.user.id,email:data.user.email||authEmail,role:selectedRole,full_name:profile.full_name,location:profile.location,organization:profile.organization,headline:profile.headline,updated_at:new Date().toISOString()},{onConflict:'id'});
-      if(profileError){const loaded=await loadProfileForUser(data.user);if(!loaded.complete){const issue=classifyAuthError(profileError,'profile');authBusy=false;authErrorKind=issue.kind;authError=issue.message;renderAuth();return}}
-      authBusy=false;authStep='complete';authNotice='Your verified profile is ready.';window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});navigateCanonical(dashboardPath(selectedRole),true);updateAccountHeader();renderAuth();toast('Your GoWorkora profile is ready');
-    }
 
     async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
 
@@ -253,16 +249,10 @@
     }
 
     function bindAuthControls(){
-      document.querySelectorAll('[data-role]').forEach(button=>button.onclick=()=>{selectedRole=button.dataset.role;clearAuthFeedback();renderAuth()});
-      document.querySelector('#role-form')?.addEventListener('submit',event=>{event.preventDefault();if(!selectedRole){authErrorKind='validation';authError='Choose an account type to continue.';renderAuth();return}authStep='details';clearAuthFeedback();renderAuth()});
-      document.querySelector('#details-form')?.addEventListener('submit',event=>{event.preventDefault();const fields=new FormData(event.currentTarget);signupFullName=(fields.get('full_name')||'').toString().trim();signupLocation=(fields.get('location')||'').toString().trim();signupOrganization=(fields.get('organization')||'').toString().trim();signupHeadline=(fields.get('headline')||'').toString().trim();const validation=validateSignupDetails({role:selectedRole,fullName:signupFullName,organization:signupOrganization,headline:signupHeadline});if(validation){authErrorKind='validation';authError=validation;renderAuth();return}clearAuthFeedback();authStep='email';renderAuth()});
       document.querySelector('#email-form')?.addEventListener('submit',sendVerificationCode);
       document.querySelector('#verify-form')?.addEventListener('submit',verifyEmailCode);
-      document.querySelector('#profile-form')?.addEventListener('submit',completeProfile);
       document.querySelector('#resend-code')?.addEventListener('click',()=>sendVerificationCode(null,true));
       document.querySelector('#correct-email')?.addEventListener('click',()=>{clearAuthFeedback();authCode='';lastCodeSentAt=0;authStep='email';renderAuth()});
-      document.querySelector('#restart-signup')?.addEventListener('click',()=>{resetAuthForm();authMode='signup';authStep='role';renderAuth()});
-      document.querySelector('#create-account-from-login')?.addEventListener('click',()=>{const pendingEmail=authEmail.trim().toLowerCase(),suggestedRole=signupRoleFromReturnTo(routeReturnTo);resetAuthForm();authEmail=pendingEmail;authMode='signup';selectedRole=suggestedRole||'';authStep=suggestedRole?'details':'role';renderAuth()});
       document.querySelectorAll('[data-auth-step]').forEach(button=>button.onclick=()=>{authStep=button.dataset.authStep;clearAuthFeedback();renderAuth()});
       document.querySelectorAll('[data-auth-mode]').forEach(button=>button.onclick=()=>openModal(button.dataset.authMode));
       document.querySelector('#explore-account')?.addEventListener('click',()=>{const role=currentRole();closeModal();navigateCanonical(dashboardPath(role))});
@@ -404,8 +394,45 @@
     function renderAccessDenied(){staticPage({eyebrow:'Access denied',title:'This area is not available to your account.',intro:'GoWorkora checks the verified role stored with your authenticated profile before opening protected routes.',body:'<div class="route-copy"><h2>Your data remains protected</h2><p>Return to your role-specific dashboard or ask support if you believe this is incorrect.</p></div>',actions:[['Dashboard',dashboardPath(currentRole())],['Contact Support','/app/support']]});document.title='Access denied | GoWorkora'}
     function openAuthRoute(path,search){
       routeReturnTo=safeReturnTo(new URLSearchParams(search).get('returnTo')||'/app');
-      if(path==='/signup/client'||path==='/signup/freelancer'){openModal('signup');selectedRole=path.endsWith('client')?'client':'freelancer';authStep='details';renderAuth()}
-      else if(path==='/signup')openModal('signup');else{openModal('login');if(path==='/forgot-password'||path==='/reset-password')authNotice='Enter your email to receive a secure one-time code.';renderAuth()}
+      // Every entry leads into the same "Continue with email" step; signup routes only suggest an account type.
+      const preset=presetRoleForAuthRoute(path,routeReturnTo);if(preset)writePresetRole(preset);
+      openModal(path.startsWith('/signup')?'signup':'login');
+      if(path==='/forgot-password'||path==='/reset-password'){authNotice='There’s no password to reset. Enter your email and we’ll send you a one-time code.';renderAuth()}
+    }
+    function renderRoleChoice(){
+      clearExperiences();setChrome('static');document.title='Choose your account type | GoWorkora';
+      if(!roleChoiceSelection)roleChoiceSelection=readPresetRole();
+      publicRoute.innerHTML=roleChoiceMarkup({selectedRole:roleChoiceSelection,busy:roleChoiceBusy,error:roleChoiceError,email:currentUser?.email||'',escape:escapeHtml});
+      bindRoleChoice(publicRoute,{
+        onSelect(role){roleChoiceSelection=role;roleChoiceError='';renderRoleChoice()},
+        async onSubmit(role){
+          if(!role){roleChoiceError='Choose Freelancer or Client to continue.';renderRoleChoice();return}
+          roleChoiceBusy=true;roleChoiceError='';renderRoleChoice();
+          const {error}=await supabase.rpc('choose_account_role',{p_role:role});
+          if(error){roleChoiceBusy=false;roleChoiceError=/already been chosen/i.test(error.message||'')?'Your account type is already set. Refresh the page to continue.':'We couldn’t save your account type. Check your connection and try again.';renderRoleChoice();return}
+          writePresetRole('');roleChoiceSelection='';roleChoiceBusy=false;window.goworkoraAnalytics?.track('role_chosen',{role});
+          await loadProfileForUser(currentUser,false);updateAccountHeader();navigateCanonical('/app/onboarding',true);
+        },
+        onSignOut:()=>void signOut(),
+      });
+    }
+    function syncSidebarReviewBadge(sidebar){
+      sidebar.querySelector('.profile-review-badge')?.remove();
+      if(sidebar.hidden)return;
+      const markup=reviewBadgeMarkup(currentProfile,escapeHtml);if(!markup)return;
+      const holder=document.createElement('div');holder.className='profile-review-badge-slot';holder.innerHTML=markup;
+      const anchor=sidebar.querySelector('nav')||sidebar.firstElementChild;
+      const badge=holder.firstElementChild;
+      if(anchor)anchor.before(badge);else sidebar.prepend(badge);
+      bindCanonicalLinks(sidebar);
+    }
+    function injectReviewBanner(){
+      const markup=reviewBannerMarkup(currentProfile,escapeHtml);if(!markup)return;
+      publicRoute.querySelector('.profile-review-banner')?.remove();
+      const holder=document.createElement('div');holder.innerHTML=markup;
+      const heading=publicRoute.querySelector('.pages-account-heading');
+      if(heading)heading.after(holder.firstElementChild);else publicRoute.prepend(holder.firstElementChild);
+      bindCanonicalLinks(publicRoute);
     }
     async function syncProtectedRoute(routeHash){
       const publicMatch=routeHash.match(/^#freelancers\/([^/?#]+)/);if(publicMatch){clearExperiences();await mountPublicFreelancerProfile({supabase,slug:publicMatch[1],user:currentUser,role:currentRole(),onHome:()=>navigateCanonical('/')});return}
@@ -415,7 +442,7 @@
       if(/^#payments(?:\?|$)/.test(routeHash)){clearExperiences();await mountPaymentsExperience({supabase,user:currentUser,onSignOut:signOut,onHome:()=>navigateCanonical('/')});return}
       if(/^(#messages(?:\/|$)|#notifications(?:\?|$))/.test(routeHash)){clearExperiences();await mountMessagingExperience({supabase,user:currentUser,routeHash,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY,onSignOut:signOut,onHome:()=>navigateCanonical('/')});return}
       if(/^(#reviews(?:\?|$)|#disputes(?:\/|\?|$)|#admin(?:\/|\?|$))/.test(routeHash)){clearExperiences();await mountTrustAdminExperience({supabase,user:currentUser,routeHash,onSignOut:signOut,onHome:()=>navigateCanonical('/'),onNavigate:navigateCanonical});return}
-      clearExperiences();await mountProfileExperience({supabase,user:currentUser,routeHash,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY,onSignOut:signOut,onHome:()=>navigateCanonical('/')})
+      clearExperiences();await mountProfileExperience({supabase,user:currentUser,routeHash,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY,onSignOut:signOut,onHome:()=>navigateCanonical('/'),onSubmitted:async()=>{await loadProfileForUser(currentUser,false);updateAccountHeader();navigateCanonical(dashboardPath(currentRole()),true)},onNavigate:navigateCanonical})
     }
     async function renderApprovedHomepage(){
       clearExperiences();setChrome('preview');
@@ -430,6 +457,8 @@
       refreshGlobalNavigation(match.pathname);
       refreshFreelancerWorkspace(match.pathname,match);
       refreshClientWorkspace(match.pathname,match);
+      syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);
+      document.body.dataset.profileReview=currentUser&&currentProfile?profileReviewState(currentProfile).status:'';
       syncUnreadBadges({supabase,userId:currentUser&&['client','freelancer'].includes(currentRole())&&currentProfile?.onboarding_completed?currentUser.id:null,roots:[freelancerWorkspaceSidebar,clientWorkspaceSidebar]});
       if(!authReady&&isFreelancerHiddenPublicDestination(current)){
         staticPage({eyebrow:'GoWorkora',title:'Checking your session…',intro:'Confirming the navigation available to your account.',body:'',actions:[]});
@@ -443,6 +472,10 @@
         if(!authReady){staticPage({eyebrow:'Secure account',title:'Checking your session…',intro:'GoWorkora is restoring your authenticated state before displaying protected content.',body:'',actions:[]});return}
         if(!currentUser){routeReturnTo=safeReturnTo(current);navigateCanonical(`/login?returnTo=${encodeURIComponent(routeReturnTo)}`,true);return}
         const role=currentRole(),supportSafe=match.pathname==='/app/support',accountStateSafe=supportSafe||match.pathname==='/app/restricted'||match.pathname==='/app/access-denied';
+        if(needsRoleChoice()){
+          if(match.pathname==='/app/onboarding'){renderRoleChoice();return}
+          if(!accountStateSafe){navigateCanonical('/app/onboarding',true);return}
+        }
         if(!currentProfile&&!accountStateSafe){renderAccessDenied();return}
         if(!profileHasVerifiedActiveAccess()&&!accountStateSafe){navigateCanonical(currentProfile?.account_status==='suspended'?'/app/restricted':'/app/access-denied',true);return}
         if(match.pathname.startsWith('/app/admin')&&role!=='admin'){
@@ -472,6 +505,7 @@
       if(['/login','/signup','/signup/client','/signup/freelancer','/verify-email','/forgot-password','/reset-password','/auth/callback'].includes(match.pathname)){
         const role=currentRole();
         if(currentUser){
+          if(needsRoleChoice()){navigateCanonical('/app/onboarding',true);return}
           if(!currentProfile){navigateCanonical('/app/access-denied',true);return}
           if(!profileHasVerifiedActiveAccess()){navigateCanonical(currentProfile.account_status==='suspended'?'/app/restricted':'/app/access-denied',true);return}
           if(role){navigateCanonical(postAuthenticationPath(role,role==='admin'||Boolean(currentProfile.onboarding_completed)),true);return}
@@ -484,6 +518,7 @@
       if(accountPages.has(match.pathname)||(match.pathname==='/app/profile'&&currentRole()==='admin')){
         clearExperiences();setChrome('static');
         await renderAccountPage({root:publicRoute,supabase,user:currentUser,profile:currentProfile,role:currentRole(),path:match.pathname,search:match.search,accountStatus:currentProfile?.account_status||null,onNavigate:navigateCanonical,onSignOut:signOut});
+        if((match.pathname==='/app/client'||match.pathname==='/app/freelancer')&&locationRoute().split('?')[0]===match.pathname)injectReviewBanner();
         return
       }
       const applicationsAlias=match.pathname.match(/^\/app\/jobs\/([^/]+)\/applications$/);

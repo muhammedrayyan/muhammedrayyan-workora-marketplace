@@ -1,4 +1,5 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
 import { MARKETPLACE_CATEGORIES, canonicalCategory } from '../../shared/categories.js';
 export { canonicalCategory };
 // Job categories are the unified marketplace list (the skill categories).
@@ -185,6 +186,8 @@ export function formatInterviewTime(value, schedulerTimezone, viewerTimezone) {
 
 export function safeMarketplaceError(error, fallback = "Something went wrong. Please try again.") {
   const message = String(error?.message ?? error ?? "");
+  const approvalMessage = profileApprovalErrorMessage(error);
+  if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/save_client_job|schema cache|PGRST202/i.test(message)) return "The secure job publishing service is being updated. Refresh the page and try again.";
   if (/verified active client account/i.test(message)) return "Use a verified, active client account to post a job.";

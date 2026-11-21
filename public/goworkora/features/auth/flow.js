@@ -1,8 +1,10 @@
 export const OTP_LENGTH = 6;
 export const DEFAULT_RESEND_COOLDOWN_SECONDS = 60;
 export const PROTECTED_ACCOUNT_HASH = "#account";
+// Every valid email receives a code (new and existing accounts alike), so the
+// response never reveals whether an account exists.
 export const OTP_REQUEST_MESSAGE =
-  "If an eligible account exists, a verification code has been sent.";
+  "Check your inbox for a 6-digit code. It works for new and existing accounts.";
 
 const ACCOUNT_ROLES = new Set(["client", "freelancer"]);
 
@@ -80,25 +82,6 @@ export function distributeOtpDigits(current, index, incoming) {
   return {
     code: digits.join(""),
     focusIndex: Math.min(position + typed.length, OTP_LENGTH - 1),
-  };
-}
-
-export function validateSignupDetails({ role, fullName, organization, headline }) {
-  if (!isAccountRole(role)) return "Choose whether you are joining as a client or freelancer.";
-  if (!String(fullName ?? "").trim()) return "Enter your full name to continue.";
-  if (role === "client" && !String(organization ?? "").trim()) return "Enter your company or organisation name.";
-  if (role === "freelancer" && !String(headline ?? "").trim()) return "Add a professional title that tells clients what you do.";
-  return null;
-}
-
-export function buildSignupMetadata({ role, fullName, location, organization, headline }) {
-  if (!isAccountRole(role)) throw new Error("A valid account role is required.");
-  return {
-    role,
-    full_name: String(fullName ?? "").trim(),
-    location: String(location ?? "").trim(),
-    organization: role === "client" ? String(organization ?? "").trim() : "",
-    headline: role === "freelancer" ? String(headline ?? "").trim() : "",
   };
 }
 
@@ -214,22 +197,21 @@ export function removeAuthCallbackParameters(href) {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export async function requestEmailOtp(auth, { email, mode, role, signupDetails, now = Date.now() }) {
+/**
+ * One entry for everyone: "Continue with email". New and existing emails both
+ * receive a code (shouldCreateUser), no role or profile metadata is sent, and
+ * the account type is chosen only after the email is verified.
+ */
+export async function requestEmailOtp(auth, { email, now = Date.now() }) {
   const normalizedEmail = normalizeEmail(email);
   if (!isValidEmail(normalizedEmail)) {
     return { ok: false, error: { kind: "validation", message: "Enter a valid email address to continue." } };
   }
-  if (mode === "signup" && !isAccountRole(role)) {
-    return { ok: false, error: { kind: "validation", message: "Choose an account type to continue." } };
-  }
 
+  const operation = "signup_send";
   try {
-    const options = {
-      shouldCreateUser: mode === "signup",
-      data: mode === "signup" ? buildSignupMetadata({ role, ...signupDetails }) : undefined,
-    };
+    const options = { shouldCreateUser: true, data: undefined };
     const { error } = await auth.signInWithOtp({ email: normalizedEmail, options });
-    const operation = mode === "signup" ? "signup_send" : "login_send";
     if (error) {
       const issue = classifyAuthError(error, operation);
       if (issue.kind === "neutral_send") {
@@ -251,7 +233,6 @@ export async function requestEmailOtp(auth, { email, mode, role, signupDetails, 
       deliveryUnconfirmed: false,
     };
   } catch (error) {
-    const operation = mode === "signup" ? "signup_send" : "login_send";
     const issue = classifyAuthError(error, operation);
     if (issue.kind === "neutral_send") {
       return {
@@ -299,4 +280,12 @@ export async function restoreAuthenticatedUser(auth) {
   } catch (error) {
     return { ok: false, user: null, error: classifyAuthError(error, "session") };
   }
+}
+
+/** Account type suggested by the entry route (/signup/client, /signup/freelancer or a role dashboard returnTo). */
+export function presetRoleForAuthRoute(path, returnTo) {
+  const normalized = String(path ?? "").split("?")[0].replace(/\/+$/, "");
+  if (normalized === "/signup/client") return "client";
+  if (normalized === "/signup/freelancer") return "freelancer";
+  return signupRoleFromReturnTo(returnTo) || "";
 }

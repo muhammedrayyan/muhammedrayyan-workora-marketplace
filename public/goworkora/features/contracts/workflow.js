@@ -1,4 +1,5 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
 export const DELIVERABLE_MAX_BYTES = 25 * 1024 * 1024;
 export const DELIVERABLE_MIME_TYPES = new Set([
   "application/pdf",
@@ -114,6 +115,8 @@ export function milestoneActions(milestone, role, contract) {
 
 export function safeContractError(error, fallback = "The contract action could not be completed. Please try again.") {
   const message = String(error?.message ?? error ?? "");
+  const approvalMessage = profileApprovalErrorMessage(error);
+  if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/not authorized|permission denied|row-level security|42501/i.test(message)) return "You do not have permission to perform this contract action.";
   if (/on hold|dispute is open|open dispute/i.test(message)) return "This contract is on hold while a dispute is open. Milestone actions resume once GoWorkora resolves the dispute.";
