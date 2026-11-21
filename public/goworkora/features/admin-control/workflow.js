@@ -13,6 +13,7 @@ export const ADMIN_SECTIONS = [
   { key: 'users', label: 'Users', group: 'people', permission: 'users.read', icon: '◎' },
   { key: 'clients', label: 'Clients', group: 'people', permission: 'users.read', icon: '◫' },
   { key: 'freelancers', label: 'Freelancers', group: 'people', permission: 'users.read', icon: '◇' },
+  { key: 'approvals', label: 'Approvals', group: 'people', permission: 'users.review', icon: '✓' },
   { key: 'companies', label: 'Companies', group: 'people', permission: 'companies.read', icon: '▦' },
   { key: 'jobs', label: 'Jobs', group: 'marketplace', permission: 'marketplace.read', icon: '▤' },
   { key: 'proposals', label: 'Proposals', group: 'marketplace', permission: 'marketplace.read', icon: '◧' },
@@ -79,6 +80,7 @@ export function parseAdminControlRoute(hash = '#admin') {
     query: (query.get('q') || '').trim().slice(0, 180),
     status: (query.get('status') || '').trim().slice(0, 60) || null,
     selected: (query.get('selected') || '').trim().slice(0, 80) || null,
+    role: ['client', 'freelancer'].includes(query.get('role')) ? query.get('role') : null,
     page: Math.max(1, Number.parseInt(query.get('page') || '1', 10) || 1),
   };
 }

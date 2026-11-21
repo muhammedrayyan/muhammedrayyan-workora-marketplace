@@ -13,6 +13,7 @@ import {
   rowIdentity,
   safeAdminControlError,
 } from './workflow.js';
+import { REVIEW_CHANGE_REASONS, REVIEW_REJECT_REASONS, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 
 const PAGE_SIZE = 30;
 
@@ -23,6 +24,7 @@ const SECTION_INTROS = {
   users: 'Every account on GoWorkora. Open a person to review activity, add notes or restrict access.',
   clients: 'Client accounts, their companies and hiring activity.',
   freelancers: 'Freelancer accounts, profile status and marketplace visibility.',
+  approvals: 'New client and freelancer profiles waiting for review, oldest first. Approve, ask for changes or decline each one.',
   companies: 'Client companies, verification status and size.',
   jobs: 'Every job post with its publication and moderation status. Hide or restore listings here.',
   proposals: 'Proposals freelancers have submitted, with their current status.',
@@ -201,6 +203,22 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
         p_limit: PAGE_SIZE,
         p_offset: (route.page - 1) * PAGE_SIZE,
       })) || [];
+  } else if (route.section === 'approvals') {
+    if (route.id) {
+      payload = resultData(await supabase.rpc('admin_profile_review_detail', { p_user_id: route.id }));
+      const avatarPath = payload?.profile?.avatar_path;
+      if (avatarPath) {
+        const signed = await supabase.storage.from('profile-avatars').createSignedUrl(avatarPath, 600);
+        payload.avatar_url = signed.data?.signedUrl || null;
+      }
+    } else {
+      payload = resultData(await supabase.rpc('admin_profile_review_queue', {
+        p_status: route.status || 'pending',
+        p_role: route.role,
+        p_limit: PAGE_SIZE,
+        p_offset: (route.page - 1) * PAGE_SIZE,
+      })) || { rows: [], total: 0, counts: {} };
+    }
   } else if (route.section === 'disputes' && route.id) {
     payload = resultData(await supabase.rpc('admin_dispute_detail', { p_dispute_id: route.id }));
   } else if (route.section === 'system') {
@@ -234,7 +252,7 @@ function safeKeyLabel(key) {
 const OVERVIEW_LABELS = {
   new_week: 'Joined this week', new_today: 'Joined today', genuine_total: 'Total accounts (excl. demo)',
   active_clients: 'Active clients', active_freelancers: 'Active freelancers', suspended_accounts: 'Suspended',
-  pending_verification: 'Awaiting verification', incomplete_onboarding: 'Onboarding not finished',
+  pending_verification: 'Awaiting verification', incomplete_onboarding: 'Onboarding not finished', pending_approvals: 'Profiles awaiting approval',
   active_restrictions: 'Active restrictions', published_jobs: 'Published jobs', draft_jobs: 'Draft jobs',
   open_proposals: 'Open proposals', pending_invitations: 'Pending invitations', active_contracts: 'Active contracts',
   pending_milestones: 'Pending milestones', open_disputes: 'Open disputes', open_reports: 'Open safety reports',
@@ -244,7 +262,11 @@ const OVERVIEW_LABELS = {
   failed_email_deliveries: 'Failed emails', notification_queue_pending: 'Notifications queued', last_health_event: 'Last health event',
 };
 
-function renderOverview(payload, esc) {
+function renderOverview(payload, esc, permissions = []) {
+  const pendingApprovals = Number(payload.users?.pending_approvals || 0);
+  const approvalsTile = permissions.includes('users.review')
+    ? `<a class="admin-approvals-tile" href="${esc(adminCanonicalPath('approvals'))}" data-admin-route="${esc(adminCanonicalPath('approvals'))}"><span>People</span><strong>${esc(String(pendingApprovals))}</strong><small>${pendingApprovals === 1 ? 'profile is' : 'profiles are'} waiting for approval</small><em>Open the approvals queue →</em></a>`
+    : '';
   const groups = [
     ['People', payload.users || {}, 'users'],
     ['Marketplace', payload.marketplace || {}, 'jobs'],
@@ -253,7 +275,7 @@ function renderOverview(payload, esc) {
     ['Financial operations', payload.financial || {}, 'payments'],
     ['System', payload.system || {}, 'system'],
   ];
-  return `<section class="admin-overview-grid">${groups.map(([title, values, destination]) => `
+  return `${approvalsTile}<section class="admin-overview-grid">${groups.map(([title, values, destination]) => `
     <article class="admin-overview-card">
       <div><span>${esc(title)}</span><a href="${esc(adminCanonicalPath(destination))}" data-admin-route="${esc(adminCanonicalPath(destination))}">Open ${esc(title.toLowerCase())} →</a></div>
       <section>${Object.entries(values).filter(([, value]) => typeof value !== 'object').map(([key, value]) => `
@@ -270,6 +292,7 @@ function renderUserDirectory(rows, route, esc) {
       <div><strong>${esc(row.display_name || 'Unnamed account')}</strong><small>${esc(row.email || 'Email protected')}</small></div>
       <span>${esc(safeKeyLabel(row.marketplace_role))}</span>
       <span class="admin-status ${statusClass(row.account_status)}">${esc(safeKeyLabel(row.account_status))}</span>
+      ${row.profile_review_status && row.marketplace_role !== 'admin' ? `<span class="admin-status ${reviewStatusClass(row.profile_review_status)}" title="Profile approval">${esc(reviewStatusLabel(row.profile_review_status))}</span>` : ''}
       <div class="admin-row-numbers"><small>${esc(String(row.active_contracts || 0))} active contracts</small><small>${esc(String(row.risk_flags || 0))} active restrictions</small></div>
     </a>`).join('')}</section>${pagination(route, Number(rows[0]?.total_count || rows.length), esc)}`;
 }
@@ -290,7 +313,7 @@ function renderUserDetail(detail, route, permissions, esc) {
     <article class="admin-panel admin-user-summary">
       <a href="${esc(adminCanonicalPath('users'))}" data-admin-route="${esc(adminCanonicalPath('users'))}">← User directory</a>
       <div class="admin-profile-heading"><span class="admin-avatar large">${esc((profile.display_name || profile.full_name || 'U').slice(0, 2).toUpperCase())}</span><div><h2>${esc(profile.display_name || profile.full_name || 'Unnamed user')}</h2><p>${esc(profile.email || 'Email protected')}</p></div></div>
-      <dl>${['id', 'role', 'account_status', 'email_verified_at', 'country_code', 'timezone', 'created_at', 'last_seen_at'].map((key) => `<div><dt>${esc(safeKeyLabel(key))}</dt><dd>${esc(compactAdminValue(profile[key]))}</dd></div>`).join('')}</dl>
+      <dl>${['id', 'role', 'account_status', 'email_verified_at', 'country_code', 'timezone', 'created_at', 'last_seen_at'].map((key) => `<div><dt>${esc(safeKeyLabel(key))}</dt><dd>${esc(compactAdminValue(profile[key]))}</dd></div>`).join('')}${profile.role !== 'admin' && profile.profile_review_status ? `<div><dt>Profile approval</dt><dd><span class="admin-status ${reviewStatusClass(profile.profile_review_status)}">${esc(reviewStatusLabel(profile.profile_review_status))}</span>${permissions.includes('users.review') && profile.profile_review_status !== 'draft' ? ` <a href="${esc(adminCanonicalPath('approvals', profile.id))}" data-admin-route="${esc(adminCanonicalPath('approvals', profile.id))}">Open review →</a>` : ''}</dd></div>` : ''}</dl>
       <section class="admin-mini-metrics"><div><strong>${esc(String(detail.active_contracts || 0))}</strong><span>Active contracts</span></div><div><strong>${esc(String(detail.jobs || 0))}</strong><span>Jobs</span></div><div><strong>${esc(String(detail.proposals || 0))}</strong><span>Proposals</span></div><div><strong>${esc(String(detail.open_reports || 0))}</strong><span>Open reports</span></div></section>
     </article>
     <section class="admin-detail-stack">
@@ -300,6 +323,98 @@ function renderUserDetail(detail, route, permissions, esc) {
       </article>
       <article class="admin-panel"><div class="admin-panel-heading"><div><span>Ledger-backed</span><h2>Credit balances</h2></div></div>${balances.length ? `<div class="admin-record-stack">${balances.map((item) => `<article><div><strong>${esc(safeKeyLabel(item.type))}</strong><small>${esc(item.currency || 'Units')}</small></div><strong>${esc(String(item.balance || 0))}</strong></article>`).join('')}</div>` : emptyState('No credit accounts', 'A credit account is created only through an authorized adjustment.')}</article>
       <article class="admin-panel"><div class="admin-panel-heading"><div><span>Permission-scoped</span><h2>Account activity</h2></div></div>${activitySections.length ? `<nav class="admin-activity-links" aria-label="Account activity destinations">${activitySections.map(([label, section]) => { const destination = adminCanonicalPath(section, null, { q: profile.id }); return `<a href="${esc(destination)}" data-admin-route="${esc(destination)}"><span>${esc(label)}</span><strong>Open filtered view →</strong></a>`; }).join('')}</nav>` : emptyState('No activity views permitted', 'This administrator role cannot inspect additional account activity.')}</article>
+    </section>
+  </section>`;
+}
+
+const REVIEW_STATUS_LABELS = {
+  draft: 'Not submitted', pending: 'Pending approval', changes_requested: 'Changes requested', approved: 'Approved', rejected: 'Not approved',
+};
+function reviewStatusLabel(status) { return REVIEW_STATUS_LABELS[status] || safeKeyLabel(status); }
+function reviewStatusClass(status) {
+  return status === 'approved' ? 'positive' : status === 'rejected' ? 'negative' : status === 'draft' ? 'neutral' : 'warning';
+}
+
+function reviewCheckFlags(checks = {}, esc) {
+  const flags = [];
+  if (checks.contact_details) flags.push(['negative', 'Contact details in profile text']);
+  if (checks.missing_photo) flags.push(['warning', 'No profile photo']);
+  if (Number(checks.duplicate_name_count) > 0) flags.push(['warning', `Same name as ${checks.duplicate_name_count} other ${Number(checks.duplicate_name_count) === 1 ? 'account' : 'accounts'}`]);
+  if (Number(checks.same_email_domain_count) > 0) flags.push(['neutral', `${checks.same_email_domain_count} other ${Number(checks.same_email_domain_count) === 1 ? 'account uses' : 'accounts use'} @${checks.email_domain}`]);
+  return flags.map(([tone, label]) => `<span class="admin-status ${tone}">${esc(label)}</span>`).join('');
+}
+
+function renderApprovalsQueue(payload, route, esc) {
+  const status = route.status || 'pending';
+  const counts = payload?.counts || {};
+  const rows = payload?.rows || [];
+  const tabs = ['pending', 'changes_requested', 'rejected', 'approved'].map((key) => {
+    const destination = adminCanonicalPath('approvals', null, { status: key === 'pending' ? null : key, role: route.role });
+    return `<a href="${esc(destination)}" data-admin-route="${esc(destination)}" class="${status === key ? 'active' : ''}" aria-current="${status === key ? 'page' : 'false'}">${esc(reviewStatusLabel(key))}<strong>${esc(String(counts[key] ?? 0))}</strong></a>`;
+  }).join('');
+  const roles = [[null, 'All roles'], ['freelancer', 'Freelancers'], ['client', 'Clients']].map(([role, label]) => {
+    const destination = adminCanonicalPath('approvals', null, { status: status === 'pending' ? null : status, role });
+    return `<a href="${esc(destination)}" data-admin-route="${esc(destination)}" class="${(route.role || null) === role ? 'active' : ''}">${esc(label)}</a>`;
+  }).join('');
+  const list = rows.length ? `<section class="admin-approval-list">${rows.map((row) => {
+    const checks = row.checks || {};
+    const destination = adminCanonicalPath('approvals', row.user_id);
+    return `<a class="admin-approval-row" href="${esc(destination)}" data-admin-route="${esc(destination)}">
+      <span class="admin-avatar" aria-hidden="true">${esc((row.display_name || 'U').slice(0, 2).toUpperCase())}</span>
+      <div class="admin-approval-main"><strong>${esc(row.display_name || 'Unnamed account')}</strong><small>${esc(safeKeyLabel(row.role))} · ${esc(row.headline || '—')}</small><small>${esc(row.email || '')}</small></div>
+      <div class="admin-approval-meta"><span class="admin-status ${reviewStatusClass(row.status)}">${esc(reviewStatusLabel(row.status))}</span><small>Submitted ${esc(compactAdminValue(row.submitted_at || row.created_at))}</small></div>
+      <div class="admin-approval-checks"><span class="admin-completeness"><i style="width:${Math.max(0, Math.min(100, Number(checks.completeness || 0)))}%"></i></span><small>${esc(String(checks.completeness ?? 0))}% complete</small>${reviewCheckFlags(checks, esc)}</div>
+    </a>`;
+  }).join('')}</section>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState(status === 'pending' ? 'No profiles waiting' : 'Nothing here', status === 'pending' ? 'New profiles appear here as soon as they are submitted.' : 'No profiles have this review status for the selected role.');
+  return `<nav class="admin-approval-tabs" aria-label="Review status">${tabs}</nav><nav class="admin-approval-roles" aria-label="Account type">${roles}</nav>${list}`;
+}
+
+function approvalFacts(entries, esc) {
+  const rows = entries.filter(([, value]) => value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && !value.length));
+  return rows.length ? `<dl class="admin-case-facts">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(Array.isArray(value) ? value.join(', ') : compactAdminValue(value))}</dd></div>`).join('')}</dl>` : '<p>Nothing added.</p>';
+}
+
+function renderApprovalDetail(detail, permissions, esc) {
+  if (!detail?.profile) return emptyState('Profile unavailable', 'This profile does not exist or is not a client or freelancer account.');
+  const profile = detail.profile;
+  const freelancer = detail.freelancer;
+  const client = detail.client;
+  const checks = detail.checks || {};
+  const name = `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || profile.display_name || profile.full_name || 'Unnamed account';
+  const canReview = permissions.includes('users.review');
+  const back = adminCanonicalPath('approvals');
+  const missing = submissionGapLabels(checks.missing || []);
+  const money = (minor, currency) => (minor == null ? null : adminMinorMoney(minor, currency));
+  const reasonBoxes = (reasons, name) => reasons.map(([value, label]) => `<label class="admin-checkbox"><input type="checkbox" name="${name}" value="${esc(value)}"> ${esc(label)}</label>`).join('');
+  const roleFacts = freelancer ? `
+      <article class="admin-panel"><div class="admin-panel-heading"><div><span>Expertise</span><h2>${esc(freelancer.professional_title || 'No title')}</h2></div></div>
+        ${approvalFacts([['Main category', freelancer.primary_category], ['Specialties', freelancer.specialties], ['Experience level', freelancer.experience_level], ['Years of experience', freelancer.years_experience], ['Hourly rate', money(freelancer.hourly_rate_minor, freelancer.currency)], ['Hours per week', freelancer.weekly_capacity_hours], ['Minimum project', money(freelancer.minimum_project_minor, freelancer.currency)], ['Skills', freelancer.skills], ['Languages', (freelancer.languages || []).map((item) => `${item.name} (${item.level})`)], ['Public profile URL', freelancer.profile_slug ? `/find-talent/${freelancer.profile_slug}` : null]], esc)}
+        <h3>Bio</h3><p class="admin-approval-bio">${esc(freelancer.bio || 'No bio yet.')}</p>
+      </article>
+      <article class="admin-panel"><div class="admin-panel-heading"><div><span>Proof of work</span><h2>Experience and links</h2></div></div>
+        ${approvalFacts([['Work history', (freelancer.work_history || []).map((item) => `${item.title} at ${item.company}`)], ['Education', (freelancer.education || []).map((item) => `${item.qualification}, ${item.institution}`)], ['Certifications', freelancer.certifications], ['Portfolio projects', freelancer.portfolio_count], ['Links', Object.entries(freelancer.links || {}).map(([key, value]) => `${safeKeyLabel(key)}: ${value}`)]], esc)}
+      </article>` : client ? `
+      <article class="admin-panel"><div class="admin-panel-heading"><div><span>Hiring</span><h2>${esc(client.independent_client ? 'Hiring as an individual' : client.company?.name || 'Company not added')}</h2></div></div>
+        ${approvalFacts([['Job title', client.job_title], ['Company size', client.company?.company_size], ['Industry', client.company?.industry], ['Website', client.company?.website], ['Company description', client.company?.description], ['Hiring categories', client.hiring_categories], ['Typical project size', client.typical_project_size], ['Engagement', client.preferred_engagement_type], ['Hiring timeline', client.hiring_urgency ? safeKeyLabel(client.hiring_urgency) : null], ['Billing', [client.billing_country, client.preferred_currency].filter(Boolean).join(' · ')]], esc)}
+      </article>` : '';
+  return `<section class="admin-detail-grid admin-approval-detail">
+    <article class="admin-panel admin-user-summary">
+      <a href="${esc(back)}" data-admin-route="${esc(back)}">← Approvals queue</a>
+      <div class="admin-profile-heading">${detail.avatar_url ? `<img class="admin-approval-photo" src="${esc(detail.avatar_url)}" alt="Profile photo of ${esc(name)}">` : `<span class="admin-avatar large">${esc(name.slice(0, 2).toUpperCase())}</span>`}<div><h2>${esc(name)}</h2><p>${esc(profile.email || '')}</p><span class="admin-status ${reviewStatusClass(profile.review_status)}">${esc(reviewStatusLabel(profile.review_status))}</span></div></div>
+      ${approvalFacts([['Account type', safeKeyLabel(profile.role)], ['Display name', profile.display_name], ['Location', [profile.city, profile.country_code].filter(Boolean).join(', ')], ['Timezone', profile.timezone], ['Phone added', profile.phone_added ? 'Yes' : 'No'], ['Joined', profile.created_at], ['Submitted', profile.submitted_at], ['Last decision', profile.reviewed_at]], esc)}
+      <section class="admin-approval-checklist"><h3>Automatic checks</h3><div class="admin-approval-score"><span class="admin-completeness"><i style="width:${Math.max(0, Math.min(100, Number(checks.completeness || 0)))}%"></i></span><strong>${esc(String(checks.completeness ?? 0))}% complete</strong></div><div class="admin-approval-flags">${reviewCheckFlags(checks, esc) || '<span class="admin-status positive">No warnings</span>'}</div>${missing.length ? `<p><strong>Missing:</strong> ${esc(missing.join(', '))}</p>` : ''}<a href="${esc(adminCanonicalPath('users', profile.id))}" data-admin-route="${esc(adminCanonicalPath('users', profile.id))}">Open account record →</a></section>
+    </article>
+    <section class="admin-detail-stack">
+      ${roleFacts}
+      ${canReview ? `<article class="admin-panel admin-approval-actions"><div class="admin-panel-heading"><div><span>Decision</span><h2>Review this profile</h2></div><strong>Recent MFA required</strong></div>
+        <p>The member is notified in the app and by email. Every decision is added to the audit history.</p>
+        <div class="admin-approval-decisions">
+          <form id="admin-approval-approve" class="admin-form"><button type="submit" class="admin-approve-button" ${profile.review_status === 'approved' ? 'disabled' : ''}>Approve profile</button></form>
+          <details class="admin-action-box"><summary>Request changes</summary><form id="admin-approval-changes" class="admin-form"><fieldset><legend>What needs to change?</legend>${reasonBoxes(REVIEW_CHANGE_REASONS, 'reason')}</fieldset><label class="admin-form-wide">Note to the member<textarea name="note" maxlength="2000" placeholder="For example: please use a clear photo of your face, without a logo."></textarea></label><button type="submit">Send change request</button></form></details>
+          <details class="admin-action-box"><summary>Decline</summary><form id="admin-approval-reject" class="admin-form"><label>Reason<select name="reason" required><option value="">Choose a reason</option>${REVIEW_REJECT_REASONS.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label><label class="admin-form-wide">Note to the member (required)<textarea name="note" minlength="10" maxlength="2000" required placeholder="Explain the decision in plain words."></textarea></label><button type="submit" class="admin-danger-button">Decline profile</button></form></details>
+        </div>
+      </article>` : ''}
+      <article class="admin-panel"><div class="admin-panel-heading"><div><span>History</span><h2>Review events</h2></div><strong>${esc(String((detail.history || []).length))}</strong></div>${(detail.history || []).length ? `<div class="admin-timeline">${detail.history.map((event) => `<article><span aria-hidden="true"></span><div><strong>${esc(safeKeyLabel(event.event_type))}</strong><small>${esc(compactAdminValue(event.created_at))} · ${esc(event.actor)}</small>${(event.reasons || []).length ? `<p>${esc(event.reasons.map(reviewReasonLabel).join(', '))}</p>` : ''}${event.note ? `<p>${esc(event.note)}</p>` : ''}</div></article>`).join('')}</div>` : emptyState('No review events', 'Submissions and decisions will appear here.')}</article>
     </section>
   </section>`;
 }
@@ -392,7 +507,7 @@ function navMarkup(context, route, esc) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system') return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals') return '';
   return `<form class="admin-filterbar" id="admin-filter-form"><label><span>Search this view</span><input name="q" value="${esc(route.query)}" placeholder="Name, reference, or ID"></label><label><span>Status</span><input name="status" value="${esc(route.status || '')}" placeholder="Any status"></label><button type="submit">Apply filters</button><a href="${esc(adminCanonicalPath(route.section))}" data-admin-route="${esc(adminCanonicalPath(route.section))}">Clear</a></form>`;
 }
 
@@ -401,7 +516,9 @@ export function adminControlMarkup({ route, view, esc }) {
   const context = view.context;
   const permissions = context.permissions || [];
   let content;
-  if (route.section === 'overview') content = renderOverview(view.payload, esc);
+  if (route.section === 'overview') content = renderOverview(view.payload, esc, permissions);
+  else if (route.section === 'approvals' && route.id) content = renderApprovalDetail(view.payload, permissions, esc);
+  else if (route.section === 'approvals') content = renderApprovalsQueue(view.payload, route, esc);
   else if (route.section === 'search') content = renderSearch(view.payload || [], route, esc);
   else if (['users', 'clients', 'freelancers'].includes(route.section) && route.id) content = renderUserDetail(view.payload, route, permissions, esc);
   else if (['users', 'clients', 'freelancers'].includes(route.section)) content = renderUserDirectory(view.payload || [], route, esc);
@@ -412,7 +529,7 @@ export function adminControlMarkup({ route, view, esc }) {
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
   const managePermission = MANAGE_PERMISSIONS[route.section];
-  const detailTitle = route.section === 'disputes' ? 'Dispute case' : 'User detail';
+  const detailTitle = route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User detail';
   return `<section class="admin-control" data-admin-section="${esc(route.section)}">
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
     <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
@@ -481,8 +598,38 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     onNavigate(adminCanonicalPath(route.section, null, { q: form.get('q'), status: form.get('status') }));
   });
   document.querySelectorAll('[data-admin-page]').forEach((button) => button.addEventListener('click', () => {
-    onNavigate(adminCanonicalPath(route.section, null, { q: route.query, status: route.status, page: button.dataset.adminPage }));
+    onNavigate(adminCanonicalPath(route.section, null, { q: route.query, status: route.status, role: route.role, page: button.dataset.adminPage }));
   }));
+
+  const reviewProfile = (decision, reasons, note, message) => {
+    void onHighRisk(async () => {
+      resultData(await supabase.rpc('admin_review_profile', { p_user_id: route.id, p_decision: decision, p_reasons: reasons, p_note: note }));
+      onNotice(message);
+      await onReload();
+    });
+  };
+  document.querySelector('#admin-approval-approve')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    reviewProfile('approve', [], '', 'Profile approved. The member has been notified.');
+  });
+  document.querySelector('#admin-approval-changes')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const reasons = form.getAll('reason').map(String);
+    const note = String(form.get('note') || '').trim();
+    if (!reasons.length) return onError('Choose at least one thing the member needs to change.');
+    if (reasons.includes('other') && note.length < 10) return onError('Add a note of at least 10 characters when you choose “Other”.');
+    reviewProfile('request_changes', reasons, note, 'Change request sent. The member has been notified.');
+  });
+  document.querySelector('#admin-approval-reject')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const reason = String(form.get('reason') || '');
+    const note = String(form.get('note') || '').trim();
+    if (!reason) return onError('Choose a reason for declining this profile.');
+    if (note.length < 10) return onError('Add a note of at least 10 characters for the member.');
+    reviewProfile('reject', [reason], note, 'Profile declined. The member has been notified.');
+  });
 
   document.querySelectorAll('[data-resource-action]').forEach((button) => button.addEventListener('click', () => {
     const reason = assertReason(onError); if (!reason) return;

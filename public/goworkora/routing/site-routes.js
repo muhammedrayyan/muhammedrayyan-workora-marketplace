@@ -48,6 +48,8 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/admin/users/:userId", "Administrator User Detail", ["admin"]],
   ["/app/admin/clients", "Client Administration", ["admin"]],
   ["/app/admin/freelancers", "Freelancer Administration", ["admin"]],
+  ["/app/admin/approvals", "Profile Approvals", ["admin"]],
+  ["/app/admin/approvals/:userId", "Profile Approval Review", ["admin"]],
   ["/app/admin/companies", "Company Administration", ["admin"]],
   ["/app/admin/jobs", "Job Administration", ["admin"]],
   ["/app/admin/proposals", "Proposal Administration", ["admin"]],
