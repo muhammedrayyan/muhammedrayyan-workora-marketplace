@@ -365,7 +365,7 @@
     // messages and the account menu. Rebuilt only when the signed-in member changes.
     let gosparksCheckedAt=0,gosparksUserId='';
     function refreshWorkspaceTopbar(pathname){
-      const visible=document.body.classList.contains('goworkora-client-workspace')||document.body.classList.contains('goworkora-freelancer-workspace');
+      const visible=isWorkspaceMember()&&(document.body.classList.contains('goworkora-client-workspace')||document.body.classList.contains('goworkora-freelancer-workspace'));
       document.body.classList.toggle('goworkora-workspace',visible);
       workspaceTopbar.hidden=!visible;
       if(!visible){if(!currentUser){workspaceTopbar.replaceChildren();delete workspaceTopbar.dataset.member;gosparksCheckedAt=0;gosparksUserId=''}return}

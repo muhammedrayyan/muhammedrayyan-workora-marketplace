@@ -391,9 +391,13 @@ body.goworkora-workspace .message-app-workspace .message-modal-backdrop {
 }
 
 /* Public pages (help, guides, legal) inside the workspace keep comfortable gutters. */
-body.goworkora-workspace > #public-route.route-public-in-workspace {
-  padding-bottom: 48px;
-  padding-inline: clamp(16px, 4vw, 48px);
+/* Selector matches the specificity of the Nocturne public layout in
+   styles/pages/public-pages.css so the page sits beside the sidebar. */
+body.goworkora-workspace:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page.route-public-in-workspace {
+  margin: 0 0 0 var(--ws-nav-width, 0px);
+  max-width: none;
+  padding-bottom: var(--ws-public-bottom, 56px);
+  padding-inline: clamp(16px, 4vw, 56px);
   padding-top: calc(var(--ws-top-offset) + clamp(28px, 5vw, 64px));
 }
 
@@ -425,9 +429,7 @@ body.goworkora-workspace > #public-route.route-public-in-workspace {
     padding-top: var(--ws-top-offset);
   }
 
-  body.goworkora-workspace > #public-route.route-public-in-workspace {
-    padding-bottom: calc(var(--workspace-tabbar-height) + 24px);
-  }
+  body.goworkora-workspace { --ws-public-bottom: calc(var(--workspace-tabbar-height) + 24px); }
 
   body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-profile-root, .workora-trust-root) {
     left: 0;

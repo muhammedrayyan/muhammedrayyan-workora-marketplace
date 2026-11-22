@@ -112,6 +112,9 @@ test("the shell wires the workspace environment and keeps marketing chrome for s
   assert.match(shell, /hideGlobalFooter=[^;]*\|\|Boolean\(currentUser\)/);
   assert.match(shell, /if\(!storedSessionHint\(\)\)\{await renderCanonicalRoute\(\)/);
   assert.match(shell, /roots:\[freelancerWorkspaceSidebar,clientWorkspaceSidebar,workspaceTopbar\]/);
+  // Sign-out clears the user before the shell re-renders; the top bar must not read it.
+  assert.match(shell, /function refreshWorkspaceTopbar\(pathname\)\{\s*const visible=isWorkspaceMember\(\)&&/);
+  assert.match(shell, /currentUser=null;currentProfile=null;syncDemoAccountBanner\(null\);refreshWorkspaceTopbar\('\/'\);[\s\S]*?navigateCanonical\('\/',true\)/);
   assert.match(css, /body\.goworkora-workspace > #public-route/);
   assert.match(css, /@media \(max-width: 900px\)/);
   assert.match(css, /prefers-reduced-motion/);
