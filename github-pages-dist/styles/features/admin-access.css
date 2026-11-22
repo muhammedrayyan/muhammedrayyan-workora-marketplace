@@ -1,0 +1,272 @@
+/* Control Centre: Roles & access, Admin team, View as user, and the gold
+ * read-only bar shown while an administrator views a member's account. */
+
+.access-roles {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  align-items: start;
+}
+
+.access-role-column { display: grid; gap: 14px; }
+
+.access-role-list { display: grid; gap: 8px; }
+
+.access-role-list a {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text);
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  text-decoration: none;
+}
+
+.access-role-list a:hover { border-color: var(--nx-line-strong); }
+.access-role-list a.active { border-color: var(--nx-accent); box-shadow: inset 3px 0 0 var(--nx-accent); }
+.access-role-list small, .access-meta, .access-hint { color: var(--nx-text-3); font-size: 0.82rem; }
+
+.access-badge {
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text-2);
+  display: inline-block;
+  font-family: var(--nx-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  margin-right: 4px;
+  padding: 2px 8px;
+  text-transform: uppercase;
+}
+
+.access-badge.locked { border-color: var(--nx-accent); color: var(--nx-accent); }
+.access-badge.custom { border-color: var(--nx-info); color: var(--nx-info); }
+.access-role-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.access-locked-note {
+  background: var(--nx-accent-soft);
+  border-left: 3px solid var(--nx-accent);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.access-matrix-heading h3 { margin: 18px 0 4px; }
+.access-matrix-heading p { color: var(--nx-text-2); margin: 0 0 12px; }
+.access-matrix { display: grid; gap: 14px; }
+
+.access-area {
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-sm);
+  margin: 0;
+  padding: 6px 12px 10px;
+}
+
+.access-area legend {
+  align-items: baseline;
+  display: flex;
+  gap: 10px;
+  padding: 0 6px;
+}
+
+.access-area legend span { font-weight: 600; }
+.access-area legend small { color: var(--nx-text-3); font-family: var(--nx-mono); font-size: 0.72rem; }
+
+.access-permission {
+  align-items: center;
+  border-top: 1px solid var(--nx-line);
+  cursor: pointer;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 10px 2px;
+  position: relative;
+}
+
+.access-permission:first-of-type { border-top: 0; }
+.access-permission.is-disabled { cursor: default; }
+.access-permission input { height: 1px; opacity: 0; position: absolute; width: 1px; }
+
+.access-switch {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  height: 22px;
+  position: relative;
+  transition: background var(--nx-dur-fast) var(--nx-ease);
+  width: 40px;
+}
+
+.access-switch::after {
+  background: var(--nx-text-2);
+  border-radius: 50%;
+  content: "";
+  height: 16px;
+  left: 2px;
+  position: absolute;
+  top: 2px;
+  transition: transform var(--nx-dur-fast) var(--nx-ease);
+  width: 16px;
+}
+
+.access-permission input:checked + .access-switch { background: var(--nx-accent); border-color: var(--nx-accent); }
+.access-permission input:checked + .access-switch::after { background: var(--nx-accent-ink); transform: translateX(18px); }
+.access-permission input:focus-visible + .access-switch { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+.access-permission input:disabled + .access-switch { opacity: 0.55; }
+
+.access-permission-text { display: grid; gap: 2px; min-width: 0; }
+.access-permission-text small { color: var(--nx-text-2); }
+.access-permission-text code { color: var(--nx-text-3); font-size: 0.7rem; }
+.access-note { color: var(--nx-text-3); font-size: 0.75rem; grid-column: 2 / -1; }
+
+.access-risk {
+  border-radius: var(--nx-pill);
+  font-family: var(--nx-mono);
+  font-size: 0.68rem;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+
+.access-risk-read { background: var(--nx-success-soft); color: var(--nx-success); }
+.access-risk-standard { background: var(--nx-info-soft); color: var(--nx-info); }
+.access-risk-sensitive { background: var(--nx-warning-soft); color: var(--nx-warning); }
+.access-risk-critical { background: var(--nx-danger-soft); color: var(--nx-danger); }
+
+.access-save-bar {
+  align-items: center;
+  background: var(--nx-panel);
+  border-top: 1px solid var(--nx-line-strong);
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding: 12px 0;
+  position: sticky;
+}
+
+.access-save-bar span { color: var(--nx-text-2); margin-right: auto; }
+.access-danger summary { color: var(--nx-danger); }
+
+.access-team { display: grid; gap: 10px; }
+
+.access-member {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-sm);
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+
+.access-member.is-inactive { opacity: 0.75; }
+
+.access-member-head {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.access-member-head > div { display: grid; min-width: 0; }
+.access-member-head > div small { color: var(--nx-text-3); overflow-wrap: anywhere; }
+.access-member-head > small { color: var(--nx-text-3); grid-column: 2 / -1; }
+.access-member-form { align-items: end; display: flex; flex-wrap: wrap; gap: 10px; }
+
+.access-effective { display: grid; gap: 8px; padding-top: 8px; }
+.access-effective > div { display: grid; gap: 4px; }
+.access-effective strong { font-size: 0.8rem; }
+.access-effective span { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.access-chip {
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-pill);
+  font-size: 0.74rem;
+  padding: 2px 9px;
+}
+
+.access-chip-critical { border-color: var(--nx-danger); }
+.access-chip-sensitive { border-color: var(--nx-warning); }
+
+.view-as-table-wrap { overflow-x: auto; }
+
+.view-as-table {
+  border-collapse: collapse;
+  min-width: 760px;
+  width: 100%;
+}
+
+.view-as-table th, .view-as-table td {
+  border-bottom: 1px solid var(--nx-line);
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.view-as-table th { color: var(--nx-text-3); font-family: var(--nx-mono); font-size: 0.72rem; font-weight: 500; text-transform: uppercase; }
+.view-as-table td .admin-status { display: inline-block; margin: 2px 2px 2px 0; }
+
+.view-as-dialog form.admin-form { display: grid; gap: 12px; }
+.view-as-dialog-error { color: var(--nx-danger); margin: 0; }
+
+/* Fixed gold bar while an administrator views a member's account. */
+.view-as-bar {
+  align-items: center;
+  background: var(--nx-accent, #ffb000);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  color: var(--nx-accent-ink, #141416);
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--nx-font, system-ui, sans-serif);
+  gap: 8px 14px;
+  left: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 2147483000;
+}
+
+.view-as-bar p { flex: 1 1 260px; font-size: 0.9rem; margin: 0; }
+.view-as-bar time { font-family: var(--nx-mono, ui-monospace, monospace); font-weight: 700; }
+.view-as-bar-dot { animation: view-as-pulse 1.6s infinite; background: var(--nx-accent-ink, #141416); border-radius: 50%; height: 8px; width: 8px; }
+
+.view-as-bar button {
+  background: var(--nx-accent-ink, #141416);
+  border: 0;
+  border-radius: var(--nx-pill, 999px);
+  color: var(--nx-accent, #ffb000);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 7px 18px;
+}
+
+.view-as-bar-flash {
+  background: rgba(20, 20, 22, 0.12);
+  border-radius: 6px;
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  order: 3;
+  padding: 4px 8px;
+}
+
+html.is-viewing-as body { padding-top: 48px; }
+
+@keyframes view-as-pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-as-bar-dot { animation: none; }
+}
+
+@media (max-width: 880px) {
+  .access-roles { grid-template-columns: 1fr; }
+  .access-member-head { grid-template-columns: auto minmax(0, 1fr); }
+  .access-permission { grid-template-columns: auto minmax(0, 1fr); }
+  .access-permission .access-risk { grid-column: 2; justify-self: start; }
+  html.is-viewing-as body { padding-top: 76px; }
+}

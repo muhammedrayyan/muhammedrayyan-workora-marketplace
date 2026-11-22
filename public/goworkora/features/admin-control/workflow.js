@@ -14,6 +14,7 @@ export const ADMIN_SECTIONS = [
   { key: 'clients', label: 'Clients', group: 'people', permission: 'users.read', icon: '◫' },
   { key: 'freelancers', label: 'Freelancers', group: 'people', permission: 'users.read', icon: '◇' },
   { key: 'approvals', label: 'Approvals', group: 'people', permission: 'users.review', icon: '✓' },
+  { key: 'view-as', label: 'View as user', group: 'people', permission: 'users.view_as', icon: '◐' },
   { key: 'companies', label: 'Companies', group: 'people', permission: 'companies.read', icon: '▦' },
   { key: 'jobs', label: 'Jobs', group: 'marketplace', permission: 'marketplace.read', icon: '▤' },
   { key: 'proposals', label: 'Proposals', group: 'marketplace', permission: 'marketplace.read', icon: '◧' },
@@ -36,11 +37,12 @@ export const ADMIN_SECTIONS = [
   { key: 'security', label: 'Security', group: 'platform', permission: 'overview.read', icon: '⌾' },
   { key: 'system', label: 'System health', group: 'platform', permission: 'system.read', icon: '⌁' },
   { key: 'admin-team', label: 'Admin team', group: 'platform', permission: 'admin_team.read', icon: '♜' },
+  { key: 'roles', label: 'Roles & access', group: 'platform', permission: 'admin_team.read', icon: '⚿' },
 ];
 
 export const ADMIN_SENSITIVE_SECTIONS = new Set([
   'payments', 'transactions', 'invoices', 'credits', 'settings', 'feature-flags',
-  'audit', 'security', 'admin-team',
+  'audit', 'security', 'admin-team', 'roles',
 ]);
 
 export const ADMIN_RESOURCE_MAP = {
@@ -81,8 +83,16 @@ export function parseAdminControlRoute(hash = '#admin') {
     status: (query.get('status') || '').trim().slice(0, 60) || null,
     selected: (query.get('selected') || '').trim().slice(0, 80) || null,
     role: ['client', 'freelancer'].includes(query.get('role')) ? query.get('role') : null,
+    state: query.get('state') === 'inactive' ? 'inactive' : null,
     page: Math.max(1, Number.parseInt(query.get('page') || '1', 10) || 1),
   };
+}
+
+// The landing page an administrator sees first: the overview when their role
+// allows it, otherwise the first section their role can open.
+export function adminLandingSection(permissions = []) {
+  const permitted = permittedAdminSections(permissions);
+  return permitted.find((item) => item.key === 'overview')?.key || permitted[0]?.key || null;
 }
 
 export function adminSectionDefinition(section) {
@@ -138,6 +148,7 @@ export function safeAdminControlError(error) {
   if (message.includes('recent administrator mfa')) return 'Verify a current authenticator code before continuing.';
   if (message.includes('permission') || message.includes('42501') || message.includes('row-level')) return 'Your administrator role does not permit that operation.';
   if (message.includes('final active super')) return 'The final active super administrator cannot be removed or demoted.';
+  if (message.includes('read-only view')) return 'This is a read-only view of the account. Changes are switched off.';
   if (message.includes('different approver')) return 'A different authorized administrator must approve this high-value credit.';
   if (message.includes('duplicate')) return 'A duplicate operation was safely prevented.';
   if (message.includes('not found') || message.includes('p0002')) return 'The record is unavailable or outside your permitted scope.';
