@@ -59,6 +59,8 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/admin/deliverables", "Deliverable Administration", ["admin"]],
   ["/app/admin/work-diaries", "Work Diary Administration", ["admin"]],
   ["/app/admin/messages", "Message Report Administration", ["admin"]],
+  ["/app/admin/financials", "Financials", ["admin"]],
+  ["/app/admin/financials/:accountId", "Financial Account Detail", ["admin"]],
   ["/app/admin/payments", "Payment Administration", ["admin"]],
   ["/app/admin/transactions", "Transaction Administration", ["admin"]],
   ["/app/admin/invoices", "Invoice Administration", ["admin"]],

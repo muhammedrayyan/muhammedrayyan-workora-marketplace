@@ -13,6 +13,7 @@ import {
   rowIdentity,
   safeAdminControlError,
 } from './workflow.js';
+import { bindFinancials, loadFinanceView, renderFinancials } from '../admin-finance/experience.js';
 import { REVIEW_CHANGE_REASONS, REVIEW_REJECT_REASONS, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 
 const PAGE_SIZE = 30;
@@ -37,6 +38,7 @@ const SECTION_INTROS = {
   disputes: 'Open and closed dispute cases. Open a case to review evidence, assign it and record a decision.',
   reports: 'Safety reports about accounts. Triage, investigate and resolve each case.',
   support: 'Support requests from members, ordered by response deadline.',
+  financials: 'Platform income, expenses, projections and per-account breakdowns. Amounts stay in their own currency.',
   payments: 'Every escrow funding, release and refund, with platform fees and provider references.',
   invoices: 'Statements generated from successful payments.',
   credits: 'GoSparks and account credit adjustments. Large credits need a second administrator to approve.',
@@ -221,6 +223,8 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
     }
   } else if (route.section === 'disputes' && route.id) {
     payload = resultData(await supabase.rpc('admin_dispute_detail', { p_dispute_id: route.id }));
+  } else if (route.section === 'financials') {
+    payload = await loadFinanceView({ supabase, route });
   } else if (route.section === 'system') {
     payload = resultData(await supabase.rpc('admin_system_health')) || {};
   } else {
@@ -507,7 +511,7 @@ function navMarkup(context, route, esc) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals') return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials') return '';
   return `<form class="admin-filterbar" id="admin-filter-form"><label><span>Search this view</span><input name="q" value="${esc(route.query)}" placeholder="Name, reference, or ID"></label><label><span>Status</span><input name="status" value="${esc(route.status || '')}" placeholder="Any status"></label><button type="submit">Apply filters</button><a href="${esc(adminCanonicalPath(route.section))}" data-admin-route="${esc(adminCanonicalPath(route.section))}">Clear</a></form>`;
 }
 
@@ -523,13 +527,14 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (['users', 'clients', 'freelancers'].includes(route.section) && route.id) content = renderUserDetail(view.payload, route, permissions, esc);
   else if (['users', 'clients', 'freelancers'].includes(route.section)) content = renderUserDirectory(view.payload || [], route, esc);
   else if (route.section === 'disputes' && route.id) content = renderDisputeDetail(view.payload, permissions, esc);
+  else if (route.section === 'financials') content = renderFinancials({ route, view: view.payload, permissions, esc });
   else if (route.section === 'system') content = renderSystem(view.payload, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
   const managePermission = MANAGE_PERMISSIONS[route.section];
-  const detailTitle = route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User detail';
+  const detailTitle = route.section === 'financials' ? 'Financials' : route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User detail';
   return `<section class="admin-control" data-admin-section="${esc(route.section)}">
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
     <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
@@ -597,6 +602,9 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const form = new FormData(event.currentTarget);
     onNavigate(adminCanonicalPath(route.section, null, { q: form.get('q'), status: form.get('status') }));
   });
+  if (route.section === 'financials') {
+    bindFinancials({ route, view: view.payload, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc });
+  }
   document.querySelectorAll('[data-admin-page]').forEach((button) => button.addEventListener('click', () => {
     onNavigate(adminCanonicalPath(route.section, null, { q: route.query, status: route.status, role: route.role, page: button.dataset.adminPage }));
   }));

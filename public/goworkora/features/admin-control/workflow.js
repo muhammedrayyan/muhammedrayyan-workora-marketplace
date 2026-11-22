@@ -26,6 +26,7 @@ export const ADMIN_SECTIONS = [
   { key: 'disputes', label: 'Disputes', group: 'trust', permission: 'trust.read', icon: '⚖' },
   { key: 'reports', label: 'Safety reports', group: 'trust', permission: 'trust.read', icon: '!' },
   { key: 'support', label: 'Support queue', group: 'trust', permission: 'support.read', icon: '?' },
+  { key: 'financials', label: 'Financials', group: 'finance', permission: 'finance.read', icon: '∑' },
   { key: 'payments', label: 'Payments', group: 'finance', permission: 'finance.read', icon: '$' },
   { key: 'invoices', label: 'Invoices', group: 'finance', permission: 'finance.read', icon: '▧' },
   { key: 'credits', label: 'Credits', group: 'finance', permission: 'credits.read', icon: '✦' },
@@ -39,7 +40,7 @@ export const ADMIN_SECTIONS = [
 ];
 
 export const ADMIN_SENSITIVE_SECTIONS = new Set([
-  'payments', 'transactions', 'invoices', 'credits', 'settings', 'feature-flags',
+  'financials', 'payments', 'transactions', 'invoices', 'credits', 'settings', 'feature-flags',
   'audit', 'security', 'admin-team',
 ]);
 
@@ -82,6 +83,8 @@ export function parseAdminControlRoute(hash = '#admin') {
     selected: (query.get('selected') || '').trim().slice(0, 80) || null,
     role: ['client', 'freelancer'].includes(query.get('role')) ? query.get('role') : null,
     page: Math.max(1, Number.parseInt(query.get('page') || '1', 10) || 1),
+    // Raw query values for sections with their own filters (Financials).
+    params: Object.fromEntries(query),
   };
 }
 
