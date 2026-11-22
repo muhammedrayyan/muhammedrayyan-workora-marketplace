@@ -15,11 +15,15 @@ body.goworkora-workspace {
   --ws-fixed-top: calc(var(--ws-top-offset) + var(--ws-viewas-h));
 }
 
-html.is-viewing-as body.goworkora-workspace { --ws-viewas-h: 48px; }
+/* main.js measures the bar into --gw-view-as-bar-h; the fallbacks match the
+   body padding in styles/features/admin-access.css. */
+html.is-viewing-as body.goworkora-workspace { --ws-viewas-h: var(--gw-view-as-bar-h, 48px); }
 
 @media (max-width: 880px) {
-  html.is-viewing-as body.goworkora-workspace { --ws-viewas-h: 76px; }
+  html.is-viewing-as body.goworkora-workspace { --ws-viewas-h: var(--gw-view-as-bar-h, 76px); }
 }
+
+html.is-viewing-as body.goworkora-workspace { padding-top: var(--ws-viewas-h); }
 
 @media (min-width: 901px) {
   body.goworkora-workspace > :is(.client-workspace-sidebar, .freelancer-workspace-sidebar) {

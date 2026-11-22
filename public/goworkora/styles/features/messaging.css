@@ -23,8 +23,9 @@ body.workora-messaging-active {
   overflow: hidden;
 }
 
-/* Both workspace sidebars stay mounted (on mobile they carry the bottom tab bar), as does the workspace top bar. */
-body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-workspace-sidebar):not(.client-workspace-sidebar):not(.workspace-topbar):not(.toast):not(.modal-wrap) {
+/* Both workspace sidebars stay mounted (on mobile they carry the bottom tab bar), as do the
+   workspace top bar and the administrator view-as bar. */
+body.workora-messaging-active > :not(.workora-messaging-root):not(.freelancer-workspace-sidebar):not(.client-workspace-sidebar):not(.workspace-topbar):not([data-view-as-bar]):not(.toast):not(.modal-wrap) {
   display: none !important;
 }
 

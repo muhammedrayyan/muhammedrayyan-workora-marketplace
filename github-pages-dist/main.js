@@ -385,6 +385,17 @@
       const reviewSlot=workspaceTopbar.querySelector('[data-workspace-review-slot]');
       if(reviewSlot){reviewSlot.innerHTML=reviewBadgeMarkup(currentProfile,escapeHtml);bindCanonicalLinks(reviewSlot)}
       if(role==='freelancer')void refreshGosparksBalance();
+      syncViewAsBarOffset();
+    }
+    // An administrator's "view as" bar sits above the workspace; measure it so
+    // the fixed top bar, sidebar and feature pages start just below it.
+    let viewAsBarResize=null;
+    function syncViewAsBarOffset(){
+      const bar=document.querySelector('[data-view-as-bar]'),root=document.documentElement;
+      if(!bar){viewAsBarResize?.observer.disconnect();viewAsBarResize=null;root.style.removeProperty('--gw-view-as-bar-h');return}
+      const apply=()=>root.style.setProperty('--gw-view-as-bar-h',`${Math.ceil(bar.getBoundingClientRect().height)}px`);
+      apply();
+      if(typeof ResizeObserver==='function'&&viewAsBarResize?.target!==bar){viewAsBarResize?.observer.disconnect();const observer=new ResizeObserver(apply);observer.observe(bar);viewAsBarResize={observer,target:bar}}
     }
     async function refreshGosparksBalance(){
       const userId=currentUser?.id||'';if(!userId)return;

@@ -116,3 +116,27 @@ test("the shell wires the workspace environment and keeps marketing chrome for s
   assert.match(css, /@media \(max-width: 900px\)/);
   assert.match(css, /prefers-reduced-motion/);
 });
+
+test("public pages keep their styling inside the workspace while app pages opt out", async () => {
+  const [shell, publicCss] = await Promise.all([readShellSource(), read("../public/goworkora/styles/pages/public-pages.css")]);
+  assert.doesNotMatch(publicCss, /body:not\(\.goworkora-client-workspace\):not\(\.goworkora-freelancer-workspace\)/);
+  assert.match(publicCss, /body:not\(\.goworkora-client-app\):not\(\.goworkora-freelancer-app\) > #public-route > h1/);
+  assert.match(shell, /document\.body\.classList\.toggle\('goworkora-client-app',document\.body\.classList\.contains\('goworkora-client-workspace'\)\)/);
+  assert.match(shell, /publicRoute\.classList\.add\('route-public-in-workspace'\);document\.body\.classList\.remove\('goworkora-client-app','goworkora-freelancer-app'\)/);
+});
+
+test("an administrator view-as session renders the viewed member's workspace below the gold bar", async () => {
+  const [shell, css, messaging] = await Promise.all([
+    readShellSource(),
+    read("../public/goworkora/styles/workspace-shell.css"),
+    read("../public/goworkora/styles/features/messaging.css"),
+  ]);
+  assert.match(shell, /initAdminViewAs\(/, "view-as boot stays wired");
+  assert.match(shell, /createViewAsAwareFetch\(\)/);
+  assert.match(shell, /function syncViewAsBarOffset\(\)/);
+  assert.match(shell, /setProperty\('--gw-view-as-bar-h'/);
+  assert.match(css, /html\.is-viewing-as body\.goworkora-workspace \{ --ws-viewas-h: var\(--gw-view-as-bar-h, 48px\); \}/);
+  assert.match(css, /top: calc\(var\(--ws-banner-h\) \+ var\(--ws-viewas-h\)\)/);
+  assert.match(css, /--ws-fixed-top: calc\(var\(--ws-top-offset\) \+ var\(--ws-viewas-h\)\)/);
+  assert.match(messaging, /:not\(\.workspace-topbar\):not\(\[data-view-as-bar\]\)/, "messaging must not hide the top bar or the view-as bar");
+});
