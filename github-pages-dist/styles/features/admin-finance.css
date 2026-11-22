@@ -181,7 +181,7 @@ html[data-theme="light"] .fin-account-link {
 .fin-kpis {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
 .fin-kpi {
@@ -208,9 +208,10 @@ html[data-theme="light"] .fin-account-link {
 
 .fin-kpi > strong {
   color: var(--nx-text);
-  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .fin-kpi > small {
@@ -296,7 +297,7 @@ html[data-theme="light"] .fin-account-link {
   font-weight: 700;
 }
 
-.fin-table .num {
+.fin-table .fin-num {
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -397,15 +398,24 @@ html[data-theme="light"] .fin-account-link {
 
 .fin-chart svg {
   display: block;
-  height: 240px;
+  height: 220px;
   overflow: visible;
   width: 100%;
 }
 
-.fin-chart text {
-  fill: var(--nx-text-3);
-  font-family: var(--nx-font);
-  font-size: 11px;
+.fin-chart-labels {
+  color: var(--nx-text-3);
+  display: grid;
+  font-size: 0.72rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: 6px;
+}
+
+.fin-chart-labels span {
+  overflow: visible;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .fin-chart .fin-axis {
@@ -549,6 +559,14 @@ html[data-theme="light"] .fin-expense-editor summary {
   margin: 0;
 }
 
+
+.fin-occurrences summary {
+  color: var(--nx-text);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+
 /* Member drawer ------------------------------------------------------------ */
 .fin-drawer {
   background: var(--nx-panel);
@@ -637,4 +655,8 @@ html[data-theme="light"] .fin-expense-editor summary {
     border-radius: 0;
     padding: 16px;
   }
+}
+
+.fin-table tbody th {
+  min-width: 140px;
 }
