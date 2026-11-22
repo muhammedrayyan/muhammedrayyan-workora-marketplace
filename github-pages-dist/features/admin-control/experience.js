@@ -492,7 +492,6 @@ function renderResourceRows(section, payload, route, permissions, esc) {
       ${section === 'support' && permissions.includes('communications.case_read') ? `<button type="button" data-support-view="${esc(id)}">Open case-bound messages</button>` : ''}
       ${section === 'feature-flags' && canManage ? `<button type="button" data-feature-flag="${esc(row.flag_key)}" data-enabled="${row.enabled ? 'false' : 'true'}">${row.enabled ? 'Disable' : 'Enable'}</button>` : ''}
       ${section === 'settings' && canManage ? `<details class="admin-inline-editor"><summary>Edit value</summary><form data-setting-form="${esc(row.key)}"><textarea name="value">${esc(JSON.stringify(row.value, null, 2))}</textarea><button>Save setting</button></form></details>` : ''}
-      ${section === 'admin-team' && canManage ? `<details class="admin-inline-editor"><summary>Change access</summary><form data-membership-form="${esc(row.user_id)}"><select name="role">${['super_admin','operations_admin','trust_safety_admin','finance_admin','support_admin','content_admin','auditor'].map((role) => `<option value="${role}" ${role === row.role_key ? 'selected' : ''}>${esc(adminRoleLabel(role))}</option>`).join('')}</select><select name="status"><option value="active" ${row.status === 'active' ? 'selected' : ''}>Active</option><option value="inactive" ${row.status === 'inactive' ? 'selected' : ''}>Inactive</option></select><button>Update membership</button></form></details>` : ''}
     </article>`;
   }).join('')}</section>${pagination(route, Number(payload.total || 0), esc)}`;
 }
@@ -691,11 +690,6 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const reason = assertReason(onError); if (!reason) return;
     const row = (view.payload.rows || []).find((item) => item.flag_key === button.dataset.featureFlag);
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_feature_flag', { p_flag_key: button.dataset.featureFlag, p_enabled: button.dataset.enabled === 'true', p_configuration: row?.configuration || {}, p_reason: reason })); onNotice('The feature flag was updated and audited.'); await onReload(); });
-  }));
-  document.querySelectorAll('[data-membership-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
-    const form = new FormData(event.currentTarget);
-    void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_membership', { p_user_id: event.currentTarget.dataset.membershipForm, p_role_key: form.get('role'), p_status: form.get('status'), p_reason: reason })); onNotice('Administrator membership and sessions were updated.'); await onReload(true); });
   }));
   document.querySelectorAll('[data-setting-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
     event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
