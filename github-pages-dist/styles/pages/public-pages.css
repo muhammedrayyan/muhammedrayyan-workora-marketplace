@@ -149,9 +149,11 @@ a.public-card:hover{border-color:var(--green);transform:translateY(-3px)}
    Logged-out pages (static #public-route pages and public feature pages such
    as /find-talent) follow the Nocturne language: near-black canvas, light
    display type, mono micro-labels, hairlines and pill controls.
-   The scope selectors leave signed-in workspaces untouched.
+   The scope selectors leave workspace app pages (dashboards, settings: body
+   .goworkora-client-app / .goworkora-freelancer-app) untouched; help, guides
+   and legal pages keep this styling inside the signed-in workspace too.
    ========================================================================== */
-:is(body.goworkora-public-feature, body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace):has(> #public-route:not([hidden]))) {
+:is(body.goworkora-public-feature, body:not(.goworkora-client-app):not(.goworkora-freelancer-app):has(> #public-route:not([hidden]))) {
   /* Accent used as TEXT: gold on dark, deep amber on light (AA on both). */
   --gwp-accent-text: var(--nx-accent);
   --gw-black: var(--nx-text);
@@ -178,12 +180,12 @@ a.public-card:hover{border-color:var(--green);transform:translateY(-3px)}
   font-family: var(--nx-font);
 }
 
-html[data-theme="light"] :is(body.goworkora-public-feature, body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace):has(> #public-route:not([hidden]))) {
+html[data-theme="light"] :is(body.goworkora-public-feature, body:not(.goworkora-client-app):not(.goworkora-freelancer-app):has(> #public-route:not([hidden]))) {
   --gwp-accent-text: #7a5000;
 }
 
 /* Page frame and hero ----------------------------------------------------- */
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page {
   background: transparent;
   color: var(--nx-text);
   margin: 0 auto;
@@ -194,8 +196,8 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
 }
 
 /* Faint "+" registration marks framing the hero. */
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page::before,
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page::after {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page::before,
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page::after {
   color: var(--nx-text-3);
   content: "+";
   font-family: var(--nx-mono);
@@ -205,10 +207,10 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   top: clamp(40px, 6vw, 92px);
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page::before { left: clamp(16px, 5vw, 80px); }
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page::after { right: clamp(16px, 5vw, 80px); }
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page::before { left: clamp(16px, 5vw, 80px); }
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page::after { right: clamp(16px, 5vw, 80px); }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .route-eyebrow {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .route-eyebrow {
   align-items: center;
   color: var(--nx-text-2);
   display: inline-flex;
@@ -220,7 +222,7 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   text-transform: uppercase;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route > .route-eyebrow::before {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route > .route-eyebrow::before {
   background: var(--nx-accent);
   border-radius: 50%;
   content: "";
@@ -229,7 +231,7 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   width: 6px;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route > h1 {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route > h1 {
   color: var(--nx-text);
   font-family: var(--nx-font);
   font-size: clamp(44px, 7.4vw, 120px);
@@ -241,7 +243,7 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   overflow-wrap: break-word;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route > .lede {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route > .lede {
   border-top: 1px solid var(--nx-line-strong);
   color: var(--nx-text-2);
   font-size: clamp(17px, 1.5vw, 20px);
@@ -253,7 +255,7 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
 }
 
 /* Dot terminal on the hairline above the lede. */
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route > .lede::before {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route > .lede::before {
   background: var(--nx-text-3);
   border-radius: 50%;
   content: "";
@@ -264,18 +266,18 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   width: 7px;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(h2, h3) {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(h2, h3) {
   color: inherit;
   font-family: var(--nx-font);
   font-weight: 400;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route h2 {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route h2 {
   letter-spacing: -0.04em;
 }
 
 /* Pills: mono uppercase, outlined; the primary action is gold. ------------ */
-:is(body.goworkora-public-feature, body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn, .btn-outline, .btn-light, .btn-dark, .btn-lime) {
+:is(body.goworkora-public-feature, body:not(.goworkora-client-app):not(.goworkora-freelancer-app):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn, .btn-outline, .btn-light, .btn-dark, .btn-lime) {
   align-items: center;
   background: transparent;
   border: 1px solid var(--nx-line-strong);
@@ -295,32 +297,32 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   transform: none;
 }
 
-:is(body.goworkora-public-feature, body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn, .btn-outline, .btn-light):hover {
+:is(body.goworkora-public-feature, body:not(.goworkora-client-app):not(.goworkora-freelancer-app):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn, .btn-outline, .btn-light):hover {
   background: transparent;
   border-color: var(--nx-text);
   color: var(--nx-text);
   transform: none;
 }
 
-:is(body.goworkora-public-feature, body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn-dark, .btn-lime, .route-actions .btn:first-child, .public-helpful button:first-child) {
+:is(body.goworkora-public-feature, body:not(.goworkora-client-app):not(.goworkora-freelancer-app):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn-dark, .btn-lime, .route-actions .btn:first-child, .public-helpful button:first-child) {
   background: var(--nx-accent);
   border-color: var(--nx-accent);
   color: var(--nx-accent-ink);
 }
 
-:is(body.goworkora-public-feature, body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn-dark, .btn-lime, .route-actions .btn:first-child):hover {
+:is(body.goworkora-public-feature, body:not(.goworkora-client-app):not(.goworkora-freelancer-app):has(> #public-route:not([hidden]))) :is(#public-route, .workora-talent-root, .workora-jobs-root, .workora-profile-root) :is(.btn-dark, .btn-lime, .route-actions .btn:first-child):hover {
   background: var(--nx-accent-hover);
   border-color: var(--nx-accent-hover);
   color: var(--nx-accent-ink);
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .route-actions {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .route-actions {
   gap: 12px;
   margin-top: 36px;
 }
 
 /* Generic panels: dark rounded tiles with a 1px hairline border. --------- */
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.route-copy, .route-link-card, .public-sections section, .public-card, .public-state, .public-article, .public-form, .public-legal-note) {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.route-copy, .route-link-card, .public-sections section, .public-card, .public-state, .public-article, .public-form, .public-legal-note) {
   background: var(--nx-panel);
   border: 1px solid var(--nx-line);
   border-radius: var(--nx-radius-lg);
@@ -328,50 +330,50 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   color: var(--nx-text);
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.route-copy p, .route-link-card span, .public-sections p, .public-card span, .public-state p, .public-article li, .public-article p, .public-note, .public-meta, .public-legal-note p) {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.route-copy p, .route-link-card span, .public-sections p, .public-card span, .public-state p, .public-article li, .public-article p, .public-note, .public-meta, .public-legal-note p) {
   color: var(--nx-text-2);
   font-size: 15px;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.public-card small, .public-form-status) {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.public-card small, .public-form-status) {
   color: var(--gwp-accent-text);
   font-family: var(--nx-mono);
   font-weight: 500;
   letter-spacing: 0.12em;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .public-card strong {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .public-card strong {
   font-size: 24px;
   font-weight: 400;
   letter-spacing: -0.03em;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .public-card::after {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .public-card::after {
   background: transparent;
   border: 1px solid var(--nx-line-strong);
   border-radius: 50%;
   color: var(--nx-text);
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route a.public-card:hover {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route a.public-card:hover {
   background: var(--nx-panel-hover);
   border-color: var(--nx-line-strong);
   box-shadow: none;
   transform: none;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .public-legal-note {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .public-legal-note {
   background: var(--nx-accent-soft);
   border-color: transparent;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .route-copy h2 {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .route-copy h2 {
   font-size: clamp(26px, 3vw, 40px);
   margin: 0 0 10px;
 }
 
 /* Fields ------------------------------------------------------------------ */
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.public-search input, .public-form input:not([type="checkbox"]), .public-form select, .public-form textarea) {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.public-search input, .public-form input:not([type="checkbox"]), .public-form select, .public-form textarea) {
   background: var(--nx-bg-elev);
   border: 1px solid var(--nx-line-strong);
   border-radius: var(--nx-radius-sm);
@@ -379,17 +381,17 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   min-height: 48px;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.public-search input, .public-form input, .public-form textarea)::placeholder {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.public-search input, .public-form input, .public-form textarea)::placeholder {
   color: var(--nx-text-3);
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.public-search input, .public-form input, .public-form select, .public-form textarea):focus {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.public-search input, .public-form input, .public-form select, .public-form textarea):focus {
   border-color: var(--nx-accent);
   box-shadow: 0 0 0 3px var(--nx-accent-soft);
   outline: 0;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route :is(.public-form label, .public-search) {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route :is(.public-form label, .public-search) {
   color: var(--nx-text-2);
   font-family: var(--nx-mono);
   font-size: 12px;
@@ -398,24 +400,24 @@ body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #pu
   text-transform: uppercase;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .public-form .public-consent {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .public-form .public-consent {
   font-family: var(--nx-font);
   font-size: 14px;
   letter-spacing: 0;
   text-transform: none;
 }
 
-body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .public-form .public-consent input {
+body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .public-form .public-consent input {
   accent-color: var(--nx-accent);
 }
 
 @media (max-width: 650px) {
-  body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page::before,
-  body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route.route-page::after {
+  body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page::before,
+  body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route.route-page::after {
     display: none;
   }
 
-  body:not(.goworkora-client-workspace):not(.goworkora-freelancer-workspace) > #public-route .route-actions .btn {
+  body:not(.goworkora-client-app):not(.goworkora-freelancer-app) > #public-route .route-actions .btn {
     width: 100%;
   }
 }
