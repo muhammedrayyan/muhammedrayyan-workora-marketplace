@@ -378,8 +378,11 @@ body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .wor
   transition: left 180ms var(--nx-ease);
 }
 
+/* The shared app-root rule in platform-theme.css sets min-height: 100vh,
+   which would push the composer below the fold under the top bar. */
 body.goworkora-workspace > .workora-messaging-root {
   height: calc(100dvh - var(--ws-fixed-top));
+  min-height: 0;
 }
 
 body.goworkora-workspace > .workora-talent-root {
@@ -439,6 +442,7 @@ body.goworkora-workspace:not(.goworkora-client-app):not(.goworkora-freelancer-ap
   body.goworkora-workspace > .workora-messaging-root {
     height: calc(100dvh - var(--ws-fixed-top) - var(--workspace-tabbar-height));
     left: 0;
+    min-height: 0;
     top: var(--ws-fixed-top);
   }
 
