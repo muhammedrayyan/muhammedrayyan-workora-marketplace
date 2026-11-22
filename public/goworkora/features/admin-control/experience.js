@@ -4,6 +4,7 @@ import {
   ADMIN_SECTIONS,
   adminCanonicalPath,
   adminDisputeTransitions,
+  adminLandingSection,
   adminRoleLabel,
   adminSectionDefinition,
   canOpenAdminSection,
@@ -13,6 +14,8 @@ import {
   rowIdentity,
   safeAdminControlError,
 } from './workflow.js';
+import { bindFinancials, loadFinanceView, renderFinancials } from '../admin-finance/experience.js';
+import { ACCESS_SECTIONS, bindAdminAccessSection, loadAdminAccessPayload, renderAdminAccessSection } from './access.js';
 import { REVIEW_CHANGE_REASONS, REVIEW_REJECT_REASONS, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 
 const PAGE_SIZE = 30;
@@ -37,6 +40,7 @@ const SECTION_INTROS = {
   disputes: 'Open and closed dispute cases. Open a case to review evidence, assign it and record a decision.',
   reports: 'Safety reports about accounts. Triage, investigate and resolve each case.',
   support: 'Support requests from members, ordered by response deadline.',
+  financials: 'Platform income, expenses, projections and per-account breakdowns. Amounts stay in their own currency.',
   payments: 'Every escrow funding, release and refund, with platform fees and provider references.',
   invoices: 'Statements generated from successful payments.',
   credits: 'GoSparks and account credit adjustments. Large credits need a second administrator to approve.',
@@ -45,7 +49,9 @@ const SECTION_INTROS = {
   'feature-flags': 'Switch platform features on or off. Changes apply immediately and are audited.',
   audit: 'A permanent record of every administrator and system action.',
   system: 'Service health signals reported by the platform.',
-  'admin-team': 'Administrators, their roles and access status.',
+  'admin-team': 'Administrators, their roles and what each one can do. Add administrators, change roles and switch access off.',
+  roles: 'Every administrator role and exactly what it allows, feature by feature. Create roles and switch permissions on or off.',
+  'view-as': 'Open a read-only, 30-minute view of a freelancer or client account to see exactly what they see.',
 };
 
 const MANAGE_PERMISSIONS = {
@@ -66,6 +72,7 @@ const MANAGE_PERMISSIONS = {
   'feature-flags': 'feature_flags.manage',
   credits: 'credits.issue',
   'admin-team': 'admin_team.manage',
+  roles: 'admin_roles.manage',
 };
 
 const SECTION_FIELDS = {
@@ -179,11 +186,16 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
   const context = previousContext || resultData(await supabase.rpc('admin_current_context'));
   if (!context) throw new Error('Administrator access is required.');
   if (!canOpenAdminSection(route.section, context.permissions || [])) {
+    // A role without the overview lands on its first permitted section.
+    const landing = route.section === 'overview' && !route.id ? adminLandingSection(context.permissions || []) : null;
+    if (landing) return { context, payload: null, redirect: adminCanonicalPath(landing), loadedAt: new Date().toISOString() };
     throw new Error('Administrator permission is required.');
   }
 
   let payload = null;
-  if (route.section === 'overview') {
+  if (ACCESS_SECTIONS.has(route.section)) {
+    payload = await loadAdminAccessPayload({ supabase, route });
+  } else if (route.section === 'overview') {
     payload = resultData(await supabase.rpc('admin_control_overview')) || {};
   } else if (route.section === 'search') {
     payload = route.query.length >= 2
@@ -221,6 +233,8 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
     }
   } else if (route.section === 'disputes' && route.id) {
     payload = resultData(await supabase.rpc('admin_dispute_detail', { p_dispute_id: route.id }));
+  } else if (route.section === 'financials') {
+    payload = await loadFinanceView({ supabase, route });
   } else if (route.section === 'system') {
     payload = resultData(await supabase.rpc('admin_system_health')) || {};
   } else {
@@ -482,7 +496,6 @@ function renderResourceRows(section, payload, route, permissions, esc) {
       ${section === 'support' && permissions.includes('communications.case_read') ? `<button type="button" data-support-view="${esc(id)}">Open case-bound messages</button>` : ''}
       ${section === 'feature-flags' && canManage ? `<button type="button" data-feature-flag="${esc(row.flag_key)}" data-enabled="${row.enabled ? 'false' : 'true'}">${row.enabled ? 'Disable' : 'Enable'}</button>` : ''}
       ${section === 'settings' && canManage ? `<details class="admin-inline-editor"><summary>Edit value</summary><form data-setting-form="${esc(row.key)}"><textarea name="value">${esc(JSON.stringify(row.value, null, 2))}</textarea><button>Save setting</button></form></details>` : ''}
-      ${section === 'admin-team' && canManage ? `<details class="admin-inline-editor"><summary>Change access</summary><form data-membership-form="${esc(row.user_id)}"><select name="role">${['super_admin','operations_admin','trust_safety_admin','finance_admin','support_admin','content_admin','auditor'].map((role) => `<option value="${role}" ${role === row.role_key ? 'selected' : ''}>${esc(adminRoleLabel(role))}</option>`).join('')}</select><select name="status"><option value="active" ${row.status === 'active' ? 'selected' : ''}>Active</option><option value="inactive" ${row.status === 'inactive' ? 'selected' : ''}>Inactive</option></select><button>Update membership</button></form></details>` : ''}
     </article>`;
   }).join('')}</section>${pagination(route, Number(payload.total || 0), esc)}`;
 }
@@ -507,7 +520,7 @@ function navMarkup(context, route, esc) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals') return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials' || ACCESS_SECTIONS.has(route.section)) return '';
   return `<form class="admin-filterbar" id="admin-filter-form"><label><span>Search this view</span><input name="q" value="${esc(route.query)}" placeholder="Name, reference, or ID"></label><label><span>Status</span><input name="status" value="${esc(route.status || '')}" placeholder="Any status"></label><button type="submit">Apply filters</button><a href="${esc(adminCanonicalPath(route.section))}" data-admin-route="${esc(adminCanonicalPath(route.section))}">Clear</a></form>`;
 }
 
@@ -523,19 +536,21 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (['users', 'clients', 'freelancers'].includes(route.section) && route.id) content = renderUserDetail(view.payload, route, permissions, esc);
   else if (['users', 'clients', 'freelancers'].includes(route.section)) content = renderUserDirectory(view.payload || [], route, esc);
   else if (route.section === 'disputes' && route.id) content = renderDisputeDetail(view.payload, permissions, esc);
+  else if (route.section === 'financials') content = renderFinancials({ route, view: view.payload, permissions, esc });
   else if (route.section === 'system') content = renderSystem(view.payload, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
+  else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
   const managePermission = MANAGE_PERMISSIONS[route.section];
-  const detailTitle = route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User detail';
+  const detailTitle = route.section === 'financials' ? 'Financials' : route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User detail';
   return `<section class="admin-control" data-admin-section="${esc(route.section)}">
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
     <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
     <main class="admin-main">
       <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Identity confirmed' : 'Code needed for sensitive areas'}</span></div></header>
-      <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div>${managePermission && permissions.includes(managePermission) ? '<label class="admin-reason"><span>Required action reason</span><input id="admin-action-reason" minlength="10" maxlength="10000" placeholder="Explain why this administrative action is needed"></label>' : ''}</section>
+      <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id && route.section !== 'financials' ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div>${managePermission && permissions.includes(managePermission) ? '<label class="admin-reason"><span>Required action reason</span><input id="admin-action-reason" minlength="10" maxlength="10000" placeholder="Explain why this administrative action is needed"></label>' : ''}</section>
       ${filterMarkup(route, esc)}
       <section class="admin-page-content">${content}</section>
     </main>
@@ -597,9 +612,17 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const form = new FormData(event.currentTarget);
     onNavigate(adminCanonicalPath(route.section, null, { q: form.get('q'), status: form.get('status') }));
   });
+  if (route.section === 'financials') {
+    bindFinancials({ route, view: view.payload, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc });
+  }
   document.querySelectorAll('[data-admin-page]').forEach((button) => button.addEventListener('click', () => {
     onNavigate(adminCanonicalPath(route.section, null, { q: route.query, status: route.status, role: route.role, page: button.dataset.adminPage }));
   }));
+
+  if (ACCESS_SECTIONS.has(route.section)) {
+    bindAdminAccessSection({ route, view, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc, reason: () => assertReason(onError) });
+    return;
+  }
 
   const reviewProfile = (decision, reasons, note, message) => {
     void onHighRisk(async () => {
@@ -675,11 +698,6 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const reason = assertReason(onError); if (!reason) return;
     const row = (view.payload.rows || []).find((item) => item.flag_key === button.dataset.featureFlag);
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_feature_flag', { p_flag_key: button.dataset.featureFlag, p_enabled: button.dataset.enabled === 'true', p_configuration: row?.configuration || {}, p_reason: reason })); onNotice('The feature flag was updated and audited.'); await onReload(); });
-  }));
-  document.querySelectorAll('[data-membership-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
-    const form = new FormData(event.currentTarget);
-    void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_membership', { p_user_id: event.currentTarget.dataset.membershipForm, p_role_key: form.get('role'), p_status: form.get('status'), p_reason: reason })); onNotice('Administrator membership and sessions were updated.'); await onReload(true); });
   }));
   document.querySelectorAll('[data-setting-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
     event.preventDefault(); const reason = assertReason(onError); if (!reason) return;

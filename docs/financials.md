@@ -1,0 +1,200 @@
+# Financials (Control Centre → Finance → Financials)
+
+This page explains every figure on the administrator Financials tabs and where
+it comes from. All aggregation happens in SQL, in SECURITY DEFINER functions
+with `search_path = ''` that check the administrator permission before reading
+anything:
+
+| Function | Tab | Permission |
+| --- | --- | --- |
+| `admin_finance_summary` | Income | `finance.read` |
+| `admin_finance_expenses` | Expenses | `finance.read` |
+| `admin_finance_projection` | Projected income | `finance.read` |
+| `admin_finance_monthly` | Past income | `finance.read` |
+| `admin_finance_accounts` | By account, By user (picker) | `finance.read` |
+| `admin_finance_account_detail` | By user (detail) | `finance.read` |
+| `admin_finance_export` | CSV export on every tab (audited) | `finance.read` + `finance.export` |
+| `admin_finance_save_expense`, `admin_finance_delete_expense` | Expense edits | `finance.adjust` + authenticator step-up in the last 10 minutes, written to `admin_actions` / `audit_logs` |
+
+The section is also in the Control Centre's sensitive list, so the browser asks
+for a fresh authenticator code before it opens.
+
+Migrations: `supabase/migrations/20261122110000_finance_expenses.sql` and
+`supabase/migrations/20261122110100_admin_financials_reporting.sql`.
+
+## The money model
+
+GoWorkora's **income is only what the platform keeps**. Client money held in
+escrow and money paid to freelancers is never income; it is shown separately
+as context.
+
+When a client funds a milestone, a `payment_transactions` row of type
+`funding` is written (client → escrow). When the milestone is released, a
+`release` row is written with `platform_fee_minor` = the platform fee and
+`net_amount_minor` = what the freelancer receives. The ledger mirrors this: a
+`platform / credit / fee` entry in `ledger_entries` for every release. The fee
+is `floor(amount × payments.platform_fee_basis_points / 10000)`, at least
+`payments.minimum_platform_fee_minor`, never more than the amount (today 10%,
+minimum 1.00). GoSpark packs are sold to freelancers through
+`gospark_purchases`.
+
+### Currencies
+
+Amounts are stored in minor units (cents). There is no exchange-rate table, so
+**figures are never converted or added across currencies**. Every function
+returns one total per ISO currency; the UI shows one currency at a time
+(USD by default) and points out when another currency (for example AUD) has
+activity.
+
+### Dates
+
+Ranges are inclusive calendar dates interpreted in UTC. Payment events are
+dated when the provider confirmed them (`processed_at`, falling back to
+`created_at`); GoSpark sales when the purchase completed. "Compare to previous
+period" uses the equally long period immediately before the chosen range.
+
+### Demo accounts
+
+A row is demo when the client, freelancer or company involved is flagged
+(`profiles.is_demo`, `companies.is_demo`). Demo rows are **excluded by
+default** everywhere; the "Include demo accounts" switch adds them. An account
+opened explicitly on the By user tab always shows its own activity.
+
+## Income tab
+
+| Figure | Calculation |
+| --- | --- |
+| Payment fees — freelancer side | Sum of `platform_fee_minor` on `release` transactions that succeeded (or succeeded and were later reversed). Equals the platform `fee` ledger credits. |
+| Payment fees — client side | Sum of `platform_fee_minor` on succeeded `funding` transactions. GoWorkora charges no client fee today, so this is 0. |
+| GoSpark sales | `amount_minor` of `gospark_purchases` with status `succeeded` or `refunded`, on their completion date. |
+| Other platform fees | Succeeded `payment_transactions` of type `fee`. None exist today. |
+| Fee reversals | When a release (or fee) is reversed, its fee is subtracted on the reversal date. Any fee on a refund transaction is also subtracted. |
+| GoSpark refunds | Refunded GoSpark purchases subtracted on the refund date. |
+| **Net platform income** | Sum of all lines above. |
+| Gross volume (GMV) | Succeeded escrow `funding` amounts — client money paid in. Not income. |
+| Released to freelancers | Gross value of releases. |
+| Refunded to clients | Succeeded `refund` transactions (escrow returned before release). Not a platform cost. |
+| Expenses | Automatic costs + manual expenses (see Expenses). |
+| Profit | Net platform income − expenses. |
+
+The trend chart stacks payment fees, GoSpark sales and other income per day,
+week or month. GMV is in the trend table rather than on the chart because it
+is about ten times larger than income.
+
+## Expenses tab
+
+**Automatic costs** (worked out from platform records):
+
+| Line | Calculation |
+| --- | --- |
+| Free GoSparks granted | Welcome grants and administrator adjustments in `gospark_ledger` (negative adjustments subtract), valued at the list price of one GoSpark = the per-credit price of the smallest active pack (today 4.00 / 20 = 0.20 USD). |
+| Promotional account credits | Monetary credits in `credit_ledger_entries` (credit types other than `application`): credits add, debits and reversals subtract. |
+| Chargebacks after payout | An escrow funding that was charged back (`status = reversed`) after its milestone was already paid out: the released net amount is a loss the platform bears. |
+| Payment processing fees | Only counted if a transaction stores `provider_data.stripe_fee_minor`. **Nothing records this today** — see gaps. |
+
+**Manual expenses** live in `finance_expenses` (date, category, vendor,
+description, amount, currency, optional monthly recurrence with an optional
+end date, optional receipt reference, created/updated by, timestamps, soft
+delete). A recurring expense repeats every month on its original day of month
+(clamped to the last day of shorter months) from its first date until its end
+date, and is counted once for every month that falls in the report range.
+Deleting an expense sets `deleted_at`; the row and its audit history remain.
+
+Profit = net platform income − (automatic + manual expenses), per currency.
+
+## Projected income tab (next 30 / 90 / 180 days)
+
+Based on today's active contracts, active freelancers and recent GoSpark
+buying. Each line shows its method on screen.
+
+| Line | Low | Expected | High |
+| --- | --- | --- | --- |
+| Fixed-price milestones on active contracts | Fee on milestones whose money is already in escrow (funded, in progress, submitted, revision requested, approved) that are due in the window or undated | Fee on non-draft open milestones due in the window (overdue included) plus undated escrowed ones | Fee on every open milestone, including drafts and those due later |
+| Hourly contracts | Half of expected | Last 4 weeks' average billable hours per week × hourly rate × weeks in the window × fee rate | The job's weekly hour limit (when higher than the average) × rate × weeks × fee rate |
+| GoSpark sales | 75% of expected | Trailing 90-day net GoSpark sales ÷ active freelancers ÷ 90 = per-freelancer daily run-rate, × active freelancers × days in the window | 125% of expected |
+| Recurring manual expenses | Every monthly expense that falls due in the window, at its recorded amount (same in all three columns) | | |
+
+Milestone fees use the same rule as a real release (percentage with minimum).
+An "active freelancer" is an active freelancer account seen, proposing,
+contracting or using GoSparks in the last 90 days. Projected profit = projected
+income − recurring expenses.
+
+## Past income tab
+
+Month by month for 6, 12 or 24 months, per currency: payment fees, GoSpark
+sales, other (reversals, refunds of fees and GoSparks), net income, expenses
+(automatic + manual), profit, GMV and net-income growth versus the previous
+month (blank when the previous month was zero).
+
+## By account tab
+
+Accounts are:
+
+* **Company** — a client company; covers contracts signed under that company
+  by any member.
+* **Individual client** — a client without an active company membership, or
+  the company-less contracts of any client.
+* **Freelancer** — one freelancer.
+
+For the chosen range and currency each row shows GMV (for clients, escrow
+funded; for freelancers, gross value released to them), platform income
+generated (release fees on the account's contracts; freelancers also include
+the GoSparks they bought), refunds, contracts active right now and the last
+payment ever. Sortable, searchable and paginated (25 per page).
+
+Note: the same release fee appears on both the client's and the freelancer's
+row because both generated it. Do not add the client and freelancer rows
+together.
+
+## By user tab
+
+Opening an account shows its totals, a 12-month income chart and one row per
+user: for a company, every member (and anyone who contracted under it) with
+jobs posted in the range, contracts (all time / active now), spend (escrow
+funded) and fees their contracts generated; for a freelancer or individual
+client, that person. "Monthly history" opens a drawer with the user's last 12
+months.
+
+## CSV export
+
+Every tab exports what it shows (amounts in major units with a currency
+column). Exports call `admin_finance_export`, which requires `finance.export`
+and records `finance.report_exported` in `audit_logs`. Cells starting with
+`=`, `+`, `-` or `@` are prefixed so spreadsheets do not run them as formulas.
+
+## Gaps in the data model
+
+* **Stripe processing fees are not recorded.** The webhook stores no
+  `balance_transaction` fee, so the automatic line shows "Not recorded".
+  Record them monthly as a manual "Payment fees" expense, or extend the
+  webhook to write `provider_data.stripe_fee_minor`.
+* **No exchange rates.** Totals cannot be combined into one reporting
+  currency; add a rates table if a single USD view is needed.
+* **`contracts.platform_fee_rate_basis_points` is stored but not used** — the
+  release function always uses the platform setting. Projections follow the
+  release function.
+* **Hourly contracts have no weekly limit column**; the job's
+  `weekly_hours` is used as the limit, and there is no hourly payment flow yet,
+  so hourly projections are an estimate of future fee-bearing releases.
+* **Chargebacks** are only visible once a funding transaction is marked
+  `reversed`; open Stripe disputes (`stripe_dispute_id`) are not counted as a
+  loss until then.
+* **Payout timing** (`payments.payout_delay_days`) is not modelled; income is
+  booked when the release succeeds.
+
+## Demo data
+
+`supabase/seed/finance_demo.sql` loads about 22 months of demo-flagged
+activity (3 companies, 2 individual clients, 8 freelancers, ~90 contracts in
+USD and AUD, GoSpark purchases, one refund, one reversed release, a promotional
+credit) and ten manual expenses into the **local demo database only**. It is
+re-runnable, removes only its own rows (ids starting `fdfdfd`) and refuses to
+run unless `-v seed_target=local` is passed and payments are in test mode:
+
+```sh
+docker exec -i supabase_db_goworkora-demo psql -U postgres -d postgres \
+  -v ON_ERROR_STOP=1 -v seed_target=local < supabase/seed/finance_demo.sql
+# remove: add -v mode=remove
+```
+
+Turn on "Include demo accounts" to see it.

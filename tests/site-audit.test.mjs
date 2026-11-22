@@ -33,8 +33,8 @@ async function text(path) {
 
 test("the public and authenticated route inventory is unique and complete", () => {
   assert.equal(PUBLIC_ROUTES.length, 35);
-  assert.equal(AUTHENTICATED_ROUTES.length, 78);
-  assert.equal(ROUTES.length, 113);
+  assert.equal(AUTHENTICATED_ROUTES.length, 82);
+  assert.equal(ROUTES.length, 117);
   assert.equal(new Set(ROUTES.map((route) => route.path)).size, ROUTES.length);
 
   for (const path of [

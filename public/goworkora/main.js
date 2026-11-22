@@ -46,7 +46,7 @@
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=ui-refresh-20261119';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=app-polish-20261120';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=app-polish-20261120';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=admin-access-20261122';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=public-polish-20261120';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=public-polish-20261120';
@@ -55,6 +55,7 @@
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=workspace-shell-20261122';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=public-polish-20261120';
+    import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
     document.documentElement.dataset.applicationName=APP_NAME;
     document.querySelector('meta[name="description"]')?.setAttribute('content',APP_DESCRIPTION);
@@ -62,7 +63,9 @@
     const runtimeConfig=globalThis.WORKORA_CONFIG||{};
     const SUPABASE_URL=runtimeConfig.supabaseUrl,SUPABASE_KEY=runtimeConfig.supabasePublishableKey;
     if(!SUPABASE_URL||!SUPABASE_KEY)throw new Error('GoWorkora browser configuration is missing. Rebuild the GitHub Pages artifact with browser-safe Supabase values.');
-    const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+    const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:createViewAsAwareFetch()}});
+    // Administrator read-only "view as user" mode: gold bar, countdown and exit.
+    await initAdminViewAs({supabase,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY});
     document.documentElement.style.setProperty('--otp-length',String(OTP_LENGTH));
     function toast(text){const el=document.querySelector('#toast');el.textContent='✓  '+text;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
 

@@ -524,6 +524,7 @@ async function renderCurrent() {
       route: adminRoute,
       previousContext: state.adminControlView?.context || null,
     });
+    if (state.adminControlView.redirect) { state.onNavigate(state.adminControlView.redirect, true); return; }
     shell(adminControlMarkup({ route: adminRoute, view: state.adminControlView, esc }));
     bindAdminControl({
       route: adminRoute,

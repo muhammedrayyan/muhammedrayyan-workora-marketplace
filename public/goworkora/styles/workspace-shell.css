@@ -4,10 +4,27 @@
    Loaded after the role sidebar styles so its offsets win.
    ========================================================================== */
 
+/* --ws-top-offset: space above in-flow content (top bar + demo banner).
+   --ws-fixed-top: where fixed layers start; it also clears the administrator
+   "view as" bar, whose height html.is-viewing-as already adds to body padding. */
 body.goworkora-workspace {
   --ws-topbar-h: 64px;
   --ws-banner-h: 0px;
+  --ws-viewas-h: 0px;
   --ws-top-offset: calc(var(--ws-topbar-h) + var(--ws-banner-h));
+  --ws-fixed-top: calc(var(--ws-top-offset) + var(--ws-viewas-h));
+}
+
+html.is-viewing-as body.goworkora-workspace { --ws-viewas-h: 48px; }
+
+@media (max-width: 880px) {
+  html.is-viewing-as body.goworkora-workspace { --ws-viewas-h: 76px; }
+}
+
+@media (min-width: 901px) {
+  body.goworkora-workspace > :is(.client-workspace-sidebar, .freelancer-workspace-sidebar) {
+    top: calc(var(--ws-banner-h) + var(--ws-viewas-h));
+  }
 }
 
 body.goworkora-client-workspace { --ws-nav-width: var(--client-nav-width); }
@@ -27,7 +44,7 @@ body.goworkora-workspace:has(> .demo-account-banner) { --ws-banner-h: 44px; }
   left: var(--ws-nav-width, 0px);
   position: fixed;
   right: 0;
-  top: var(--ws-banner-h);
+  top: calc(var(--ws-banner-h) + var(--ws-viewas-h));
   transition: left 180ms var(--nx-ease);
   z-index: 135;
 }
@@ -353,12 +370,12 @@ body.goworkora-workspace > #public-route {
 }
 
 body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-messaging-root, .workora-profile-root, .workora-trust-root) {
-  top: var(--ws-top-offset);
+  top: var(--ws-fixed-top);
   transition: left 180ms var(--nx-ease);
 }
 
 body.goworkora-workspace > .workora-messaging-root {
-  height: calc(100dvh - var(--ws-top-offset));
+  height: calc(100dvh - var(--ws-fixed-top));
 }
 
 body.goworkora-workspace > .workora-talent-root {
@@ -366,7 +383,7 @@ body.goworkora-workspace > .workora-talent-root {
 }
 
 body.goworkora-workspace .message-app-workspace .message-modal-backdrop {
-  top: var(--ws-top-offset);
+  top: var(--ws-fixed-top);
 }
 
 /* Public pages (help, guides, legal) inside the workspace keep comfortable gutters. */
@@ -410,13 +427,13 @@ body.goworkora-workspace > #public-route.route-public-in-workspace {
 
   body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-profile-root, .workora-trust-root) {
     left: 0;
-    top: var(--ws-top-offset);
+    top: var(--ws-fixed-top);
   }
 
   body.goworkora-workspace > .workora-messaging-root {
-    height: calc(100dvh - var(--ws-top-offset) - var(--workspace-tabbar-height));
+    height: calc(100dvh - var(--ws-fixed-top) - var(--workspace-tabbar-height));
     left: 0;
-    top: var(--ws-top-offset);
+    top: var(--ws-fixed-top);
   }
 
   body.goworkora-workspace > .workora-talent-root {
