@@ -3,7 +3,8 @@
 // lives at the site root next to index.html.
     import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=goworkora-rebrand-20260728';
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=unified-chrome-20261119';
-    import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-tabbar-20261119';
+    import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-shell-20261122';
+    import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=workspace-shell-20261122';
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm';
     import {
       OTP_LENGTH,
@@ -40,7 +41,7 @@
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
     import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=signup-review-20261121';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=app-polish-20261120';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=workspace-shell-20261122';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=app-polish-20261120';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=ui-refresh-20261119';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
@@ -50,9 +51,9 @@
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=public-polish-20261120';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=public-polish-20261120';
     import { renderAccountPage } from './pages/account-pages.js?v=app-polish-20261120';
-    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=app-polish-20261120';
-    import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-tabbar-20261119';
-    import { syncUnreadBadges } from './shared/unread-badges.js?v=ux-gaps-20261120';
+    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
+    import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
+    import { syncUnreadBadges } from './shared/unread-badges.js?v=workspace-shell-20261122';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=public-polish-20261120';
 
     document.documentElement.dataset.applicationName=APP_NAME;
@@ -95,6 +96,12 @@
       && profile.email_verified_at
       && user.email_confirmed_at
     );
+    // Onboarded clients and freelancers live in the workspace environment; the
+    // marketing header, menu and footer are only for visitors who are signed out.
+    const isWorkspaceMember=()=>Boolean(authReady&&currentUser&&(currentRole()==='client'||currentRole()==='freelancer')&&currentProfile?.onboarding_completed&&profileHasVerifiedActiveAccess());
+    // A stored Supabase session means the visitor is probably signed in: keep the
+    // loading screen up until it is confirmed so the marketing site never flashes.
+    const storedSessionHint=()=>{try{return Object.keys(localStorage).some(key=>/^sb-.+-auth-token$/.test(key))}catch{return false}};
     function syncDemoAccountBanner(profile){
       const isDemo=profile?.is_demo===true;
       let banner=document.querySelector('.demo-account-banner');
@@ -242,7 +249,7 @@
     }
 
 
-    async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
+    async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);refreshWorkspaceTopbar('/');unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
 
     function bindOtpInputs(){
       const inputs=[...document.querySelectorAll('[data-otp-index]')];
@@ -268,7 +275,7 @@
     function bindDynamic(){document.querySelectorAll('.heart').forEach(b=>b.onclick=()=>{b.classList.toggle('saved');b.textContent=b.classList.contains('saved')?'♥':'♡';toast(b.classList.contains('saved')?'Saved to your shortlist':'Removed from shortlist')});document.querySelectorAll('[data-modal]').forEach(b=>b.onclick=()=>{closeMobileMenu(false);openModal(b.dataset.modal)});document.querySelectorAll('[data-dashboard]').forEach(b=>b.onclick=()=>navigateCanonical(dashboardPath(currentRole())));document.querySelectorAll('[data-signout]').forEach(b=>b.onclick=()=>{closeMobileMenu(false);void signOut()})}
     document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{navigateCanonical(b.dataset.mode==='talent'?'/find-talent':'/find-work')});document.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>navigateCanonical(`/categories/${b.dataset.category}`));document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));document.querySelector('.close').onclick=closeModal;modal.onclick=e=>{if(e.target.id==='modal')closeModal()};
 
-    const homeRoute=document.querySelector('#home-route'),homepagePreviewRoute=document.querySelector('#homepage-preview-route'),publicRoute=document.querySelector('#public-route'),globalHeader=document.querySelector('#global-header'),globalFooter=document.querySelector('#global-footer'),freelancerWorkspaceSidebar=document.querySelector('#freelancer-workspace-sidebar'),clientWorkspaceSidebar=document.querySelector('#client-workspace-sidebar');
+    const homeRoute=document.querySelector('#home-route'),homepagePreviewRoute=document.querySelector('#homepage-preview-route'),publicRoute=document.querySelector('#public-route'),globalHeader=document.querySelector('#global-header'),globalFooter=document.querySelector('#global-footer'),freelancerWorkspaceSidebar=document.querySelector('#freelancer-workspace-sidebar'),clientWorkspaceSidebar=document.querySelector('#client-workspace-sidebar'),workspaceTopbar=document.querySelector('#workspace-topbar');
     const FREELANCER_SIDEBAR_PREFERENCE_KEY='goworkora.freelancerSidebarCollapsed';
     const CLIENT_SIDEBAR_PREFERENCE_KEY='goworkora.clientSidebarCollapsed';
     let routeReturnTo='/app',mobileTrigger=null,mobilePreviousFocus=null,freelancerWorkspaceCollapsed=false,clientWorkspaceCollapsed=false;
@@ -300,7 +307,7 @@
       const destination=normalizePath(path);history[replace?'replaceState':'pushState']({},'',browserDestination(destination));closeMobileMenu(false);void renderCanonicalRoute();window.scrollTo({top:0,behavior:'auto'});
     }
     function refreshGlobalNavigation(pathname){
-      const nav=globalHeader.querySelector('#mobile-navigation'),protectedArea=Boolean(currentUser&&pathname.startsWith('/app'));
+      const nav=globalHeader.querySelector('#mobile-navigation'),protectedArea=Boolean(currentUser);
       if(!nav)return;
       const mobileAuth=nav.querySelector('.mobile-auth-actions')?.innerHTML||'',mobileHead=nav.querySelector('.mobile-menu-head')?.outerHTML||'';
       const navigationRole=!protectedArea&&!authReady?'freelancer':currentRole();
@@ -308,9 +315,8 @@
       bindCanonicalLinks(nav);
       bindDynamic();
     }
-    function refreshFreelancerWorkspace(pathname,match){
-      const eligibleRoute=Boolean(match&&(match.access==='public'||match.roles?.includes('freelancer'))&&isFreelancerWorkspaceRoute(pathname));
-      const visible=Boolean(authReady&&currentUser&&currentRole()==='freelancer'&&currentProfile?.onboarding_completed&&eligibleRoute);
+    function refreshFreelancerWorkspace(pathname){
+      const visible=Boolean(isWorkspaceMember()&&currentRole()==='freelancer'&&isFreelancerWorkspaceRoute(pathname));
       document.body.classList.toggle('goworkora-freelancer-workspace',visible);
       document.body.classList.toggle('goworkora-freelancer-workspace-collapsed',visible&&freelancerWorkspaceCollapsed);
       freelancerWorkspaceSidebar.hidden=!visible;
@@ -321,41 +327,28 @@
         }
         return
       }
-      const fullName=currentProfile?.full_name||'Freelancer';
-      const headline=currentProfile?.headline&&!currentProfile.headline.includes('@')?currentProfile.headline:'Freelancer account';
       if(freelancerWorkspaceSidebar.dataset.workspaceMounted!=='true'||!freelancerWorkspaceSidebar.querySelector('#freelancer-workspace-navigation')){
-        freelancerWorkspaceSidebar.innerHTML=freelancerWorkspaceNavigation({pathname,fullName,headline,logoUrl:BRAND_WORDMARK_DARK_URL,collapsed:freelancerWorkspaceCollapsed});
+        freelancerWorkspaceSidebar.innerHTML=freelancerWorkspaceNavigation({pathname,logoUrl:BRAND_WORDMARK_DARK_URL,collapsed:freelancerWorkspaceCollapsed});
         freelancerWorkspaceSidebar.dataset.workspaceMounted='true';
         bindCanonicalLinks(freelancerWorkspaceSidebar);
-        freelancerWorkspaceSidebar.querySelector('[data-freelancer-signout]')?.addEventListener('click',()=>void signOut());
         freelancerWorkspaceSidebar.querySelector('[data-freelancer-sidebar-toggle]')?.addEventListener('click',()=>{
           freelancerWorkspaceCollapsed=!freelancerWorkspaceCollapsed;
           document.body.classList.toggle('goworkora-freelancer-workspace-collapsed',freelancerWorkspaceCollapsed);
-          const activeFullName=currentProfile?.full_name||'Freelancer';
-          const activeHeadline=currentProfile?.headline&&!currentProfile.headline.includes('@')?currentProfile.headline:'Freelancer account';
-          updateFreelancerWorkspaceNavigation(freelancerWorkspaceSidebar,{pathname:locationRoute(),fullName:activeFullName,headline:activeHeadline,collapsed:freelancerWorkspaceCollapsed});
+          updateFreelancerWorkspaceNavigation(freelancerWorkspaceSidebar,{pathname:locationRoute(),collapsed:freelancerWorkspaceCollapsed});
           try{localStorage.setItem(FREELANCER_SIDEBAR_PREFERENCE_KEY,String(freelancerWorkspaceCollapsed))}catch{}
         });
       }
-      updateFreelancerWorkspaceNavigation(freelancerWorkspaceSidebar,{pathname,fullName,headline,collapsed:freelancerWorkspaceCollapsed});
+      updateFreelancerWorkspaceNavigation(freelancerWorkspaceSidebar,{pathname,collapsed:freelancerWorkspaceCollapsed});
     }
-    function refreshClientWorkspace(pathname,match){
-      const eligibleRoute=Boolean(match&&(match.access==='public'||match.roles?.includes('client'))&&isClientWorkspaceRoute(pathname));
-      const visible=Boolean(authReady&&currentUser&&currentRole()==='client'&&currentProfile?.onboarding_completed&&eligibleRoute);
+    function refreshClientWorkspace(pathname){
+      const visible=Boolean(isWorkspaceMember()&&currentRole()==='client'&&isClientWorkspaceRoute(pathname));
       document.body.classList.toggle('goworkora-client-workspace',visible);
       document.body.classList.toggle('goworkora-client-workspace-collapsed',visible&&clientWorkspaceCollapsed);
       clientWorkspaceSidebar.hidden=!visible;
       if(!visible){clientWorkspaceSidebar.innerHTML='';return}
       clientWorkspaceSidebar.classList.toggle('is-collapsed',clientWorkspaceCollapsed);
-      clientWorkspaceSidebar.innerHTML=clientWorkspaceNavigation({
-        pathname,
-        fullName:currentProfile?.full_name||'Client',
-        headline:currentProfile?.headline&&!currentProfile.headline.includes('@')?currentProfile.headline:'Hiring workspace',
-        logoUrl:BRAND_WORDMARK_DARK_URL,
-        collapsed:clientWorkspaceCollapsed,
-      });
+      clientWorkspaceSidebar.innerHTML=clientWorkspaceNavigation({pathname,logoUrl:BRAND_WORDMARK_DARK_URL,collapsed:clientWorkspaceCollapsed});
       bindCanonicalLinks(clientWorkspaceSidebar);
-      clientWorkspaceSidebar.querySelector('[data-client-signout]')?.addEventListener('click',()=>void signOut());
       clientWorkspaceSidebar.querySelector('[data-client-sidebar-toggle]')?.addEventListener('click',event=>{
         clientWorkspaceCollapsed=!clientWorkspaceCollapsed;
         document.body.classList.toggle('goworkora-client-workspace-collapsed',clientWorkspaceCollapsed);
@@ -364,6 +357,42 @@
         button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-label',label);button.title=expanded?'Close menu':'Open menu';
         try{localStorage.setItem(CLIENT_SIDEBAR_PREFERENCE_KEY,String(clientWorkspaceCollapsed))}catch{}
       });
+    }
+    // Compact workspace top bar: search, approval badge, GoSparks, notifications,
+    // messages and the account menu. Rebuilt only when the signed-in member changes.
+    let gosparksCheckedAt=0,gosparksUserId='';
+    function refreshWorkspaceTopbar(pathname){
+      const visible=document.body.classList.contains('goworkora-client-workspace')||document.body.classList.contains('goworkora-freelancer-workspace');
+      document.body.classList.toggle('goworkora-workspace',visible);
+      workspaceTopbar.hidden=!visible;
+      if(!visible){if(!currentUser){workspaceTopbar.replaceChildren();delete workspaceTopbar.dataset.member;gosparksCheckedAt=0;gosparksUserId=''}return}
+      const role=currentRole(),fullName=currentProfile?.full_name||(role==='client'?'Client':'Freelancer');
+      const headline=currentProfile?.headline&&!currentProfile.headline.includes('@')?currentProfile.headline:(role==='client'?'Hiring workspace':'Freelancer account');
+      const member=`${currentUser.id}|${role}|${fullName}|${headline}`;
+      if(workspaceTopbar.dataset.member!==member){
+        workspaceTopbar.innerHTML=workspaceTopBar({role,pathname,fullName,headline,email:currentUser.email||''});
+        workspaceTopbar.dataset.member=member;gosparksCheckedAt=0;
+        bindCanonicalLinks(workspaceTopbar);
+        workspaceTopbar.querySelector('[data-workspace-signout]')?.addEventListener('click',()=>void signOut());
+        workspaceTopbar.querySelector('[data-workspace-search]')?.addEventListener('submit',event=>{event.preventDefault();const form=event.currentTarget;form.elements.q.blur();navigateCanonical(workspaceSearchDestination(form.dataset.workspaceSearch,form.elements.q.value))});
+      }
+      workspaceTopbar.querySelectorAll('a.workspace-icon-link[data-route],a.workspace-sparks[data-route]').forEach(link=>{const target=link.dataset.route;if(pathname===target||pathname.startsWith(`${target}/`))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+      const searchInput=workspaceTopbar.querySelector('#workspace-search-input'),searchForm=searchInput?.form;
+      if(searchInput&&document.activeElement!==searchInput)searchInput.value=searchForm&&pathname===searchForm.getAttribute('action')?new URLSearchParams(locationRoute().split('?')[1]||'').get('q')||'':'';
+      const reviewSlot=workspaceTopbar.querySelector('[data-workspace-review-slot]');
+      if(reviewSlot){reviewSlot.innerHTML=reviewBadgeMarkup(currentProfile,escapeHtml);bindCanonicalLinks(reviewSlot)}
+      if(role==='freelancer')void refreshGosparksBalance();
+    }
+    async function refreshGosparksBalance(){
+      const userId=currentUser?.id||'';if(!userId)return;
+      if(gosparksUserId===userId&&Date.now()-gosparksCheckedAt<20000)return;
+      gosparksUserId=userId;gosparksCheckedAt=Date.now();
+      const {data,error}=await supabase.rpc('get_gospark_wallet');
+      if(currentUser?.id!==userId)return;
+      const target=workspaceTopbar.querySelector('[data-gosparks-balance]');if(!target)return;
+      const balance=error?null:Number(data?.balance??0);
+      target.textContent=balance===null?'—':balance.toLocaleString();
+      target.closest('a')?.setAttribute('aria-label',balance===null?'GoSparks balance unavailable':`${balance.toLocaleString()} GoSparks available`);
     }
     // Administrators manage marketplace records from the control centre, so the
     // member-facing list routes (and duplicate admin entry points) forward there
@@ -386,12 +415,12 @@
     }
     function clearExperiences(){unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();unmountHomepagePreview()}
     function setChrome(mode){
-      publicRoute.classList.remove('route-client-journey','route-pricing-engagements','route-how-work','route-managed-services');
-      const feature=mode==='feature',preview=mode==='preview',workspace=document.body.classList.contains('goworkora-freelancer-workspace')||document.body.classList.contains('goworkora-client-workspace'),loggedOutFeature=feature&&!currentUser&&!workspace,hideGlobalHeader=preview||workspace||(feature&&!loggedOutFeature),hideGlobalFooter=(feature&&!loggedOutFeature)||preview||workspace;document.body.classList.remove('goworkora-home');document.body.classList.toggle('goworkora-public-feature',loggedOutFeature);globalHeader.hidden=hideGlobalHeader;globalHeader.style.display=hideGlobalHeader?'none':'';homeRoute.hidden=true;homepagePreviewRoute.hidden=!preview;publicRoute.hidden=mode!=='static';globalFooter.hidden=hideGlobalFooter;
+      publicRoute.classList.remove('route-client-journey','route-pricing-engagements','route-how-work','route-managed-services','route-public-in-workspace');
+      const feature=mode==='feature',preview=mode==='preview',workspace=document.body.classList.contains('goworkora-freelancer-workspace')||document.body.classList.contains('goworkora-client-workspace'),loggedOutFeature=feature&&!currentUser&&!workspace,hideGlobalHeader=preview||workspace||(feature&&!loggedOutFeature),hideGlobalFooter=(feature&&!loggedOutFeature)||preview||workspace||Boolean(currentUser);document.body.classList.remove('goworkora-home');document.body.classList.toggle('goworkora-public-feature',loggedOutFeature);globalHeader.hidden=hideGlobalHeader;globalHeader.style.display=hideGlobalHeader?'none':'';homeRoute.hidden=true;homepagePreviewRoute.hidden=!preview;publicRoute.hidden=mode!=='static';globalFooter.hidden=hideGlobalFooter;
     }
     function routeAction(label,path,primary=false){return `<a class="btn ${primary?'btn-lime':'btn-outline'}" href="${escapeHtml(browserDestination(path))}" data-route="${escapeHtml(path)}">${escapeHtml(label)}</a>`}
     function staticPage({eyebrow,title,intro,body,actions=[]}){
-      clearExperiences();setChrome('static');publicRoute.innerHTML=`<span class="route-eyebrow">${escapeHtml(eyebrow)}</span><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(intro)}</p>${body||''}${actions.length?`<div class="route-actions">${actions.map((action,index)=>routeAction(action[0],action[1],index===0)).join('')}</div>`:''}`;bindCanonicalLinks();bindPublicPageActions({root:publicRoute,supabase});
+      clearExperiences();setChrome('static');publicRoute.classList.add('route-public-in-workspace');publicRoute.innerHTML=`<span class="route-eyebrow">${escapeHtml(eyebrow)}</span><h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(intro)}</p>${body||''}${actions.length?`<div class="route-actions">${actions.map((action,index)=>routeAction(action[0],action[1],index===0)).join('')}</div>`:''}`;bindCanonicalLinks();bindPublicPageActions({root:publicRoute,supabase});
     }
     function standardContent(match){
       return{eyebrow:'Your account',title:match.title.replace(' | GoWorkora',''),intro:'Use this protected GoWorkora area to manage the information and workflows available to your verified role.',body:'<div class="route-copy"><h2>Account controls</h2><p>Profile, security, notification, billing and support controls remain protected by your authenticated session and database permissions.</p></div>',actions:[['Dashboard',dashboardPath(currentRole())],['Help','/help']]};
@@ -454,18 +483,30 @@
       clearExperiences();setChrome('preview');
       await renderHomepagePreview({root:homepagePreviewRoute,supabase,user:currentUser,role:currentRole(),authReady,onSignOut:signOut,onStartHiring:postJob,onBindRoutes:bindCanonicalLinks});
     }
+    // Where a signed-in visitor belongs instead of the landing or sign-in pages.
+    function signedInDestination(){
+      if(!currentUser)return '';
+      if(needsRoleChoice())return '/app/onboarding';
+      if(!currentProfile)return '/app/access-denied';
+      if(!profileHasVerifiedActiveAccess())return currentProfile.account_status==='suspended'?'/app/restricted':'/app/access-denied';
+      const role=currentRole();
+      return role?postAuthenticationPath(role,role==='admin'||Boolean(currentProfile.onboarding_completed)):'';
+    }
     async function renderCanonicalRoute(){
       const current=locationRoute(),match=matchRoute(current);closeMobileMenu(false);
-      if(!match){refreshFreelancerWorkspace('/',null);refreshClientWorkspace('/',null);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
+      if(!match){const pathname=current.split('?')[0];refreshFreelancerWorkspace(pathname);refreshClientWorkspace(pathname);refreshWorkspaceTopbar(pathname);syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
       const retiredDestination=publicRedirectFor(current);if(retiredDestination){navigateCanonical(retiredDestination,true);return}
+      const workspaceDestination=isWorkspaceMember()?workspaceRedirectFor(current,currentRole()):'';if(workspaceDestination){navigateCanonical(workspaceDestination,true);return}
+      if(authReady&&currentUser&&(match.pathname==='/'||match.pathname==='/homepage-preview')){const destination=signedInDestination();if(destination){navigateCanonical(destination,true);return}}
       document.title=match.title;
       window.goworkoraAnalytics?.page(match.path,{signedIn:Boolean(currentUser)});
       refreshGlobalNavigation(match.pathname);
-      refreshFreelancerWorkspace(match.pathname,match);
-      refreshClientWorkspace(match.pathname,match);
+      refreshFreelancerWorkspace(match.pathname);
+      refreshClientWorkspace(match.pathname);
+      refreshWorkspaceTopbar(match.pathname);
       syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);
       document.body.dataset.profileReview=currentUser&&currentProfile?profileReviewState(currentProfile).status:'';
-      syncUnreadBadges({supabase,userId:currentUser&&['client','freelancer'].includes(currentRole())&&currentProfile?.onboarding_completed?currentUser.id:null,roots:[freelancerWorkspaceSidebar,clientWorkspaceSidebar]});
+      syncUnreadBadges({supabase,userId:currentUser&&['client','freelancer'].includes(currentRole())&&currentProfile?.onboarding_completed?currentUser.id:null,roots:[freelancerWorkspaceSidebar,clientWorkspaceSidebar,workspaceTopbar]});
       if(!authReady&&isFreelancerHiddenPublicDestination(current)){
         staticPage({eyebrow:'GoWorkora',title:'Checking your session…',intro:'Confirming the navigation available to your account.',body:'',actions:[]});
         return
@@ -509,13 +550,8 @@
         if(adminAlias){navigateCanonical(adminAlias,true);return}
       }
       if(['/login','/signup','/signup/client','/signup/freelancer','/verify-email','/forgot-password','/reset-password','/auth/callback'].includes(match.pathname)){
-        const role=currentRole();
-        if(currentUser){
-          if(needsRoleChoice()){navigateCanonical('/app/onboarding',true);return}
-          if(!currentProfile){navigateCanonical('/app/access-denied',true);return}
-          if(!profileHasVerifiedActiveAccess()){navigateCanonical(currentProfile.account_status==='suspended'?'/app/restricted':'/app/access-denied',true);return}
-          if(role){navigateCanonical(postAuthenticationPath(role,role==='admin'||Boolean(currentProfile.onboarding_completed)),true);return}
-        }
+        const destination=signedInDestination();
+        if(destination){navigateCanonical(destination,true);return}
         clearExperiences();setChrome('static');publicRoute.innerHTML='<span class="route-eyebrow">Secure account access</span><h1>'+escapeHtml(match.title.replace(' | GoWorkora',''))+'</h1><p class="lede">Authentication stays inside the verified GoWorkora account flow.</p>';openAuthRoute(match.pathname,match.search);return
       }
       if(match.pathname==='/'){await renderApprovedHomepage();return}
@@ -569,8 +605,11 @@
     if(callbackCode){const {error}=await supabase.auth.exchangeCodeForSession(callbackCode);if(error){const issue=classifyAuthError(error,'callback');authErrorKind=issue.kind;authError=issue.message;authMode='login';authStep='email';modal.classList.add('open')}history.replaceState({},'',removeAuthCallbackParameters(callbackUrl.href))}
     else if(callbackError){const issue=classifyAuthError(callbackError,'callback');authErrorKind=issue.kind;authError=issue.message;authMode='login';authStep='email';modal.classList.add('open');history.replaceState({},'',removeAuthCallbackParameters(callbackUrl.href))}
 
-    await renderCanonicalRoute();document.documentElement.dataset.appReady='true';document.documentElement.removeAttribute('aria-busy');document.body.classList.remove('goworkora-booting');window.dispatchEvent(new Event('goworkora:ready'));
-    const restored=await restoreAuthenticatedUser(supabase.auth);currentUser=restored.user||null;if(currentUser)await loadProfileForUser(currentUser,false);authReady=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();await renderCanonicalRoute();
+    let appMarkedReady=false;
+    const markAppReady=()=>{if(appMarkedReady)return;appMarkedReady=true;document.documentElement.dataset.appReady='true';document.documentElement.removeAttribute('aria-busy');document.body.classList.remove('goworkora-booting');window.dispatchEvent(new Event('goworkora:ready'))};
+    // Signed-out visitors see the page immediately; a stored session waits for the workspace.
+    if(!storedSessionHint()){await renderCanonicalRoute();document.documentElement.dataset.appReady='true';markAppReady()}
+    const restored=await restoreAuthenticatedUser(supabase.auth);currentUser=restored.user||null;if(currentUser)await loadProfileForUser(currentUser,false);authReady=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();await renderCanonicalRoute();markAppReady();
     supabase.auth.onAuthStateChange((event,nextSession)=>{
       currentUser=nextSession?.user||null;authReady=true;
       if(event==='SIGNED_OUT'){currentProfile=null;syncDemoAccountBanner(null);verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';updateAccountHeader();setTimeout(renderCanonicalRoute,0);return}

@@ -1,4 +1,4 @@
-// Unread badges for the workspace sidebar and the mobile tab bar.
+// Unread badges for the workspace sidebar, top bar and mobile tab bar.
 //
 // One get_unread_counts() call returns the Messages and Notifications totals.
 // Counts refresh on realtime inserts/updates (messages, notifications), when
@@ -77,13 +77,8 @@ export function applyUnreadBadges(root, counts = state.counts) {
     const base = link.dataset.badgeBaseLabel || link.getAttribute("aria-label") || link.textContent.trim();
     setBadge(link, kind, counts[kind] || 0, base);
   });
-  // The mobile tab bar has no Notifications tab, so the "More" control carries
-  // that count instead.
-  root.querySelectorAll(".workspace-tabbar").forEach((bar) => {
-    if (bar.querySelector('a[data-route="/app/notifications"]')) return;
-    const more = bar.querySelector("[data-workspace-more]");
-    if (more) setBadge(more, "notifications", counts.notifications || 0, more.dataset.badgeBaseLabel || "More");
-  });
+  // Notifications have no mobile tab; the workspace top bar's bell carries
+  // that count on every screen size.
 }
 
 function paint() {

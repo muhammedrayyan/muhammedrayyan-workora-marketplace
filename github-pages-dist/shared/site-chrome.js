@@ -66,7 +66,8 @@ export function navigationItemsFor(role, protectedArea = false) {
   if (role === "client") return CLIENT_NAVIGATION;
   if (role === "freelancer") return FREELANCER_NAVIGATION;
   if (role === "admin") return ADMIN_NAVIGATION;
-  return PUBLIC_NAVIGATION;
+  // Signed in but still choosing an account type: no marketing menu.
+  return [];
 }
 
 export function isFreelancerHiddenPublicDestination(value) {

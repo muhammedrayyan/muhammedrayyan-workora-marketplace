@@ -69,19 +69,16 @@ test("the logged-in freelancer menu keeps every supported workspace destination 
 
   const markup = freelancerWorkspaceNavigation({
     pathname: "/app/proposals",
-    fullName: "Alex & Taylor",
-    headline: "Product specialist",
     logoUrl: "/assets/brand/goworkora-wordmark-transparent.png",
   });
   assert.match(markup, /aria-label="Freelancer workspace"/);
-  assert.match(markup, /Alex &amp; Taylor/);
   assert.match(markup, /href="\/app\/proposals" data-route="\/app\/proposals"[^>]*aria-current="page"/);
   assert.match(markup, /data-freelancer-sidebar-toggle/);
-  assert.match(markup, /data-freelancer-profile-link/);
-  assert.match(markup, /data-freelancer-name/);
   assert.match(markup, /aria-controls="freelancer-workspace-navigation" aria-expanded="true"/);
   assert.match(markup, /freelancer-workspace-mark/);
-  assert.match(markup, /data-freelancer-signout/);
+  assert.match(markup, /class="workspace-app-footer"/);
+  // Account controls moved to the top bar (shared/workspace-shell.js).
+  assert.doesNotMatch(markup, /data-freelancer-signout|workspace-account/);
   assert.doesNotMatch(markup, /Boost|Connects|payment verified|Pricing|Managed Services/i);
 
   const collapsedMarkup = freelancerWorkspaceNavigation({
@@ -184,7 +181,7 @@ test("freelancer pages use the persistent workspace shell instead of a page shor
   assert.match(index, /dataset\.workspaceMounted/);
   assert.match(index, /updateFreelancerWorkspaceNavigation\(freelancerWorkspaceSidebar/);
   assert.doesNotMatch(index, /function refreshFreelancerWorkspace[\s\S]*?freelancerWorkspaceSidebar\.innerHTML=''[\s\S]*?function refreshClientWorkspace/);
-  assert.match(index, /refreshFreelancerWorkspace\(match\.pathname,match\)/);
+  assert.match(index, /refreshFreelancerWorkspace\(match\.pathname\)/);
   assert.match(index, /freelancer-page-polish\.css/);
   assert.match(polishCss, /\.workspace-summary-grid/);
   assert.match(polishCss, /\.workspace-list-toolbar/);

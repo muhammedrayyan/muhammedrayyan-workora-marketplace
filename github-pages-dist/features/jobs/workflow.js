@@ -146,7 +146,11 @@ export function parseJobsRoute(hash) {
   const route = routeValue.replace(/\/+$/, "");
   const interviewMatch = route.match(/^interviews\/([^/]+)$/);
   if (interviewMatch) return { view: "interview", interviewId: decodeURIComponent(interviewMatch[1]) };
-  if (route === "jobs") return { view: "discover", savedOnly: new URLSearchParams(query).get("saved") === "1" };
+  if (route === "jobs") {
+    const params = new URLSearchParams(query);
+    const search = (params.get("q") || "").trim();
+    return { view: "discover", savedOnly: params.get("saved") === "1", ...(search ? { query: search } : {}) };
+  }
   if (route === "jobs/manage") return { view: "manage" };
   if (route === "jobs/new") return { view: "editor" };
   if (route === "proposals") return { view: "proposals", status: new URLSearchParams(query).get("status") || "all" };

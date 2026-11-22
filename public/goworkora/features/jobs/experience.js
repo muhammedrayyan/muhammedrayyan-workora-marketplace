@@ -14,7 +14,7 @@ import {
   safeMarketplaceError,
   validateJobDraft,
   validateProposalDraft,
-} from './workflow.js?v=flow-fixes-20261120';
+} from './workflow.js?v=workspace-shell-20261122';
 import { canonicalCategory } from '../../shared/categories.js';
 import { notificationDisplayText } from '../../shared/notification-text.js';
 import { safeLegacyAppHash } from '../../shared/security.js';
@@ -59,7 +59,7 @@ export async function mountJobsExperience({supabase,user,routeHash,onHome,onSign
   if(route.view==='interview')return void gated(role==='client'?'client':'freelancer',()=>void renderInterviewRoom({supabase,user,role,interviewId:route.interviewId,onHome,onSignOut}));
   if(route.view==='my-proposals')return void gated('freelancer',()=>void renderMyProposals({supabase,user,role,onHome,onSignOut}));
   if(route.view==='detail'||route.view==='preview')return renderDetail({supabase,user,role,slug:route.slug,preview:route.view==='preview',onHome,onSignOut});
-  return renderDiscovery({supabase,user,role,onHome,onSignOut,savedOnly:route.savedOnly});
+  return renderDiscovery({supabase,user,role,onHome,onSignOut,savedOnly:route.savedOnly,initialQuery:route.query||""});
 }
 
 // Saved jobs come from list_saved_jobs so listings that were filled or closed
@@ -99,7 +99,7 @@ function jobsLaunchEmptyState(role){
 }
 
 async function renderDiscovery(context){
-  const {supabase,user,role,onHome,onSignOut,savedOnly=false}=context;
+  const {supabase,user,role,onHome,onSignOut,savedOnly=false,initialQuery=""}=context;
   shell(role,user,`<section class="jobs-shell" aria-busy="true">${intro(savedOnly?'Saved opportunities':'GoWorkora marketplace',savedOnly?'Jobs you saved':'Find work that fits your expertise.','Loading opportunities…')}${jobsSkeletonGrid()}</section>`,onHome,onSignOut);
   const savedListing=savedOnly&&user&&role==='freelancer';
   const [jobsResult,skillsResult,savedResult]=await Promise.all([
@@ -132,7 +132,7 @@ async function renderDiscovery(context){
   };
   const introAction=role==='client'?'<a class="btn btn-lime" href="#jobs/new">Post a job</a>':savedOnly?'<a class="btn btn-dark" href="#jobs">Browse all jobs</a>':'';
   shell(role,user,`<section class="jobs-shell${!jobs.length&&!savedOnly?' jobs-board-empty':''}">${intro(savedOnly?'Saved opportunities':'GoWorkora marketplace',savedOnly?'Jobs you saved':'Find work that fits your expertise.',savedOnly?'Search and review the opportunities you kept for later. Closed or unavailable jobs remain clearly identified.':'Search published opportunities, compare clear budgets, and keep proposals in one place.',introAction)}<div class="job-search-panel"><label class="wide"><span>${savedOnly?'Search saved jobs':'Search jobs'}</span><input id="wj-query" type="search" placeholder="Search title, category, or description"></label><label><span>Category</span><select id="wj-category"><option value="all">All categories</option>${JOB_CATEGORIES.map(item=>`<option>${esc(item)}</option>`).join('')}</select></label><label><span>Engagement</span><select id="wj-engagement"><option value="all">All types</option><option value="fixed">Fixed</option><option value="hourly">Hourly</option><option value="managed">Managed</option></select></label><label><span>Experience</span><select id="wj-experience"><option value="all">All levels</option><option value="entry">Entry</option><option value="intermediate">Intermediate</option><option value="expert">Expert</option></select></label><label><span>Sort</span><select id="wj-sort"><option value="newest">Newest</option><option value="deadline">Deadline</option><option value="budget-high">Highest budget</option></select></label>${role==='freelancer'&&!savedOnly?'<label class="saved-filter"><input id="wj-saved" type="checkbox"><span>Saved only</span></label>':''}</div><div class="results-summary"><strong id="wj-summary"></strong><span>${savedOnly?'Only your saved opportunities are shown.':'New opportunities appear here as soon as clients publish them.'}</span></div><div class="job-card-grid" id="wj-results"></div><div class="pagination" id="wj-pagination"></div></section>`,onHome,onSignOut);
-  ['#wj-query','#wj-category','#wj-engagement','#wj-experience','#wj-sort','#wj-saved'].forEach(selector=>{const control=document.querySelector(selector);if(control)control.oninput=()=>{page=1;draw()}});draw();
+  ['#wj-query','#wj-category','#wj-engagement','#wj-experience','#wj-sort','#wj-saved'].forEach(selector=>{const control=document.querySelector(selector);if(control)control.oninput=()=>{page=1;draw()}});const queryInput=document.querySelector('#wj-query');if(queryInput&&initialQuery)queryInput.value=initialQuery;draw();
 }
 
 async function renderManage(context){

@@ -1,10 +1,5 @@
-import { workspaceAccountFooter, workspaceTabBar } from "./workspace-tabbar.js";
-
-const CLIENT_WORKSPACE_EXCLUSIONS = new Set([
-  "/app/onboarding",
-  "/app/restricted",
-  "/app/access-denied",
-]);
+import { workspaceTabBar } from "./workspace-tabbar.js";
+import { isWorkspaceShellRoute, workspaceAppFooter } from "./workspace-shell.js";
 
 const CLIENT_WORKSPACE_MARK_URL = new URL(
   "../assets/brand/goworkora-mark-transparent.png",
@@ -102,10 +97,9 @@ function icon(name) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.home}</svg>`;
 }
 
+/** Signed-in clients see every page except onboarding and sign-in inside the workspace. */
 export function isClientWorkspaceRoute(pathname) {
-  const normalized = normalizedPathname(pathname);
-  if (CLIENT_WORKSPACE_EXCLUSIONS.has(normalized)) return false;
-  return normalized.startsWith("/app/") || normalized === "/find-talent" || normalized.startsWith("/find-talent/");
+  return isWorkspaceShellRoute(pathname);
 }
 
 export function isClientWorkspaceItemActive(pathname, destination) {
@@ -119,23 +113,13 @@ export function isClientWorkspaceItemActive(pathname, destination) {
 
 export function clientWorkspaceNavigation({
   pathname,
-  fullName = "Client",
-  headline = "Hiring workspace",
   logoUrl,
   markUrl = CLIENT_WORKSPACE_MARK_URL,
   collapsed = false,
 }) {
-  const initials = String(fullName || "Client")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "CL";
-
   return `
     <div class="client-workspace-brand workspace-brand-row">
-      <a href="/" data-route="/" aria-label="GoWorkora home">
+      <a href="/app/client" data-route="/app/client" aria-label="GoWorkora dashboard">
         <img class="client-workspace-wordmark" src="${escapeHtml(logoUrl)}" width="2172" height="724" alt="GoWorkora" decoding="async">
         <img class="client-workspace-mark" src="${escapeHtml(markUrl)}" width="1254" height="1254" alt="" decoding="async">
       </a>
@@ -152,15 +136,7 @@ export function clientWorkspaceNavigation({
           }).join("")}
         </section>`).join("")}
     </nav>
-    ${workspaceAccountFooter({
-      role: "client",
-      initials,
-      fullName,
-      headline: headline || "Hiring workspace",
-      profileHref: "/app/company",
-      profileLabel: "Company profile",
-      signoutAttribute: "data-client-signout",
-    })}
+    ${workspaceAppFooter()}
     ${workspaceTabBar({ items: CLIENT_WORKSPACE_TABS, pathname, isActive: isClientWorkspaceItemActive, iconFor: icon, sheetId: "client-workspace-sidebar", label: "Client workspace shortcuts" })}
   `;
 }

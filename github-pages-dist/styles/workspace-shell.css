@@ -1,0 +1,447 @@
+/* ==========================================================================
+   Signed-in workspace shell: compact top bar, account menu and sidebar footer
+   for clients and freelancers (markup in shared/workspace-shell.js).
+   Loaded after the role sidebar styles so its offsets win.
+   ========================================================================== */
+
+body.goworkora-workspace {
+  --ws-topbar-h: 64px;
+  --ws-banner-h: 0px;
+  --ws-top-offset: calc(var(--ws-topbar-h) + var(--ws-banner-h));
+}
+
+body.goworkora-client-workspace { --ws-nav-width: var(--client-nav-width); }
+body.goworkora-freelancer-workspace { --ws-nav-width: var(--freelancer-nav-width); }
+body.goworkora-workspace:has(> .demo-account-banner) { --ws-banner-h: 44px; }
+
+.workspace-topbar[hidden] { display: none; }
+
+.workspace-topbar {
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  background: color-mix(in srgb, var(--nx-bg) 88%, transparent);
+  border-bottom: 1px solid var(--nx-line);
+  color: var(--nx-text);
+  font-family: var(--nx-font);
+  height: var(--ws-topbar-h);
+  left: var(--ws-nav-width, 0px);
+  position: fixed;
+  right: 0;
+  top: var(--ws-banner-h);
+  transition: left 180ms var(--nx-ease);
+  z-index: 135;
+}
+
+.workspace-topbar-inner {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  padding: 0 clamp(16px, 3vw, 32px);
+}
+
+.workspace-topbar-brand {
+  border-radius: var(--nx-radius-sm);
+  display: none;
+  flex: none;
+}
+
+.workspace-topbar-brand img {
+  display: block;
+  height: 34px;
+  object-fit: contain;
+  width: 34px;
+}
+
+html:not([data-theme="light"]) .workspace-topbar-brand img {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Search ----------------------------------------------------------------- */
+.workspace-search {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  max-width: 520px;
+  min-width: 0;
+  position: relative;
+}
+
+.workspace-search svg {
+  color: var(--ws-text-muted);
+  height: 18px;
+  left: 14px;
+  pointer-events: none;
+  position: absolute;
+  width: 18px;
+}
+
+.workspace-search input {
+  appearance: none;
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-pill);
+  color: var(--nx-text);
+  font: inherit;
+  font-size: 14px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 16px 0 42px;
+  transition: border-color 160ms var(--nx-ease), background-color 160ms var(--nx-ease);
+  width: 100%;
+}
+
+.workspace-search input::placeholder { color: var(--ws-text-muted); }
+.workspace-search input:hover { border-color: var(--nx-line-strong); }
+
+.workspace-search input:focus-visible {
+  border-color: var(--nx-accent);
+  box-shadow: var(--ws-focus);
+  outline: none;
+}
+
+/* Actions ---------------------------------------------------------------- */
+.workspace-topbar-actions {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.workspace-topbar-review:empty { display: none; }
+.workspace-topbar-review { display: none; min-width: 0; }
+
+.workspace-topbar-review .profile-review-badge {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-sparks,
+.workspace-icon-link {
+  align-items: center;
+  border: 1px solid var(--nx-line);
+  color: var(--nx-text-2);
+  display: inline-flex;
+  justify-content: center;
+  position: relative;
+  text-decoration: none;
+  transition: border-color 160ms var(--nx-ease), background-color 160ms var(--nx-ease), color 160ms var(--nx-ease);
+}
+
+.workspace-sparks {
+  border-radius: var(--nx-pill);
+  font-size: 13px;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px 0 12px;
+}
+
+.workspace-sparks svg { color: var(--ws-accent-text); height: 18px; width: 18px; }
+
+.workspace-sparks strong {
+  color: var(--nx-text);
+  font-family: var(--nx-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.workspace-icon-link {
+  border-radius: 50%;
+  height: 40px;
+  width: 40px;
+}
+
+.workspace-icon-link svg { height: 19px; width: 19px; }
+
+:is(.workspace-sparks, .workspace-icon-link):hover {
+  background: var(--nx-panel-2);
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
+}
+
+:is(.workspace-sparks, .workspace-icon-link)[aria-current="page"] {
+  border-color: var(--nx-accent);
+  color: var(--nx-text);
+}
+
+.workspace-icon-link .workspace-unread-badge {
+  box-shadow: 0 0 0 2px var(--nx-bg);
+  font-size: 9.5px;
+  height: 17px;
+  margin: 0;
+  min-width: 17px;
+  padding: 0 4px;
+  position: absolute;
+  right: -4px;
+  top: -4px;
+}
+
+/* Account menu ------------------------------------------------------------ */
+.workspace-account { position: relative; }
+.workspace-account > summary { list-style: none; }
+.workspace-account > summary::-webkit-details-marker { display: none; }
+
+.workspace-account-trigger {
+  align-items: center;
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-pill);
+  cursor: pointer;
+  display: flex;
+  gap: 4px;
+  height: 44px;
+  padding: 3px 8px 3px 3px;
+  transition: border-color 160ms var(--nx-ease), background-color 160ms var(--nx-ease);
+}
+
+.workspace-account-trigger:hover,
+.workspace-account[open] > .workspace-account-trigger {
+  background: var(--nx-panel-2);
+  border-color: var(--nx-line-strong);
+}
+
+.workspace-avatar {
+  align-items: center;
+  background: var(--nx-accent);
+  border-radius: 50%;
+  color: var(--nx-accent-ink);
+  display: inline-flex;
+  font-family: var(--nx-mono);
+  font-size: 12px;
+  font-weight: 500;
+  height: 36px;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  width: 36px;
+}
+
+.workspace-account-chevron {
+  color: var(--nx-text-2);
+  display: inline-flex;
+  transition: transform 160ms var(--nx-ease);
+}
+
+.workspace-account-chevron svg { height: 16px; width: 16px; }
+.workspace-account[open] .workspace-account-chevron { transform: rotate(180deg); }
+
+.workspace-visually-hidden {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.workspace-account-menu {
+  animation: ws-menu-in 160ms var(--nx-ease);
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: var(--nx-radius);
+  box-shadow: var(--nx-shadow);
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(280px, calc(100vw - 24px));
+  z-index: 5;
+}
+
+.workspace-account-head {
+  border-bottom: 1px solid var(--nx-line);
+  display: grid;
+  gap: 2px;
+  margin-bottom: 4px;
+  padding: 8px 12px 12px;
+}
+
+.workspace-account-head :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-account-head strong { font-size: 14px; font-weight: 600; }
+.workspace-account-head small { color: var(--ws-text-muted); font-size: 12px; }
+
+.workspace-account-menu > :is(a, button) {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 14px;
+  justify-content: flex-start;
+  margin: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+
+.workspace-account-menu > :is(a, button):hover { background: var(--nx-panel-2); }
+
+.workspace-theme-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 4px 0 12px;
+}
+
+.workspace-footer-label {
+  color: var(--ws-text-muted);
+  font-family: var(--nx-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.workspace-theme-slot .nx-theme-toggle { color: var(--nx-text); }
+
+.workspace-account-menu > .workspace-signout {
+  border-top: 1px solid var(--nx-line);
+  border-radius: 0 0 var(--nx-radius-sm) var(--nx-radius-sm);
+  color: var(--nx-danger);
+  font-weight: 500;
+}
+
+.workspace-account-menu > .workspace-signout:hover { background: var(--nx-danger-soft); }
+
+.workspace-topbar :is(a, button, summary):focus-visible,
+.workspace-app-footer a:focus-visible {
+  outline: 2px solid var(--nx-accent);
+  outline-offset: 2px;
+}
+
+/* Sidebar footer: help and legal ----------------------------------------- */
+.workspace-app-footer {
+  border-top: 1px solid var(--nx-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: auto;
+  padding: 14px 12px 2px;
+}
+
+.workspace-app-footer a {
+  color: var(--ws-text-muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.workspace-app-footer a:hover { color: var(--nx-text); text-decoration: underline; }
+
+/* Content offsets below the top bar --------------------------------------- */
+body.goworkora-workspace > #public-route {
+  padding-top: var(--ws-top-offset);
+}
+
+body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-messaging-root, .workora-profile-root, .workora-trust-root) {
+  top: var(--ws-top-offset);
+  transition: left 180ms var(--nx-ease);
+}
+
+body.goworkora-workspace > .workora-messaging-root {
+  height: calc(100dvh - var(--ws-top-offset));
+}
+
+body.goworkora-workspace > .workora-talent-root {
+  padding-top: var(--ws-top-offset);
+}
+
+body.goworkora-workspace .message-app-workspace .message-modal-backdrop {
+  top: var(--ws-top-offset);
+}
+
+/* Public pages (help, guides, legal) inside the workspace keep comfortable gutters. */
+body.goworkora-workspace > #public-route.route-public-in-workspace {
+  padding-bottom: 48px;
+  padding-inline: clamp(16px, 4vw, 48px);
+  padding-top: calc(var(--ws-top-offset) + clamp(28px, 5vw, 64px));
+}
+
+@media (min-width: 901px) {
+  body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-collapsed) .workspace-app-footer {
+    display: none;
+  }
+}
+
+/* Mobile: slim bar with the brand mark, approval badge and account menu;
+   the bottom tab bar carries the main destinations and Messages. */
+@media (max-width: 900px) {
+  body.goworkora-workspace {
+    --ws-topbar-h: 56px;
+    --ws-nav-width: 0px;
+  }
+
+  .workspace-topbar-inner { gap: 8px; padding: 0 12px; }
+  .workspace-topbar-brand { display: inline-flex; }
+  .workspace-search { display: none; }
+  .workspace-icon-link-messages { display: none; }
+  .workspace-sparks-label { display: none; }
+  .workspace-sparks { padding: 0 12px 0 10px; }
+  .workspace-topbar-review:not(:empty) { display: inline-flex; flex: 0 1 auto; }
+
+  .workspace-topbar-review .profile-review-badge { font-size: 11.5px; padding: 6px 9px; }
+
+  body.goworkora-workspace > #public-route {
+    padding-top: var(--ws-top-offset);
+  }
+
+  body.goworkora-workspace > #public-route.route-public-in-workspace {
+    padding-bottom: calc(var(--workspace-tabbar-height) + 24px);
+  }
+
+  body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-profile-root, .workora-trust-root) {
+    left: 0;
+    top: var(--ws-top-offset);
+  }
+
+  body.goworkora-workspace > .workora-messaging-root {
+    height: calc(100dvh - var(--ws-top-offset) - var(--workspace-tabbar-height));
+    left: 0;
+    top: var(--ws-top-offset);
+  }
+
+  body.goworkora-workspace > .workora-talent-root {
+    padding-top: var(--ws-top-offset);
+  }
+
+  .workspace-app-footer { margin-top: 4px; padding-inline: 8px; }
+}
+
+@media (max-width: 380px) {
+  .workspace-topbar-review .profile-review-badge { max-width: 132px; }
+}
+
+@keyframes ws-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-topbar,
+  .workspace-account-menu,
+  .workspace-account-chevron,
+  .workspace-search input,
+  :is(.workspace-sparks, .workspace-icon-link, .workspace-account-trigger),
+  body.goworkora-workspace > :is(.workora-jobs-root, .workora-contracts-root, .workora-payments-root, .workora-messaging-root, .workora-profile-root, .workora-trust-root) {
+    animation: none;
+    transition: none;
+  }
+}

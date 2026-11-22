@@ -1,10 +1,5 @@
-import { updateWorkspaceTabBar, workspaceAccountFooter, workspaceTabBar } from "./workspace-tabbar.js";
-
-const FREELANCER_WORKSPACE_EXCLUSIONS = new Set([
-  "/app/onboarding",
-  "/app/restricted",
-  "/app/access-denied",
-]);
+import { updateWorkspaceTabBar, workspaceTabBar } from "./workspace-tabbar.js";
+import { isWorkspaceShellRoute, workspaceAppFooter } from "./workspace-shell.js";
 
 const FREELANCER_WORKSPACE_MARK_URL = new URL(
   "../assets/brand/goworkora-mark-transparent.png",
@@ -77,16 +72,6 @@ function normalizedPathname(value) {
   return pathname || "/";
 }
 
-function freelancerInitials(fullName) {
-  return String(fullName || "Freelancer")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "FL";
-}
-
 function icon(name) {
   const paths = {
     home: '<path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z"/><path d="M9 21v-7h6v7"/>',
@@ -108,10 +93,9 @@ function icon(name) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.home}</svg>`;
 }
 
+/** Signed-in freelancers see every page except onboarding and sign-in inside the workspace. */
 export function isFreelancerWorkspaceRoute(pathname) {
-  const normalized = normalizedPathname(pathname);
-  if (FREELANCER_WORKSPACE_EXCLUSIONS.has(normalized)) return false;
-  return normalized.startsWith("/app/") || normalized === "/find-work" || normalized.startsWith("/jobs/") || normalized.startsWith("/find-talent/");
+  return isWorkspaceShellRoute(pathname);
 }
 
 export function isFreelancerWorkspaceItemActive(pathname, destination) {
@@ -123,24 +107,10 @@ export function isFreelancerWorkspaceItemActive(pathname, destination) {
 
 export function updateFreelancerWorkspaceNavigation(root, {
   pathname,
-  fullName = "Freelancer",
-  headline = "Professional workspace",
   collapsed = false,
 } = {}) {
   if (!root) return;
-
-  const displayName = String(fullName || "Freelancer");
-  const displayHeadline = String(headline || "Professional workspace");
   root.classList.toggle("is-collapsed", Boolean(collapsed));
-
-  const profileLink = root.querySelector("[data-freelancer-profile-link]");
-  profileLink?.setAttribute("aria-label", `View ${displayName} profile`);
-  const initials = root.querySelector("[data-freelancer-initials]");
-  const name = root.querySelector("[data-freelancer-name]");
-  const profileHeadline = root.querySelector("[data-freelancer-headline]");
-  if (initials) initials.textContent = freelancerInitials(displayName);
-  if (name) name.textContent = displayName;
-  if (profileHeadline) profileHeadline.textContent = displayHeadline;
 
   root.querySelectorAll(".freelancer-workspace-nav a[data-route]").forEach((link) => {
     const active = isFreelancerWorkspaceItemActive(pathname, link.dataset.route);
@@ -162,17 +132,13 @@ export function updateFreelancerWorkspaceNavigation(root, {
 
 export function freelancerWorkspaceNavigation({
   pathname,
-  fullName = "Freelancer",
-  headline = "Professional workspace",
   logoUrl,
   markUrl = FREELANCER_WORKSPACE_MARK_URL,
   collapsed = false,
 }) {
-  const initials = freelancerInitials(fullName);
-
   return `
     <div class="freelancer-workspace-brand workspace-brand-row">
-      <a href="/" data-route="/" aria-label="GoWorkora home">
+      <a href="/app/freelancer" data-route="/app/freelancer" aria-label="GoWorkora dashboard">
         <img class="freelancer-workspace-wordmark" src="${escapeHtml(logoUrl)}" width="2172" height="724" alt="GoWorkora" decoding="async">
         <img class="freelancer-workspace-mark" src="${escapeHtml(markUrl)}" width="1254" height="1254" alt="" decoding="async">
       </a>
@@ -191,19 +157,7 @@ export function freelancerWorkspaceNavigation({
         </section>
       `).join("")}
     </nav>
-    ${workspaceAccountFooter({
-      role: "freelancer",
-      initials,
-      fullName,
-      headline: headline || "Professional workspace",
-      profileHref: "/app/profile",
-      profileLabel: "View profile",
-      profileAttributes: `data-freelancer-profile-link aria-label="View ${escapeHtml(fullName)} profile"`,
-      initialsAttributes: "data-freelancer-initials",
-      nameAttributes: "data-freelancer-name",
-      headlineAttributes: "data-freelancer-headline",
-      signoutAttribute: "data-freelancer-signout",
-    })}
+    ${workspaceAppFooter()}
     ${workspaceTabBar({ items: FREELANCER_WORKSPACE_TABS, pathname, isActive: isFreelancerWorkspaceItemActive, iconFor: icon, sheetId: "freelancer-workspace-sidebar", label: "Freelancer workspace shortcuts" })}
   `;
 }

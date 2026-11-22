@@ -1374,21 +1374,6 @@ body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(6) {
     min-height: 48px;
     padding: 10px 12px;
   }
-
-  :is(.client-workspace-signout, .freelancer-workspace-signout) {
-    flex: 0 0 auto;
-    font-size: 14px;
-    height: auto;
-    justify-content: center;
-    margin: 4px 0 0;
-    min-height: 48px;
-    width: 100%;
-  }
-
-  .freelancer-workspace-signout-label {
-    display: inline;
-  }
-
   .workspace-tabbar {
     background: #111318;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -1493,12 +1478,6 @@ body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(6) {
     animation: none;
   }
 }
-
-/* Workspace sign-out meets the 44px target on every layout. */
-:is(.client-workspace-signout, .freelancer-workspace-signout) {
-  min-height: 44px;
-}
-
 /* ---------- Unread badges (Messages, Notifications) ---------- */
 .workspace-unread-badge {
   align-items: center;

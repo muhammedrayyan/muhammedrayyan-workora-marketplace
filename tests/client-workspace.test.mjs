@@ -45,12 +45,13 @@ test("client workspace navigation keeps every major hiring destination available
   assert.equal(isClientWorkspaceRoute("/app/onboarding"), false);
   assert.equal(isClientWorkspaceItemActive("/app/reports/transactions", "/app/reports"), true);
 
-  const markup = clientWorkspaceNavigation({ pathname: "/app/jobs", fullName: "North & Star", headline: "Owner", logoUrl: "/logo.png" });
+  const markup = clientWorkspaceNavigation({ pathname: "/app/jobs", logoUrl: "/logo.png" });
   assert.match(markup, /aria-label="Client workspace"/);
-  assert.match(markup, /North &amp; Star/);
   assert.match(markup, /href="\/app\/jobs"[^>]*aria-current="page"/);
   assert.match(markup, /data-client-sidebar-toggle/);
-  assert.match(markup, /data-client-signout/);
+  assert.match(markup, /class="workspace-app-footer"/);
+  // Account controls moved to the top bar (shared/workspace-shell.js).
+  assert.doesNotMatch(markup, /data-client-signout|workspace-account/);
 });
 
 test("client routes resolve to existing protected workflows", () => {
@@ -154,7 +155,8 @@ test("client workspace is wired into the SPA and uses scoped responsive styling"
     text("../public/goworkora/styles/client-page-polish.css"),
   ]);
   assert.match(index, /id="client-workspace-sidebar"/);
-  assert.match(index, /refreshClientWorkspace\(match\.pathname,match\)/);
+  assert.match(index, /refreshClientWorkspace\(match\.pathname\)/);
+  assert.match(index, /refreshWorkspaceTopbar\(match\.pathname\)/);
   assert.match(index, /CLIENT_SIDEBAR_PREFERENCE_KEY/);
   assert.match(accountPages, /renderClientWorkspacePage/);
   assert.match(accountPages, /pages-account--client/);

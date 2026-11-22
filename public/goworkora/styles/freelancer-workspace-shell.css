@@ -194,29 +194,6 @@
   height: 19px;
   width: 19px;
 }
-
-.freelancer-workspace-signout {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--nx-line-strong);
-  border-radius: 10px;
-  color: var(--nx-text);
-  display: flex;
-  font-size: 12px;
-  font-weight: 750;
-  gap: 9px;
-  justify-content: center;
-  margin-top: auto;
-  min-height: 42px;
-  padding: 9px 12px;
-}
-
-.freelancer-workspace-signout:hover {
-  background: var(--nx-accent);
-  border-color: var(--nx-accent);
-  color: var(--nx-accent-ink);
-}
-
 .freelancer-workspace-sidebar a:focus-visible,
 .freelancer-workspace-sidebar button:focus-visible {
   outline: 3px solid var(--nx-accent);
@@ -393,20 +370,7 @@ body.goworkora-freelancer-workspace .talent-shell {
     flex-basis: 21px;
     height: 21px;
     width: 21px;
-  }
-
-  body.goworkora-freelancer-workspace-collapsed .freelancer-workspace-signout {
-    flex: 0 0 46px;
-    height: 46px;
-    margin-inline: auto;
-    padding: 0;
-    width: 48px;
-  }
-
-  body.goworkora-freelancer-workspace-collapsed .freelancer-workspace-signout-icon {
-    font-size: 18px;
-  }
-}
+  }}
 
 @media (min-width: 901px) and (max-height: 840px) {
   .freelancer-workspace-sidebar {
@@ -447,11 +411,6 @@ body.goworkora-freelancer-workspace .talent-shell {
     height: 17px;
     width: 17px;
   }
-
-  .freelancer-workspace-signout {
-    min-height: 35px;
-  }
-
   body.goworkora-freelancer-workspace-collapsed .freelancer-workspace-brand a {
     height: 46px;
     width: 46px;
@@ -490,15 +449,7 @@ body.goworkora-freelancer-workspace .talent-shell {
   body.goworkora-freelancer-workspace-collapsed .freelancer-workspace-nav svg {
     height: 18px;
     width: 18px;
-  }
-
-  body.goworkora-freelancer-workspace-collapsed .freelancer-workspace-signout {
-    flex-basis: 36px;
-    height: 36px;
-    min-height: 36px;
-    width: 46px;
-  }
-}
+  }}
 
 @media (max-width: 900px) {
   :root {
@@ -570,24 +521,6 @@ body.goworkora-freelancer-workspace .talent-shell {
     height: 17px;
     width: 17px;
   }
-
-  .freelancer-workspace-signout {
-    font-size: 0;
-    height: 42px;
-    margin: 0;
-    min-height: 42px;
-    padding: 0;
-    width: 42px;
-  }
-
-  .freelancer-workspace-signout-icon {
-    font-size: 18px;
-  }
-
-  .freelancer-workspace-signout-label {
-    display: none;
-  }
-
   body.goworkora-freelancer-workspace > #public-route {
     margin: var(--freelancer-nav-height) 0 0;
   }
