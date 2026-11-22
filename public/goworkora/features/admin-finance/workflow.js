@@ -190,6 +190,7 @@ export function financeQuery(state, changes = {}) {
  * @param {{ compact?: boolean, signed?: boolean }} [options]
  */
 export function formatMinor(minor, currency = 'USD', options = {}) {
+  if (minor === null || minor === undefined || minor === '') return '—';
   const amount = Number(minor);
   if (!Number.isFinite(amount)) return '—';
   const code = /^[A-Z]{3}$/.test(String(currency || '')) ? currency : 'USD';

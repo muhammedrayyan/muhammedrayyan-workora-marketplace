@@ -119,7 +119,7 @@ function kpi(esc, label, value, currency, previous, compare, options = {}) {
   const tone = change === null ? 'neutral' : (change >= 0) === goodWhenUp ? 'up' : 'down';
   return `<article class="fin-kpi${options.highlight ? ' fin-kpi-highlight' : ''}">
     <span>${esc(label)}</span>
-    <strong>${esc(formatMinor(value, currency))}</strong>
+    <strong>${esc(formatMinor(value ?? 0, currency))}</strong>
     ${compare ? `<small class="fin-delta fin-delta-${tone}">${change === null ? 'No prior-period figure' : `${esc(formatPercent(change))} vs previous period`}</small>` : ''}
     ${options.note ? `<small>${esc(options.note)}</small>` : ''}
   </article>`;
@@ -134,7 +134,7 @@ function tableWrap(esc, label, inner) {
 }
 
 function money(esc, minor, currency, options) {
-  return `<span class="fin-money${Number(minor) < 0 ? ' fin-negative' : ''}">${esc(formatMinor(minor, currency, options))}</span>`;
+  return `<span class="fin-money${Number(minor) < 0 ? ' fin-negative' : ''}">${esc(formatMinor(minor ?? 0, currency, options))}</span>`;
 }
 
 function currencyNote(esc, state, list) {

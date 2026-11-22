@@ -102,7 +102,7 @@ begin
   if p_expense_date is null then
     raise exception 'Choose the date the expense was incurred' using errcode = '22023';
   end if;
-  if p_expense_date > current_date + 366 or p_expense_date < date '2000-01-01' then
+  if p_expense_date > (current_date + interval '5 years')::date or p_expense_date < date '2000-01-01' then
     raise exception 'Choose an expense date within a sensible range' using errcode = '22023';
   end if;
   if p_category is null or p_category not in ('hosting', 'software', 'salaries', 'marketing', 'legal', 'payment_fees', 'other') then
