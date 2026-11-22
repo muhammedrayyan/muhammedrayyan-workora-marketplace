@@ -4,6 +4,7 @@ import {
   ADMIN_SECTIONS,
   adminCanonicalPath,
   adminDisputeTransitions,
+  adminLandingSection,
   adminRoleLabel,
   adminSectionDefinition,
   canOpenAdminSection,
@@ -14,6 +15,7 @@ import {
   safeAdminControlError,
 } from './workflow.js';
 import { bindFinancials, loadFinanceView, renderFinancials } from '../admin-finance/experience.js';
+import { ACCESS_SECTIONS, bindAdminAccessSection, loadAdminAccessPayload, renderAdminAccessSection } from './access.js';
 import { REVIEW_CHANGE_REASONS, REVIEW_REJECT_REASONS, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 
 const PAGE_SIZE = 30;
@@ -47,7 +49,9 @@ const SECTION_INTROS = {
   'feature-flags': 'Switch platform features on or off. Changes apply immediately and are audited.',
   audit: 'A permanent record of every administrator and system action.',
   system: 'Service health signals reported by the platform.',
-  'admin-team': 'Administrators, their roles and access status.',
+  'admin-team': 'Administrators, their roles and what each one can do. Add administrators, change roles and switch access off.',
+  roles: 'Every administrator role and exactly what it allows, feature by feature. Create roles and switch permissions on or off.',
+  'view-as': 'Open a read-only, 30-minute view of a freelancer or client account to see exactly what they see.',
 };
 
 const MANAGE_PERMISSIONS = {
@@ -68,6 +72,7 @@ const MANAGE_PERMISSIONS = {
   'feature-flags': 'feature_flags.manage',
   credits: 'credits.issue',
   'admin-team': 'admin_team.manage',
+  roles: 'admin_roles.manage',
 };
 
 const SECTION_FIELDS = {
@@ -181,11 +186,16 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
   const context = previousContext || resultData(await supabase.rpc('admin_current_context'));
   if (!context) throw new Error('Administrator access is required.');
   if (!canOpenAdminSection(route.section, context.permissions || [])) {
+    // A role without the overview lands on its first permitted section.
+    const landing = route.section === 'overview' && !route.id ? adminLandingSection(context.permissions || []) : null;
+    if (landing) return { context, payload: null, redirect: adminCanonicalPath(landing), loadedAt: new Date().toISOString() };
     throw new Error('Administrator permission is required.');
   }
 
   let payload = null;
-  if (route.section === 'overview') {
+  if (ACCESS_SECTIONS.has(route.section)) {
+    payload = await loadAdminAccessPayload({ supabase, route });
+  } else if (route.section === 'overview') {
     payload = resultData(await supabase.rpc('admin_control_overview')) || {};
   } else if (route.section === 'search') {
     payload = route.query.length >= 2
@@ -486,7 +496,6 @@ function renderResourceRows(section, payload, route, permissions, esc) {
       ${section === 'support' && permissions.includes('communications.case_read') ? `<button type="button" data-support-view="${esc(id)}">Open case-bound messages</button>` : ''}
       ${section === 'feature-flags' && canManage ? `<button type="button" data-feature-flag="${esc(row.flag_key)}" data-enabled="${row.enabled ? 'false' : 'true'}">${row.enabled ? 'Disable' : 'Enable'}</button>` : ''}
       ${section === 'settings' && canManage ? `<details class="admin-inline-editor"><summary>Edit value</summary><form data-setting-form="${esc(row.key)}"><textarea name="value">${esc(JSON.stringify(row.value, null, 2))}</textarea><button>Save setting</button></form></details>` : ''}
-      ${section === 'admin-team' && canManage ? `<details class="admin-inline-editor"><summary>Change access</summary><form data-membership-form="${esc(row.user_id)}"><select name="role">${['super_admin','operations_admin','trust_safety_admin','finance_admin','support_admin','content_admin','auditor'].map((role) => `<option value="${role}" ${role === row.role_key ? 'selected' : ''}>${esc(adminRoleLabel(role))}</option>`).join('')}</select><select name="status"><option value="active" ${row.status === 'active' ? 'selected' : ''}>Active</option><option value="inactive" ${row.status === 'inactive' ? 'selected' : ''}>Inactive</option></select><button>Update membership</button></form></details>` : ''}
     </article>`;
   }).join('')}</section>${pagination(route, Number(payload.total || 0), esc)}`;
 }
@@ -511,7 +520,7 @@ function navMarkup(context, route, esc) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials') return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials' || ACCESS_SECTIONS.has(route.section)) return '';
   return `<form class="admin-filterbar" id="admin-filter-form"><label><span>Search this view</span><input name="q" value="${esc(route.query)}" placeholder="Name, reference, or ID"></label><label><span>Status</span><input name="status" value="${esc(route.status || '')}" placeholder="Any status"></label><button type="submit">Apply filters</button><a href="${esc(adminCanonicalPath(route.section))}" data-admin-route="${esc(adminCanonicalPath(route.section))}">Clear</a></form>`;
 }
 
@@ -531,6 +540,7 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (route.section === 'system') content = renderSystem(view.payload, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
+  else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
   const managePermission = MANAGE_PERMISSIONS[route.section];
@@ -609,6 +619,11 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     onNavigate(adminCanonicalPath(route.section, null, { q: route.query, status: route.status, role: route.role, page: button.dataset.adminPage }));
   }));
 
+  if (ACCESS_SECTIONS.has(route.section)) {
+    bindAdminAccessSection({ route, view, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc, reason: () => assertReason(onError) });
+    return;
+  }
+
   const reviewProfile = (decision, reasons, note, message) => {
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_review_profile', { p_user_id: route.id, p_decision: decision, p_reasons: reasons, p_note: note }));
@@ -683,11 +698,6 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const reason = assertReason(onError); if (!reason) return;
     const row = (view.payload.rows || []).find((item) => item.flag_key === button.dataset.featureFlag);
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_feature_flag', { p_flag_key: button.dataset.featureFlag, p_enabled: button.dataset.enabled === 'true', p_configuration: row?.configuration || {}, p_reason: reason })); onNotice('The feature flag was updated and audited.'); await onReload(); });
-  }));
-  document.querySelectorAll('[data-membership-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
-    const form = new FormData(event.currentTarget);
-    void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_membership', { p_user_id: event.currentTarget.dataset.membershipForm, p_role_key: form.get('role'), p_status: form.get('status'), p_reason: reason })); onNotice('Administrator membership and sessions were updated.'); await onReload(true); });
   }));
   document.querySelectorAll('[data-setting-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
     event.preventDefault(); const reason = assertReason(onError); if (!reason) return;

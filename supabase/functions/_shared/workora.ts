@@ -100,7 +100,38 @@ export async function authenticatedUser(request: Request, supabase: ServiceClien
   if (!token) throw new PublicError("Authentication is required.", 401, "authentication_required");
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) throw new PublicError("Your session has expired. Log in and try again.", 401, "invalid_session");
+  await rejectAdminViewSession(supabase, token);
   return data.user;
+}
+
+// Reads a claim from a bearer token that Supabase Auth already verified.
+export function verifiedTokenClaim(token: string, claim: string): string {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const value = JSON.parse(atob(payload.padEnd(payload.length + (4 - payload.length % 4) % 4, "=")))[claim];
+    return typeof value === "string" ? value : "";
+  } catch {
+    return "";
+  }
+}
+
+// An administrator's read-only "view as user" session may read pages but must
+// never trigger a write through an Edge Function (payments, uploads, ...).
+// Service-role writes bypass the database triggers, so every user-facing
+// function refuses these sessions here.
+export async function rejectAdminViewSession(supabase: ServiceClient, token: string) {
+  const sessionId = verifiedTokenClaim(token, "session_id");
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return;
+  const { data, error } = await supabase.from("admin_view_sessions")
+    .select("id").eq("auth_session_id", sessionId).limit(1).maybeSingle();
+  if (error) throw new PublicError("This action could not be verified. Try again.", 503, "view_session_check_failed");
+  if (data) {
+    throw new PublicError(
+      "This is a read-only view of the account. Changes are disabled while an administrator is viewing it.",
+      403,
+      "view_only_session",
+    );
+  }
 }
 
 // The token was already verified by authenticatedUser, so its claims can be read directly.

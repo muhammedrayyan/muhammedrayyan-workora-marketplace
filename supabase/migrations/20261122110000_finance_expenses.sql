@@ -225,3 +225,6 @@ grant execute on function public.admin_finance_save_expense(uuid, date, text, te
   to authenticated;
 grant execute on function public.admin_finance_delete_expense(uuid, text)
   to authenticated;
+
+-- New public tables must carry the read-only view-as write guard.
+select public.attach_admin_view_session_guards();
