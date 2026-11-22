@@ -89,6 +89,20 @@ export function viewOnlyErrorKind(text) {
   return '';
 }
 
+// Background bookkeeping writes (read receipts, recently viewed, analytics)
+// are refused like any other write, but the member did not ask for them, so
+// they are refused quietly instead of flashing the read-only notice.
+const PASSIVE_WRITE_PATHS = [
+  /\/rest\/v1\/recently_viewed_jobs(?:\?|$)/,
+  /\/rest\/v1\/notifications(?:\?|$)/,
+  /\/rest\/v1\/rpc\/(?:mark_conversation_read|mark_notification_read|mark_all_notifications_read|record_analytics_event|record_admin_access_attempt)(?:\?|$)/,
+];
+
+export function isPassiveViewAsWrite(url) {
+  const value = String(url || '');
+  return PASSIVE_WRITE_PATHS.some((pattern) => pattern.test(value));
+}
+
 export function viewAsDestination(role) {
   return role === 'client' ? '/app/client' : '/app/freelancer';
 }

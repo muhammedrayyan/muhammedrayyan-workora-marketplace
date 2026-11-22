@@ -11,7 +11,7 @@
 --      admin_view_as_activate (service role only) to store the session_id and
 --      cap the auth session with not_after = expires_at (30 minutes).
 --   3. Read-only is enforced by the database, not the browser:
---        * a statement-level trigger on EVERY table in public and on
+--        * an AFTER ROW trigger on EVERY table in public and on
 --          storage.objects refuses inserts, updates and deletes while the
 --          request's JWT session_id belongs to any admin_view_sessions row
 --          (active, ended or expired). SECURITY DEFINER functions that write
@@ -105,11 +105,14 @@ security definer
 set search_path = ''
 as $$
 begin
-  if public.is_admin_view_session() then
+  -- Fast path: only API requests whose token carries a session id can be a
+  -- view session; cron jobs, migrations and service-role writes skip the lookup.
+  if position('session_id' in coalesce(current_setting('request.jwt.claims', true), '')) > 0
+    and public.is_admin_view_session() then
     raise exception 'This is a read-only view of the account. Changes are disabled while an administrator is viewing it.'
       using errcode = '42501', hint = 'workora_view_only';
   end if;
-  return null;
+  return case when tg_op = 'DELETE' then old else new end;
 end;
 $$;
 
@@ -125,8 +128,15 @@ declare
   target record;
   attached integer := 0;
 begin
+  -- AFTER ROW, so writes that change nothing (an "expire anything overdue"
+  -- update inside a read function, insert ... on conflict do nothing) still
+  -- work for a view session, while any real change is refused and rolled back.
   for target in
-    select namespace.nspname as schema_name, class.relname as table_name
+    select namespace.nspname as schema_name, class.relname as table_name,
+      exists (
+        select 1 from pg_trigger trigger_row
+        where trigger_row.tgrelid = class.oid and trigger_row.tgname = 'zz_guard_admin_view_session'
+      ) as has_trigger
     from pg_class class
     join pg_namespace namespace on namespace.oid = class.relnamespace
     where (namespace.nspname = 'public' or (namespace.nspname = 'storage' and class.relname = 'objects'))
@@ -135,11 +145,16 @@ begin
       and not exists (
         select 1 from pg_trigger trigger_row
         where trigger_row.tgrelid = class.oid and trigger_row.tgname = 'zz_guard_admin_view_session'
+          and (trigger_row.tgtype & 1) = 1   -- row level
+          and (trigger_row.tgtype & 2) = 0   -- AFTER
       )
   loop
+    if target.has_trigger then
+      execute format('drop trigger zz_guard_admin_view_session on %I.%I', target.schema_name, target.table_name);
+    end if;
     execute format(
-      'create trigger zz_guard_admin_view_session before insert or update or delete on %I.%I '
-      'for each statement execute function public.guard_admin_view_session_writes()',
+      'create trigger zz_guard_admin_view_session after insert or update or delete on %I.%I '
+      'for each row execute function public.guard_admin_view_session_writes()',
       target.schema_name, target.table_name
     );
     attached := attached + 1;

@@ -253,6 +253,15 @@
   padding: 4px 8px;
 }
 
+/* Some workspaces hide everything outside their own root with a high
+ * specificity rule (messaging uses body.x > :not()x5); the bar must outrank it. */
+html body > div.view-as-bar.view-as-bar.view-as-bar[data-view-as-bar][role][aria-live] {
+  display: flex !important;
+  opacity: 1 !important;
+  position: fixed !important;
+  visibility: visible !important;
+}
+
 html.is-viewing-as body { padding-top: 48px; }
 
 @keyframes view-as-pulse {

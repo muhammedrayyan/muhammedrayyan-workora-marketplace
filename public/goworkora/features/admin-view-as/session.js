@@ -15,6 +15,7 @@ import {
   VIEW_ONLY_MESSAGE,
   clearViewAsState,
   formatCountdown,
+  isPassiveViewAsWrite,
   readViewAsState,
   viewAsBarMarkup,
   viewAsDestination,
@@ -41,6 +42,8 @@ export function createViewAsAwareFetch(baseFetch = globalThis.fetch.bind(globalT
     if (response.status >= 400 && readViewAsState()) {
       try {
         const kind = viewOnlyErrorKind(await response.clone().text());
+        const url = typeof input === 'string' ? input : input?.url;
+        if (kind === 'blocked' && isPassiveViewAsWrite(url)) return response;
         if (kind) globalThis.dispatchEvent?.(new CustomEvent(BLOCKED_EVENT, { detail: { kind } }));
       } catch { /* body unreadable */ }
     }

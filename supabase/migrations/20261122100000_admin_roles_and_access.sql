@@ -330,7 +330,7 @@ begin
   end if;
   if exists (select 1 from unnest(requested) item where public.admin_permission_needs_audit(item))
     and not ('audit.write' = any(requested)) then
-    requested := requested || 'audit.write';
+    requested := array_append(requested, 'audit.write');
   end if;
   return (select array_agg(item order by item) from unnest(requested) item);
 end;
