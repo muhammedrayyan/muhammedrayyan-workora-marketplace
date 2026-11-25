@@ -1,4 +1,10 @@
+// Sensitive actions (suspend, roles, credits, finance, view-as, settings)
+// need an authenticator code from the last 10 minutes. Low-risk work (notes,
+// profile review decisions, reading the activity history, company evidence,
+// retrying failed notifications) accepts one from the last 30 minutes. The
+// database enforces the same tiers (has_recent_admin_verification_for).
 export const ADMIN_STEP_UP_WINDOW_MS = 10 * 60 * 1000;
+export const ADMIN_STANDARD_STEP_UP_WINDOW_MS = 30 * 60 * 1000;
 
 export function validateAdminMfaCode(value) {
   const code = String(value ?? "").replace(/\D/g, "");
@@ -48,12 +54,17 @@ export function adminMfaSnapshot(
     hasAal2 &&
     now >= lastVerifiedMs &&
     now - lastVerifiedMs <= ADMIN_STEP_UP_WINDOW_MS;
+  const isRecentStandard =
+    hasAal2 &&
+    now >= lastVerifiedMs &&
+    now - lastVerifiedMs <= ADMIN_STANDARD_STEP_UP_WINDOW_MS;
 
   return {
     currentLevel,
     nextLevel,
     hasAal2,
     isRecent,
+    isRecentStandard,
     lastVerifiedAt: lastVerifiedMs
       ? new Date(lastVerifiedMs).toISOString()
       : null,

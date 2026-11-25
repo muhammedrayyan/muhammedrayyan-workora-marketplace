@@ -201,6 +201,100 @@ Resource lists (jobs, proposals, invitations, contracts, milestones, reports,
 disputes, support, payments, companies, users) use a status dropdown with the
 real database values instead of a free-text status box.
 
+## Round 2 (QA pain points, 26 November 2026)
+
+Migration `20261126140000_admin_operations_round2.sql` with
+`features/admin-control/{reason-dialog,review-detail,companies,delivery}.js`.
+
+### Step-up tiers
+
+The authenticator code's age comes from the `amr` TOTP timestamp in the
+session token (`admin_mfa_verified_at`). Two windows now apply:
+
+| Tier | Window | Covers |
+| --- | --- | --- |
+| Standard | 30 minutes | Internal notes; profile review decisions; reading the activity history and a user's audit trail; saving company verification evidence; retrying failed notifications |
+| Sensitive | 10 minutes (unchanged) | Everything else: suspend/reinstate, restrictions, credits and GoSparks, roles and admin team, view-as, finance and payment views, settings, feature flags, disputes, job/contract moderation, company verify/reject/archive, raw audit records |
+
+`has_recent_admin_verification()` is unchanged (10 minutes).
+`has_recent_admin_verification_for(tier)` and `admin_action_step_up_tier()`
+add the standard tier, and `append_admin_action` checks each action type's
+tier. An action type not on the standard list is sensitive by default. The
+browser uses the same windows (`isRecentStandard` in the MFA snapshot,
+`adminSectionStepUpTier`, and `onHighRisk(action, 'standard')`).
+
+### Names instead of ids
+
+`admin_reference_labels(user_ids, contract_ids, job_ids, milestone_ids)`
+resolves the people and records on a page in one call. Names need
+`users.read`; contract, job and milestone titles need one of
+`marketplace.read`, `finance.read`, `trust.read` or `support.read`. Lists,
+credits and dispute facts show the name (email as a second line and tooltip).
+People link to their User 360; contracts, jobs and milestones link to their
+list filtered to that record with the row highlighted.
+
+### Action reasons
+
+The shared "Required action reason" box is gone. Every audited button (row
+actions, reports, flags, settings, credits, disputes, case-bound messages,
+roles and admin team, companies, outbox retries) opens a small dialog that
+names the action and the record and asks for the reason. The dialog has a
+label, inline validation, Escape to cancel, and returns focus to the button.
+User 360 forms keep their own inline reason fields.
+
+### Profile review
+
+- Large profile photo (opens full size), full portfolio (title,
+  description, signed image, safe external link), work history and
+  education with "Mar 2021 – Present" style dates, and a "Preview public
+  profile" panel with the future `/find-talent/<slug>` address.
+- New change reasons: Portfolio and Work history.
+- Every decision stores a snapshot in `profile_review_snapshots`, built by
+  `profile_review_snapshot()`. On resubmission, "What changed since the last
+  review" lists added and removed items and before → after values. Decisions
+  made before this release have no snapshot, and the panel says so.
+- Reviewers can read portfolio images through the storage policy
+  `workora_portfolio_assets_reviewer_select`, which needs `users.review`.
+
+### Companies
+
+`admin_companies_overview` has four views: all active, not verified,
+possible duplicates, archived. Each company shows:
+- the owner and members; invitations too, if a `company_invitations` table
+  with `company_id` exists, with token or code columns stripped
+- jobs, contracts and client profiles that use it
+- likely duplicates: same owner, same letters-and-digits name, or the same
+  slug stem
+- structured evidence: website checked, registry number and country, notes
+
+Evidence is stored in `company_admin_records`. Verify stays disabled until the
+website check or a registry number is recorded.
+
+"Archive this duplicate" (`admin_archive_company`) is only allowed when:
+- the kept company is a duplicate candidate, and
+- nothing uses the archived one: no jobs, contracts or client profiles.
+
+Archiving only writes an administrator marker; the `companies` row is never
+changed. `admin_restore_company` removes the marker.
+
+### Email and push outbox (System health)
+
+`admin_delivery_health` returns these counts for each channel: waiting,
+failed, suppressed, delivered in the last 24 hours, oldest waiting and last
+delivered. It flags **stalled** when an item has waited over 30 minutes and
+nothing was delivered in the last 30 minutes. `admin_delivery_queue` lists the
+queue with recipient, kind, title, attempts, age and the last error.
+`admin_retry_deliveries` (new `system.manage`, held by super and operations)
+puts failed items back to pending with attempts reset. Only failed items are
+touched, the batch is capped at 200, and the retry is audited.
+
+### My queue
+
+The overview has an "Assigned to me" card (`admin_my_queue`) with the open
+support requests and disputes assigned to the signed-in administrator.
+Profile approvals have no assignment. They stay one shared queue, oldest
+first, with the oldest wait shown on the card.
+
 ## Data and privacy boundaries
 
 - Passwords, OTPs, MFA secrets, session tokens, service keys, raw payment

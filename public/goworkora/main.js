@@ -29,7 +29,7 @@
     } from './features/auth/flow.js?v=password-signin-20261125';
     import { bindRoleChoice, roleChoiceMarkup } from './features/profile/role-choice.js?v=founding-beta-20261125';
     import { inviteBannerMarkup, inviteCodeFromSearch, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=founding-beta-20261125';
-    import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=signup-review-20261121';
+    import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=ops-console-20261126b';
     import {
       markOtpFailure,
       markOtpRequested,
@@ -48,7 +48,7 @@
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=founding-beta-20261125';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=app-polish-20261120';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=ops-console-20261126';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=ops-console-20261126b';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=launch-batch-20261125';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=site-video-20261125';

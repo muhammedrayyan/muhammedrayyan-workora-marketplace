@@ -149,6 +149,20 @@ export function adminSectionNeedsRecentMfa(section) {
   return ADMIN_SENSITIVE_SECTIONS.has(section);
 }
 
+// How fresh the authenticator code must be to open a section: the readable
+// activity history is "standard" (30 minutes); the raw audit records and the
+// other sensitive sections stay "sensitive" (10 minutes); everything else
+// needs no fresh code.
+export function adminSectionStepUpTier(section, params = {}) {
+  if (section === 'audit' && params?.view !== 'raw') return 'standard';
+  return ADMIN_SENSITIVE_SECTIONS.has(section) ? 'sensitive' : null;
+}
+
+export function stepUpSatisfied(tier, snapshot = {}) {
+  if (!tier) return true;
+  return tier === 'standard' ? Boolean(snapshot.isRecentStandard || snapshot.isRecent) : Boolean(snapshot.isRecent);
+}
+
 export function safeAdminControlError(error) {
   const message = String(error?.message || error || '').toLowerCase();
   if (message.includes('recent administrator mfa')) return 'Verify a current authenticator code before continuing.';
@@ -423,3 +437,129 @@ export function validateAdminNotice({ title, body, reason } = {}) {
   if (String(reason || '').trim().length < 10) return 'Enter a reason of at least 10 characters.';
   return '';
 }
+
+// ---------------------------------------------------------------------------
+// Round 2: references, dates, profile diffs, delivery health.
+// ---------------------------------------------------------------------------
+
+const REFERENCE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Collects the ids a list refers to so their names can be fetched in one
+// call (admin_reference_labels). Arrays are de-duplicated and capped.
+export function collectReferenceIds(rows = []) {
+  const refs = { users: new Set(), contracts: new Set(), jobs: new Set(), milestones: new Set() };
+  for (const row of Array.isArray(rows) ? rows : []) {
+    for (const [field, value] of Object.entries(row || {})) {
+      if (typeof value !== 'string' || !REFERENCE_UUID.test(value)) continue;
+      if (/(^|_)user_id$/.test(field)) refs.users.add(value);
+      else if (field === 'contract_id') refs.contracts.add(value);
+      else if (field === 'job_id') refs.jobs.add(value);
+      else if (field === 'milestone_id') refs.milestones.add(value);
+    }
+  }
+  const list = (set) => [...set].slice(0, 200);
+  return { users: list(refs.users), contracts: list(refs.contracts), jobs: list(refs.jobs), milestones: list(refs.milestones) };
+}
+
+export function hasReferenceIds(refs = {}) {
+  return ['users', 'contracts', 'jobs', 'milestones'].some((key) => (refs[key] || []).length > 0);
+}
+
+// Where a referenced record opens: people go to their User 360, records to
+// their list filtered to that one record (highlighted).
+export function referenceDestination(field, id) {
+  if (/(^|_)user_id$/.test(field)) return adminCanonicalPath('users', id);
+  if (field === 'contract_id') return adminCanonicalPath('contracts', null, { q: id, selected: id });
+  if (field === 'job_id') return adminCanonicalPath('jobs', null, { q: id, selected: id });
+  if (field === 'milestone_id') return adminCanonicalPath('milestones', null, { q: id, selected: id });
+  return adminCanonicalPath('search', null, { q: id });
+}
+
+export function referenceLabel(field, id, labels = {}) {
+  if (/(^|_)user_id$/.test(field)) {
+    const person = labels.people?.[id];
+    return person ? { text: person.name || person.email || 'Account', secondary: person.email || '' } : null;
+  }
+  const group = field === 'contract_id' ? labels.contracts : field === 'job_id' ? labels.jobs : field === 'milestone_id' ? labels.milestones : null;
+  const record = group?.[id];
+  return record ? { text: record.title || 'Untitled', secondary: record.status ? String(record.status).replace(/_/g, ' ') : '' } : null;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// "2021-03-01" -> "Mar 2021" (calendar dates; no time zone shift).
+export function formatMonthYear(value) {
+  const match = /^(\d{4})-(\d{2})/.exec(String(value || ''));
+  if (!match) return '';
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${match[1]}` : match[1];
+}
+
+// "Mar 2021 – Present", "Jan 2019 – Dec 2020", "2015 – 2019".
+export function formatDateRange(start, end, current = false) {
+  const from = /^\d{4}$/.test(String(start ?? '')) ? String(start) : formatMonthYear(start);
+  const to = current ? 'Present' : /^\d{4}$/.test(String(end ?? '')) ? String(end) : formatMonthYear(end);
+  if (from && to) return `${from} – ${to}`;
+  if (from) return `${from} – Present`;
+  return to || '';
+}
+
+export const SNAPSHOT_FIELD_LABELS = {
+  name: 'Name', display_name: 'Display name', photo: 'Profile photo', location: 'Location', timezone: 'Timezone',
+  title: 'Professional title', bio: 'Bio', category: 'Main category', specialties: 'Specialties',
+  experience_level: 'Experience level', years_experience: 'Years of experience', hourly_rate: 'Hourly rate',
+  weekly_hours: 'Hours per week', certifications: 'Certifications', links: 'Links', skills: 'Skills',
+  languages: 'Languages', work_history: 'Work history', education: 'Education', portfolio: 'Portfolio',
+  job_title: 'Job title', company: 'Company', company_website: 'Company website',
+  company_description: 'Company description', hiring_categories: 'Hiring categories',
+};
+
+function snapshotValueText(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'object' && !Array.isArray(value)) return Object.entries(value).map(([key, item]) => `${key}: ${item}`).join(', ');
+  return String(value);
+}
+
+// What changed between the profile at the last decision and now. Lists show
+// what was added and removed; other fields show before and after.
+export function diffProfileSnapshots(previous, current) {
+  if (!previous || !current) return [];
+  const keys = [...new Set([...Object.keys(previous), ...Object.keys(current)])];
+  const changes = [];
+  for (const key of keys) {
+    const before = previous[key];
+    const after = current[key];
+    if (JSON.stringify(before ?? null) === JSON.stringify(after ?? null)) continue;
+    const label = SNAPSHOT_FIELD_LABELS[key] || key.replace(/_/g, ' ');
+    if (Array.isArray(before) || Array.isArray(after)) {
+      const left = (Array.isArray(before) ? before : []).map(String);
+      const right = (Array.isArray(after) ? after : []).map(String);
+      const added = right.filter((item) => !left.includes(item));
+      const removed = left.filter((item) => !right.includes(item));
+      changes.push({ key, label, kind: added.length || removed.length ? 'list' : 'reordered', added, removed });
+    } else if (key === 'photo') {
+      changes.push({ key, label, kind: 'photo', before: before ? 'Photo' : 'No photo', after: after ? 'New photo' : 'No photo' });
+    } else {
+      changes.push({ key, label, kind: 'value', before: snapshotValueText(before), after: snapshotValueText(after) });
+    }
+  }
+  return changes;
+}
+
+// Delivery queue health: "stalled" when something has waited over 30 minutes
+// and nothing was delivered in the last 30 minutes.
+export function deliveryHealthState(channel = {}, now = Date.now()) {
+  const pending = Number(channel.pending || 0) + Number(channel.processing || 0);
+  const failed = Number(channel.failed || 0);
+  if (channel.stalled) return { tone: 'negative', label: 'Stalled', message: `${pending} waiting and nothing delivered in the last 30 minutes.` };
+  if (failed > 0) return { tone: 'warning', label: 'Failures', message: `${failed} failed ${failed === 1 ? 'item needs' : 'items need'} a retry or a look at the error.` };
+  if (pending > 0) {
+    const oldest = channel.oldest_pending_at ? Math.max(0, Math.round((now - new Date(channel.oldest_pending_at).valueOf()) / 60000)) : 0;
+    return { tone: 'neutral', label: 'Sending', message: `${pending} waiting, oldest ${oldest} min.` };
+  }
+  return { tone: 'positive', label: 'Healthy', message: 'Nothing waiting.' };
+}
+
+export const COMPANY_VIEWS = [
+  ['active', 'All active'], ['unverified', 'Not verified'], ['duplicates', 'Possible duplicates'], ['archived', 'Archived'],
+];

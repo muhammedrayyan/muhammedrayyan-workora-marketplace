@@ -19,7 +19,8 @@ import { safePublicHttpsUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import {
   adminCanonicalPath,
-  adminSectionNeedsRecentMfa,
+  adminSectionStepUpTier,
+  stepUpSatisfied,
   parseAdminControlRoute,
   safeAdminActionError,
   safeAdminControlError,
@@ -29,7 +30,7 @@ import {
   bindAdminControl,
   loadAdminControlView,
   renderAdminControlFailure,
-} from '../admin-control/experience.js?v=ops-console-20261126';
+} from '../admin-control/experience.js?v=ops-console-20261126b';
 
 let root = null;
 let state = null;
@@ -222,7 +223,7 @@ function adminSecurityMarkup() {
     : `<section class="trust-card">
         <span class="trust-security-kicker">Confirm it's you</span>
         <h2>${snapshot.isRecent ? 'Verification is current' : 'Enter a fresh authenticator code'}</h2>
-        <p>${snapshot.isRecent ? 'High-risk administrator actions are unlocked for the fixed ten-minute verification window.' : `Use ${esc(factorName)} to unlock high-risk actions and sensitive audit or financial records.`}</p>
+        <p>${snapshot.isRecent ? 'Sensitive actions are unlocked for 10 minutes after a code; notes, review decisions and history views stay unlocked for 30 minutes.' : `Use ${esc(factorName)} to unlock high-risk actions and sensitive audit or financial records.`}</p>
         <form class="trust-form" id="wt-admin-mfa-verify">
           <label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
           <button type="submit" ${state.securityBusy ? 'disabled' : ''}>${snapshot.isRecent ? 'Verify again' : 'Verify administrator access'}</button>
@@ -416,11 +417,13 @@ async function disputeDetailMarkup(dispute) {
   return `<button class="trust-back" id="wt-dispute-back">← All disputes</button><section class="trust-hero"><div><span>${esc(disputeStatusLabel(dispute.status))}</span><h1>${esc(disputeCategoryLabel(dispute.category))}</h1><p>${esc(dispute.reason)}</p></div><strong>${new Date(dispute.created_at).toLocaleDateString()}</strong></section>${holdBanner}<section class="trust-grid"><article class="trust-card"><h2>Participant conversation</h2><div class="trust-messages">${(messages.data || []).map((item) => `<article><p>${esc(item.message)}</p><small>${formatWhen(item.created_at)}</small></article>`).join('')}</div><form class="trust-form" id="wt-reply"><label>Reply<textarea name="message" maxlength="5000" required></textarea></label><button>Send reply</button></form>${appeal}</article><article class="trust-card"><h2>Private evidence</h2><label class="trust-form">Upload evidence<input id="wt-evidence" type="file" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.webp"></label><div class="trust-evidence">${(evidence.data || []).map((item) => `<button data-evidence="${esc(item.file_path)}">${esc(item.file_name)}<small>Signed download</small></button>`).join('')}</div><h2>Activity</h2><ol class="trust-timeline">${(events.data || []).map((item) => `<li><strong>${esc(item.event_type.replaceAll('_',' '))}</strong><p>${esc(item.public_note || disputeStatusLabel(item.to_status))}</p><small>${formatWhen(item.created_at)}</small></li>`).join('')}</ol>${admin}</article></section>`;
 }
 
-async function runHighRiskAdminAction(action, returnTo = '/app/admin') {
+// tier "standard" accepts a code from the last 30 minutes (notes, review
+// decisions, evidence, retries); anything else needs the 10-minute window.
+async function runHighRiskAdminAction(action, returnTo = '/app/admin', tier = 'sensitive') {
   let actionStarted = false;
   try {
     await loadAdminSecurity();
-    if (!state.adminSecurity.snapshot.isRecent) {
+    if (!stepUpSatisfied(tier === 'standard' ? 'standard' : 'sensitive', state.adminSecurity.snapshot)) {
       pendingHighRiskAction = {
         action,
         returnTo,
@@ -510,8 +513,9 @@ async function renderCurrent() {
     return;
   }
   const adminRoute = parseAdminControlRoute(state.routeHash);
-  if (adminSectionNeedsRecentMfa(adminRoute.section) && !state.adminSecurity.snapshot.isRecent) {
+  if (!stepUpSatisfied(adminSectionStepUpTier(adminRoute.section, adminRoute.params), state.adminSecurity.snapshot)) {
     state.securityReturnTo = adminCanonicalPath(adminRoute.section, adminRoute.id, {
+      ...adminRoute.params,
       q: adminRoute.query,
       status: adminRoute.status,
       page: adminRoute.page > 1 ? adminRoute.page : null,
@@ -539,7 +543,7 @@ async function renderCurrent() {
         if (refreshContext) state.adminControlView = null;
         await renderCurrent();
       },
-      onHighRisk: (action) => runHighRiskAdminAction(action, adminCanonicalPath(adminRoute.section, adminRoute.id)),
+      onHighRisk: (action, tier) => runHighRiskAdminAction(action, adminCanonicalPath(adminRoute.section, adminRoute.id, adminRoute.params), tier),
       onError: (message) => { state.error = message; void renderCurrent(); },
       onNotice: (message) => { state.notice = message; state.error = ''; pendingAdminNotice = message; },
       esc,
