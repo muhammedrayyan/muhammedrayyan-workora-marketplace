@@ -12,7 +12,7 @@ import {
   pricingPage,
   trustPage,
 } from "./public-content.js?v=site-video-20261125";
-import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=site-video-20261125";
+import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=report-20261126";
 import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos } from "../shared/ambient-video.js?v=site-video-20261125";
 import { bindReveals, playPageEnter } from "./public-motion.js";
 import {
@@ -612,6 +612,7 @@ export function bindPublicPageActions({ root, supabase }) {
   }));
   bindTalentRequestForm(root, supabase);
   const form = root.querySelector("#public-contact-form");
+  if (form) void prefillContactForm(form, supabase);
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
@@ -631,6 +632,26 @@ export function bindPublicPageActions({ root, supabase }) {
     }
     form.innerHTML = `<div class="public-state" role="status"><h2>Enquiry received</h2><p>Keep this reference: <strong>${escape(response.reference)}</strong></p><p>We’ll reply by email to the address you gave us.</p></div>`;
   });
+}
+
+// Signed-in members: fill account type, name and email from their account so
+// support can find them (fields stay editable; nothing is filled for visitors).
+async function prefillContactForm(form, supabase) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const user = data?.session?.user;
+    if (!user) return;
+    const { data: profile } = await supabase.from("profiles").select("role,full_name,display_name").eq("id", user.id).maybeSingle();
+    const accountType = form.querySelector('select[name="accountType"]');
+    if (accountType && ["client", "freelancer"].includes(profile?.role) && accountType.value === "visitor") accountType.value = profile.role;
+    const name = form.querySelector('input[name="name"]');
+    const fullName = String(profile?.full_name || profile?.display_name || "").trim();
+    if (name && !name.value && fullName && !fullName.includes("@")) name.value = fullName;
+    const email = form.querySelector('input[name="email"]');
+    if (email && !email.value && user.email) email.value = user.email;
+  } catch {
+    // Prefill is a convenience; the form works without it.
+  }
 }
 
 export function updatePublicMetadata(page, match, browserDestination) {

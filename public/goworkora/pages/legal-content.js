@@ -382,7 +382,7 @@ export const LEGAL_DOCUMENTS = Object.freeze({
         ],
       ]],
       ["Reporting a problem", [
-        "Report unsafe behaviour, scams or content that breaks these rules from the message or profile involved, or through {{/contact?subject=safety-report|Contact → Safety report}}. If someone is in immediate danger, contact local emergency services first.",
+        "Report unsafe behaviour, scams or content that breaks these rules with the Report button on the message, profile or job involved (signed-in members), or through {{/contact?subject=safety-report|Contact → Safety report}}. If someone is in immediate danger, contact local emergency services first.",
       ]],
       ["What we do when rules are broken", [
         "We may warn you, hide or remove content or jobs, adjust GoSparks obtained unfairly, restrict features, place an account on hold, or suspend or close it. We consider how serious the issue is, whether it has happened before and the risk to others. Where safe and lawful, we will explain what we did, and you can ask us to review it at [[SUPPORT EMAIL]]. This policy takes effect on [[EFFECTIVE DATE]].",

@@ -76,7 +76,7 @@ body.goworkora-public-feature>.workora-jobs-root .jobs-shell{padding-top:clamp(2
 .proposal-rejection-note p{color:var(--nx-text);font-size:13px;line-height:1.5;margin:4px 0 0}
 .wj-reject-reason{display:grid;gap:6px;margin:4px 0 16px}
 .wj-reject-reason span{font-size:13px;font-weight:800}
-.wj-reject-reason textarea{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;line-height:1.5;padding:10px 12px;resize:vertical;width:100%}
+.wj-reject-reason textarea{background:#fff;border:1px solid #c9ced8;border-radius:10px;color:#111318;font:inherit;line-height:1.5;padding:10px 12px;resize:vertical;width:100%}
 .wj-reject-reason small{color:var(--ws-text-muted);font-size:11px}
 .invitation-note{color:var(--ws-text-muted);font-size:13px;margin:0 0 10px}
 .talent-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -85,3 +85,20 @@ body.goworkora-public-feature>.workora-jobs-root .jobs-shell{padding-top:clamp(2
 @media (max-width:640px){.job-attachment-list li{flex-wrap:wrap}.job-attachment-note{white-space:normal}}
 .job-availability-banner.hired{background:var(--nx-success-soft);border-color:var(--nx-success)}
 .job-availability-banner a{color:var(--ws-accent-text);font-weight:800;text-decoration:underline}
+
+/* Member safety reports (2026-11-26): small "Report" links and the report dialog. */
+.gw-report-link{align-items:center;background:none;border:0;color:var(--ws-text-muted);cursor:pointer;display:inline-flex;font-size:12px;font-weight:700;gap:6px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+.gw-report-link:hover,.gw-report-link:focus-visible{color:var(--nx-danger)}
+.detail-report{margin-top:8px;text-align:right}
+.job-client-summary .gw-report-link{margin-top:4px}
+.pe-public-rate-action .gw-report-link{align-self:flex-start}
+.gw-report{max-width:520px;width:calc(100vw - 32px)}
+.gw-report-form{display:grid;gap:14px;margin-top:6px}
+.gw-report-form label{display:grid;gap:6px}
+.gw-report-form label>span{font-size:13px;font-weight:800}
+.gw-report-form select,.gw-report-form textarea,.gw-report-form input{background:#fff;border:1px solid #c9ced8;border-radius:10px;color:#111318;font:inherit;padding:10px 12px;width:100%}
+.gw-report-form textarea{line-height:1.5;resize:vertical}
+.gw-report-count{color:#6b7280;font-size:11px;justify-self:end}
+.gw-report-status{color:#b42318;font-size:13px;margin:0}
+.gw-report-status.ok{color:#4b5563}
+.gw-report-done{font-size:15px;line-height:1.55;margin:4px 0 0}
