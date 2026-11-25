@@ -281,12 +281,12 @@ function renderExpenses(esc, state, payload, permissions) {
     promotional_gosparks: price ? `Welcome grants and administrator top-ups, valued at ${formatMinor(price.unit_price_minor, price.currency)} per GoSpark (smallest pack's list price).` : 'Welcome grants and administrator top-ups. No active GoSpark pack sets a list price.',
     account_credits: 'Promotional and goodwill account credits issued by administrators (reversals subtract).',
     chargeback: 'Escrow funding that was charged back after the milestone was already paid out.',
-    processing_fees: 'Stripe fees stored on transactions by the payment webhook.',
+    processing_fees: 'Stripe card-processing fees, recorded automatically from each payment\'s Stripe balance transaction, in the currency Stripe settled in. Fees Stripe returns on refunds subtract; dispute fees add.',
   };
   const autoRows = Object.keys(AUTOMATIC_COST_LABELS).map((kind) => {
     const entry = expenses.automatic?.[kind];
     const missing = kind === 'processing_fees' && !payload.processing_fees_recorded;
-    return `<tr><th scope="row">${esc(AUTOMATIC_COST_LABELS[kind])}</th><td class="fin-num">${missing ? '<span class="fin-muted">Not recorded</span>' : money(esc, entry?.amount_minor || 0, code)}</td><td class="fin-muted">${esc(missing ? 'GoWorkora does not store Stripe processing fees yet. Record them as a manual "Payment fees" expense from the Stripe dashboard.' : autoNotes[kind])}${entry && kind === 'promotional_gosparks' ? esc(` ${entry.quantity} GoSparks.`) : ''}</td></tr>`;
+    return `<tr><th scope="row">${esc(AUTOMATIC_COST_LABELS[kind])}</th><td class="fin-num">${missing ? '<span class="fin-muted">None yet</span>' : money(esc, entry?.amount_minor || 0, code)}</td><td class="fin-muted">${esc(missing ? 'No Stripe processing fees have been recorded yet. They appear here automatically once card payments settle in Stripe.' : autoNotes[kind])}${entry && kind === 'promotional_gosparks' ? esc(` ${entry.quantity} GoSparks.`) : ''}${entry && kind === 'processing_fees' && entry.quantity ? esc(` ${entry.quantity} card payment${entry.quantity === 1 ? '' : 's'}.`) : ''}</td></tr>`;
   }).join('');
   const occurrences = (payload.occurrences || []).filter((row) => row.currency === code);
   const records = (payload.records || []).filter((row) => row.currency === code);

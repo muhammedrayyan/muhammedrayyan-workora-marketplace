@@ -8,7 +8,9 @@ import {
   serviceClient,
   stripeClient,
   stripeWebhookSecrets,
+  type ServiceClient,
 } from "../_shared/workora.ts";
+import { collectProcessingFees, type FeeStripeClient, processingFeeLookup } from "../_shared/stripe-fees.ts";
 
 function idOf(value: string | { id: string } | null | undefined) {
   return typeof value === "string" ? value : value?.id || null;
@@ -105,6 +107,33 @@ function sanitizedPayload(event: Stripe.Event) {
   }
 }
 
+// Record Stripe's processing fee for the charge / refund / dispute behind this
+// event. Best effort: the payment itself is already processed, so a missing
+// or failed fee never fails the webhook. When the balance transaction does
+// not exist yet nothing is written; the later charge.updated event (or a
+// Stripe retry of this one) fills it in. Every write is idempotent on the
+// Stripe balance transaction id.
+async function recordProcessingFees(stripe: FeeStripeClient, supabase: ServiceClient, event: Stripe.Event) {
+  const lookup = processingFeeLookup(event);
+  if (!lookup) return "not_applicable";
+  try {
+    const records = await collectProcessingFees(stripe, lookup);
+    if (records.length === 0) return "pending";
+    for (const record of records) {
+      const saved = await supabase.rpc("record_stripe_processing_fee", { p_record: record, p_livemode: event.livemode });
+      if (saved.error) throw saved.error;
+    }
+    return "recorded";
+  } catch (error) {
+    console.error("GoWorkora Stripe fee recording failed", {
+      eventId: event.id,
+      eventType: event.type,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return "error";
+  }
+}
+
 Deno.serve(async (request) => {
   const options = preflight(request);
   if (options) return options;
@@ -133,7 +162,8 @@ Deno.serve(async (request) => {
     if (!event) throw verificationError || new Error("Stripe webhook signature verification failed");
     const payload = sanitizedPayload(event);
     const isGoSparkEvent = Boolean(payload.goworkora_gospark_purchase_id);
-    const result = await serviceClient().rpc(isGoSparkEvent ? "process_gospark_webhook_event" : "process_stripe_webhook_event", {
+    const supabase = serviceClient();
+    const result = await supabase.rpc(isGoSparkEvent ? "process_gospark_webhook_event" : "process_stripe_webhook_event", {
       p_provider_event_id: event.id,
       p_event_type: event.type,
       p_object_id: eventObjectId(event),
@@ -146,7 +176,8 @@ Deno.serve(async (request) => {
     if (!outcome?.processed) {
       return jsonResponse(request, { received: true, processed: false, status: outcome?.status || "failed" }, 500);
     }
-    return jsonResponse(request, { received: true, duplicate: Boolean(outcome.duplicate), status: outcome.status });
+    const fees = await recordProcessingFees(stripe, supabase, event);
+    return jsonResponse(request, { received: true, duplicate: Boolean(outcome.duplicate), status: outcome.status, fees });
   } catch (error) {
     return publicFailure(request, error);
   }
