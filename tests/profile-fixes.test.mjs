@@ -48,3 +48,24 @@ test("account pages render inside the single route <main> (QA L-6)", async () =>
   const pages = await text("../public/goworkora/pages/account-pages.js");
   assert.doesNotMatch(pages, /<main/);
 });
+
+test("invited people can join from the account-type screen (QA N-3)", async () => {
+  const { roleChoiceMarkup } = await import("../public/goworkora/features/profile/role-choice.js");
+  const escape = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const html = roleChoiceMarkup({ escape, companyInvites: [{ id: "i1", company_name: "Harbourline Studio", role: "recruiter", invited_by_name: "Daniel Okafor" }] });
+  assert.match(html, /You’ve been invited to join Harbourline Studio as Recruiter/);
+  assert.match(html, /data-company-invite-join/);
+  assert.match(html, /data-company-invite-decline/);
+  assert.doesNotMatch(roleChoiceMarkup({ escape }), /data-company-invite/);
+  const main = await text("../public/goworkora/main.js");
+  assert.match(main, /rpc\('preview_my_company_invitations'\)/);
+  const onboarding = await text("../public/goworkora/features/profile/experience.js");
+  assert.match(onboarding, /if\(step===2&&client\.joinedCompany\)/);
+  assert.match(onboarding, /state\.step===2&&state\.client\.joinedCompany\)\{const r=await supabase\.from\('client_profiles'\)/);
+});
+
+test("invitations to non-client accounts look unanswered to the inviter (QA N-4)", async () => {
+  const migration = await text("../supabase/migrations/20261126180000_company_invitation_followups.sql");
+  assert.match(migration, /'unavailable'/);
+  assert.match(migration, /when invitation\.status = 'unavailable' then 'pending'/);
+});

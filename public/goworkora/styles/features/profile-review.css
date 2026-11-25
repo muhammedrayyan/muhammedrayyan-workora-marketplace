@@ -178,3 +178,10 @@
   .role-choice,.profile-review-banner,.pe-card,.admin-approval-row,.profile-review-badge span{animation:none!important}
   .role-choice-option,.pe-strength .pe-progress i{transition:none!important}
 }
+/* Company invitations on the account-type screen (QA N-3). */
+.role-choice-company-invites{display:grid;gap:12px;margin:0 0 28px}
+.role-choice-company-invites article{align-items:center;background:var(--nx-panel);border:1px solid var(--nx-accent);border-radius:16px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;padding:18px 20px}
+.role-choice-company-invites article>div:first-child{display:grid;gap:6px;flex:1 1 280px}
+.role-choice-company-invites strong{color:var(--nx-text);font-size:16px}
+.role-choice-company-invites span{color:var(--nx-text-2);font-size:14px;line-height:1.5}
+.role-choice-invite-actions{display:flex;flex-wrap:wrap;gap:10px}
