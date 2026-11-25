@@ -8,7 +8,10 @@
 // typing is never thrown away: if a field on the page has unsaved edits, a
 // small "Updated" notice offers the refresh instead.
 
-import { NOTIFICATION_RECEIVED_EVENT } from "./unread-badges.js?v=member-live-20261126";
+import { NOTIFICATION_RECEIVED_EVENT } from "./unread-badges.js?v=member-live-20261126b";
+
+// main.js refreshes the top-bar GoSparks balance on this event.
+export const GOSPARKS_CHANGED_EVENT = "goworkora:gosparks-changed";
 
 const DEBOUNCE_MS = 600;
 const touched = new Set();
@@ -21,6 +24,8 @@ export function memberUpdateScope(type) {
   if (value.startsWith("company_verification_") || value.startsWith("company_")) return "company";
   if (value.startsWith("support_request_")) return "support";
   if (value.startsWith("account_request_")) return "account";
+  // Admin credits and reversals (credit_added, credit_adjusted) and purchases.
+  if (!value.startsWith("admin_") && (value.startsWith("credit_") || value.includes("gospark"))) return "gosparks";
   return null;
 }
 
@@ -32,6 +37,7 @@ export function memberRouteAffected(path, scopes) {
   if (has("company") && (route.startsWith("/app/company") || route === "/app/client")) return true;
   if (has("support") && route === "/app/support") return true;
   if (has("account") && (route.startsWith("/app/settings") || route === "/app/restricted")) return true;
+  if (has("gosparks") && route === "/app/gosparks") return true;
   return false;
 }
 
@@ -93,6 +99,8 @@ export function startMemberLive({ onUpdate }) {
   window.addEventListener(NOTIFICATION_RECEIVED_EVENT, (event) => {
     const scope = memberUpdateScope(event.detail?.notification_type);
     if (!scope) return;
+    // The balance in the top bar refreshes at once; it holds no member input.
+    if (scope === "gosparks") window.dispatchEvent(new CustomEvent(GOSPARKS_CHANGED_EVENT));
     pending.add(scope);
     clearTimeout(timer);
     timer = setTimeout(() => {

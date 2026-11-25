@@ -1433,6 +1433,14 @@
   .pages-support-request > summary span { grid-column: 1 / -1; }
 }
 
+/* In-place re-verification for account requests (N-7). */
+.pages-account-reverify { border: 1px solid var(--nx-line-strong); border-radius: 14px; margin-top: 18px; padding: 18px; }
+.pages-account-reverify h3 { font-size: 18px; margin: 0 0 6px; }
+.pages-account-reverify form { display: grid; gap: 4px; max-width: 420px; }
+.pages-account-reverify-or button,
+.pages-account-reverify-cancel { background: none; border: 0; color: var(--ws-accent-text); font-weight: 800; padding: 0; text-decoration: underline; }
+.pages-account-reverify-cancel { color: var(--ws-text-muted); margin-top: 12px; }
+
 /* Live "Updated" notice for member pages (F-8). */
 .member-live-notice {
   align-items: center; background: var(--nx-panel); border: 1px solid var(--nx-line-strong);

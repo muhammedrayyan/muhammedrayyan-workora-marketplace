@@ -238,15 +238,17 @@ export function bindNotes({ supabase, permissions, onHighRisk, onReload, onNotic
     const replies = isSupport ? ((await supabase.rpc('admin_support_replies', { p_request_id: container.dataset.notesId })).data || []) : [];
     // Attachments are private: a 10-minute signed link, only for support readers.
     let attachmentUrl = null;
+    let attachmentName = '';
     if (isSupport && result.data?.has_attachment) {
       const file = await supabase.rpc('admin_support_attachment', { p_request_id: container.dataset.notesId });
       if (!file.error && file.data?.path) {
         const signed = await supabase.storage.from('support-attachments').createSignedUrl(file.data.path, 600, { download: file.data.file_name });
         attachmentUrl = signed.error ? null : signed.data?.signedUrl || null;
+        attachmentName = file.data.file_name || '';
       }
     }
     const canReply = isSupport && permissions.includes('support.manage') && result.data?.status !== 'closed';
-    body.innerHTML = `${isSupport ? `${supportContextMarkup(result.data, esc, attachmentUrl)}${supportRepliesMarkup(replies, esc)}${canReply ? supportReplyFormMarkup(container.dataset.notesId, esc) : ''}` : ''}<h3 class="admin-notes-heading">Internal notes</h3>${notesListMarkup(notes, esc)}${canWrite ? noteFormMarkup(container.dataset.notesLazy, container.dataset.notesId, esc) : ''}<p class="sr-only" role="status" data-notes-status></p>`;
+    body.innerHTML = `${isSupport ? `${supportContextMarkup(result.data, esc, attachmentUrl, attachmentName)}${supportRepliesMarkup(replies, esc)}${canReply ? supportReplyFormMarkup(container.dataset.notesId, esc) : ''}` : ''}<h3 class="admin-notes-heading">Internal notes</h3>${notesListMarkup(notes, esc)}${canWrite ? noteFormMarkup(container.dataset.notesLazy, container.dataset.notesId, esc) : ''}<p class="sr-only" role="status" data-notes-status></p>`;
     const form = body.querySelector('.admin-note-form');
     if (form) bindForm(form, container);
     body.querySelector('.admin-support-reply-form')?.addEventListener('submit', (event) => {
@@ -295,14 +297,14 @@ export function lazyNotesMarkup(subjectType, subjectId, esc) {
   return `<details class="admin-inline-notes" data-notes-lazy="${esc(subjectType)}" data-notes-id="${esc(subjectId)}"><summary>${summary}</summary><div data-notes-body><p class="admin-notes-empty">Loading…</p></div></details>`;
 }
 
-function supportContextMarkup(request, esc, attachmentUrl = null) {
+function supportContextMarkup(request, esc, attachmentUrl = null, attachmentName = '') {
   if (!request) return '';
   const requester = request.requester || {};
   return `<div class="admin-support-context">
       <p class="admin-support-from">From ${requester.id ? link(adminCanonicalPath('users', requester.id), esc(requester.name || requester.email || 'member'), esc) : 'a member'}${requester.email ? ` · ${esc(requester.email)}` : ''}${requester.role ? ` · ${esc(words(requester.role))}` : ''}</p>
       <blockquote>${esc(request.description || '')}</blockquote>
       <small>${esc(words(request.category))}${request.related_type ? ` · about a ${esc(request.related_type)}${request.related_reference ? ` (${esc(request.related_reference)})` : ''}` : ''} · ${request.assigned_to ? `assigned to ${esc(request.assigned_to)}` : 'unassigned'}</small>
-      ${request.has_attachment ? (attachmentUrl ? `<p><a class="admin-quick-link" href="${esc(attachmentUrl)}" target="_blank" rel="noopener noreferrer" data-support-attachment-link>Download the attachment</a> <small>(link valid for 10 minutes)</small></p>` : '<p class="admin-notes-empty">The attachment could not be opened. Check that your role can read support requests.</p>') : ''}
+      ${request.has_attachment ? (attachmentUrl ? `<p><a class="admin-quick-link" href="${esc(attachmentUrl)}" target="_blank" rel="noopener noreferrer" data-support-attachment-link>Download ${esc(attachmentName || 'the attachment')}</a> <small>(link valid for 10 minutes)</small></p>` : '<p class="admin-notes-empty">The attachment could not be opened. Check that your role can read support requests.</p>') : ''}
     </div>`;
 }
 
