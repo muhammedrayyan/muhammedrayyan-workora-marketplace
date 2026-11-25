@@ -99,6 +99,8 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
     const extra = [
       queue.unanswered ? `${queue.unanswered} not picked up yet` : '',
       queue.unassigned ? `${queue.unassigned} unassigned` : '',
+      queue.stuck ? `${queue.stuck} stuck in processing` : '',
+      queue.failed ? `${queue.failed} failed` : '',
       queue.failed_webhooks ? `${queue.failed_webhooks} provider events failed` : '',
     ].filter(Boolean);
     const items = (queue.items || []).map((item) => `<li>
@@ -292,8 +294,8 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
   ].filter(Boolean).join('');
 
   const accessForm = can.restrict && isMember ? (profile.account_status === 'suspended'
-    ? `<details class="admin-action-box"><summary>Reinstate account</summary><form class="admin-form" id="admin-360-access" data-access-status="active"><p>The member can sign in and use GoWorkora again.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: identity confirmed with the member by email."></textarea></label><button type="submit">Reinstate account</button></form></details>`
-    : `<details class="admin-action-box"><summary>Suspend account</summary><form class="admin-form" id="admin-360-access" data-access-status="suspended"><p>The member keeps their data but cannot post, apply, message or pay until an administrator reinstates them.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: repeated off-platform payment requests reported by two clients."></textarea></label><button type="submit" class="admin-danger-button">Suspend account</button></form></details>`) : '';
+    ? `<details class="admin-action-box"><summary>Reinstate account</summary><form class="admin-form" id="admin-360-access" data-access-status="active"><p>The member can use GoWorkora again and is told in the app and by email. The internal reason is not shared with them.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: identity confirmed with the member by email."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit">Reinstate account</button></form></details>`
+    : `<details class="admin-action-box"><summary>Suspend account</summary><form class="admin-form" id="admin-360-access" data-access-status="suspended"><p>The member keeps their data but cannot post, apply, message or pay until an administrator reinstates them. They are told in the app and by email, in neutral words; the internal reason is not shared.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: repeated off-platform payment requests reported by two clients."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit" class="admin-danger-button">Suspend account</button></form></details>`) : '';
   const noticeForm = can.notify && isMember ? `<details class="admin-action-box"><summary>Send a notice</summary><form class="admin-form" id="admin-360-notice"><p>Appears in the member's notifications and is emailed to them, signed "GoWorkora".</p><label>Title<input name="title" required minlength="3" maxlength="120" placeholder="About your recent job post"></label><label>Message<textarea name="body" required minlength="10" maxlength="2000" rows="4"></textarea></label><label>Internal reason (not shown to the member)<input name="reason" required minlength="10" maxlength="500" placeholder="Why this notice is being sent"></label><button type="submit">Send notice</button></form></details>` : '';
   const sparksForm = can.credits && profile.role === 'freelancer' ? `<details class="admin-action-box"><summary>Add GoSparks</summary><form class="admin-form" id="admin-360-sparks"><p>GoSparks are added through the credit ledger. Large amounts wait for a second administrator. To take GoSparks back, reverse an entry on the Credits page.</p><label>GoSparks to add<input name="amount" type="number" min="1" max="1000" step="1" required inputmode="numeric"></label><label>Reason code<select name="reason_code"><option value="service_adjustment">Service adjustment</option><option value="goodwill">Goodwill</option><option value="beta_reward">Beta reward</option><option value="refund_application">Refund for an application</option></select></label><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000"></textarea></label><button type="submit">Add GoSparks</button></form></details>` : '';
 
@@ -366,12 +368,15 @@ export function bindUser360({ route, view, supabase, onReload, onHighRisk, onNot
     event.preventDefault();
     const form = event.currentTarget;
     const status = form.dataset.accessStatus;
-    const reason = String(new FormData(form).get('reason') || '').trim();
+    const data = new FormData(form);
+    const reason = String(data.get('reason') || '').trim();
+    const memberMessage = String(data.get('member_message') || '').trim();
     if (reason.length < 10) return onError('Enter a reason of at least 10 characters.');
+    if (memberMessage.length > 1000) return onError('Keep the message to the member under 1,000 characters.');
     void onHighRisk(async () => {
-      const result = await supabase.rpc('admin_set_account_access', { p_user_id: userId, p_status: status, p_reason: reason });
+      const result = await supabase.rpc('admin_set_account_access', { p_user_id: userId, p_status: status, p_reason: reason, p_member_message: memberMessage || null });
       if (result.error) throw result.error;
-      onNotice(status === 'suspended' ? 'Account suspended. The change is recorded in the audit history.' : 'Account reinstated. The change is recorded in the audit history.');
+      onNotice(status === 'suspended' ? 'Account suspended. The member was notified in the app and by email.' : 'Account reinstated. The member was notified in the app and by email.');
       await onReload();
     });
   });

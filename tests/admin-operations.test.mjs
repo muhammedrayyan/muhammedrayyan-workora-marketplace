@@ -98,7 +98,7 @@ test("the today board links each item to its record and escapes member text", ()
   assert.match(html, /&lt;b&gt;Ada&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>Ada<\/b>/);
   assert.match(html, /1 over 2 working days/);
-  assert.match(html, /No disputes need a decision/);
+  assert.match(html, /No disputes are waiting for a decision/);
   assert.match(html, /id="admin-user-finder"/);
   assert.match(html, /<label for="admin-user-finder-input">Find a user<\/label>/);
   assert.match(html, /1 overdue/);

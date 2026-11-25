@@ -345,7 +345,7 @@ const OVERVIEW_LABELS = {
   pending_verification: 'Awaiting verification', incomplete_onboarding: 'Onboarding not finished', pending_approvals: 'Profiles awaiting approval',
   active_restrictions: 'Active restrictions', published_jobs: 'Published jobs', draft_jobs: 'Draft jobs',
   open_proposals: 'Open proposals', pending_invitations: 'Pending invitations', active_contracts: 'Active contracts',
-  pending_milestones: 'Pending milestones', open_disputes: 'Open disputes', open_reports: 'Open safety reports',
+  pending_milestones: 'Pending milestones', open_disputes: 'Disputes not yet closed (incl. resolved)', open_reports: 'Open safety reports',
   open_message_reports: 'Reported messages', unassigned_cases: 'Unassigned cases', urgent_cases: 'Urgent cases',
   open_support: 'Open support requests', open_cases: 'Open cases', service_deadline_missed: 'Past response deadline',
   failed_payments: 'Failed payments', failed_webhooks: 'Payment events needing retry', pending_credit_approvals: 'Credits awaiting approval',

@@ -2178,3 +2178,22 @@ html body .admin-control .admin-delivery-error { color: var(--ws-text-muted); ma
   html body .admin-control .admin-experience-list li { grid-template-columns: minmax(0, 1fr); }
   html body .admin-control .admin-company-members li { grid-template-columns: minmax(0, 1fr) auto; }
 }
+
+/* Round 3: outbox stays inside the page at phone width; step-up code input. */
+html body .admin-control .admin-delivery { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
+html body .admin-control .admin-delivery > * { min-width: 0; }
+html body .admin-control .admin-delivery .admin-panel-heading { flex-wrap: wrap; }
+html body .admin-control .admin-delivery .admin-approval-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .admin-control .admin-table-wrap { max-width: 100%; -webkit-overflow-scrolling: touch; }
+html body .admin-control .admin-table-wrap:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+html body .admin-control .admin-delivery-tile dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html body .admin-control .admin-delivery-tile dd { overflow-wrap: anywhere; }
+html body .admin-control .admin-system-grid { min-width: 0; }
+.admin-step-up-dialog input { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 11px; box-sizing: border-box; color: var(--nx-text); font: inherit; font-family: var(--nx-mono); font-size: 22px; letter-spacing: 0.3em; min-height: 52px; padding: 10px 14px; width: 100%; }
+.admin-step-up-dialog input:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+.admin-step-up-dialog button[disabled] { opacity: 0.6; cursor: progress; }
+
+@media (max-width: 600px) {
+  html body .admin-control .admin-delivery-tile dd { font-size: 18px; }
+  html body .admin-control .admin-delivery-alert { font-size: 14px; }
+}

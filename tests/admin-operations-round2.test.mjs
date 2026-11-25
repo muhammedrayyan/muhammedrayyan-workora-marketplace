@@ -72,7 +72,8 @@ test("a resubmission shows what changed since the last decision", () => {
   assert.match(html, /<ins>\+ UX research<\/ins>/);
   assert.match(html, /<del>− Sketch<\/del>/);
   assert.match(html, /changes requested/);
-  assert.match(diffMarkup({ last_snapshot: null }, esc), /No earlier decision/);
+  assert.match(diffMarkup({ last_snapshot: null }, esc), /Changes are shown after the first review decision/);
+  assert.doesNotMatch(diffMarkup({ last_snapshot: null }, esc), /November 2026/);
 });
 
 test("portfolio, experience and preview render safely", () => {
