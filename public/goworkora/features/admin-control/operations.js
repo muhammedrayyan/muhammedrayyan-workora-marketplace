@@ -257,7 +257,7 @@ export function bindNotes({ supabase, permissions, onHighRisk, onReload, onNotic
 
 export function supportRepliesMarkup(replies = [], esc) {
   if (!replies.length) return '<p class="admin-notes-empty">No replies sent to the member yet.</p>';
-  return `<h3 class="admin-notes-heading">Replies sent to the member</h3><ol class="admin-notes-list admin-support-replies">${replies.map((reply) => `<li><p>${esc(reply.body)}</p><small>${esc(reply.author_name || 'GoWorkora team')} · <time datetime="${esc(reply.created_at)}">${esc(compactAdminValue(reply.created_at))}</time>${reply.status_after ? ` · status ${esc(String(reply.status_after).replace(/_/g, ' '))}` : ''}</small></li>`).join('')}</ol>`;
+  return `<h3 class="admin-notes-heading">Conversation with the member</h3><ol class="admin-notes-list admin-support-replies">${replies.map((reply) => `<li${reply.from_member ? ' class="from-member"' : ''}><p>${esc(reply.body)}</p><small>${esc(reply.from_member ? 'Member reply' : (reply.author_name || 'GoWorkora team'))} · <time datetime="${esc(reply.created_at)}">${esc(compactAdminValue(reply.created_at))}</time>${reply.status_after ? ` · status ${esc(String(reply.status_after).replace(/_/g, ' '))}` : ''}</small></li>`).join('')}</ol>`;
 }
 
 export function supportReplyFormMarkup(requestId, esc) {

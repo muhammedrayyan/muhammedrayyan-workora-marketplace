@@ -6,6 +6,7 @@ import { loadPaymentMode } from "../shared/payment-mode.js";
 import { createThemeToggle } from "../shared/theme.js";
 import { countryName, countryOptions, timezoneOptions } from "../shared/regions.js?v=profile-fixes-20261126";
 import { PASSWORD_MIN_LENGTH, requestReauthenticationCode, setAccountPassword } from "../features/auth/flow.js?v=password-signin-20261125";
+import { supportRequestsMarkup } from "./support-requests.js?v=member-live-20261126";
 import { isViewingAs } from "../features/admin-view-as/session.js?v=admin-access-20261122";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
@@ -1351,12 +1352,45 @@ async function supportPage(context) {
   const { root, supabase, user, role, path, onNavigate } = context;
   root.innerHTML = shell("Account support", "Authenticated support", '<div class="pages-account-status">Loading support requests…</div>', { role, path });
   bindRoutes(root, onNavigate);
-  const loadRequests = () => supabase.from("support_requests").select("id,reference_code,category,subject,status,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
-  const requestsMarkup = (requests) => `<h2>Your requests</h2>${requests?.length ? `<div class="pages-support-list">${requests.map((request) => `<article><strong>${escapeHtml(request.reference_code)}</strong><span>${escapeHtml(request.subject)}</span><small>${escapeHtml(request.status)} · ${new Date(request.created_at).toLocaleDateString()}</small></article>`).join("")}</div>` : '<p>No support requests have been submitted from this account.</p>'}`;
-  const { data: requests, error } = await loadRequests();
+  // Each request is a conversation: the member's request, GoWorkora's
+  // replies and the member's answers (F-3).
+  const loadRequests = async () => {
+    const { data, error: loadError } = await supabase.rpc("my_support_requests", { p_limit: 20 });
+    const rows = Array.isArray(data) ? data : [];
+    const paths = rows.map((row) => row.attachment_path).filter(Boolean);
+    const links = new Map();
+    if (paths.length) {
+      const { data: signed } = await supabase.storage.from("support-attachments").createSignedUrls(paths, 600);
+      (signed || []).forEach((item) => { if (item?.signedUrl && item.path) links.set(item.path, item.signedUrl); });
+    }
+    return { data: rows, links, error: loadError };
+  };
+  const openIds = () => new Set([...root.querySelectorAll(".pages-support-request[open]")].map((item) => item.dataset.requestId));
+  const requestsMarkup = (requests, links = new Map(), open = new Set()) => supportRequestsMarkup(requests, { escapeHtml, links, openIds: open });
+  const bindReplies = () => {
+    root.querySelectorAll("[data-support-reply]").forEach((formElement) => formElement.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = String(new FormData(formElement).get("message") || "").trim();
+      const button = formElement.querySelector("button[type=submit]");
+      button.disabled = true;
+      const { error: replyError } = await supabase.rpc("reply_to_support_request", { p_request_id: formElement.dataset.supportReply, p_message: message });
+      button.disabled = false;
+      if (replyError) { status(root, friendlyError(replyError, "Your reply could not be sent."), "error"); return; }
+      formElement.reset();
+      status(root, "Reply sent. GoWorkora support has been notified.", "success");
+      await refreshList();
+    }));
+  };
+  const refreshList = async () => {
+    const keepOpen = openIds();
+    const refreshed = await loadRequests();
+    const list = root.querySelector("#support-requests");
+    if (list && !refreshed.error) { list.innerHTML = requestsMarkup(refreshed.data, refreshed.links, keepOpen); bindReplies(); }
+  };
+  const { data: requests, links, error } = await loadRequests();
   root.innerHTML = shell("Account support", "Authenticated support", `
     ${error ? '<div class="pages-account-status error" role="alert">Existing support requests could not be loaded.</div>' : ""}
-    <section class="pages-account-panel" id="support-requests" aria-live="polite">${requestsMarkup(requests)}</section>
+    <section class="pages-account-panel" id="support-requests" aria-live="polite">${requestsMarkup(requests, links)}</section>
     <form id="support-form" class="pages-account-panel pages-account-form">
       <h2>New support request</h2>
       <div class="pages-account-form-grid"><label>Category<select name="category"><option value="account">Account</option><option value="job">Job</option><option value="proposal">Proposal</option><option value="contract">Contract</option><option value="payment">Payment</option><option value="safety">Safety</option><option value="technical">Technical</option><option value="other">Other</option></select></label><label>Related reference <small>(optional)</small><input name="related_reference" maxlength="180"></label></div>
@@ -1366,6 +1400,7 @@ async function supportPage(context) {
       <button class="pages-account-button" type="submit">Submit support request</button>
     </form>`, { role, path });
   bindRoutes(root, onNavigate);
+  bindReplies();
   root.querySelector("#support-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -1410,9 +1445,7 @@ async function supportPage(context) {
     if (!requestError) {
       formElement.reset();
       // Show the new request straight away (M-8).
-      const refreshed = await loadRequests();
-      const list = root.querySelector("#support-requests");
-      if (list && !refreshed.error) list.innerHTML = requestsMarkup(refreshed.data);
+      await refreshList();
     }
   });
 }

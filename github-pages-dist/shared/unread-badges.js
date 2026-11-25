@@ -18,6 +18,9 @@ export const UNREAD_CHANGED_EVENT = "goworkora:unread-changed";
 // Broadcast after every refresh so in-page counters (the Messages panel bell,
 // the inbox Unread tab) show exactly the badge numbers.
 export const UNREAD_COUNTS_EVENT = "goworkora:unread-counts";
+// Re-broadcast of each new notification row, so pages can refresh the state
+// an admin decision changed (see shared/member-live.js).
+export const NOTIFICATION_RECEIVED_EVENT = "goworkora:notification-received";
 
 const state = {
   supabase: null,
@@ -139,7 +142,10 @@ function start() {
   try {
     state.channel = supabase.channel(`goworkora-unread-${userId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, refreshUnreadBadges)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, refreshUnreadBadges)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload) => {
+        refreshUnreadBadges();
+        if (payload?.eventType === "INSERT" && payload.new) window.dispatchEvent(new CustomEvent(NOTIFICATION_RECEIVED_EVENT, { detail: payload.new }));
+      })
       .subscribe();
   } catch {
     state.channel = null;
