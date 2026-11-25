@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local-only CommonJS tooling for re-recording the product videos.
+    "scripts/video-recording/**",
   ]),
 ]);
 

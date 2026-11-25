@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "post-a-job",
+    "title": "Post a job",
+    "description": "A client writes a job title and brief, picks a category, skills and budget, publishes the job and lands on their managed job list.",
+    "duration_s": 15.71,
+    "width": 1600,
+    "height": 1000,
+    "mp4_bytes": 1716819,
+    "webm_bytes": 792135,
+    "poster": "post-a-job-poster.webp",
+    "poster_fallback": "post-a-job-poster.jpg"
+  },
+  {
+    "slug": "find-talent",
+    "title": "Find talent",
+    "description": "A client searches freelancers for Figma, browses matching profile cards and opens a product designer's profile.",
+    "duration_s": 13.07,
+    "width": 1600,
+    "height": 1000,
+    "mp4_bytes": 1239810,
+    "webm_bytes": 631429,
+    "poster": "find-talent-poster.webp",
+    "poster_fallback": "find-talent-poster.jpg"
+  },
+  {
+    "slug": "compare-proposals",
+    "title": "Compare proposals",
+    "description": "A client reviews proposals for a design job, reads a cover letter, shortlists the freelancer and drafts a formal offer.",
+    "duration_s": 15.69,
+    "width": 1600,
+    "height": 1000,
+    "mp4_bytes": 2234308,
+    "webm_bytes": 706404,
+    "poster": "compare-proposals-poster.webp",
+    "poster_fallback": "compare-proposals-poster.jpg"
+  },
+  {
+    "slug": "milestones",
+    "title": "Milestone payments",
+    "description": "A client reviews a contract with released, submitted and funded milestones, approves submitted work and opens the payment release confirmation.",
+    "duration_s": 13.53,
+    "width": 1600,
+    "height": 1000,
+    "mp4_bytes": 2534237,
+    "webm_bytes": 994251,
+    "poster": "milestones-poster.webp",
+    "poster_fallback": "milestones-poster.jpg"
+  },
+  {
+    "slug": "messages",
+    "title": "Messages",
+    "description": "A client opens a contract conversation with a shared file and sends a friendly message to their freelancer.",
+    "duration_s": 13.06,
+    "width": 1600,
+    "height": 1000,
+    "mp4_bytes": 1334607,
+    "webm_bytes": 662634,
+    "poster": "messages-poster.webp",
+    "poster_fallback": "messages-poster.jpg"
+  },
+  {
+    "slug": "send-proposal",
+    "title": "Send a proposal",
+    "description": "A freelancer opens a job from Find Work, writes a short cover letter and rate, confirms the 4 GoSpark cost and submits the proposal.",
+    "duration_s": 16,
+    "width": 1600,
+    "height": 1000,
+    "mp4_bytes": 2011232,
+    "webm_bytes": 825014,
+    "poster": "send-proposal-poster.webp",
+    "poster_fallback": "send-proposal-poster.jpg"
+  },
+  {
+    "slug": "mobile-messages",
+    "title": "Messages on mobile",
+    "description": "On a phone, a client opens a conversation with their freelancer and sends a quick reply.",
+    "duration_s": 8.82,
+    "width": 780,
+    "height": 1688,
+    "mp4_bytes": 763250,
+    "webm_bytes": 425586,
+    "poster": "mobile-messages-poster.webp",
+    "poster_fallback": "mobile-messages-poster.jpg"
+  }
+]

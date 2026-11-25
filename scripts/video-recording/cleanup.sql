@@ -1,0 +1,12 @@
+set session_replication_role=replica;
+delete from job_skills where job_id in (select id from jobs where title='Revenue analytics dashboard in React');
+delete from job_events where job_id in (select id from jobs where title='Revenue analytics dashboard in React');
+delete from jobs where title='Revenue analytics dashboard in React';
+update proposals set status='submitted' where status in ('viewed','shortlisted') and job_id in (select id from jobs where title='Senior product designer for onboarding redesign');
+update milestones set status='submitted', approved_at=null where title='Invoice and statement views';
+delete from notifications where body ilike '%approved on my side%' or body ilike 'Approved! %';
+delete from messages where body in ('Thanks Maya, approved on my side. Shall we kick off payment methods on Monday?', 'Approved! Starting payment methods Monday?', 'Approved! Kick off Monday?');
+delete from gospark_ledger where entry_type='application' and proposal_id in (select p.id from proposals p join profiles pr on pr.id=p.freelancer_user_id where pr.full_name='Tomás Alvarez');
+delete from notifications where data::text ilike '%' || (select id::text from jobs where title='Subscription analytics pipeline and weekly reporting') || '%' and notification_type ilike '%proposal%';
+delete from proposals p using profiles pr where pr.id=p.freelancer_user_id and pr.full_name='Tomás Alvarez';
+update gospark_accounts set balance=40, lifetime_spent=0 where user_id=(select id from profiles where full_name='Tomás Alvarez');
