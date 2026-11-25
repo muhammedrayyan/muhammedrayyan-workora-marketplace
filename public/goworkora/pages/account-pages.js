@@ -5,6 +5,8 @@ import { confirmDialog } from "../shared/confirm-dialog.js";
 import { loadPaymentMode } from "../shared/payment-mode.js";
 import { createThemeToggle } from "../shared/theme.js";
 import { countryName, countryOptions, timezoneOptions } from "../shared/regions.js";
+import { PASSWORD_MIN_LENGTH, requestReauthenticationCode, setAccountPassword } from "../features/auth/flow.js?v=password-signin-20261125";
+import { isViewingAs } from "../features/admin-view-as/session.js?v=admin-access-20261122";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
   email_enabled: true,
@@ -1039,6 +1041,10 @@ async function accountSettingsPage(context) {
   });
 }
 
+// Saving a password fires an Auth update that redraws the route, so the
+// confirmation is kept here and shown by the next render.
+let securityNotice = null;
+
 function securityPage(context) {
   const { root, supabase, user, role, path, onNavigate, onSignOut } = context;
   root.innerHTML = shell("Security settings", "Account protection", `
@@ -1047,12 +1053,58 @@ function securityPage(context) {
       <div class="pages-account-button-row"><button type="button" id="send-access-code">Send a new sign-in code</button><button type="button" id="sign-out-this-device">Sign out of this device</button><button type="button" id="sign-out-everywhere">Sign out of all devices</button></div>
       <p>Signing out of all devices ends every active session for this account, including other browsers and phones.</p>
     </section>
-    <section class="pages-account-panel"><h2>How your account is protected</h2><p>You sign in with a one-time code sent to your verified email address, so there is no password to steal or reuse. Authenticator-app verification is currently required for administrator accounts only.</p><a href="/help/account-security" data-account-route="/help/account-security">Read account security tips →</a></section>`, { role, path });
+    ${isViewingAs() ? "" : `<form id="password-form" class="pages-account-panel pages-account-form" novalidate><span>Optional</span><h2>Password</h2><p>You can always sign in with an emailed code. Add a password if you’d rather type one. Use at least ${PASSWORD_MIN_LENGTH} characters that you don’t use on any other site. Saving a password signs you out on your other devices.</p><input type="email" name="username" autocomplete="username" value="${escapeHtml(user.email || "")}" hidden><div class="pages-account-form-grid"><label>New password<input type="password" name="password" autocomplete="new-password" minlength="${PASSWORD_MIN_LENGTH}" maxlength="72" required></label><label>Repeat new password<input type="password" name="confirm" autocomplete="new-password" minlength="${PASSWORD_MIN_LENGTH}" maxlength="72" required></label></div><label id="password-code-field" hidden>Code from your email<input name="nonce" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="pages-account-button" type="submit">Save password</button></form>`}
+    <section class="pages-account-panel"><h2>How your account is protected</h2><p>You sign in with a one-time code sent to your verified email address, or with a password if you’ve set one. Forgot your password? Sign in with an emailed code and set a new one here. Authenticator-app verification is currently required for administrator accounts only.</p><a href="/help/account-security" data-account-route="/help/account-security">Read account security tips →</a></section>`, { role, path });
   bindRoutes(root, onNavigate);
+  if (securityNotice && Date.now() - securityNotice.at < 15000) status(root, securityNotice.message, securityNotice.kind);
+  securityNotice = null;
   root.querySelector("#send-access-code").addEventListener("click", async () => {
     status(root, "Sending a sign-in code…");
     await supabase.auth.signInWithOtp({ email: user.email, options: { shouldCreateUser: false } });
     status(root, `A new sign-in code is on its way to ${user.email || "your email address"}.`, "success");
+  });
+  root.querySelector("#password-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const button = formElement.querySelector("button[type=submit]");
+    const codeField = formElement.querySelector("#password-code-field");
+    button.disabled = true;
+    status(root, "Saving your password…");
+    const result = await setAccountPassword(supabase.auth, {
+      password: form.get("password"),
+      confirm: form.get("confirm"),
+      email: user.email,
+      nonce: codeField.hidden ? "" : form.get("nonce"),
+    });
+    if (!result.ok && result.error.kind === "reauthentication_needed") {
+      const sent = await requestReauthenticationCode(supabase.auth);
+      button.disabled = false;
+      if (!sent.ok) {
+        status(root, sent.error.message, "error");
+        return;
+      }
+      codeField.hidden = false;
+      codeField.querySelector("input").focus();
+      status(root, `For your security, enter the 6-digit code we just emailed to ${user.email || "you"}, then save again.`);
+      return;
+    }
+    button.disabled = false;
+    if (!result.ok) {
+      if (result.error.kind === "invalid_code") {
+        codeField.hidden = true;
+        codeField.querySelector("input").value = "";
+      }
+      status(root, result.error.message, "error");
+      return;
+    }
+    securityNotice = { message: "Password saved. You can now sign in with your email and this password, or keep using emailed codes.", kind: "success", at: Date.now() };
+    const saved = securityNotice;
+    formElement.reset();
+    codeField.hidden = true;
+    // A new password should lock out anyone holding an older session.
+    await supabase.auth.signOut({ scope: "others" });
+    status(root, saved.message, saved.kind);
   });
   root.querySelector("#sign-out-this-device").addEventListener("click", () => void onSignOut({ scope: "local" }));
   root.querySelector("#sign-out-everywhere").addEventListener("click", async () => {

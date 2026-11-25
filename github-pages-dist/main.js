@@ -25,7 +25,8 @@
       splitOtp,
       distributeOtpDigits,
       verifyEmailOtp,
-    } from './features/auth/flow.js?v=signup-review-20261121';
+      signInWithEmailPassword,
+    } from './features/auth/flow.js?v=password-signin-20261125';
     import { bindRoleChoice, roleChoiceMarkup } from './features/profile/role-choice.js?v=signup-review-20261121';
     import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=signup-review-20261121';
     import {
@@ -50,7 +51,7 @@
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=public-polish-20261120';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=public-polish-20261120';
-    import { renderAccountPage } from './pages/account-pages.js?v=app-polish-20261120';
+    import { renderAccountPage } from './pages/account-pages.js?v=password-signin-20261125';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=workspace-shell-20261122';
@@ -137,7 +138,10 @@
       const resendSeconds=Math.max(cooldownRemaining(lastCodeSentAt),otpRequestGate(otpClientSecurityState).retryAfterSeconds);
       if(authStep==='email'){
         const preset=readPresetRole();
-        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code, so there’s no password to remember.</p>${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
+        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code. No password needed.</p>${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><button class="auth-alt" type="button" id="use-password" ${authBusy?'disabled':''}>Have a password? Sign in with it</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
+      }else if(authStep==='password'){
+        authContent.innerHTML=`<span class="modal-kicker">Welcome back</span><form id="password-form"><button class="auth-back" type="button" id="use-code" ${authBusy?'disabled':''}>← Use an emailed code instead</button><h2 id="modal-title">Sign in with your password</h2><p class="auth-intro">Passwords work once you’ve set one in Security settings. New here? Use an emailed code to create your account.</p><label>Email address<input id="auth-email" type="email" autocomplete="username" value="${escapeHtml(authEmail)}" placeholder="you@example.com" required></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" required></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Signing in…':'Sign in'}</button><p class="auth-help">Forgot it? Sign in with an emailed code, then set a new password in Security settings.</p></form>`;
+        document.querySelector(authEmail?'#auth-password':'#auth-email')?.focus();
       }else if(authStep==='verify'){
         const inputs=splitOtp(authCode).map((digit,index)=>`<input data-otp-index="${index}" aria-label="Verification code digit ${index+1}" aria-invalid="${Boolean(authError)}" inputmode="numeric" pattern="[0-9]*" maxlength="${OTP_LENGTH}" autocomplete="${index===0?'one-time-code':'off'}" value="${escapeHtml(digit)}" ${authBusy||verificationSucceeded?'disabled':''}>`).join('');
         authContent.innerHTML=`<span class="modal-kicker">Secure email verification</span><form id="verify-form"><button class="auth-back" type="button" id="correct-email" ${authBusy?'disabled':''}>← Correct email</button><h2 id="modal-title">Check your inbox</h2><p class="auth-intro">Enter the ${OTP_LENGTH}-digit code sent to <strong>${escapeHtml(maskEmail(authEmail))}</strong>.</p><fieldset class="otp-fieldset" ${authBusy||verificationSucceeded?'disabled':''}><legend>Verification code</legend><div class="otp-inputs" id="otp-inputs">${inputs}</div></fieldset>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy||verificationSucceeded||authCode.length!==OTP_LENGTH?'disabled':''}>${verificationSucceeded?'Email verified':authBusy?'Verifying…':'Verify email'}</button><div class="resend-row"><span>Didn’t receive it?</span><button type="button" id="resend-code" ${authBusy||verificationSucceeded||resendSeconds>0?'disabled':''}>${resendSeconds>0?`Resend in 0:${String(resendSeconds).padStart(2,'0')}`:'Resend code'}</button></div></form>`;
@@ -194,16 +198,17 @@
       renderAuth();return{role,complete,authorized:true};
     }
 
-    async function finishAuthenticatedUser(user){
+    async function finishAuthenticatedUser(user,{viaPassword=false}={}){
+      const done=viaPassword?'Signed in':'Email verified';
       const result=await loadProfileForUser(user,false);
       if(result.authorized&&result.complete&&!user.user_metadata?.profile_completed){const {data}=await supabase.auth.updateUser({data:{...user.user_metadata,profile_completed:true}});if(data.user)currentUser=data.user}
       const destination=result.needsRole?'/app/onboarding':result.authorized?returnDestination(result.role,result.complete):result.restrictedPath||'/app/access-denied';routeReturnTo='/app';
       if(result.authorized)window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});
       navigateCanonical(destination,true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute();
       authStep=result.authorized?(result.complete||result.needsRole?'complete':'loading'):'complete';
-      if(result.authorized)authNotice=result.complete?'Email verified. Your secure session is active.':'Email verified. Continue your saved profile setup.';
+      if(result.authorized)authNotice=result.complete?`${done}. Your secure session is active.`:`${done}. Continue your saved profile setup.`;
       updateAccountHeader();
-      toast(result.needsRole?'Email verified — choose how you’ll use GoWorkora':result.authorized?(result.complete?'You are securely signed in':'Email verified — let’s complete your profile'):'Protected access is unavailable until account recovery is complete');
+      toast(result.needsRole?`${done} — choose how you’ll use GoWorkora`:result.authorized?(result.complete?'You are securely signed in':`${done} — let’s complete your profile`):'Protected access is unavailable until account recovery is complete');
     }
 
     function openModal(type){
@@ -240,6 +245,16 @@
       authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);window.goworkoraAnalytics?.track('auth_code_requested');
     }
 
+    async function signInWithPassword(event){
+      event?.preventDefault();if(authBusy)return;
+      const emailInput=document.querySelector('#auth-email'),passwordInput=document.querySelector('#auth-password');
+      if(emailInput)authEmail=emailInput.value;const password=passwordInput?.value||'';
+      clearAuthFeedback();authBusy=true;renderAuth();
+      const result=await signInWithEmailPassword(supabase.auth,{email:authEmail,password});
+      if(!result.ok){authBusy=false;authErrorKind=result.error.kind;authError=result.error.message;renderAuth();return}
+      currentUser=result.user;verificationSucceeded=true;authNotice='Signed in. Opening your account…';updateAccountHeader();renderAuth();await finishAuthenticatedUser(result.user,{viaPassword:true});authBusy=false;renderAuth();
+    }
+
     async function verifyEmailCode(event,codeOverride){
       event?.preventDefault();const token=normalizeOtp(codeOverride??authCode);if(verificationSubmitting||verificationSucceeded)return;clearAuthFeedback();verificationSubmitting=true;lastAutoSubmittedCode=token;authBusy=true;renderAuth();
       await loadOtpClientSecurity(authEmail);
@@ -267,6 +282,9 @@
     function bindAuthControls(){
       document.querySelector('#email-form')?.addEventListener('submit',sendVerificationCode);
       document.querySelector('#verify-form')?.addEventListener('submit',verifyEmailCode);
+      document.querySelector('#password-form')?.addEventListener('submit',signInWithPassword);
+      document.querySelector('#use-password')?.addEventListener('click',()=>{const input=document.querySelector('#auth-email');if(input)authEmail=input.value;clearAuthFeedback();authStep='password';renderAuth()});
+      document.querySelector('#use-code')?.addEventListener('click',()=>{const input=document.querySelector('#auth-email');if(input)authEmail=input.value;clearAuthFeedback();verificationSucceeded=false;authStep='email';renderAuth()});
       document.querySelector('#resend-code')?.addEventListener('click',()=>sendVerificationCode(null,true));
       document.querySelector('#correct-email')?.addEventListener('click',()=>{clearAuthFeedback();authCode='';lastCodeSentAt=0;authStep='email';renderAuth()});
       document.querySelectorAll('[data-auth-step]').forEach(button=>button.onclick=()=>{authStep=button.dataset.authStep;clearAuthFeedback();renderAuth()});

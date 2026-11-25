@@ -967,7 +967,7 @@ body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(6) {
   opacity: 0.5;
 }
 
-#modal .modal :is(.auth-back, .role-summary button, .modal-switch button, .auth-recovery button, .resend-row button, .verification-links button, .signout) {
+#modal .modal :is(.auth-back, .auth-alt, .role-summary button, .modal-switch button, .auth-recovery button, .resend-row button, .verification-links button, .signout) {
   align-items: center;
   background: none;
   border: 0;
@@ -1522,4 +1522,17 @@ body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-c
   margin: 0;
   position: absolute;
   top: 6px;
+}
+
+#modal .modal .auth-alt {
+  justify-content: center;
+  margin-top: 4px;
+  width: 100%;
+}
+
+#modal .modal .auth-help {
+  color: var(--nx-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0 0;
 }

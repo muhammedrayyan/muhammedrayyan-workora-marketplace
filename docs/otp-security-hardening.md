@@ -2,7 +2,7 @@
 
 ## Architecture retained
 
-GoWorkora continues to use Supabase Auth passwordless email OTP. Supabase
+GoWorkora uses Supabase Auth email OTP for every sign-up and confirmation (an optional password can be added afterwards; see `password-sign-in.md`). Supabase
 generates, stores, expires, verifies, and invalidates OTPs. The browser never
 generates a code, stores a code in persistent storage, or creates a session
 before `verifyOtp` succeeds.

@@ -291,3 +291,112 @@ export function presetRoleForAuthRoute(path, returnTo) {
   if (normalized === "/signup/freelancer") return "freelancer";
   return signupRoleFromReturnTo(returnTo) || "";
 }
+
+// Passwords are optional. Accounts are still created and confirmed with an
+// emailed code, and a forgotten password is recovered the same way.
+export const PASSWORD_MIN_LENGTH = 10;
+// bcrypt ignores everything after 72 bytes, so longer passwords are refused.
+export const PASSWORD_MAX_BYTES = 72;
+export const PASSWORD_SIGN_IN_FAILED =
+  "That email and password don’t match. Check them, or sign in with an emailed code instead.";
+
+export function validateNewPassword(password, { confirm, email } = {}) {
+  const value = String(password ?? "");
+  if (value.length < PASSWORD_MIN_LENGTH) {
+    return { ok: false, message: `Use at least ${PASSWORD_MIN_LENGTH} characters.` };
+  }
+  if (new TextEncoder().encode(value).length > PASSWORD_MAX_BYTES) {
+    return { ok: false, message: `Use a shorter password (at most ${PASSWORD_MAX_BYTES} characters).` };
+  }
+  if (/^(.)\1+$/.test(value)) {
+    return { ok: false, message: "Don’t repeat a single character. Choose something harder to guess." };
+  }
+  const normalized = value.trim().toLowerCase();
+  const mail = normalizeEmail(email);
+  if (mail && (normalized === mail || normalized === mail.slice(0, mail.lastIndexOf("@")))) {
+    return { ok: false, message: "Don’t use your email address as your password." };
+  }
+  if (confirm !== undefined && String(confirm) !== value) {
+    return { ok: false, message: "The two passwords don’t match." };
+  }
+  return { ok: true };
+}
+
+export function classifyPasswordError(error, operation = "password_sign_in") {
+  const text = errorText(error);
+  const status = Number(error?.status ?? error?.statusCode ?? 0);
+  if (status === 429 || /rate|too many|over_request_rate_limit/.test(text)) {
+    return { kind: "rate_limit", message: "Too many attempts. Wait a few minutes, then try again." };
+  }
+  if (/network|failed to fetch|fetch failed|load failed|offline|timeout|timed out/.test(text)) {
+    return { kind: "network", message: "We couldn’t reach the authentication service. Check your connection and try again." };
+  }
+  if (operation === "password_sign_in") {
+    // One message for a wrong password, an unknown email and an unconfirmed
+    // account, so the form never reveals which emails have accounts.
+    return { kind: "invalid_credentials", message: PASSWORD_SIGN_IN_FAILED };
+  }
+  if (/reauthentication_not_valid|nonce|invalid.*code|expired/.test(text)) {
+    return { kind: "invalid_code", message: "That code is invalid or expired. Save again to get a new one." };
+  }
+  if (/reauthentication_needed|requires reauthentication/.test(text)) {
+    return { kind: "reauthentication_needed", message: "For your security, confirm it’s you with a code we’ll email you." };
+  }
+  if (/pwned|leaked|breach/.test(text) || (Array.isArray(error?.reasons) && error.reasons.includes("pwned"))) {
+    return { kind: "weak_password", message: "That password has appeared in a data breach elsewhere. Choose a different one." };
+  }
+  if (/weak_password|weak password|at least|characters/.test(text)) {
+    return { kind: "weak_password", message: `That password is too weak. Use at least ${PASSWORD_MIN_LENGTH} characters that are hard to guess.` };
+  }
+  if (/same_password|different from the old/.test(text)) {
+    return { kind: "same_password", message: "That is already your password. Choose a new one." };
+  }
+  return { kind: "password_failed", message: "We couldn’t save your password. Please try again." };
+}
+
+export async function signInWithEmailPassword(auth, { email, password }) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!isValidEmail(normalizedEmail)) {
+    return { ok: false, error: { kind: "validation", message: "Enter a valid email address to continue." } };
+  }
+  if (!String(password ?? "")) {
+    return { ok: false, error: { kind: "validation", message: "Enter your password." } };
+  }
+  try {
+    const { data, error } = await auth.signInWithPassword({ email: normalizedEmail, password: String(password) });
+    if (error || !data?.user) return { ok: false, error: classifyPasswordError(error, "password_sign_in") };
+    return { ok: true, user: data.user, session: data.session ?? null };
+  } catch (error) {
+    return { ok: false, error: classifyPasswordError(error, "password_sign_in") };
+  }
+}
+
+/**
+ * Set or change the signed-in user's password. With secure password change
+ * on, Supabase asks for an emailed code when the last sign-in is not recent;
+ * pass that code as `nonce` on the second attempt.
+ */
+export async function setAccountPassword(auth, { password, confirm, email, nonce }) {
+  const check = validateNewPassword(password, { confirm, email });
+  if (!check.ok) return { ok: false, error: { kind: "validation", message: check.message } };
+  const attributes = { password: String(password) };
+  const code = normalizeOtp(nonce);
+  if (code) attributes.nonce = code;
+  try {
+    const { data, error } = await auth.updateUser(attributes);
+    if (error) return { ok: false, error: classifyPasswordError(error, "password_set") };
+    return { ok: true, user: data?.user ?? null };
+  } catch (error) {
+    return { ok: false, error: classifyPasswordError(error, "password_set") };
+  }
+}
+
+export async function requestReauthenticationCode(auth) {
+  try {
+    const { error } = await auth.reauthenticate();
+    if (error) return { ok: false, error: classifyAuthError(error, "send") };
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: classifyAuthError(error, "send") };
+  }
+}
