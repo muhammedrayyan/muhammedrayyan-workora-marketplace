@@ -43,7 +43,7 @@
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
     import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=round3-20261126c';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=jobs-fixes-20261126b';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=round3-20261126f';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=messaging-fixes-20261126';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=jobs-fixes-20261126b';
