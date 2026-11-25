@@ -143,6 +143,26 @@
 .admin-approve-button{background:var(--nx-success)!important;border-color:var(--nx-success)!important;color:var(--nx-invert-ink)!important}
 .admin-danger-button{background:var(--nx-danger)!important;border-color:var(--nx-danger)!important;color:var(--nx-invert-ink)!important}
 
+/* Founding beta ------------------------------------------------------------
+   Invite banner in the sign-up modal and on the account-type step, the note
+   under nearly-empty marketplace lists, the category-page panel and the
+   Control Centre talent-request and invite lists. */
+#modal .modal .founding-invite-banner,.role-choice .founding-invite-banner{border:1px solid color-mix(in srgb,var(--nx-accent) 55%,transparent);border-radius:var(--nx-radius-sm);display:block;letter-spacing:0;padding:10px 14px;text-transform:none}
+.role-choice .founding-invite-banner{background:var(--nx-accent-soft);margin:0 0 22px}
+.founding-invite-banner span{color:var(--nx-accent);display:block;font-family:var(--nx-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.founding-invite-banner small{color:var(--nx-text-2);display:block;font-family:var(--nx-font);font-size:12px;letter-spacing:0;margin-top:4px;text-transform:none}
+#modal .modal .founding-invite-banner.is-muted{border-color:var(--nx-line)}
+.founding-invite-banner.is-muted span{color:var(--nx-text)}
+.founding-note{align-items:center;border:1px dashed var(--nx-line-strong);border-radius:var(--nx-radius-sm);color:var(--nx-text-2);display:flex;flex-wrap:wrap;font-size:13px;gap:8px 14px;grid-column:1/-1;justify-content:space-between;line-height:1.5;margin:18px 0 0;padding:12px 16px}
+.founding-note-link{color:var(--nx-accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.founding-note-link:hover{text-decoration:underline}
+#public-route .pp-founding-note{border-color:color-mix(in srgb,var(--nx-accent) 45%,transparent);margin:0 0 24px}
+#public-route .pp-founding-note .route-actions{margin-top:16px}
+.admin-founding-need{color:var(--nx-text);font-size:14px;line-height:1.6;margin:12px 0 0;white-space:pre-wrap}
+.admin-founding-link{background:var(--nx-panel-2);border-radius:var(--nx-radius-sm);color:var(--nx-text);display:block;font-family:var(--nx-mono);font-size:12px;margin-top:10px;overflow-wrap:anywhere;padding:8px 10px}
+.ke-preview .ke-launch-card .ke-launch-secondary{color:var(--ke-accent-text,var(--nx-accent));font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.admin-founding-redemptions{color:var(--nx-text-2);font-size:13px;line-height:1.6;margin:10px 0 0;padding-left:18px}
+
 @media (max-width:880px){
   .admin-approval-row{grid-template-columns:auto minmax(0,1fr)}
   .admin-approval-meta,.admin-approval-checks{grid-column:2}

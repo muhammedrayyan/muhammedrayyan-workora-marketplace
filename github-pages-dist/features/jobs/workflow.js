@@ -149,7 +149,8 @@ export function parseJobsRoute(hash) {
   if (route === "jobs") {
     const params = new URLSearchParams(query);
     const search = (params.get("q") || "").trim();
-    return { view: "discover", savedOnly: params.get("saved") === "1", ...(search ? { query: search } : {}) };
+    const category = (params.get("category") || "").trim().slice(0, 80);
+    return { view: "discover", savedOnly: params.get("saved") === "1", ...(search ? { query: search } : {}), ...(category ? { category } : {}) };
   }
   if (route === "jobs/manage") return { view: "manage" };
   if (route === "jobs/new") return { view: "editor" };
