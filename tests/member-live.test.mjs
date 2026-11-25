@@ -74,7 +74,7 @@ test("member-live modules carry the member-live cache key", async () => {
     text("../public/goworkora/pages/account-pages.js"),
   ]);
   assert.ok(main.includes("./shared/member-live.js?v=member-live-20261126"));
-  assert.ok(main.includes("./pages/account-pages.js?v=member-live-20261126"));
+  assert.ok(main.includes("./pages/account-pages.js?v=live-batch-20261126b"));
   // main.js was also changed by other merges, so it carries a combined key.
   assert.match(index, /main\.js\?v=[a-z0-9-]+-20261126/);
   assert.ok(index.includes("account-pages.css?v=member-live-20261126"));

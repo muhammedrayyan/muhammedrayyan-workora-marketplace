@@ -33,7 +33,7 @@ const SUPPORT_ATTACHMENT_TYPES = new Map([
   ["webp", "image/webp"],
 ]);
 
-const ACCOUNT_STATUS_LABELS = { pending: "Pending verification", active: "Active", suspended: "Suspended" };
+const ACCOUNT_STATUS_LABELS = { pending: "Pending verification", active: "Active", suspended: "Suspended", deactivated: "Deactivated" };
 const VISIBILITY_LABELS = { public: "Public", marketplace: "Marketplace members", private: "Private" };
 const AVAILABILITY_LABELS = { available: "Available now", limited: "Limited availability", unavailable: "Not available" };
 const COMPANY_SIZE_LABELS = [["solo", "Just me"], ["2-10", "2–10 people"], ["11-50", "11–50 people"], ["51-200", "51–200 people"], ["201-500", "201–500 people"], ["501-1000", "501–1,000 people"], ["1001+", "More than 1,000 people"]];
@@ -1450,10 +1450,24 @@ async function supportPage(context) {
   });
 }
 
+// What a member sees when they cannot use the marketplace: suspended by the
+// team, deactivated at their request, or locked by a restriction.
+export function restrictedAccountCopy(accountStatus, lockEndsAt = null) {
+  if (accountStatus === "deactivated") {
+    return { title: "Your account is deactivated.", status: "Deactivated", body: "You asked us to close this account, so marketplace actions are switched off. Contact GoWorkora support if you want to use it again." };
+  }
+  if (accountStatus === "locked") {
+    const until = lockEndsAt ? new Date(lockEndsAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }) : "";
+    return { title: "Your account is temporarily locked.", status: until ? `Locked until ${until}` : "Locked", body: "GoWorkora has paused access to this account while we look into it. You were notified by email. Contact GoWorkora support if you have questions." };
+  }
+  return { title: "Your account is currently restricted.", status: ACCOUNT_STATUS_LABELS[accountStatus] || "Restricted", body: "Marketplace actions are unavailable while this status is active. Existing contract obligations may still require support-assisted resolution. Internal moderation evidence is not displayed here." };
+}
+
 function restrictedPage(context) {
-  const { root, role, path, accountStatus, onNavigate, onSignOut } = context;
-  root.innerHTML = shell("Your account is currently restricted.", "Restricted account", `
-    <section class="pages-account-panel"><p>Account status: <strong>${escapeHtml(accountStatus || "restricted")}</strong></p><p>Marketplace actions are unavailable while this status is active. Existing contract obligations may still require support-assisted resolution. Internal moderation evidence is not displayed here.</p><div class="pages-account-button-row"><a href="/app/support" data-account-route="/app/support">Contact support</a><button id="restricted-signout" type="button">Sign out</button></div></section>`, { role, path });
+  const { root, role, path, accountStatus, lockEndsAt, onNavigate, onSignOut } = context;
+  const copy = restrictedAccountCopy(accountStatus, lockEndsAt);
+  root.innerHTML = shell(copy.title, "Restricted account", `
+    <section class="pages-account-panel"><p>Account status: <strong>${escapeHtml(copy.status)}</strong></p><p>${escapeHtml(copy.body)}</p><div class="pages-account-button-row"><a href="/app/support" data-account-route="/app/support">Contact support</a><button id="restricted-signout" type="button">Sign out</button></div></section>`, { role, path });
   bindRoutes(root, onNavigate);
   root.querySelector("#restricted-signout").addEventListener("click", () => void onSignOut());
 }

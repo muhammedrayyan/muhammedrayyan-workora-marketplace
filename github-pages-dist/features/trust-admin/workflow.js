@@ -9,8 +9,12 @@ export function parseTrustAdminRoute(hash = "") {
   if (disputeMatch) return { section: "dispute-detail", id: disputeMatch[1] };
   if (/^#disputes(?:\?|$)/.test(value)) return { section: "disputes", id: null };
   if (/^#reviews(?:\?|$)/.test(value)) return { section: "reviews", id: null };
-  const adminMatch = value.match(/^#admin(?:\/([a-z-]+))?(?:\?|$)/);
-  return { section: adminMatch?.[1] || "overview", id: null };
+  // Control Centre routes keep their own names, except where they would collide
+  // with the member pages above (#admin/disputes is the admin dispute queue,
+  // not the member's own disputes page).
+  const adminMatch = value.match(/^#admin(?:\/([a-z-]+))?(?:[/?]|$)/);
+  const adminSection = adminMatch?.[1] || "overview";
+  return { section: ["disputes", "dispute-detail", "reviews"].includes(adminSection) ? `admin-${adminSection}` : adminSection, id: null };
 }
 
 export function validateReviewInput({ rating, title = "", body = "" }) {

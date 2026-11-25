@@ -121,11 +121,21 @@ export function bindCompanies({ route, view, supabase, onNavigate, onReload, onH
   document.querySelectorAll('[data-company-verify]').forEach((button) => button.addEventListener('click', async () => {
     const action = button.dataset.companyVerify;
     const label = button.textContent.trim();
-    const reason = await requestActionReason({ title: `${label}: ${nameOf(button.dataset.companyId)}`, detail: action === 'verify' ? 'Clients see the verified badge immediately.' : '', confirm: label, danger: action !== 'verify' });
-    if (!reason) return;
+    // Verify and reject tell the owner; an optional message to the owner is
+    // added to that notice. The internal reason stays in the audit history.
+    const tellsOwner = action === 'verify' || action === 'reject';
+    const result = await requestActionReason({
+      title: `${label}: ${nameOf(button.dataset.companyId)}`,
+      detail: action === 'verify' ? 'Clients see the verified badge immediately and the owner is told.' : action === 'reject' ? 'The owner is told the company could not be verified.' : '',
+      confirm: label, danger: action !== 'verify',
+      withMemberMessage: tellsOwner, memberMessageLabel: 'Message to the company owner (optional)',
+    });
+    if (!result) return;
+    const reason = typeof result === 'string' ? result : result.reason;
+    const ownerMessage = typeof result === 'string' ? '' : result.memberMessage;
     void onHighRisk(async () => {
-      await rpc('admin_resource_action', { p_resource: 'company', p_resource_id: button.dataset.companyId, p_action: action, p_reason: reason });
-      onNotice(`${label}: done. The change is recorded in the audit history.`); await onReload();
+      await rpc('admin_set_company_verification', { p_company_id: button.dataset.companyId, p_action: action, p_reason: reason, p_owner_message: ownerMessage || null });
+      onNotice(`${label}: done.${tellsOwner ? ' The owner was told.' : ''}`); await onReload();
     });
   }));
   document.querySelectorAll('form[data-company-archive]').forEach((form) => form.addEventListener('submit', async (event) => {

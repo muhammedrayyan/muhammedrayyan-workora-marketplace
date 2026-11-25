@@ -21,6 +21,8 @@ import {
   navBadgeCounts,
 } from './workflow.js';
 import { bindAccountRequests, loadAccountRequests, renderAccountRequests } from './account-requests.js';
+import { bindEnquiries, loadEnquiries, renderEnquiries } from './enquiries.js';
+import { bindSafetyReports, loadSafetyReports, renderSafetyReports } from './safety-reports.js';
 import { bindCompanies, loadCompanies, renderCompanies } from './companies.js';
 import { bindDelivery, loadDelivery, renderDelivery } from './delivery.js';
 import { loadReviewExtras, reviewExtrasPanels } from './review-detail.js';
@@ -53,6 +55,7 @@ const SECTION_INTROS = {
   users: 'Every account on GoWorkora. Search by name, email or company, then open a person for the full picture and quick actions.',
   clients: 'Client accounts, their companies and hiring activity.',
   freelancers: 'Freelancer accounts, profile status and marketplace visibility.',
+  enquiries: 'Messages sent through the contact form, including safety reports from visitors. Reply, add notes, close or turn a safety enquiry into a report.',
   'account-requests': 'Members who asked to deactivate or delete their account. Review, complete or decline each one; the member is told every time.',
   approvals: 'New client and freelancer profiles waiting for review, oldest first. Approve, ask for changes or decline each one.',
   companies: 'Client companies, verification status and size.',
@@ -270,6 +273,7 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
       }
       if (payload) payload.extras = await loadReviewExtras(supabase, route.id).catch(() => null);
     } else {
+      let demoCounts = {};
       const [queue, stats] = await Promise.all([
         supabase.rpc('admin_profile_review_queue', {
           p_status: route.status || 'pending',
@@ -278,8 +282,10 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
           p_offset: (route.page - 1) * PAGE_SIZE,
         }),
         supabase.rpc('admin_review_queue_stats'),
-      ]);
+        supabase.rpc('admin_review_demo_counts'),
+      ]).then(([queueResult, statsResult, demoResult]) => { demoCounts = demoResult.error ? {} : demoResult.data || {}; return [queueResult, statsResult]; });
       payload = resultData(queue) || { rows: [], total: 0, counts: {} };
+      payload.demo_counts = demoCounts;
       payload.stats = stats.error ? null : stats.data;
     }
   } else if (route.section === 'disputes' && route.id) {
@@ -293,6 +299,10 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
     payload = await loadCompanies(supabase, route);
   } else if (route.section === 'account-requests') {
     payload = await loadAccountRequests(supabase, route);
+  } else if (route.section === 'enquiries') {
+    payload = await loadEnquiries(supabase, route);
+  } else if (route.section === 'reports' && !route.id) {
+    payload = await loadSafetyReports(supabase, route);
   } else if (route.section === 'audit' && route.params?.view !== 'raw') {
     const { area, user } = activityRouteParams(route);
     payload = resultData(await supabase.rpc('admin_activity_feed', {
@@ -342,7 +352,7 @@ function statusClass(value) {
   const normalized = String(value || '').toLowerCase();
   if (/active|published|verified|resolved|succeeded|healthy|enabled|posted/.test(normalized)) return 'positive';
   if (/pending|submitted|review|processing|paused|waiting|degraded/.test(normalized)) return 'warning';
-  if (/failed|rejected|suspended|hidden|closed|void|unavailable|inactive/.test(normalized)) return 'negative';
+  if (/failed|rejected|suspended|deactivated|hidden|closed|void|unavailable|inactive/.test(normalized)) return 'negative';
   return 'neutral';
 }
 
@@ -408,8 +418,8 @@ function renderUserDetail(detail, route, permissions, esc) {
   ].filter(([, section]) => canOpenAdminSection(section, permissions));
   const reasonField = (id) => `<label for="${id}">Reason (recorded in the audit history)<textarea id="${id}" name="reason" required minlength="10" maxlength="1000"></textarea></label>`;
   const restrictionsPanel = `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Enforcement</span><h2>Scoped restrictions</h2></div><strong>${esc(String(restrictions.filter((item) => item.status === 'active').length))} active</strong></div>
-        ${restrictions.length ? `<div class="admin-record-stack">${restrictions.map((item) => `<article><div><strong>${esc(safeKeyLabel(item.scope))}</strong><small>${esc(item.reason_code)}${item.expires_at ? ` · until ${esc(compactAdminValue(item.expires_at))}` : ''}</small></div><span class="admin-status ${statusClass(item.status)}">${esc(item.status)}</span>${item.status === 'active' && canRestrict ? `<details class="admin-action-box"><summary>Release</summary><form class="admin-form" data-release-restriction="${esc(item.id)}">${reasonField(`release-${esc(String(item.id).slice(0, 8))}`)}<button type="submit">Release restriction</button></form></details>` : ''}</article>`).join('')}</div>` : '<p class="admin-notes-empty">No restriction history.</p>'}
-        ${canRestrict ? `<details class="admin-action-box"><summary>Apply scoped restriction</summary><form id="admin-restriction-form" class="admin-form"><input type="hidden" name="user_id" value="${esc(profile.id)}"><label>Scope<select name="scope">${['full_account','login_lock','job_posting','proposal_submission','invitation','messaging','contract_creation','file_upload','payment','withdrawal','profile_publication','temporary_review_hold','financial_hold'].map((value) => `<option value="${value}">${esc(safeKeyLabel(value))}</option>`).join('')}</select></label><label>Reason code<input name="reason_code" value="policy_review" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input type="datetime-local" name="expires_at"></label>${reasonField('restriction-reason')}<label>Internal note<textarea name="internal_note" maxlength="10000"></textarea></label><button type="submit">Apply restriction</button></form></details>` : ''}
+        ${restrictions.length ? `<div class="admin-record-stack">${restrictions.map((item) => `<article><div><strong>${esc(safeKeyLabel(item.scope))}</strong><small>${esc(item.reason_code)}${item.expires_at ? ` · until ${esc(compactAdminValue(item.expires_at))}` : ''}</small></div><span class="admin-status ${statusClass(item.status)}">${esc(item.status)}</span>${item.status === 'active' && canRestrict ? `<details class="admin-action-box admin-confirm-box"><summary>Release this restriction…</summary><p>The member can use ${esc(safeKeyLabel(item.scope).toLowerCase())} again straight away and is told in the app and by email. You give the internal reason next.</p><button type="button" data-release-restriction="${esc(item.id)}" data-scope="${esc(safeKeyLabel(item.scope))}">Release restriction</button></details>` : ''}</article>`).join('')}</div>` : '<p class="admin-notes-empty">No restriction history.</p>'}
+        ${canRestrict ? `<details class="admin-action-box"><summary>Apply scoped restriction</summary><form id="admin-restriction-form" class="admin-form"><input type="hidden" name="user_id" value="${esc(profile.id)}"><label>Scope<select name="scope">${['full_account','login_lock','job_posting','proposal_submission','invitation','messaging','contract_creation','file_upload','payment','withdrawal','profile_publication','temporary_review_hold','financial_hold'].map((value) => `<option value="${value}">${esc(safeKeyLabel(value))}</option>`).join('')}</select></label><label>Reason code<input name="reason_code" value="policy_review" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input type="datetime-local" name="expires_at"></label>${reasonField('restriction-reason')}<label>Message to the member (optional)<textarea name="member_message" maxlength="1000" placeholder="Added to the notice the member receives. The internal reason is never shared."></textarea></label><label>Internal note<textarea name="internal_note" maxlength="10000"></textarea></label><button type="submit">Apply restriction</button></form></details>` : ''}
       </article>`;
   const creditPanel = balances.length ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Ledger-backed</span><h2>Credit balances</h2></div></div><div class="admin-record-stack">${balances.map((item) => `<article><div><strong>${esc(item.type === 'application' ? 'GoSparks' : safeKeyLabel(item.type))}</strong><small>${esc(item.currency || 'Units')}</small></div><strong>${esc(String(item.balance || 0))}</strong></article>`).join('')}</div>${permissions.includes('credits.read') ? `<a href="${esc(adminCanonicalPath('credits', null, { q: profile.id }))}" data-admin-route="${esc(adminCanonicalPath('credits', null, { q: profile.id }))}">Credit history →</a>` : ''}</article>` : '';
   const activityPanel = activitySections.length ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Permission-scoped</span><h2>Account activity</h2></div></div><nav class="admin-activity-links" aria-label="Account activity destinations">${activitySections.map(([label, section]) => { const destination = adminCanonicalPath(section, null, { q: profile.id }); return `<a href="${esc(destination)}" data-admin-route="${esc(destination)}"><span>${esc(label)}</span><strong>Open filtered view →</strong></a>`; }).join('')}</nav></article>` : '';
@@ -439,7 +449,8 @@ function renderApprovalsQueue(payload, route, esc) {
   const rows = payload?.rows || [];
   const tabs = ['pending', 'changes_requested', 'rejected', 'approved'].map((key) => {
     const destination = adminCanonicalPath('approvals', null, { status: key === 'pending' ? null : key, role: route.role });
-    return `<a href="${esc(destination)}" data-admin-route="${esc(destination)}" class="${status === key ? 'active' : ''}" aria-current="${status === key ? 'page' : 'false'}">${esc(reviewStatusLabel(key))}<strong>${esc(String(counts[key] ?? 0))}</strong></a>`;
+    const demo = Number(payload?.demo_counts?.[key] || 0);
+    return `<a href="${esc(destination)}" data-admin-route="${esc(destination)}" class="${status === key ? 'active' : ''}" aria-current="${status === key ? 'page' : 'false'}">${esc(reviewStatusLabel(key))}<strong>${esc(String(counts[key] ?? 0))}</strong>${demo ? `<small class="admin-tab-demo">incl. ${esc(String(demo))} demo</small>` : ''}</a>`;
   }).join('');
   const roles = [[null, 'All roles'], ['freelancer', 'Freelancers'], ['client', 'Clients']].map(([role, label]) => {
     const destination = adminCanonicalPath('approvals', null, { status: status === 'pending' ? null : status, role });
@@ -528,7 +539,7 @@ function renderCredits(payload, route, permissions, esc) {
   return `<section class="admin-detail-stack">
     ${canIssue ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Immutable ledger</span><h2>Issue a controlled credit</h2></div><strong>Recent MFA required</strong></div><p>Application credits are GoSparks. Monetary credit amounts are entered in minor currency units and never alter payment records.</p><form id="admin-credit-form" class="admin-form admin-credit-form"><label>User ID<input name="user_id" required pattern="[0-9a-fA-F\\-]{36}" placeholder="Authenticated user UUID"></label><label>Credit type<select name="credit_type"><option value="application">GoSparks application credit</option><option value="promotional">Promotional monetary credit</option><option value="client_spending">Client spending credit</option><option value="financial_adjustment">Financial adjustment</option></select></label><label>Amount<input name="amount" type="number" min="1" step="1" required></label><label>Currency<input name="currency" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="USD (not used for GoSparks)"></label><label>Reason code<input name="reason_code" value="service_adjustment" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input name="expires_at" type="datetime-local"></label><label class="admin-form-wide">Internal note<textarea name="internal_note" maxlength="10000" placeholder="Non-secret operational context"></textarea></label><button type="submit">Submit credit request</button></form></article>` : ''}
     <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article data-row-label="${esc(safeKeyLabel(request.credit_type))} credit"><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>${(() => { const label = referenceLabel('user_id', request.user_id, activeLabels); const href = referenceDestination('user_id', request.user_id); return `<a href="${esc(href)}" data-admin-route="${esc(href)}">${esc(label?.text || `Account ${String(request.user_id).slice(0, 8)}`)}</a>`; })()} · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
-    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Permanent record</span><h2>Credit history</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(adminEnumLabel(entry.credit_type))}</span><code title="${esc(entry.id)}">${esc(String(entry.id).slice(0, 8))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd>${adminFieldMarkup(field, entry, esc)}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<div class="admin-row-actions"><button type="button" data-credit-reverse="${esc(entry.id)}">Create reversal</button></div>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Credit adjustments appear here once they are approved and posted.')}</article>
+    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Permanent record</span><h2>Credit history</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(adminEnumLabel(entry.credit_type))}</span><code title="${esc(entry.id)}">${esc(String(entry.id).slice(0, 8))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd>${adminFieldMarkup(field, entry, esc)}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<details class="admin-action-box admin-confirm-box"><summary>Create reversal…</summary><p>Adds a balancing entry that takes ${esc(adminFieldValue('amount', entry))} back. The original entry stays in the history and the member is told. You give the reason next.</p><button type="button" class="admin-danger-button" data-credit-reverse="${esc(entry.id)}">Confirm reversal</button></details>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Credit adjustments appear here once they are approved and posted.')}</article>
   </section>`;
 }
 
@@ -603,14 +614,14 @@ function navMarkup(context, route, esc, badges = {}) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'companies' || route.section === 'account-requests' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'companies' || route.section === 'account-requests' || route.section === 'enquiries' || route.section === 'reports' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
   if (route.section === 'audit' && route.params?.view !== 'raw') return '';
   const options = SECTION_STATUS_OPTIONS[route.section];
   const isPeople = ['users', 'clients', 'freelancers'].includes(route.section);
   const statusControl = options
     ? `<select name="status"><option value="">Any status</option>${options.map((value) => `<option value="${esc(value)}" ${route.status === value ? 'selected' : ''}>${esc(adminEnumLabel(value))}</option>`).join('')}</select>`
     : isPeople
-      ? `<select name="status"><option value="">Any status</option>${[['active', 'Active account'], ['pending', 'Account pending'], ['suspended', 'Suspended'], ['changes_requested', 'Profile changes requested'], ['rejected', 'Profile not approved'], ['approved', 'Profile approved']].map(([value, label]) => `<option value="${esc(value)}" ${route.status === value ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`
+      ? `<select name="status"><option value="">Any status</option>${[['active', 'Active account'], ['pending', 'Account pending'], ['suspended', 'Suspended'], ['deactivated', 'Deactivated'], ['changes_requested', 'Profile changes requested'], ['rejected', 'Profile not approved'], ['approved', 'Profile approved']].map(([value, label]) => `<option value="${esc(value)}" ${route.status === value ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`
       : `<input name="status" value="${esc(route.status || '')}" placeholder="Any status">`;
   return `<form class="admin-filterbar" id="admin-filter-form" role="search"><label><span>Search this view</span><input name="q" value="${esc(route.query)}" placeholder="${isPeople ? 'Name, email or company' : 'Name, reference, or ID'}"></label><label><span>Status</span>${statusControl}</label><button type="submit">Apply filters</button><a href="${esc(adminCanonicalPath(route.section))}" data-admin-route="${esc(adminCanonicalPath(route.section))}">Clear</a></form>`;
 }
@@ -633,6 +644,8 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (route.section === 'system') content = `${renderDelivery(view.payload?.delivery, route, esc)}${renderSystem(view.payload, esc)}`;
   else if (route.section === 'companies' && !route.id) content = renderCompanies(view.payload, route, esc);
   else if (route.section === 'account-requests') content = renderAccountRequests(view.payload, route, esc);
+  else if (route.section === 'enquiries') content = renderEnquiries(view.payload, route, permissions, esc);
+  else if (route.section === 'reports' && !route.id) content = renderSafetyReports(view.payload, route, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
@@ -709,6 +722,15 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
   });
   if (route.section === 'account-requests') {
     bindAccountRequests({ view, supabase, onReload, onHighRisk, onNotice, onError });
+    return;
+  }
+  if (route.section === 'enquiries') {
+    bindNotes({ supabase, permissions: view.context?.permissions || [], onHighRisk, onReload, onNotice, onError, esc });
+    bindEnquiries({ view, supabase, onNavigate, onReload, onHighRisk, onNotice, onError });
+    return;
+  }
+  if (route.section === 'reports' && !route.id) {
+    bindSafetyReports({ view, supabase, onReload, onHighRisk, onNotice });
     return;
   }
   if (route.section === 'companies' && !route.id) {
@@ -802,15 +824,17 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     if (reason.length < 10) return onError('Enter a reason of at least 10 characters.');
     const expires = String(form.get('expires_at') || '').trim();
     void onHighRisk(async () => {
-      resultData(await supabase.rpc('admin_apply_restriction', { p_user_id: form.get('user_id'), p_scope: form.get('scope'), p_reason_code: form.get('reason_code'), p_reason: reason, p_internal_note: form.get('internal_note'), p_expires_at: expires ? new Date(expires).toISOString() : null, p_related_type: null, p_related_id: null }));
-      onNotice('The scoped restriction is active and audited.'); await onReload();
+      resultData(await supabase.rpc('admin_restrict_account', { p_user_id: form.get('user_id'), p_scope: form.get('scope'), p_reason_code: form.get('reason_code'), p_reason: reason, p_internal_note: form.get('internal_note'), p_expires_at: expires ? new Date(expires).toISOString() : null, p_member_message: String(form.get('member_message') || '').trim() || null }));
+      onNotice('The restriction is active. The member was told in the app and by email.'); await onReload();
     });
   });
-  document.querySelectorAll('form[data-release-restriction]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const reason = String(new FormData(formElement).get('reason') || '').trim();
-    if (reason.length < 10) return onError('Enter a reason of at least 10 characters.');
-    void onHighRisk(async () => { resultData(await supabase.rpc('admin_release_restriction', { p_restriction_id: formElement.dataset.releaseRestriction, p_reason: reason })); onNotice('The restriction was released.'); await onReload(); });
+  document.querySelectorAll('button[data-release-restriction]').forEach((button) => button.addEventListener('click', async () => {
+    const result = await requestActionReason({ title: `Release: ${button.dataset.scope || 'restriction'}`, detail: 'The member is told the restriction was lifted.', confirm: 'Release restriction', withMemberMessage: true });
+    if (!result) return;
+    void onHighRisk(async () => {
+      resultData(await supabase.rpc('admin_release_account_restriction', { p_restriction_id: button.dataset.releaseRestriction, p_reason: result.reason, p_member_message: result.memberMessage || null }));
+      onNotice('The restriction was released and the member was told.'); await onReload();
+    });
   }));
   document.querySelector('#admin-flag-create')?.addEventListener('submit', async (event) => {
     event.preventDefault();

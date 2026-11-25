@@ -129,3 +129,22 @@ The counts were taken between test runs, so some are zero.
   - An admin page and a member, in separate sessions.
   - The member submits a support request, asks to deactivate, reports a user, a visitor sends a talent request, and a profile is resubmitted. Each Today count changed within about 2 seconds without a page reload.
   - The admin then replied to support, deactivated the account, dismissed the report and approved the profile. The member received each outcome.
+
+## Follow-up after independent verification (round 5)
+
+The verification pass found problems this audit had marked PASS or had not
+covered. All of them are now fixed (see "Round 5 fixes" in
+`docs/admin-control-center.md`).
+
+| Element | Previous result | Problem | Now |
+| --- | --- | --- | --- |
+| Disputes list (nav, direct URL, reload) | PASS (wrong) | `/app/admin/disputes` opened the member disputes page | FIX: routing; the Control Centre queue shows real data and updates live |
+| Contact-form enquiries | Not covered | No admin screen read `contact_submissions` | FIX: Enquiries inbox, Today card, badge, live updates, notes, reply, convert to safety report |
+| Safety reports about profiles and jobs | PASS (list only) | No subject details or subject actions | FIX: subject panel, warn, restrict, hide job; the reporter is told the outcome |
+| Support attachments | PASS (flag only) | No way to open the file | FIX: signed download for support readers |
+| Deactivation | FIX (stored as suspended) | No distinct state | FIX: `deactivated` state, restricted page, filter, reactivation |
+| Login lock | Not covered | The workspace loaded with 403 widgets | FIX: restricted page, plus notices when restrictions start and end |
+| Credit / GoSparks notices and approvals | Not covered | Members were not told; GoSparks had no realistic threshold | FIX: notices; second approver from 500 GoSparks |
+| Reversal / Release flows | PASS (wrong) | Not clearly open-then-confirm | FIX: explanation, confirm button, then the reason dialog |
+| Companies counts, approvals demo counts, delivery headline | PASS (wrong) | The same idea was counted in different ways | FIX: one definition each, demo counts labelled, stalled headline |
+| Company rejection message | Not covered | The owner never saw why | FIX: optional message to the owner |

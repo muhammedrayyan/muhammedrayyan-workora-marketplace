@@ -252,7 +252,7 @@ select throws_ok($$select public.admin_set_account_access('0c600000-0000-4000-80
 select throws_ok($$select public.admin_set_account_access('0c100000-0000-4000-8000-000000000001', 'suspended', 'Suspending another admin')$$,
   '23514', 'Administrator access is managed from the Admin team page.', 'administrators cannot be suspended here');
 select throws_ok($$select public.admin_set_account_access('0c600000-0000-4000-8000-000000000001', 'active', 'Reinstating an active account')$$,
-  '23514', 'Only a suspended account can be reinstated.', 'only suspended accounts can be reinstated');
+  '23514', 'Only a suspended or deactivated account can be reinstated.', 'only suspended or deactivated accounts can be reinstated');
 select is(public.admin_set_account_access('0c600000-0000-4000-8000-000000000001', 'suspended', 'Repeated off-platform payment requests') ->> 'account_status',
   'suspended', 'trust & safety suspends an account');
 select throws_ok($$select public.admin_set_account_access('0c600000-0000-4000-8000-000000000001', 'suspended', 'Suspending it a second time')$$,
