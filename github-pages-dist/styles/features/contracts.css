@@ -135,3 +135,8 @@
 
 /* Approved-milestone fill must read as progress, not as an empty track. */
 .milestone-progress>div span{background:var(--nx-success)}
+
+/* Milestone editor running total against the contract value (M-1). */
+.milestone-budget{color:var(--ws-text-muted);font-size:12px;line-height:1.5;margin:0 22px 14px}
+.milestone-budget.over{background:var(--nx-danger-soft);border-radius:9px;color:var(--nx-danger);font-weight:700;padding:10px 12px}
+.milestone-editor>.btn:disabled{cursor:not-allowed;opacity:.55}

@@ -71,6 +71,18 @@ export function mergeMessages(current, incoming) {
   });
 }
 
+/** Offer and contract notes are written by the platform, not by a participant. */
+export function isSystemMessage(message) {
+  return message?.message_type === "system";
+}
+
+/** Who to show as the author: "You", the sender's name, or a neutral system label. */
+export function messageAuthorLabel(message, currentUserId) {
+  if (isSystemMessage(message)) return "GoWorkora update";
+  if (message?.sender_user_id && message.sender_user_id === currentUserId) return "You";
+  return String(message?.sender_display_name || "GoWorkora member");
+}
+
 export function groupMessageDate(value, now = new Date()) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Unknown date";
@@ -135,6 +147,7 @@ export function searchLoadedMessages(messages, query) {
       message_id: message.message_id || message.id,
       sender_user_id: message.sender_user_id,
       sender_display_name: message.sender_display_name,
+      message_type: message.message_type,
       body: message.body,
       created_at: message.created_at,
     }));

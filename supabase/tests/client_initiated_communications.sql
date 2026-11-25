@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(26);
 
 create or replace function pg_temp.set_authenticated_user(p_user_id uuid)
 returns void
@@ -214,25 +214,6 @@ values (
   now()
 );
 
-insert into public.proposals (
-  id,
-  job_id,
-  freelancer_user_id,
-  cover_letter,
-  proposed_budget_minor,
-  currency,
-  status
-)
-values (
-  '75000000-0000-4000-8000-000000000001',
-  '74000000-0000-4000-8000-000000000001',
-  '72000000-0000-4000-8000-000000000001',
-  'Local-only proposal used to test a client-created contract offer.',
-  150000,
-  'USD',
-  'submitted'
-);
-
 select has_column(
   'public',
   'conversations',
@@ -335,6 +316,40 @@ select is(
   'the invitation has a private conversation immediately'
 );
 
+-- M-5: the freelancer applies after being invited. Their proposal continues
+-- the invitation thread instead of opening a second conversation.
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true),
+  set_config('request.jwt.claim.role', '', true);
+insert into public.proposals (
+  id,
+  job_id,
+  freelancer_user_id,
+  cover_letter,
+  proposed_budget_minor,
+  currency,
+  status
+)
+values (
+  '75000000-0000-4000-8000-000000000001',
+  '74000000-0000-4000-8000-000000000001',
+  '72000000-0000-4000-8000-000000000001',
+  'Local-only proposal used to test a client-created contract offer.',
+  150000,
+  'USD',
+  'submitted'
+);
+
+select pg_temp.set_authenticated_user('71000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is(
+  public.start_job_conversation('75000000-0000-4000-8000-000000000001'),
+  (select conversation.id from public.conversations as conversation
+   join public.job_invitations as invitation on invitation.id = conversation.invitation_id
+   where invitation.job_id = '74000000-0000-4000-8000-000000000001'),
+  'messaging the applicant reuses the invitation conversation'
+);
+
 -- Since 20261026120000_job_proposal_hiring_flow the client sends an offer and
 -- the contract is created when the freelancer accepts it.
 select lives_ok(
@@ -370,6 +385,33 @@ select is(
   ),
   1::bigint,
   'the contract offer has a private conversation immediately'
+);
+select is(
+  (select count(*) from public.conversations as conversation
+   where conversation.job_id = '74000000-0000-4000-8000-000000000001'
+     and conversation.merged_into_conversation_id is null),
+  1::bigint,
+  'invitation, proposal and contract share one conversation'
+);
+select ok(
+  (select conversation.invitation_id is not null and conversation.proposal_id is not null
+      and conversation.contract_id is not null and conversation.conversation_type = 'contract'
+   from public.conversations as conversation
+   where conversation.job_id = '74000000-0000-4000-8000-000000000001'),
+  'the shared conversation links the invitation, proposal and contract'
+);
+select is(
+  public.start_job_conversation('75000000-0000-4000-8000-000000000001'),
+  (select conversation.id from public.conversations as conversation
+   where conversation.job_id = '74000000-0000-4000-8000-000000000001'),
+  'the freelancer opening the proposal conversation lands in the same thread'
+);
+select is(
+  (select message.sender_user_id from public.messages as message
+   join public.conversations as conversation on conversation.id = message.conversation_id
+   where conversation.job_id = '74000000-0000-4000-8000-000000000001' and message.message_type = 'system'),
+  '72000000-0000-4000-8000-000000000001'::uuid,
+  'the offer-accepted note is stored as a system message in the shared thread'
 );
 
 select is(
@@ -415,6 +457,28 @@ select throws_ok(
   -- conversation already exists and the caller is rejected as an outsider.
   'Not authorized to open this conversation',
   'an unrelated client cannot open the proposal conversation'
+);
+
+-- M-9: accepting an offer sends one email, to the client, naming the freelancer.
+reset role;
+select is(
+  (select title from public.notifications
+   where user_id = '71000000-0000-4000-8000-000000000001' and notification_type = 'contract_created'),
+  'Visible Freelancer accepted your offer',
+  'the client is told who accepted the offer'
+);
+select is(
+  (select count(*) from public.notification_email_queue as queue
+   join public.notifications as notice on notice.id = queue.notification_id
+   where notice.data->>'contract_id' = (select id::text from public.contracts where proposal_id = '75000000-0000-4000-8000-000000000001')
+      or (queue.user_id = '72000000-0000-4000-8000-000000000001' and queue.notification_type in ('proposal_accepted', 'contract_created'))),
+  1::bigint,
+  'accepting an offer queues a single email'
+);
+select ok(
+  not exists (select 1 from public.notifications
+    where user_id = '72000000-0000-4000-8000-000000000001' and notification_type = 'proposal_accepted'),
+  'the freelancer gets "You were hired" without a duplicate "proposal accepted"'
 );
 
 select * from finish();

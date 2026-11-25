@@ -1257,10 +1257,12 @@ async function supportPage(context) {
   const { root, supabase, user, role, path, onNavigate } = context;
   root.innerHTML = shell("Account support", "Authenticated support", '<div class="pages-account-status">Loading support requests…</div>', { role, path });
   bindRoutes(root, onNavigate);
-  const { data: requests, error } = await supabase.from("support_requests").select("id,reference_code,category,subject,status,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+  const loadRequests = () => supabase.from("support_requests").select("id,reference_code,category,subject,status,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+  const requestsMarkup = (requests) => `<h2>Your requests</h2>${requests?.length ? `<div class="pages-support-list">${requests.map((request) => `<article><strong>${escapeHtml(request.reference_code)}</strong><span>${escapeHtml(request.subject)}</span><small>${escapeHtml(request.status)} · ${new Date(request.created_at).toLocaleDateString()}</small></article>`).join("")}</div>` : '<p>No support requests have been submitted from this account.</p>'}`;
+  const { data: requests, error } = await loadRequests();
   root.innerHTML = shell("Account support", "Authenticated support", `
     ${error ? '<div class="pages-account-status error" role="alert">Existing support requests could not be loaded.</div>' : ""}
-    <section class="pages-account-panel"><h2>Your requests</h2>${requests?.length ? `<div class="pages-support-list">${requests.map((request) => `<article><strong>${escapeHtml(request.reference_code)}</strong><span>${escapeHtml(request.subject)}</span><small>${escapeHtml(request.status)} · ${new Date(request.created_at).toLocaleDateString()}</small></article>`).join("")}</div>` : '<p>No support requests have been submitted from this account.</p>'}</section>
+    <section class="pages-account-panel" id="support-requests" aria-live="polite">${requestsMarkup(requests)}</section>
     <form id="support-form" class="pages-account-panel pages-account-form">
       <h2>New support request</h2>
       <div class="pages-account-form-grid"><label>Category<select name="category"><option value="account">Account</option><option value="job">Job</option><option value="proposal">Proposal</option><option value="contract">Contract</option><option value="payment">Payment</option><option value="safety">Safety</option><option value="technical">Technical</option><option value="other">Other</option></select></label><label>Related reference <small>(optional)</small><input name="related_reference" maxlength="180"></label></div>
@@ -1311,7 +1313,13 @@ async function supportPage(context) {
     if (requestError && attachmentPath) await supabase.storage.from("support-attachments").remove([attachmentPath]);
     button.disabled = false;
     status(root, requestError ? friendlyError(requestError, "The support request could not be submitted.") : `Support request ${data.reference_code} was submitted.`, requestError ? "error" : "success");
-    if (!requestError) formElement.reset();
+    if (!requestError) {
+      formElement.reset();
+      // Show the new request straight away (M-8).
+      const refreshed = await loadRequests();
+      const list = root.querySelector("#support-requests");
+      if (list && !refreshed.error) list.innerHTML = requestsMarkup(refreshed.data);
+    }
   });
 }
 

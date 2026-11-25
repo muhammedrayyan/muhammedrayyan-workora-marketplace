@@ -3341,3 +3341,31 @@ html body .workora-messaging-root .preference-card input {
 .workora-messaging-root .message-attachment { align-items: start; grid-template-columns: 32px minmax(0, 1fr); }
 .workora-messaging-root .message-attachment-actions { grid-column: 1 / -1; }
 .workora-messaging-root .message-attachment-actions button { flex: 1; }
+
+/* System notes (offer accepted, contract created): a neutral, centred note
+   that is not attributed to either participant. */
+.message-system-note {
+  align-self: center;
+  border: 1px dashed var(--message-gray-300, rgba(127, 127, 127, 0.35));
+  border-radius: 12px;
+  color: var(--ws-text-muted, inherit);
+  display: grid;
+  gap: 4px;
+  margin: 10px auto;
+  max-width: min(560px, 92%);
+  padding: 10px 14px;
+  text-align: center;
+}
+.message-system-note > span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.message-system-note > p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.message-system-note > time { font-size: 11px; opacity: 0.8; }

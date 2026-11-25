@@ -42,12 +42,21 @@ export function emailSubject(title: string) {
   return /\bGoWorkora\b/.test(title) ? title : `GoWorkora: ${title}`;
 }
 
+/** Button text: a short verb phrase from the queue, or a safe default. */
+export function actionLabel(value: unknown) {
+  const label = typeof value === "string" ? value.replace(/[\r\n]+/g, " ").trim().slice(0, 40) : "";
+  return /^[A-Za-z][A-Za-z ]*$/.test(label) ? label : "Open GoWorkora";
+}
+
 export function emailMarkup(row: EmailTemplateRow, siteUrl: string) {
   const title = safeTitle(row.template_data.title);
   const rawBody = String(row.template_data.body ?? "").trim().slice(0, 500);
+  // Message emails name the sender and the job or contract, never the
+  // message text itself; the reader signs in to read it.
   const body = row.notification_type === "new_message"
-    ? "You have a new private message in GoWorkora. Sign in to read it securely."
+    ? `${rawBody || "You have a new private message in GoWorkora."} Sign in to read and reply.`
     : rawBody || "There is a new update in your GoWorkora account.";
+  const buttonLabel = actionLabel(row.template_data.action_label);
   const base = siteUrl.replace(/\/$/, "");
   const actionUrl = safeActionUrl(row.template_data.action_url, base);
   const logoUrl = `${base}/assets/brand/goworkora-wordmark-email.png`;
@@ -77,7 +86,7 @@ export function emailMarkup(row: EmailTemplateRow, siteUrl: string) {
 <tr><td style="padding:24px 32px 32px 32px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td bgcolor="${b.gold}" style="background-color:${b.gold};border-radius:999px;">
-<a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:13px 26px;font-family:${b.font};font-size:15px;line-height:20px;font-weight:700;color:${b.ink};text-decoration:none;border-radius:999px;">Open GoWorkora</a>
+<a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:13px 26px;font-family:${b.font};font-size:15px;line-height:20px;font-weight:700;color:${b.ink};text-decoration:none;border-radius:999px;">${escapeHtml(buttonLabel)}</a>
 </td></tr></table>
 </td></tr>
 </table>

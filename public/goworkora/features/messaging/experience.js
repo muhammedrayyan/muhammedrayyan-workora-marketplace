@@ -13,7 +13,9 @@ import {
   safeMessagingError,
   searchLoadedMessages,
   validateMessageDraft,
-} from './workflow.js';
+  isSystemMessage,
+  messageAuthorLabel,
+} from './workflow.js?v=messaging-fixes-20261126';
 import { safeLegacyAppHash } from '../../shared/security.js';
 import { announceUnreadChange } from '../../shared/unread-badges.js';
 import { notificationDisplayText } from '../../shared/notification-text.js';
@@ -242,7 +244,17 @@ async function searchConversation(active, query) {
   renderMessages();
 }
 
-async function loadMessages(conversationId, before = null, older = false) {
+// Old links (for example in an email) can point at a duplicate thread that
+// was merged; open the thread that now holds its messages.
+async function canonicalConversationId(conversationId) {
+  if (state.conversations.some((item) => item.conversation_id === conversationId)) return conversationId;
+  const { data } = await state.supabase.rpc('resolve_conversation_id', { p_conversation_id: conversationId });
+  return typeof data === 'string' && data ? data : conversationId;
+}
+
+async function loadMessages(requestedId, before = null, older = false) {
+  const conversationId = older ? requestedId : await canonicalConversationId(requestedId);
+  if (conversationId !== requestedId && state.route.view === 'conversation') state.route = { ...state.route, conversationId };
   const { data, error } = await state.supabase.rpc('list_conversation_messages', { p_conversation_id: conversationId, p_before: before, p_limit: MESSAGE_PAGE_SIZE });
   if (error) throw error;
   const next = [...(data || [])].reverse();
@@ -351,7 +363,7 @@ function messageSearchResults() {
   if (!state.messageSearchResults.length) return `<div class="context-state"><span aria-hidden="true">⌕</span><h3>No results</h3><p>No messages matched “${esc(state.messageSearchQuery)}”.</p></div>`;
   return `<div class="message-search-results" aria-live="polite">${state.messageSearchResults.map((item) => {
     const loaded = state.messages.some((message) => (message.message_id || message.id) === item.message_id);
-    const content = `<strong>${item.sender_user_id === state.user.id ? 'You' : esc(item.sender_display_name)}</strong><time>${esc(dateTime(item.created_at))}</time><p>${esc(item.body)}</p>`;
+    const content = `<strong>${esc(messageAuthorLabel(item, state.user.id))}</strong><time>${esc(dateTime(item.created_at))}</time><p>${esc(item.body)}</p>`;
     return loaded
       ? `<button type="button" data-search-result="${esc(item.message_id)}">${content}</button>`
       : `<article>${content}</article>`;
@@ -390,9 +402,12 @@ function contextPanel(active) {
 function messageMarkup(message, index) {
   const previous = state.messages[index - 1];
   const day = groupMessageDate(message.created_at);
+  const dayDivider = !previous || groupMessageDate(previous.created_at) !== day ? `<div class="message-day"><span>${esc(day)}</span></div>` : '';
+  // System notes (offer accepted, contract created) belong to neither person.
+  if (isSystemMessage(message)) return `${dayDivider}<div class="message-system-note" role="note" data-message-id="${esc(message.message_id)}"><span>GoWorkora update</span><p>${esc(message.body)}</p><time>${esc(time(message.created_at))}</time></div>`;
   const own = message.sender_user_id === state.user.id;
   const files = attachments(message.attachments);
-  return `${!previous || groupMessageDate(previous.created_at) !== day ? `<div class="message-day"><span>${esc(day)}</span></div>` : ''}<article class="message-bubble${own ? ' own' : ''}${message.optimistic ? ' sending' : ''}${message.failed ? ' failed' : ''}" data-message-id="${esc(message.message_id)}">${own ? '' : `<span class="message-mini-avatar">${esc(initials(message.sender_display_name))}</span>`}<div><header><strong>${own ? 'You' : esc(message.sender_display_name)}</strong><time>${esc(time(message.created_at))}</time>${message.optimistic ? '<small>Sending…</small>' : ''}${message.failed ? '<small>Not sent</small>' : ''}</header>${message.body ? `<p>${esc(message.body)}</p>` : ''}${files.length ? `<div class="message-attachments">${files.map((file) => {
+  return `${dayDivider}<article class="message-bubble${own ? ' own' : ''}${message.optimistic ? ' sending' : ''}${message.failed ? ' failed' : ''}" data-message-id="${esc(message.message_id)}">${own ? '' : `<span class="message-mini-avatar">${esc(initials(message.sender_display_name))}</span>`}<div><header><strong>${own ? 'You' : esc(message.sender_display_name)}</strong><time>${esc(time(message.created_at))}</time>${message.optimistic ? '<small>Sending…</small>' : ''}${message.failed ? '<small>Not sent</small>' : ''}</header>${message.body ? `<p>${esc(message.body)}</p>` : ''}${files.length ? `<div class="message-attachments">${files.map((file) => {
     const previewKind = attachmentPreviewKind(file.content_type, file.file_name);
     const fileIcon = previewKind === 'image' ? '▧' : previewKind === 'pdf' ? 'PDF' : previewKind === 'text' ? 'TXT' : 'DOC';
     const disabled = !file.file_path || message.optimistic ? 'disabled' : '';

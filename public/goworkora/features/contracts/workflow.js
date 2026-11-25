@@ -54,6 +54,32 @@ export function validateMilestoneDraft(value) {
   return errors;
 }
 
+const UNCOUNTED_MILESTONE_STATUSES = new Set(["cancelled", "refunded"]);
+
+/**
+ * Running total of milestones against the contract value. `editingId` and
+ * `amountMinor` describe the milestone being typed (null id = a new one).
+ * Hourly contracts have no fixed value, so they never go "over".
+ */
+export function milestoneBudget(contract, milestones = [], { editingId = null, amountMinor = 0 } = {}) {
+  const rows = Array.isArray(milestones) ? milestones : [];
+  const others = rows
+    .filter((milestone) => !UNCOUNTED_MILESTONE_STATUSES.has(milestone.status) && milestone.id !== editingId)
+    .reduce((sum, milestone) => sum + Number(milestone.amount_minor || 0), 0);
+  const current = editingId ? Number(rows.find((milestone) => milestone.id === editingId)?.amount_minor || 0) : 0;
+  const typed = Number.isFinite(Number(amountMinor)) && Number(amountMinor) > 0 ? Number(amountMinor) : 0;
+  const plannedMinor = others + (typed || current);
+  const capped = contract?.contract_type !== "hourly" && Number(contract?.total_value_minor) > 0;
+  const valueMinor = capped ? Number(contract.total_value_minor) : null;
+  return {
+    plannedMinor,
+    valueMinor,
+    remainingMinor: capped ? valueMinor - plannedMinor : null,
+    // Lowering an existing amount is always allowed, so an already-over plan can be fixed.
+    over: capped && plannedMinor > valueMinor && typed > current,
+  };
+}
+
 export function validateSubmission({ message, file }) {
   const errors = {};
   if (!String(message || "").trim() && !file) errors.submission = "Add a submission message or choose a deliverable file.";
@@ -123,6 +149,7 @@ export function safeContractError(error, fallback = "The contract action could n
   if (/already|duplicate|unique/i.test(message)) return "This action was already completed. Refresh the workspace to see the current state.";
   if (/fund|payment integration/i.test(message)) return "This action requires verified funding. GoWorkora will not represent test activity as real payment.";
   if (/invalid .*transition|not ready|no longer|cannot accept|cannot edit/i.test(message)) return "That action is not allowed in the milestone’s current state.";
+  if (/more than the contract value/i.test(message)) return message.replace(/^.*?(Milestones would total)/, "$1");
   if (/future|deadline|due date/i.test(message)) return "Choose a future date.";
   if (/file|deliverable|unsupported/i.test(message)) return "Check the deliverable file and try again.";
   if (/network|fetch/i.test(message)) return "The connection was interrupted. Check your internet connection and try again.";
