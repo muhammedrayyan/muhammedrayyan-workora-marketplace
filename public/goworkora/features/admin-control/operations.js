@@ -32,7 +32,7 @@ function tone(value) {
   const normalized = String(value || '').toLowerCase();
   if (/active|published|verified|resolved|succeeded|approved|completed|released/.test(normalized)) return 'positive';
   if (/pending|submitted|review|processing|paused|waiting|changes|funding|opened|awaiting/.test(normalized)) return 'warning';
-  if (/failed|rejected|suspended|hidden|void|cancelled|disputed/.test(normalized)) return 'negative';
+  if (/failed|rejected|suspended|deactivated|hidden|void|cancelled|disputed/.test(normalized)) return 'negative';
   return 'neutral';
 }
 
@@ -105,8 +105,9 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
       queue.duplicates ? `${queue.duplicates} possible duplicates` : '',
       queue.suspended ? `${queue.suspended} suspended` : '',
       queue.stalled ? 'delivery stalled' : '',
-      queue.waiting ? `${queue.waiting} emails waiting` : '',
       queue.failed ? `${queue.failed} failed` : '',
+      queue.safety ? `${queue.safety} safety ${Number(queue.safety) === 1 ? 'report' : 'reports'}` : '',
+      queue.waiting ? `${queue.waiting} emails waiting` : '',
       queue.failed_webhooks ? `${queue.failed_webhooks} provider events failed` : '',
     ].filter(Boolean);
     const items = (queue.items || []).map((item) => `<li>
@@ -225,8 +226,17 @@ export function bindNotes({ supabase, permissions, onHighRisk, onReload, onNotic
     }
     const notes = isSupport ? result.data?.notes || [] : result.data || [];
     const replies = isSupport ? ((await supabase.rpc('admin_support_replies', { p_request_id: container.dataset.notesId })).data || []) : [];
+    // Attachments are private: a 10-minute signed link, only for support readers.
+    let attachmentUrl = null;
+    if (isSupport && result.data?.has_attachment) {
+      const file = await supabase.rpc('admin_support_attachment', { p_request_id: container.dataset.notesId });
+      if (!file.error && file.data?.path) {
+        const signed = await supabase.storage.from('support-attachments').createSignedUrl(file.data.path, 600, { download: file.data.file_name });
+        attachmentUrl = signed.error ? null : signed.data?.signedUrl || null;
+      }
+    }
     const canReply = isSupport && permissions.includes('support.manage') && result.data?.status !== 'closed';
-    body.innerHTML = `${isSupport ? `${supportContextMarkup(result.data, esc)}${supportRepliesMarkup(replies, esc)}${canReply ? supportReplyFormMarkup(container.dataset.notesId, esc) : ''}` : ''}<h3 class="admin-notes-heading">Internal notes</h3>${notesListMarkup(notes, esc)}${canWrite ? noteFormMarkup(container.dataset.notesLazy, container.dataset.notesId, esc) : ''}<p class="sr-only" role="status" data-notes-status></p>`;
+    body.innerHTML = `${isSupport ? `${supportContextMarkup(result.data, esc, attachmentUrl)}${supportRepliesMarkup(replies, esc)}${canReply ? supportReplyFormMarkup(container.dataset.notesId, esc) : ''}` : ''}<h3 class="admin-notes-heading">Internal notes</h3>${notesListMarkup(notes, esc)}${canWrite ? noteFormMarkup(container.dataset.notesLazy, container.dataset.notesId, esc) : ''}<p class="sr-only" role="status" data-notes-status></p>`;
     const form = body.querySelector('.admin-note-form');
     if (form) bindForm(form, container);
     body.querySelector('.admin-support-reply-form')?.addEventListener('submit', (event) => {
@@ -275,13 +285,14 @@ export function lazyNotesMarkup(subjectType, subjectId, esc) {
   return `<details class="admin-inline-notes" data-notes-lazy="${esc(subjectType)}" data-notes-id="${esc(subjectId)}"><summary>${summary}</summary><div data-notes-body><p class="admin-notes-empty">Loading…</p></div></details>`;
 }
 
-function supportContextMarkup(request, esc) {
+function supportContextMarkup(request, esc, attachmentUrl = null) {
   if (!request) return '';
   const requester = request.requester || {};
   return `<div class="admin-support-context">
       <p class="admin-support-from">From ${requester.id ? link(adminCanonicalPath('users', requester.id), esc(requester.name || requester.email || 'member'), esc) : 'a member'}${requester.email ? ` · ${esc(requester.email)}` : ''}${requester.role ? ` · ${esc(words(requester.role))}` : ''}</p>
       <blockquote>${esc(request.description || '')}</blockquote>
-      <small>${esc(words(request.category))}${request.related_type ? ` · about a ${esc(request.related_type)}${request.related_reference ? ` (${esc(request.related_reference)})` : ''}` : ''}${request.has_attachment ? ' · has an attachment' : ''} · ${request.assigned_to ? `assigned to ${esc(request.assigned_to)}` : 'unassigned'}</small>
+      <small>${esc(words(request.category))}${request.related_type ? ` · about a ${esc(request.related_type)}${request.related_reference ? ` (${esc(request.related_reference)})` : ''}` : ''} · ${request.assigned_to ? `assigned to ${esc(request.assigned_to)}` : 'unassigned'}</small>
+      ${request.has_attachment ? (attachmentUrl ? `<p><a class="admin-quick-link" href="${esc(attachmentUrl)}" target="_blank" rel="noopener noreferrer" data-support-attachment-link>Download the attachment</a> <small>(link valid for 10 minutes)</small></p>` : '<p class="admin-notes-empty">The attachment could not be opened. Check that your role can read support requests.</p>') : ''}
     </div>`;
 }
 
@@ -330,8 +341,8 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
     can.audit ? link(adminCanonicalPath('audit', null, { user: profile.id }), 'Full activity history', esc, 'admin-quick-link') : '',
   ].filter(Boolean).join('');
 
-  const accessForm = can.restrict && isMember ? (profile.account_status === 'suspended'
-    ? `<details class="admin-action-box"><summary>Reinstate account</summary><form class="admin-form" id="admin-360-access" data-access-status="active"><p>The member can use GoWorkora again and is told in the app and by email. The internal reason is not shared with them.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: identity confirmed with the member by email."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit">Reinstate account</button></form></details>`
+  const accessForm = can.restrict && isMember ? (['suspended', 'deactivated'].includes(profile.account_status)
+    ? `<details class="admin-action-box"><summary>${profile.account_status === 'deactivated' ? 'Reactivate account' : 'Reinstate account'}</summary><form class="admin-form" id="admin-360-access" data-access-status="active"><p>The member can use GoWorkora again and is told in the app and by email. The internal reason is not shared with them.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: identity confirmed with the member by email."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit">Reinstate account</button></form></details>`
     : `<details class="admin-action-box"><summary>Suspend account</summary><form class="admin-form" id="admin-360-access" data-access-status="suspended"><p>The member keeps their data but cannot post, apply, message or pay until an administrator reinstates them. They are told in the app and by email, in neutral words; the internal reason is not shared.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: repeated off-platform payment requests reported by two clients."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit" class="admin-danger-button">Suspend account</button></form></details>`) : '';
   const noticeForm = can.notify && isMember ? `<details class="admin-action-box"><summary>Send a notice</summary><form class="admin-form" id="admin-360-notice"><p>Appears in the member's notifications and is emailed to them, signed "GoWorkora".</p><label>Title<input name="title" required minlength="3" maxlength="120" placeholder="About your recent job post"></label><label>Message<textarea name="body" required minlength="10" maxlength="2000" rows="4"></textarea></label><label>Internal reason (not shown to the member)<input name="reason" required minlength="10" maxlength="500" placeholder="Why this notice is being sent"></label><button type="submit">Send notice</button></form></details>` : '';
   const sparksForm = can.credits && profile.role === 'freelancer' ? `<details class="admin-action-box"><summary>Add GoSparks</summary><form class="admin-form" id="admin-360-sparks"><p>GoSparks are added through the credit ledger. Large amounts wait for a second administrator. To take GoSparks back, reverse an entry on the Credits page.</p><label>GoSparks to add<input name="amount" type="number" min="1" max="1000" step="1" required inputmode="numeric"></label><label>Reason code<select name="reason_code"><option value="service_adjustment">Service adjustment</option><option value="goodwill">Goodwill</option><option value="beta_reward">Beta reward</option><option value="refund_application">Refund for an application</option></select></label><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000"></textarea></label><button type="submit">Add GoSparks</button></form></details>` : '';

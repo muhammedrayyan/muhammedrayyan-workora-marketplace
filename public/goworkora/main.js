@@ -48,11 +48,11 @@
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=jobs-fixes-20261126b';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=messaging-fixes-20261126b';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=admin-live-20261126';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=admin-live-20261126b';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=admin-live-20261126';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=admin-live-20261126b';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=site-video-20261125';
-    import { renderAccountPage } from './pages/account-pages.js?v=qa-fixes-20261126';
+    import { renderAccountPage } from './pages/account-pages.js?v=admin-live-20261126b';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=messaging-fixes-20261126b';
@@ -122,6 +122,7 @@
       user
       && profile
       && profile.account_status==='active'
+      && !profile.access_locked
       && profile.email_verified_at
       && user.email_confirmed_at
     );
@@ -186,12 +187,15 @@
       if(!error&&data){
         // Optional columns are read separately so an older database never blocks sign-in.
         // Approval state only drives badges here; the database enforces every lock.
-        const [optionalDemo,optionalReview]=await Promise.all([
+        const [optionalDemo,optionalReview,access]=await Promise.all([
           supabase.from('profiles').select('is_demo').eq('id',user.id).maybeSingle(),
           supabase.from('profiles').select('profile_review_status, profile_review_reasons, profile_review_note, profile_review_submitted_at').eq('id',user.id).maybeSingle(),
+          // A login lock or full restriction keeps the member on the restricted page.
+          supabase.rpc('my_account_access'),
         ]);
         demoFlag=!optionalDemo.error&&optionalDemo.data?.is_demo===true;
         if(!optionalReview.error&&optionalReview.data)review=optionalReview.data;
+        if(!access.error&&access.data?.locked)review={...review,access_locked:true,lock_ends_at:access.data.lock_ends_at||null};
       }
       const profileData=data?{...data,...review,is_demo:demoFlag}:data;
       const profile=profileData&&isTrustedRole(profileData.role)?profileData:null,role=profile?.role||'';
@@ -211,7 +215,7 @@
         renderAuth();return{role:'',complete:false,authorized:false,restrictedPath:'/app/access-denied'}
       }
       if(!profileHasVerifiedActiveAccess(profile,user)){
-        const suspended=profile.account_status==='suspended';
+        const suspended=['suspended','deactivated'].includes(profile.account_status)||Boolean(profile.access_locked);
         authStep='complete';authErrorKind=suspended?'account_suspended':'account_not_active';
         authError=suspended?'This account is currently unavailable. Contact GoWorkora support for help.':'Your verified active profile is required before protected areas can open. Contact GoWorkora support if this persists.';
         const restrictedPath=suspended?'/app/restricted':'/app/access-denied';
@@ -563,7 +567,7 @@
       if(!currentUser)return '';
       if(needsRoleChoice())return '/app/onboarding';
       if(!currentProfile)return '/app/access-denied';
-      if(!profileHasVerifiedActiveAccess())return currentProfile.account_status==='suspended'?'/app/restricted':'/app/access-denied';
+      if(!profileHasVerifiedActiveAccess())return ['suspended','deactivated'].includes(currentProfile.account_status)||currentProfile.access_locked?'/app/restricted':'/app/access-denied';
       const role=currentRole();
       return role?postAuthenticationPath(role,role==='admin'||Boolean(currentProfile.onboarding_completed)):'';
     }
@@ -599,7 +603,7 @@
           if(!accountStateSafe){navigateCanonical('/app/onboarding',true);return}
         }
         if(!currentProfile&&!accountStateSafe){renderAccessDenied();return}
-        if(!profileHasVerifiedActiveAccess()&&!accountStateSafe){navigateCanonical(currentProfile?.account_status==='suspended'?'/app/restricted':'/app/access-denied',true);return}
+        if(!profileHasVerifiedActiveAccess()&&!accountStateSafe){navigateCanonical(['suspended','deactivated'].includes(currentProfile?.account_status)||currentProfile?.access_locked?'/app/restricted':'/app/access-denied',true);return}
         if(match.pathname.startsWith('/app/admin')&&role!=='admin'){
           await supabase.rpc('record_admin_access_attempt',{p_context:'admin_route'});
           renderAccessDenied();
@@ -634,7 +638,7 @@
       const accountPages=new Set(['/app/client','/app/freelancer','/app/company','/app/company/members','/app/settings','/app/settings/account','/app/settings/security','/app/settings/notifications','/app/settings/privacy','/app/settings/billing','/app/settings/payouts','/app/gosparks','/app/reports','/app/reports/transactions','/app/reports/invoices','/app/work-diary','/app/support','/app/restricted','/app/access-denied']);
       if(accountPages.has(match.pathname)||(match.pathname==='/app/profile'&&currentRole()==='admin')){
         clearExperiences();setChrome('static');
-        await renderAccountPage({root:publicRoute,supabase,user:currentUser,profile:currentProfile,role:currentRole(),path:match.pathname,search:match.search,accountStatus:currentProfile?.account_status||null,onNavigate:navigateCanonical,onSignOut:signOut});
+        await renderAccountPage({root:publicRoute,supabase,user:currentUser,profile:currentProfile,role:currentRole(),path:match.pathname,search:match.search,accountStatus:currentProfile?.access_locked&&currentProfile?.account_status==='active'?'locked':currentProfile?.account_status||null,lockEndsAt:currentProfile?.lock_ends_at||null,onNavigate:navigateCanonical,onSignOut:signOut});
         if((match.pathname==='/app/client'||match.pathname==='/app/freelancer')&&locationRoute().split('?')[0]===match.pathname)injectReviewBanner();
         return
       }

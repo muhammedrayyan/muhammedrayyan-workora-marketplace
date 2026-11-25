@@ -376,6 +376,78 @@ member. Erasing their personal data is still done by the trusted data tooling.
 A deactivated member can no longer read in-app notifications, so they receive
 the completion notice by email.
 
+## Round 5 fixes (live-verification QA, 26 November 2026)
+
+Migration `20261126210000_admin_round5_fixes.sql`.
+
+- **F-1 Disputes routing.** `#admin/disputes` used to match the member
+  disputes branch in `parseTrustAdminRoute`, so the member page opened instead
+  of the Control Centre queue. Control Centre routes that share a name with a
+  member page now resolve to `admin-*`. The admin queue opens from the nav, a
+  direct URL or a reload, and "← Dispute queue" returns to it. No other
+  section name collides; a test checks every section.
+- **F-2 Enquiries** (`/app/admin/enquiries`, needs `support.read`).
+  - Contact-form messages appear in an inbox with a Today card, a nav badge
+    and live updates. Admins are notified of new ones
+    (`admin_enquiry_received`).
+  - Statuses: new, in progress, replied, closed, spam. Internal notes are
+    supported.
+  - Replies (`admin_reply_enquiry`): a member gets the reply in the app and
+    by email. A visitor's reply is recorded and opens a prepared email in the
+    administrator's mail app; there is no server-side mail path for
+    non-members.
+  - A safety enquiry can become a `user_reports` safety report
+    (`admin_convert_enquiry_to_report`, needs `trust.manage`).
+- **F-2 Safety reports** (`admin_safety_reports`).
+  - Each case shows the reported account (with User 360 link, status and
+    other open reports), the reported job (status and moderation) or a linked
+    message, and the reporter.
+  - Actions: triage, investigate, resolve, dismiss; warn the account (a
+    member notice); restrict it in User 360; hide the job (the client is
+    told). The reporter is told the outcome by the existing trigger.
+  - Reports about profiles and jobs from member actions use the same queue.
+- **F-3 Support attachments.** Admins with `support.read` can download them
+  through a 10-minute signed link. This uses the storage policy
+  `support_attachments_support_admin_select` and `admin_support_attachment`.
+- **F-4 Deactivated accounts.**
+  - `profiles.account_status` now also allows `deactivated`. The check
+    constraint was extended; no column changed.
+  - Completing an account request sets `deactivated`, not `suspended`.
+  - Anything but `active` still means no access (`current_active_user`).
+  - The app sends deactivated members to the restricted page with
+    deactivation wording.
+  - Users can be filtered by Deactivated. The Today suspensions card counts
+    only suspended accounts.
+  - User 360 offers "Reactivate account", and `admin_set_account_access`
+    accepts deactivated as well as suspended.
+- **F-5 Restrictions.**
+  - A login lock or full-account restriction now keeps the member on the
+    restricted page. The app reads `my_account_access()`, and the page
+    explains the lock and when it ends.
+  - Members are told when a restriction starts or ends
+    (`notify_member_of_restriction`), in neutral words and never with the
+    internal reason.
+  - An optional message to the member can be added, through
+    `admin_restrict_account` / `admin_release_account_restriction`.
+- **F-6 Credits.**
+  - Members are told when credits or GoSparks are added or reversed
+    (`notify_member_of_credit`).
+  - GoSparks credits of 500 or more now need a second approver. This is the
+    platform setting `admin.gosparks_approval_threshold`; money credits keep
+    `admin.credit_approval_threshold_minor`.
+- **F-7 Clear confirm flows.** "Create reversal…" (Credits) and "Release this
+  restriction…" (User 360) open a short explanation, then a confirm button,
+  then the reason dialog.
+- **F-9 Counts.**
+  - Today "Companies to verify" and the Companies "Not verified" tab use the
+    same definition: not archived, unverified or pending, not demo.
+  - Approvals tabs say how many demo accounts each count includes.
+  - The delivery card's headline counts failed items, plus waiting ones when
+    the queue is stalled.
+- **F-10 Company decisions.** Verify and reject accept an optional message to
+  the company owner (`admin_set_company_verification`). It goes into the
+  owner's notice; the internal reason stays in the audit history.
+
 ## Data and privacy boundaries
 
 - Passwords, OTPs, MFA secrets, session tokens, service keys, raw payment

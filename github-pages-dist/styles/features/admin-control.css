@@ -2221,3 +2221,15 @@ html body .admin-control .admin-support-reply-form select { background: var(--nx
 html body .admin-control .admin-sidebar nav a { grid-template-columns: 24px minmax(0, 1fr) auto; }
 html body .admin-control .admin-sidebar nav a > span.admin-nav-badge { color: var(--ws-accent-text); font-size: 11px; justify-self: end; }
 html body .admin-control .admin-sidebar nav a > span.admin-nav-badge.is-overdue { color: var(--nx-danger); }
+
+/* Round 5: confirm boxes, demo counts, enquiries, safety reports. */
+html body .admin-control .admin-confirm-box { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm); margin-top: 8px; padding: 4px 12px 12px; }
+html body .admin-control .admin-confirm-box > summary { cursor: pointer; }
+html body .admin-control .admin-confirm-box p { color: var(--ws-text-muted); font-size: 13px; margin: 8px 0; }
+html body .admin-control .admin-confirm-box button { border-radius: 11px; font-weight: 700; min-height: 40px; padding: 8px 14px; }
+html body .admin-control .admin-tab-demo { color: var(--ws-text-muted); font-size: 11px; margin-left: 6px; }
+html body .admin-control .admin-enquiry.is-safety { box-shadow: inset 3px 0 0 var(--nx-danger); }
+html body .admin-control .admin-enquiry-reply { border-top: 1px solid var(--nx-line); padding-top: 12px; }
+html body .admin-control .admin-safety-report .admin-row-actions,
+html body .admin-control .admin-enquiry .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-reason-dialog #admin-reason-dialog-message { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 11px; box-sizing: border-box; color: var(--nx-text); font: inherit; min-height: 80px; padding: 11px 13px; resize: vertical; width: 100%; }

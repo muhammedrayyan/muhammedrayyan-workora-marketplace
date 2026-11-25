@@ -1,6 +1,8 @@
 // Asks for the audit reason right where the action happens: a small modal
 // opened by the button that was pressed, instead of a shared field at the top
 // of the page. Resolves to the trimmed reason, or null when cancelled.
+// With withMemberMessage the dialog also asks for a message to the member
+// (sent to them; the reason is not) and resolves to { reason, memberMessage }.
 
 export const MIN_REASON_LENGTH = 10;
 export const MAX_REASON_LENGTH = 1000;
@@ -15,12 +17,14 @@ export function validateActionReason(value) {
 const escapeText = (value) => String(value ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-export function reasonDialogMarkup({ title, detail = '', confirm = 'Confirm', danger = false } = {}) {
+export function reasonDialogMarkup({ title, detail = '', confirm = 'Confirm', danger = false, withMemberMessage = false, memberMessageLabel = 'Message to the member (optional)', memberMessageRequired = false } = {}) {
   return `<form method="dialog" class="admin-reason-dialog-form" novalidate>
       <h2 id="admin-reason-dialog-title">${escapeText(title || 'Confirm this action')}</h2>
       ${detail ? `<p id="admin-reason-dialog-detail">${escapeText(detail)}</p>` : ''}
       <label for="admin-reason-dialog-input">Reason (recorded in the audit history)</label>
       <textarea id="admin-reason-dialog-input" name="reason" rows="3" minlength="${MIN_REASON_LENGTH}" maxlength="${MAX_REASON_LENGTH}" required aria-describedby="admin-reason-dialog-error" placeholder="Why is this needed? Other administrators will read this."></textarea>
+      ${withMemberMessage ? `<label for="admin-reason-dialog-message">${escapeText(memberMessageLabel)}</label>
+      <textarea id="admin-reason-dialog-message" name="member_message" rows="3" maxlength="1000" ${memberMessageRequired ? 'required' : ''} placeholder="The member receives this. Keep it neutral and clear."></textarea>` : ''}
       <p class="admin-reason-dialog-error" id="admin-reason-dialog-error" role="alert"></p>
       <div class="admin-reason-dialog-actions">
         <button type="button" value="cancel" data-reason-cancel>Cancel</button>
@@ -39,7 +43,8 @@ export function requestActionReason(options = {}) {
     dialog.innerHTML = reasonDialogMarkup(options);
     // The Control Centre stylesheet only applies inside .admin-control.
     (document.querySelector('.admin-control') || document.body).append(dialog);
-    const input = dialog.querySelector('textarea');
+    const input = dialog.querySelector('#admin-reason-dialog-input');
+    const messageInput = dialog.querySelector('#admin-reason-dialog-message');
     const error = dialog.querySelector('.admin-reason-dialog-error');
     let settled = false;
     const finish = (value) => {
@@ -59,6 +64,17 @@ export function requestActionReason(options = {}) {
         error.textContent = problem;
         input.setAttribute('aria-invalid', 'true');
         input.focus();
+        return;
+      }
+      if (messageInput) {
+        const memberMessage = messageInput.value.trim();
+        if (options.memberMessageRequired && memberMessage.length < 5) {
+          error.textContent = 'Write the message to the member.';
+          messageInput.setAttribute('aria-invalid', 'true');
+          messageInput.focus();
+          return;
+        }
+        finish({ reason: input.value.trim(), memberMessage });
         return;
       }
       finish(input.value.trim());

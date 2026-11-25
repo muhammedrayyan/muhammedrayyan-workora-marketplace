@@ -31,6 +31,7 @@ export const ADMIN_SECTIONS = [
   { key: 'disputes', label: 'Disputes', group: 'trust', permission: 'trust.read', icon: '⚖' },
   { key: 'reports', label: 'Safety reports', group: 'trust', permission: 'trust.read', icon: '!' },
   { key: 'support', label: 'Support queue', group: 'trust', permission: 'support.read', icon: '?' },
+  { key: 'enquiries', label: 'Enquiries', group: 'trust', permission: 'support.read', icon: '@' },
   { key: 'financials', label: 'Financials', group: 'finance', permission: 'finance.read', icon: '∑' },
   { key: 'payments', label: 'Payments', group: 'finance', permission: 'finance.read', icon: '$' },
   { key: 'invoices', label: 'Invoices', group: 'finance', permission: 'finance.read', icon: '▧' },
@@ -294,6 +295,7 @@ export const TRIAGE_QUEUES = [
   { key: 'disputes', label: 'Disputes awaiting a decision', section: 'disputes', overdue: 'open 5+ days', empty: 'No disputes are waiting for a decision.', link: (item) => adminCanonicalPath('disputes', item.id) },
   { key: 'reports', label: 'Safety reports', section: 'reports', overdue: 'not triaged after a day', empty: 'No open safety reports.', link: (item) => adminCanonicalPath('reports', null, { q: item.id }) },
   { key: 'messages', label: 'Reported messages', section: 'messages', overdue: 'not reviewed after a day', empty: 'No reported messages.', link: (item) => adminCanonicalPath('messages', null, { q: item.id }) },
+  { key: 'enquiries', label: 'Contact-form enquiries', section: 'enquiries', overdue: 'not answered after a working day', empty: 'Every enquiry has an answer.', link: () => adminCanonicalPath('enquiries') },
   { key: 'talent-requests', label: 'New talent requests', section: 'talent-requests', overdue: 'not contacted after a working day', empty: 'Every visitor request has been contacted.', link: (item) => adminCanonicalPath('talent-requests', null, { q: item.ref || item.title }) },
   { key: 'contracts', label: 'Stuck contracts', section: 'contracts', overdue: 'need a nudge', empty: 'Every contract is moving.', link: (item) => adminCanonicalPath('contracts', null, { q: item.id }) },
   { key: 'payments', label: 'Payment problems', section: 'payments', overdue: 'failed or stuck over 1 hour', empty: 'No failed payments and nothing stuck in processing.', link: (item) => adminCanonicalPath('payments', null, { q: item.id }) },
@@ -572,7 +574,7 @@ export const COMPANY_VIEWS = [
 
 // Nav badges: which Today queue's count each navigation item shows.
 export const NAV_BADGE_QUEUES = {
-  approvals: 'approvals', 'account-requests': 'account-requests', support: 'support', disputes: 'disputes',
+  approvals: 'approvals', 'account-requests': 'account-requests', support: 'support', enquiries: 'enquiries', disputes: 'disputes',
   reports: 'reports', messages: 'messages', 'talent-requests': 'talent-requests', credits: 'credits',
   companies: 'companies', contracts: 'contracts', payments: 'payments', system: 'delivery', 'admin-team': 'admin-team',
 };
