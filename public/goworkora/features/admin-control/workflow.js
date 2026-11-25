@@ -198,8 +198,10 @@ export function compactAdminValue(value) {
   return text;
 }
 
+// The record's own id comes first: a support request also carries the
+// member's user_id, and its actions must target the request, not the member.
 export function rowIdentity(row = {}) {
-  return row.user_id || row.id || row.flag_key || row.key || '';
+  return row.id || row.user_id || row.flag_key || row.key || '';
 }
 
 export function resourceActionOptions(section, row = {}) {

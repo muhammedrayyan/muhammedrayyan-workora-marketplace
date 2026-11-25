@@ -41,6 +41,9 @@ let mountGeneration = 0;
 let pendingHighRiskAction = null;
 const PENDING_HIGH_RISK_TTL_MS = 10 * 60 * 1000;
 let returnToPending = null;
+// A confirmation raised just before the Control Centre navigates (for example
+// "Profile approved" before the next profile opens) survives the remount.
+let pendingAdminNotice = '';
 const EVIDENCE_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','image/jpeg','image/png','image/webp']);
 const EVIDENCE_EXTENSIONS = new Set(['pdf','doc','docx','txt','jpg','jpeg','png','webp']);
 
@@ -526,6 +529,7 @@ async function renderCurrent() {
     });
     if (state.adminControlView.redirect) { state.onNavigate(state.adminControlView.redirect, true); return; }
     shell(adminControlMarkup({ route: adminRoute, view: state.adminControlView, esc }));
+    pendingAdminNotice = '';
     bindAdminControl({
       route: adminRoute,
       view: state.adminControlView,
@@ -537,7 +541,7 @@ async function renderCurrent() {
       },
       onHighRisk: (action) => runHighRiskAdminAction(action, adminCanonicalPath(adminRoute.section, adminRoute.id)),
       onError: (message) => { state.error = message; void renderCurrent(); },
-      onNotice: (message) => { state.notice = message; state.error = ''; },
+      onNotice: (message) => { state.notice = message; state.error = ''; pendingAdminNotice = message; },
       esc,
     });
   } catch (error) {
@@ -583,7 +587,7 @@ export async function mountTrustAdminExperience({
     contracts: [],
     reviews: [],
     disputes: [],
-    notice: '',
+    notice: pendingAdminNotice,
     error: '',
     admin: null,
     adminControlView: null,

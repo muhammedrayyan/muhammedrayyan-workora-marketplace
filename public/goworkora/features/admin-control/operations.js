@@ -97,7 +97,7 @@ export function renderTriageBoard(triage, esc, now = new Date()) {
       </header>
       <p class="admin-triage-meta">${late ? `<span class="admin-status negative">${esc(String(late))} ${esc(definition.overdue)}</span>` : ''}${queue.oldest_at && count ? `<span>Oldest waiting ${esc(waitingLabel(queue.oldest_at, now))}</span>` : ''}${extra.map((entry) => `<span>${esc(entry)}</span>`).join('')}</p>
       ${count ? `<ul class="admin-triage-items">${items}</ul>` : `<p class="admin-triage-clear">${esc(definition.empty)}</p>`}
-      ${link(queuePath, `Open ${esc(definition.label.toLowerCase())} →`, esc, 'admin-triage-open')}
+      ${link(queuePath, `Open the queue<span class="sr-only"> for ${esc(definition.label.toLowerCase())}</span> →`, esc, 'admin-triage-open')}
     </article>`;
   }).join('');
   return `<section class="admin-today" aria-labelledby="admin-today-heading">

@@ -12,6 +12,7 @@ import {
   groupActivityByDay,
   orderTriageQueues,
   reviewSlaState,
+  rowIdentity,
   validateAdminNote,
   validateAdminNotice,
   waitingLabel,
@@ -203,6 +204,12 @@ test("the activity feed renders names, reasons and safe filters", () => {
   assert.match(html, /<del>active<\/del> → <ins>suspended<\/ins>/);
   assert.match(html, /option value="user" selected/);
   assert.match(html, /view=raw/);
+});
+
+test("support actions target the request, not the member who sent it", () => {
+  assert.equal(rowIdentity({ id: OTHER, user_id: USER, reference_code: "GW-1" }), OTHER);
+  assert.equal(rowIdentity({ user_id: USER }), USER);
+  assert.equal(rowIdentity({ flag_key: "beta" }), "beta");
 });
 
 test("notes and notices are validated before they are sent", () => {
