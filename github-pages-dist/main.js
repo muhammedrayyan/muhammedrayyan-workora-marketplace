@@ -71,6 +71,8 @@
     document.documentElement.style.setProperty('--otp-length',String(OTP_LENGTH));
     function toast(text){const el=document.querySelector('#toast');el.textContent='✓  '+text;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
 
+    // The header's sign-out label tracks sign-out only, not other auth work.
+    let signingOut=false;
     let currentUser=null,currentProfile=null,authMode='signup',authStep='email',authEmail='',authCode='',authError='',authErrorKind='',authNotice='',authBusy=false,authReady=false,lastCodeSentAt=0,verificationSucceeded=false,verificationSubmitting=false,lastAutoSubmittedCode='',otpSecurityStorageKey='',otpClientSecurityState=normalizeOtpSecurityState(null);
     // A verified email without a profile still has to choose Freelancer or Client.
     let profileMissing=false,roleChoiceSelection='',roleChoiceBusy=false,roleChoiceError='',roleChoiceCompanyInvites={user:'',list:[]};
@@ -149,7 +151,7 @@
       document.body.classList.toggle('goworkora-freelancer-session',Boolean(authReady&&currentUser&&currentRole()==='freelancer'));
       if(!authReady){login.style.display='none';join.textContent='Checking session…';join.disabled=true;signout.hidden=true;mobileAuth.innerHTML='<button class="btn btn-outline" type="button" disabled>Checking session…</button>';return}
       join.disabled=false;
-      if(currentUser){login.style.display='none';join.innerHTML=`<span class="account-dot">✓</span>Dashboard`;join.dataset.dashboard='true';delete join.dataset.modal;signout.hidden=false;signout.disabled=authBusy;signout.textContent=authBusy?'Signing out…':'Sign out';mobileAuth.innerHTML='<button class="btn btn-dark" type="button" data-dashboard="true">Dashboard</button><button class="btn btn-outline" type="button" data-signout="true">Sign out</button>'}
+      if(currentUser){login.style.display='none';join.innerHTML=`<span class="account-dot">✓</span>Dashboard`;join.dataset.dashboard='true';delete join.dataset.modal;signout.hidden=false;signout.disabled=signingOut;signout.textContent=signingOut?'Signing out…':'Sign out';mobileAuth.innerHTML='<button class="btn btn-dark" type="button" data-dashboard="true">Dashboard</button><button class="btn btn-outline" type="button" data-signout="true">Sign out</button>'}
       else{login.style.display='';login.textContent='Log In';login.dataset.modal='login';delete login.dataset.dashboard;join.textContent='Sign Up';join.dataset.modal='signup';delete join.dataset.dashboard;signout.hidden=true;signout.disabled=false;signout.textContent='Sign out';mobileAuth.innerHTML='<button class="btn btn-outline" type="button" data-modal="login">Log In</button><button class="btn btn-dark" type="button" data-modal="signup">Sign Up</button>'}
       bindDynamic();
     }
@@ -291,7 +293,7 @@
     }
 
 
-    async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);refreshWorkspaceTopbar('/');unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
+    async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;signingOut=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;signingOut=false;updateAccountHeader();authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);refreshWorkspaceTopbar('/');unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();signingOut=false;updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
 
     function bindOtpInputs(){
       const inputs=[...document.querySelectorAll('[data-otp-index]')];
