@@ -48,9 +48,9 @@
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=jobs-fixes-20261126b';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=messaging-fixes-20261126b';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=ops-console-20261126c';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=admin-live-20261126';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=jobs-fixes-20261126b';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=admin-live-20261126';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=site-video-20261125';
     import { renderAccountPage } from './pages/account-pages.js?v=qa-fixes-20261126';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';

@@ -100,6 +100,12 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
       queue.unanswered ? `${queue.unanswered} not picked up yet` : '',
       queue.unassigned ? `${queue.unassigned} unassigned` : '',
       queue.stuck ? `${queue.stuck} stuck in processing` : '',
+      queue.resubmissions ? `${queue.resubmissions} resubmitted` : '',
+      queue.blocked ? `${queue.blocked} waiting on open contracts` : '',
+      queue.duplicates ? `${queue.duplicates} possible duplicates` : '',
+      queue.suspended ? `${queue.suspended} suspended` : '',
+      queue.stalled ? 'delivery stalled' : '',
+      queue.waiting ? `${queue.waiting} emails waiting` : '',
       queue.failed ? `${queue.failed} failed` : '',
       queue.failed_webhooks ? `${queue.failed_webhooks} provider events failed` : '',
     ].filter(Boolean);
@@ -218,9 +224,25 @@ export function bindNotes({ supabase, permissions, onHighRisk, onReload, onNotic
       return;
     }
     const notes = isSupport ? result.data?.notes || [] : result.data || [];
-    body.innerHTML = `${isSupport ? supportContextMarkup(result.data, esc) : ''}<h3 class="admin-notes-heading">Internal notes</h3>${notesListMarkup(notes, esc)}${canWrite ? noteFormMarkup(container.dataset.notesLazy, container.dataset.notesId, esc) : ''}<p class="sr-only" role="status" data-notes-status></p>`;
+    const replies = isSupport ? ((await supabase.rpc('admin_support_replies', { p_request_id: container.dataset.notesId })).data || []) : [];
+    const canReply = isSupport && permissions.includes('support.manage') && result.data?.status !== 'closed';
+    body.innerHTML = `${isSupport ? `${supportContextMarkup(result.data, esc)}${supportRepliesMarkup(replies, esc)}${canReply ? supportReplyFormMarkup(container.dataset.notesId, esc) : ''}` : ''}<h3 class="admin-notes-heading">Internal notes</h3>${notesListMarkup(notes, esc)}${canWrite ? noteFormMarkup(container.dataset.notesLazy, container.dataset.notesId, esc) : ''}<p class="sr-only" role="status" data-notes-status></p>`;
     const form = body.querySelector('.admin-note-form');
     if (form) bindForm(form, container);
+    body.querySelector('.admin-support-reply-form')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const message = String(data.get('message') || '').trim();
+      if (message.length < 2) return onError('Write a reply before sending.');
+      if (message.length > 4000) return onError('Keep the reply under 4,000 characters.');
+      const status = String(data.get('status') || '') || null;
+      void onHighRisk(async () => {
+        const sent = await supabase.rpc('admin_reply_support_request', { p_request_id: container.dataset.notesId, p_message: message, p_status: status });
+        if (sent.error) throw sent.error;
+        onNotice('Reply sent. The member sees it in their notifications and by email.');
+        await onReload();
+      }, 'standard');
+    });
   };
   document.querySelectorAll('.admin-note-form').forEach((form) => {
     if (!form.closest('[data-notes-lazy]')) bindForm(form, null);
@@ -231,6 +253,21 @@ export function bindNotes({ supabase, permissions, onHighRisk, onReload, onNotic
       void loadInto(container);
     }
   }));
+}
+
+export function supportRepliesMarkup(replies = [], esc) {
+  if (!replies.length) return '<p class="admin-notes-empty">No replies sent to the member yet.</p>';
+  return `<h3 class="admin-notes-heading">Replies sent to the member</h3><ol class="admin-notes-list admin-support-replies">${replies.map((reply) => `<li><p>${esc(reply.body)}</p><small>${esc(reply.author_name || 'GoWorkora team')} · <time datetime="${esc(reply.created_at)}">${esc(compactAdminValue(reply.created_at))}</time>${reply.status_after ? ` · status ${esc(String(reply.status_after).replace(/_/g, ' '))}` : ''}</small></li>`).join('')}</ol>`;
+}
+
+export function supportReplyFormMarkup(requestId, esc) {
+  const id = `admin-support-reply-${esc(String(requestId).slice(0, 8))}`;
+  return `<form class="admin-form admin-support-reply-form" data-support-reply="${esc(requestId)}">
+      <label for="${id}">Reply to the member</label>
+      <textarea id="${id}" name="message" required minlength="2" maxlength="4000" rows="3" placeholder="The member receives this in their notifications and by email."></textarea>
+      <label>Then set the request to<select name="status"><option value="">Keep the current status</option><option value="waiting_for_user">Waiting for the member</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label>
+      <button type="submit">Send reply</button>
+    </form>`;
 }
 
 export function lazyNotesMarkup(subjectType, subjectId, esc) {

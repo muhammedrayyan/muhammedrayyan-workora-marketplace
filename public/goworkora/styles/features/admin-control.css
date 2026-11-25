@@ -2197,3 +2197,27 @@ html body .admin-control .admin-system-grid { min-width: 0; }
   html body .admin-control .admin-delivery-tile dd { font-size: 18px; }
   html body .admin-control .admin-delivery-alert { font-size: 14px; }
 }
+
+/* Live Control Centre: nav badges, live indicator, account requests. */
+html body .admin-control .admin-sidebar nav a { position: relative; }
+html body .admin-control .admin-nav-badge { background: var(--nx-accent-soft); border-radius: 999px; color: var(--ws-accent-text); font-family: var(--nx-mono); font-size: 11px; line-height: 1; margin-left: auto; min-width: 22px; padding: 4px 7px; text-align: center; }
+html body .admin-control .admin-nav-badge.is-overdue { background: var(--nx-danger-soft); color: var(--nx-danger); }
+html body .admin-control .admin-commandbar-status { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+html body .admin-control .admin-live-indicator { align-items: center; color: var(--ws-text-muted); display: inline-flex; font-family: var(--nx-mono); font-size: 11px; gap: 6px; letter-spacing: 0.06em; text-transform: uppercase; }
+html body .admin-control .admin-live-indicator::before { background: var(--nx-line-strong); border-radius: 50%; content: ""; height: 8px; width: 8px; }
+html body .admin-control .admin-live-indicator[data-live-status="live"]::before { background: var(--nx-success); box-shadow: 0 0 0 3px var(--nx-success-soft); }
+html body .admin-control .admin-live-indicator[data-live-status="polling"]::before { background: var(--nx-warning); }
+html body .admin-control .admin-live-indicator[data-live-status="pending"] { color: var(--ws-accent-text); }
+html body .admin-control .admin-live-indicator[data-live-status="pending"]::before { background: var(--nx-accent); }
+html body .admin-control .admin-live-refresh { background: var(--nx-accent); border: 1px solid var(--nx-accent); border-radius: 999px; color: var(--nx-accent-ink); font: inherit; font-size: 12px; font-weight: 700; min-height: 32px; padding: 4px 12px; }
+html body .admin-control .admin-live-refresh:focus-visible { outline: 2px solid var(--nx-text); outline-offset: 2px; }
+html body .admin-control .admin-account-reason { border-left: 2px solid var(--nx-line-strong); margin: 0; padding-left: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+html body .admin-control .admin-account-request-form .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .admin-control .admin-support-reply-form { border-top: 1px solid var(--nx-line); margin-top: 12px; padding-top: 12px; }
+html body .admin-control .admin-support-reply-form select { background: var(--nx-panel); border: 1px solid var(--nx-line-strong); border-radius: 11px; color: var(--nx-text); min-height: 44px; padding: 8px 12px; }
+@media (prefers-reduced-motion: reduce) {
+  html body .admin-control .admin-live-indicator[data-live-status="live"]::before { box-shadow: none; }
+}
+html body .admin-control .admin-sidebar nav a { grid-template-columns: 24px minmax(0, 1fr) auto; }
+html body .admin-control .admin-sidebar nav a > span.admin-nav-badge { color: var(--ws-accent-text); font-size: 11px; justify-self: end; }
+html body .admin-control .admin-sidebar nav a > span.admin-nav-badge.is-overdue { color: var(--nx-danger); }

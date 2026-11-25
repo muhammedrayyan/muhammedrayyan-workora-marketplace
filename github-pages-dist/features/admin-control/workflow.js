@@ -15,6 +15,7 @@ export const ADMIN_SECTIONS = [
   { key: 'clients', label: 'Clients', group: 'people', permission: 'users.read', icon: '◫' },
   { key: 'freelancers', label: 'Freelancers', group: 'people', permission: 'users.read', icon: '◇' },
   { key: 'approvals', label: 'Approvals', group: 'people', permission: 'users.review', icon: '✓' },
+  { key: 'account-requests', label: 'Account requests', group: 'people', permission: 'users.read', icon: '⊘' },
   { key: 'view-as', label: 'View as user', group: 'people', permission: 'users.view_as', icon: '◐' },
   { key: 'companies', label: 'Companies', group: 'people', permission: 'companies.read', icon: '▦' },
   { key: 'talent-requests', label: 'Talent requests', group: 'founding', permission: 'founding.read', icon: '✚' },
@@ -297,6 +298,11 @@ export const TRIAGE_QUEUES = [
   { key: 'contracts', label: 'Stuck contracts', section: 'contracts', overdue: 'need a nudge', empty: 'Every contract is moving.', link: (item) => adminCanonicalPath('contracts', null, { q: item.id }) },
   { key: 'payments', label: 'Payment problems', section: 'payments', overdue: 'failed or stuck over 1 hour', empty: 'No failed payments and nothing stuck in processing.', link: (item) => adminCanonicalPath('payments', null, { q: item.id }) },
   { key: 'credits', label: 'Credits awaiting approval', section: 'credits', overdue: 'waiting over a day', empty: 'No credits waiting for a second approver.', link: () => adminCanonicalPath('credits') },
+  { key: 'account-requests', label: 'Account deactivation and deletion', section: 'account-requests', overdue: 'over 2 working days', empty: 'No account requests waiting.', link: () => adminCanonicalPath('account-requests') },
+  { key: 'companies', label: 'Companies to verify', section: 'companies', overdue: 'waiting over 2 working days', empty: 'Every company has a verification decision.', link: (item) => adminCanonicalPath('companies', null, { q: item.title, view: 'unverified' }) },
+  { key: 'restrictions', label: 'Suspensions and ending restrictions', section: 'users', overdue: 'restriction past its end', empty: 'No suspended accounts or restrictions ending this week.', link: (item) => adminCanonicalPath('users', item.id) },
+  { key: 'delivery', label: 'Notification delivery', section: 'system', overdue: 'stalled', empty: 'No failed notifications.', link: () => adminCanonicalPath('system', null, { dstatus: 'failed' }) },
+  { key: 'admin-team', label: 'Administrators without an authenticator', section: 'admin-team', overdue: 'blocked', empty: 'Every administrator can verify.', link: () => adminCanonicalPath('admin-team') },
 ];
 
 // Queues ordered for display: anything overdue first, then anything with
@@ -563,3 +569,20 @@ export function deliveryHealthState(channel = {}, now = Date.now()) {
 export const COMPANY_VIEWS = [
   ['active', 'All active'], ['unverified', 'Not verified'], ['duplicates', 'Possible duplicates'], ['archived', 'Archived'],
 ];
+
+// Nav badges: which Today queue's count each navigation item shows.
+export const NAV_BADGE_QUEUES = {
+  approvals: 'approvals', 'account-requests': 'account-requests', support: 'support', disputes: 'disputes',
+  reports: 'reports', messages: 'messages', 'talent-requests': 'talent-requests', credits: 'credits',
+  companies: 'companies', contracts: 'contracts', payments: 'payments', system: 'delivery', 'admin-team': 'admin-team',
+};
+
+export function navBadgeCounts(triage = {}) {
+  const byKey = new Map((triage?.queues || []).map((queue) => [queue.key, queue]));
+  const badges = {};
+  for (const [section, key] of Object.entries(NAV_BADGE_QUEUES)) {
+    const queue = byKey.get(key);
+    if (queue && Number(queue.count) > 0) badges[section] = { count: Number(queue.count), overdue: Number(queue.overdue) > 0 };
+  }
+  return badges;
+}

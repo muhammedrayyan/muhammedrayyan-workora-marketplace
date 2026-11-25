@@ -30,8 +30,17 @@ import {
   bindAdminControl,
   loadAdminControlView,
   renderAdminControlFailure,
-} from '../admin-control/experience.js?v=ops-console-20261126c';
+} from '../admin-control/experience.js?v=admin-live-20261126';
 import { requestStepUpCode } from '../admin-control/step-up-dialog.js';
+import {
+  captureViewState,
+  createDebouncer,
+  hasInProgressInput,
+  liveIndicatorText,
+  restoreViewState,
+  startAdminLive,
+  trackDirtyForms,
+} from '../admin-control/live.js';
 
 let root = null;
 let state = null;
@@ -49,6 +58,82 @@ let pendingAdminNotice = '';
 // Same for an error from an action that finished while main.js remounted this
 // experience (a fresh authenticator code fires an auth event that remounts).
 let pendingAdminError = '';
+
+// Live Control Centre. One subscription per signed-in administrator survives
+// the remounts main.js does between admin pages; it stops once the page is no
+// longer an admin page.
+let adminLive = null;
+let liveStatus = 'connecting';
+let liveUpdatedAt = null;
+let livePending = false;
+let liveRefreshing = false;
+let liveQueued = false;
+let lastNoticeAt = 0;
+
+function updateLiveIndicator() {
+  const indicator = document.querySelector('#admin-live-indicator');
+  if (!indicator) return;
+  indicator.textContent = liveIndicatorText(liveStatus, liveUpdatedAt, livePending);
+  indicator.dataset.liveStatus = livePending ? 'pending' : liveStatus;
+  const button = document.querySelector('#admin-live-refresh');
+  if (button) button.hidden = !livePending;
+}
+
+async function liveRefresh({ force = false } = {}) {
+  if (!state || !/^#admin(?:\/|\?|$)/.test(String(state.routeHash || ''))) {
+    if (!state) { adminLive?.stop(); adminLive = null; }
+    return;
+  }
+  if (/^#admin\/security(?:\?|$)/.test(String(state.routeHash || ''))) return;
+  if (liveRefreshing) { liveQueued = true; return; }
+  const route = parseAdminControlRoute(state.routeHash);
+  // Never wipe an in-progress decision, and never bounce a sensitive page to
+  // the security screen: offer a refresh instead.
+  if (!force && (hasInProgressInput() || adminSectionStepUpTier(route.section, route.params))) {
+    livePending = true;
+    updateLiveIndicator();
+    return;
+  }
+  liveRefreshing = true;
+  const view = captureViewState();
+  try {
+    if (Date.now() - lastNoticeAt > 8000) { state.notice = ''; pendingAdminNotice = ''; }
+    await renderCurrent();
+    restoreViewState(view);
+    livePending = false;
+  } finally {
+    liveRefreshing = false;
+    updateLiveIndicator();
+  }
+  if (liveQueued) { liveQueued = false; void liveRefresh(); }
+}
+
+const scheduleLiveRefresh = createDebouncer(() => { void liveRefresh(); });
+
+function ensureAdminLive() {
+  const userId = state?.user?.id;
+  if (!userId || !state.supabase?.channel) return;
+  if (adminLive && adminLive.userId === userId) return;
+  adminLive?.stop();
+  liveStatus = 'connecting';
+  adminLive = startAdminLive({
+    supabase: state.supabase,
+    userId,
+    onSignal: (area) => scheduleLiveRefresh(area),
+    onStatus: (status) => { liveStatus = status; updateLiveIndicator(); },
+  });
+}
+
+function afterAdminRender() {
+  trackDirtyForms(document.querySelector('.admin-main'));
+  liveUpdatedAt = Date.now();
+  ensureAdminLive();
+  updateLiveIndicator();
+  document.querySelector('#admin-live-refresh')?.addEventListener('click', () => {
+    livePending = false;
+    void liveRefresh({ force: true });
+  });
+}
 const EVIDENCE_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','image/jpeg','image/png','image/webp']);
 const EVIDENCE_EXTENSIONS = new Set(['pdf','doc','docx','txt','jpg','jpeg','png','webp']);
 
@@ -582,9 +667,10 @@ async function renderCurrent() {
       onHighRisk: (action, tier) => runHighRiskAdminAction(action, adminCanonicalPath(adminRoute.section, adminRoute.id, adminRoute.params), tier),
       // state can be briefly null while main.js remounts after a fresh code.
       onError: (message) => { pendingAdminError = message; if (state) state.error = message; void renderCurrent(); },
-      onNotice: (message) => { pendingAdminNotice = message; pendingAdminError = ''; if (state) { state.notice = message; state.error = ''; } },
+      onNotice: (message) => { lastNoticeAt = Date.now(); pendingAdminNotice = message; pendingAdminError = ''; if (state) { state.notice = message; state.error = ''; } },
       esc,
     });
+    afterAdminRender();
   } catch (error) {
     state.error = safeAdminControlError(error);
     shell(renderAdminControlFailure({

@@ -60,7 +60,7 @@ test("Roles & access and View as user are permission-scoped Control Centre secti
   assert.deepEqual([...ACCESS_SECTIONS].sort(), ["admin-team", "roles", "view-as"]);
   // A custom role only sees what it was given and lands on its first section.
   const lite = ["users.read", "support.read", "audit.read"];
-  assert.deepEqual(permittedAdminSections(lite).map((item) => item.key), ["users", "clients", "freelancers", "support", "audit"]);
+  assert.deepEqual(permittedAdminSections(lite).map((item) => item.key), ["users", "clients", "freelancers", "account-requests", "support", "audit"]);
   assert.equal(adminLandingSection(lite), "users");
   assert.equal(adminLandingSection(["overview.read", "users.read"]), "overview");
   assert.equal(adminLandingSection([]), null);

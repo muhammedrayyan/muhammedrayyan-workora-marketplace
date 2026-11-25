@@ -18,7 +18,9 @@ import {
   hasReferenceIds,
   referenceDestination,
   referenceLabel,
+  navBadgeCounts,
 } from './workflow.js';
+import { bindAccountRequests, loadAccountRequests, renderAccountRequests } from './account-requests.js';
 import { bindCompanies, loadCompanies, renderCompanies } from './companies.js';
 import { bindDelivery, loadDelivery, renderDelivery } from './delivery.js';
 import { loadReviewExtras, reviewExtrasPanels } from './review-detail.js';
@@ -51,6 +53,7 @@ const SECTION_INTROS = {
   users: 'Every account on GoWorkora. Search by name, email or company, then open a person for the full picture and quick actions.',
   clients: 'Client accounts, their companies and hiring activity.',
   freelancers: 'Freelancer accounts, profile status and marketplace visibility.',
+  'account-requests': 'Members who asked to deactivate or delete their account. Review, complete or decline each one; the member is told every time.',
   approvals: 'New client and freelancer profiles waiting for review, oldest first. Approve, ask for changes or decline each one.',
   companies: 'Client companies, verification status and size.',
   'talent-requests': 'What visitors asked for through “Tell us what you need”. Reply by email, then mark each request contacted or closed.',
@@ -288,6 +291,8 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
     payload.delivery = await loadDelivery(supabase, route).catch(() => null);
   } else if (route.section === 'companies' && !route.id) {
     payload = await loadCompanies(supabase, route);
+  } else if (route.section === 'account-requests') {
+    payload = await loadAccountRequests(supabase, route);
   } else if (route.section === 'audit' && route.params?.view !== 'raw') {
     const { area, user } = activityRouteParams(route);
     payload = resultData(await supabase.rpc('admin_activity_feed', {
@@ -309,7 +314,13 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
     })) || { rows: [], total: 0 };
   }
   await loadReferenceLabels(supabase, route, payload);
-  return { context, payload, loadedAt: new Date().toISOString() };
+  // Today counts drive the navigation badges on every page.
+  let triage = route.section === 'overview' ? payload?.triage || null : null;
+  if (!triage && (context.permissions || []).includes('overview.read')) {
+    const result = await supabase.rpc('admin_triage_summary');
+    triage = result.error ? null : result.data;
+  }
+  return { context, payload, triage, loadedAt: new Date().toISOString() };
 }
 
 // Swaps uuid prefixes for names: one admin_reference_labels call per page for
@@ -577,17 +588,22 @@ function pagination(route, total, esc) {
   return `<nav class="admin-pagination" aria-label="Results pagination"><button type="button" data-admin-page="${route.page - 1}" ${route.page <= 1 ? 'disabled' : ''}>← Previous</button><span>Page ${esc(String(route.page))} of ${esc(String(maxPage))}</span><button type="button" data-admin-page="${route.page + 1}" ${route.page >= maxPage ? 'disabled' : ''}>Next →</button></nav>`;
 }
 
-function navMarkup(context, route, esc) {
+function navMarkup(context, route, esc, badges = {}) {
   const permitted = permittedAdminSections(context.permissions || []);
+  const badge = (key) => {
+    const entry = badges[key];
+    if (!entry) return '';
+    return `<span class="admin-nav-badge ${entry.overdue ? 'is-overdue' : ''}" aria-label="${esc(String(entry.count))} waiting${entry.overdue ? ', some overdue' : ''}">${esc(String(entry.count > 99 ? '99+' : entry.count))}</span>`;
+  };
   return ADMIN_NAV_GROUPS.map(([group, label]) => {
     const items = permitted.filter((item) => item.group === group);
     if (!items.length) return '';
-    return `<section><h2>${esc(label)}</h2>${items.map((item) => `<a href="${esc(adminCanonicalPath(item.key))}" data-admin-route="${esc(adminCanonicalPath(item.key))}" class="${route.section === item.key ? 'active' : ''}" aria-current="${route.section === item.key ? 'page' : 'false'}"><span aria-hidden="true">${esc(item.icon)}</span><strong>${esc(item.label)}</strong></a>`).join('')}</section>`;
+    return `<section><h2>${esc(label)}</h2>${items.map((item) => `<a href="${esc(adminCanonicalPath(item.key))}" data-admin-route="${esc(adminCanonicalPath(item.key))}" class="${route.section === item.key ? 'active' : ''}" aria-current="${route.section === item.key ? 'page' : 'false'}"><span aria-hidden="true">${esc(item.icon)}</span><strong>${esc(item.label)}</strong>${badge(item.key)}</a>`).join('')}</section>`;
   }).join('');
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'companies' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'companies' || route.section === 'account-requests' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
   if (route.section === 'audit' && route.params?.view !== 'raw') return '';
   const options = SECTION_STATUS_OPTIONS[route.section];
   const isPeople = ['users', 'clients', 'freelancers'].includes(route.section);
@@ -616,6 +632,7 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (route.section === 'financials') content = renderFinancials({ route, view: view.payload, permissions, esc });
   else if (route.section === 'system') content = `${renderDelivery(view.payload?.delivery, route, esc)}${renderSystem(view.payload, esc)}`;
   else if (route.section === 'companies' && !route.id) content = renderCompanies(view.payload, route, esc);
+  else if (route.section === 'account-requests') content = renderAccountRequests(view.payload, route, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
@@ -625,9 +642,9 @@ export function adminControlMarkup({ route, view, esc }) {
   const detailTitle = route.section === 'financials' ? 'Financials' : route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User 360';
   return `<section class="admin-control" data-admin-section="${esc(route.section)}">
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
-    <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
+    <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc, navBadgeCounts(view.triage || {}))}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
     <main class="admin-main">
-      <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Identity confirmed' : 'Code needed for sensitive areas'}</span></div></header>
+      <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div class="admin-commandbar-status"><span class="admin-live-indicator" id="admin-live-indicator" role="status" aria-live="polite" data-live-status="connecting">Connecting…</span><button type="button" class="admin-live-refresh" id="admin-live-refresh" hidden>Refresh now</button><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Identity confirmed' : 'Code needed for sensitive areas'}</span></div></header>
       <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id && route.section !== 'financials' ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div></section>
       ${filterMarkup(route, esc)}
       <section class="admin-page-content">${content}</section>
@@ -690,6 +707,10 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const form = new FormData(event.currentTarget);
     onNavigate(adminCanonicalPath(route.section, null, { q: form.get('q'), status: form.get('status') }));
   });
+  if (route.section === 'account-requests') {
+    bindAccountRequests({ view, supabase, onReload, onHighRisk, onNotice, onError });
+    return;
+  }
   if (route.section === 'companies' && !route.id) {
     bindCompanies({ route, view, supabase, onNavigate, onReload, onHighRisk, onNotice, onError });
     return;

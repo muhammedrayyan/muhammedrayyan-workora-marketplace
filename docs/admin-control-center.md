@@ -317,6 +317,65 @@ first, with the oldest wait shown on the card.
 
 Migration: `20261126160000_admin_round3_followups.sql`.
 
+## Live Control Centre and complete processes (26 November 2026)
+
+Migration `20261126200000_admin_live_operations.sql`. The full audit, with
+PASS/FIX per section, is in `docs/admin-audit-2026-11-26.md`.
+
+### Real time
+
+- **Signals.** Triggers on 19 source tables write one row to
+  `admin_live_events`: area, record id, time. No member data is stored. The
+  tables are profiles, support, support replies, account requests, disputes,
+  safety and message reports, talent requests, companies and company records,
+  jobs, contracts, payments, credit requests, restrictions, admin team, admin
+  actions, and the email and push queues (status changes only).
+- **Who can read them.** Row-level security lets an administrator read a row
+  only when they hold that area's read permission
+  (`admin_live_area_permission`).
+- **Delivery and clean-up.** The table is in the `supabase_realtime`
+  publication. Rows older than an hour are purged, and a signal can never
+  block the write it describes.
+- **Browser.** The Control Centre subscribes once per administrator
+  (`features/admin-control/live.js`) and debounces signals for 1.2 s. It then
+  reloads the current view and the Today counts that drive the navigation
+  badges, keeping the scroll position and open panels.
+- **Nothing in progress is lost.** If the administrator is typing, has a
+  dialog open, or is on a step-up-protected page, the page shows "New updates
+  · Refresh now" instead of redrawing.
+- **Fallback.** Without realtime, the page polls every 45 s while visible. It
+  also catches up when the tab becomes visible again.
+- **Indicator.** The command bar shows "Live · updated hh:mm",
+  "Auto-refresh" or "New updates".
+
+### Processes that need an administrator
+
+| Process | Queue | Today | Admins told | Member told |
+| --- | --- | --- | --- | --- |
+| Profile submission / resubmission | Approvals | Yes (+ resubmissions) | `admin_profile_submitted` | On every decision |
+| Account deactivation / deletion (`request_account_change`) | **Account requests** (new) | Yes | `admin_account_request` | Review, approve, complete, decline, plus an optional message |
+| Support request | Support | Yes | `admin_support_request` | Status changes, and replies via `admin_reply_support_request` (in-app + email) |
+| Safety report | Safety reports | Yes | `admin_safety_report` | Outcome (existing) |
+| Reported message | Message reports | Yes | `admin_message_report` | Outcome (existing) |
+| Dispute | Disputes | Yes | `admin_dispute_opened` | Every status change, to both parties (existing) |
+| Talent request | Talent requests | Yes | Existing | By email, done by the team |
+| New company / verification | Companies | Yes (+ duplicates) | `admin_company_created` | Verified or rejected |
+| Job moderation | Jobs | — | — | Hidden or visible again |
+| High-value credit | Credits | Yes | `admin_credit_approval` | Credit posted (existing) |
+| Failed or stalled notifications | Outbox | Yes | — | Retry resends |
+| Restrictions ending, suspended accounts | User 360 | Yes | — | Expired restrictions are released every 5 min by `run_scheduled_admin_housekeeping` (cron) |
+| Administrators without an authenticator | Admin team | Yes | — | — |
+| Stuck or failed payments | Payments (read-only) | Yes | — | Out of scope |
+
+Admin notices are capped at 30 per kind per hour. They never block the
+member's own write.
+
+Completing a deletion request deactivates the account now and tells the
+member. Erasing their personal data is still done by the trusted data tooling.
+
+A deactivated member can no longer read in-app notifications, so they receive
+the completion notice by email.
+
 ## Data and privacy boundaries
 
 - Passwords, OTPs, MFA secrets, session tokens, service keys, raw payment

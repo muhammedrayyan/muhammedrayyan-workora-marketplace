@@ -45,6 +45,7 @@ test("administrator navigation is permission-scoped and has no duplicate destina
       "users",
       "clients",
       "freelancers",
+      "account-requests",
       "companies",
       "jobs",
       "proposals",
