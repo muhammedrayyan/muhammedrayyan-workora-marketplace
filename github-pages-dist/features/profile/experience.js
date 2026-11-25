@@ -21,6 +21,7 @@ import { profileApprovalErrorMessage, profileReviewState, reviewReasonGuidance, 
 import { MARKETPLACE_CATEGORIES, canonicalCategory } from '../../shared/categories.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { openTalentContactDialog } from '../messaging/contact.js?v=client-contact-20260730';
+import { mountTalentProfileActions } from '../talent/actions.js?v=jobs-fixes-20261126';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { formatDateRange, profileValueLabel } from '../../shared/profile-format.js?v=profile-fixes-20261126';
 import { primaryTimezoneForCountry } from '../../shared/regions.js?v=profile-fixes-20261126';
@@ -496,7 +497,7 @@ export async function mountPublicFreelancerProfile({supabase,slug,onHome,user,ro
   const ids=(links.data||[]).map(item=>item.skill_id);
   const skills=ids.length?(await supabase.from('skills').select('name').in('id',ids)).data||[]:[];
   const portfolio=await Promise.all((items.data||[]).map(async item=>({...item,url:await signedUrl(supabase,'portfolio-assets',item.image_path)})));
-  const hireAction=role==='client'?'<button class="pe-button gold" id="pe-contact-talent">Message professional</button>':!user?`<a class="pe-button gold" href="/signup/client?returnTo=${encodeURIComponent(`/find-talent/${data.profile_slug}`)}" data-route="/signup/client">Sign up to hire</a>`:'';
+  const hireAction=role==='client'?'<button class="pe-button gold" id="pe-contact-talent">Message professional</button><div id="pe-talent-actions"></div>':!user?`<a class="pe-button gold" href="/signup/client?returnTo=${encodeURIComponent(`/find-talent/${data.profile_slug}`)}" data-route="/signup/client">Sign up to hire</a>`:'';
   const professionalMeta=[
     data.primary_category,
     data.years_experience==null?'':`${Number(data.years_experience)} years experience`,
@@ -511,4 +512,6 @@ export async function mountPublicFreelancerProfile({supabase,slug,onHome,user,ro
   setPageMeta({title:`${publicName} – ${publicTitle}`,description:summary?(summary.length>155?`${summary.slice(0,152).trimEnd()}…`:summary):`${publicName} is a ${publicTitle} on GoWorkora.`,url:profileUrl});
   document.querySelector('#pe-share-profile')?.addEventListener('click',async()=>{const message=await shareProfileLink({url:profileUrl,title:`${publicName} on GoWorkora`});const node=document.querySelector('.pe-share-status');if(node)node.textContent=message});
   document.querySelector('#pe-contact-talent')?.addEventListener('click',()=>openTalentContactDialog({supabase,freelancerUserId:data.user_id,displayName:safePublicDisplayName(data.display_name),professionalTitle:safePublicProfessionalTitle(data.professional_title)}));
+  // Save and Invite, as on Find Talent cards (rendered only for clients who can recruit).
+  void mountTalentProfileActions({supabase,user,role,container:document.querySelector('#pe-talent-actions'),freelancerUserId:data.user_id,displayName:data.display_name});
 }

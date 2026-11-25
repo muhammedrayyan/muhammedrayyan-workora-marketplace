@@ -144,6 +144,7 @@ export function safeTalentError(error, fallback = "Something went wrong. Please 
   const approvalMessage = profileApprovalErrorMessage(error);
   if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
+  if (/already applied to this job/i.test(message)) return "This freelancer has already applied to this job. Review their proposal instead of sending an invitation.";
   if (/active invitation already exists|duplicate key|23505/i.test(message)) return "An active invitation already exists for this freelancer and job.";
   if (/not available for invitation|not available in talent discovery/i.test(message)) return "This freelancer is no longer available in talent discovery.";
   if (/open published job|no longer accepting|application deadline/i.test(message)) return "Choose an open, published job that is still accepting proposals.";

@@ -114,8 +114,12 @@ test("interview times are labelled in the viewer timezone and name the scheduler
 
 test("irreversible proposal and offer decisions ask for confirmation first", async () => {
   const source = await text("../public/goworkora/features/jobs/experience.js");
-  assert.equal(source.match(/title:'Withdraw this proposal\?'/g)?.length, 2);
+  // Proposal detail, My proposals and the job page all confirm a withdrawal.
+  assert.equal(source.match(/title:'Withdraw this proposal\?'/g)?.length, 3);
   assert.match(source, /title:'Decline this offer\?'/);
   assert.match(source, /title:'Accept this offer\?'/);
-  assert.equal(source.match(/title:'Reject this proposal\?'/g)?.length, 2);
+  // Declining a proposal confirms through the reason dialog in both client views.
+  assert.equal(source.match(/result=await rejectWithReason\(/g)?.length, 2);
+  const dialog = await text("../public/goworkora/features/jobs/reject-dialog.js");
+  assert.match(dialog, /heading\.textContent = "Decline this proposal\?"/);
 });

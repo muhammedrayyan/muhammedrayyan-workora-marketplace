@@ -33,6 +33,70 @@ export function jobSlug(title, suffix = crypto.randomUUID().replaceAll("-", "").
   return `${base}-${suffix}`;
 }
 
+/**
+ * Slug for a saved job. Published (or paused/closed) jobs keep their public
+ * URL. Drafts follow the title: when the title no longer matches the slug
+ * (for example a duplicated "-copy-" job that was renamed) a fresh slug is made.
+ */
+export function draftJobSlug(title, currentSlug = "", status = "draft", suffix) {
+  const current = String(currentSlug || "").trim();
+  if (current && status && status !== "draft") return current;
+  const fresh = suffix === undefined ? jobSlug(title) : jobSlug(title, suffix);
+  if (!current) return fresh;
+  const base = (slug) => String(slug).replace(/-[0-9a-z]{8}$/i, "");
+  return base(current) === base(fresh) ? current : fresh;
+}
+
+const pad2 = (value) => String(value).padStart(2, "0");
+
+/**
+ * Value for an <input type="datetime-local"> in the viewer's own timezone.
+ * The browser reads that input back as local time, so the pair round-trips
+ * without shifting by the UTC offset.
+ */
+export function toLocalDateTimeInput(value) {
+  if (value == null || value === "") return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/** ISO timestamp for a datetime-local value (read as local time), or null. */
+export function fromLocalDateTimeInput(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+// Why a job page cannot accept proposals (or be shown at all).
+export const JOB_AVAILABILITY_MESSAGES = Object.freeze({
+  filled: { title: "This position has been filled", message: "The client hired someone for this job, so it no longer accepts proposals." },
+  closed: { title: "This job is closed", message: "The client closed this job and is not accepting proposals." },
+  cancelled: { title: "This job was cancelled", message: "The client cancelled this job. It is no longer open." },
+  paused: { title: "This job is paused", message: "The client paused this job. It may reopen later, so check back soon." },
+  deadline_passed: { title: "Proposals have closed", message: "The proposal deadline for this job has passed." },
+  not_found: { title: "Job not found", message: "This job is private, was removed, or the link is incorrect." },
+});
+
+export function jobAvailabilityMessage(reason) {
+  return JOB_AVAILABILITY_MESSAGES[reason] || JOB_AVAILABILITY_MESSAGES.not_found;
+}
+
+/** Reason a loaded job cannot take proposals right now, or null when open. */
+export function jobClosedReason(job, now = Date.now()) {
+  if (!job) return "not_found";
+  if (job.status && job.status !== "published") return JOB_AVAILABILITY_MESSAGES[job.status] ? job.status : "closed";
+  if (job.application_deadline && new Date(job.application_deadline).getTime() <= now) return "deadline_passed";
+  return null;
+}
+
+/** True when the job limits applicants by country and the freelancer is outside it. */
+export function isCountryRestricted(job, countryCode) {
+  const allowed = (job?.allowed_countries || []).map((code) => String(code).trim().toUpperCase()).filter(Boolean);
+  if (!allowed.length) return false;
+  return !allowed.includes(String(countryCode || "").trim().toUpperCase());
+}
+
 export function normalizeScreeningQuestions(questions) {
   return (questions ?? [])
     .map((question, index) => ({
@@ -140,6 +204,39 @@ export function filterAndSortJobs(jobs, filters = {}) {
   });
 }
 
+export const JOB_ENGAGEMENTS = ["fixed", "hourly", "managed"];
+export const JOB_EXPERIENCE_LEVELS = ["entry", "intermediate", "expert"];
+export const JOB_SORTS = ["newest", "deadline", "budget-high"];
+
+/** Find Work filters read from a query string (unknown values fall back). */
+export function jobsFiltersFromQuery(query = "") {
+  const params = new URLSearchParams(query);
+  const pick = (key, allowed, fallback) => (allowed.includes(params.get(key)) ? params.get(key) : fallback);
+  const page = Number.parseInt(params.get("page") || "", 10);
+  return {
+    query: (params.get("q") || "").trim(),
+    category: (params.get("category") || "").trim().slice(0, 80) || "all",
+    engagement: pick("engagement", JOB_ENGAGEMENTS, "all"),
+    experience: pick("experience", JOB_EXPERIENCE_LEVELS, "all"),
+    sort: pick("sort", JOB_SORTS, "newest"),
+    onlySaved: params.get("only") === "saved",
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+  };
+}
+
+/** Query string for Find Work filters; defaults are left out. */
+export function jobsQueryFromFilters(filters = {}) {
+  const params = new URLSearchParams();
+  if (String(filters.query || "").trim()) params.set("q", String(filters.query).trim());
+  if (filters.category && filters.category !== "all") params.set("category", filters.category);
+  if (JOB_ENGAGEMENTS.includes(filters.engagement)) params.set("engagement", filters.engagement);
+  if (JOB_EXPERIENCE_LEVELS.includes(filters.experience)) params.set("experience", filters.experience);
+  if (JOB_SORTS.includes(filters.sort) && filters.sort !== "newest") params.set("sort", filters.sort);
+  if (filters.onlySaved) params.set("only", "saved");
+  if (Number(filters.page) > 1) params.set("page", String(filters.page));
+  return params.toString();
+}
+
 export function parseJobsRoute(hash) {
   const normalized = String(hash || "#jobs").replace(/^#/, "");
   const [routeValue, query = ""] = normalized.split("?");
@@ -150,7 +247,18 @@ export function parseJobsRoute(hash) {
     const params = new URLSearchParams(query);
     const search = (params.get("q") || "").trim();
     const category = (params.get("category") || "").trim().slice(0, 80);
-    return { view: "discover", savedOnly: params.get("saved") === "1", ...(search ? { query: search } : {}), ...(category ? { category } : {}) };
+    const filters = jobsFiltersFromQuery(query);
+    return {
+      view: "discover",
+      savedOnly: params.get("saved") === "1",
+      ...(search ? { query: search } : {}),
+      ...(category ? { category } : {}),
+      ...(filters.engagement !== "all" ? { engagement: filters.engagement } : {}),
+      ...(filters.experience !== "all" ? { experience: filters.experience } : {}),
+      ...(filters.sort !== "newest" ? { sort: filters.sort } : {}),
+      ...(filters.onlySaved ? { onlySaved: true } : {}),
+      ...(filters.page > 1 ? { page: filters.page } : {}),
+    };
   }
   if (route === "jobs/manage") return { view: "manage" };
   if (route === "jobs/new") return { view: "editor" };
@@ -197,6 +305,9 @@ export function safeMarketplaceError(error, fallback = "Something went wrong. Pl
   if (/save_client_job|schema cache|PGRST202/i.test(message)) return "The secure job publishing service is being updated. Refresh the page and try again.";
   if (/verified active client account/i.test(message)) return "Use a verified, active client account to post a job.";
   if (/company role cannot create jobs/i.test(message)) return "Your company role does not include permission to post jobs.";
+  if (/only open to freelancers based in/i.test(message)) return message.length <= 160 && !/[<>]/.test(message) ? `${message.replace(/\.$/, "")}.` : "This job is only open to freelancers in specific countries.";
+  if (/only an active proposal can be declined/i.test(message)) return "This proposal has already been decided.";
+  if (/rejection reason/i.test(message)) return "Keep the reason under 1000 characters.";
   if (/not enough gosparks/i.test(message)) return "You need more GoSparks to submit this proposal. Your draft is still saved.";
   if (/incomplete/i.test(message)) return "Complete the title, description, skills, budget, and deadline before publishing.";
   if (/duplicate key|unique constraint|23505/i.test(message)) return "You already have an active proposal for this job.";

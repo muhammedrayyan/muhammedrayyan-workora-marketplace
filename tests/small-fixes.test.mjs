@@ -8,9 +8,9 @@ test("a job publish blocked by profile approval is kept as a private draft", asy
   const source = await read("public/goworkora/features/jobs/experience.js");
   assert.match(source, /profileApprovalErrorMessage\(result\.error\)/);
   assert.match(source, /payload:\{\.\.\.payload,visibility:values\.visibility\},skillIds,publish:false/);
-  assert.match(source, /Saved as a draft, not published\. \$\{esc\(approvalMessage\)\}/);
+  assert.match(source, /Saved as a draft, not published\. \$\{approvalMessage\}/);
   // A held job must not navigate away as if it had been published.
-  assert.match(source, /if\(publish&&!heldForApproval\)\{/);
+  assert.match(source, /if\(publish&&!heldForApproval&&!failedUploads\.length\)\{/);
 });
 
 test("the sign-up account-type hint is a two-line card that does not wrap", async () => {
