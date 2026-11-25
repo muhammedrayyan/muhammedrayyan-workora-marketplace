@@ -17,13 +17,32 @@ import {
   messageAuthorLabel,
 } from './workflow.js?v=messaging-fixes-20261126';
 import { safeLegacyAppHash } from '../../shared/security.js';
-import { announceUnreadChange } from '../../shared/unread-badges.js';
+import { UNREAD_COUNTS_EVENT, announceUnreadChange, badgeText } from '../../shared/unread-badges.js?v=messaging-fixes-20261126b';
 import { notificationDisplayText } from '../../shared/notification-text.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 
 let root = null;
 let state = null;
 let realtime = null;
+let unreadCountsListener = null;
+
+// Unread counts come from the same get_unread_counts() call as the sidebar and
+// top-bar badges, so every counter on the page shows the same number.
+function unreadBadge(kind) {
+  const count = Number(state?.unreadCounts?.[kind] || 0);
+  return `<b data-unread-count="${kind}"${count ? '' : ' hidden'}>${esc(badgeText(count))}</b>`;
+}
+
+function applyUnreadCounts(counts) {
+  if (!state || !counts) return;
+  state.unreadCounts = { messages: Number(counts.messages || 0), notifications: Number(counts.notifications || 0) };
+  if (state.route?.view === 'notifications') { renderCurrent(); return; }
+  root?.querySelectorAll('[data-unread-count]').forEach((badge) => {
+    const count = state.unreadCounts[badge.dataset.unreadCount] || 0;
+    badge.textContent = badgeText(count);
+    badge.hidden = !count;
+  });
+}
 const esc = (value) => { const node = document.createElement('span'); node.textContent = value ?? ''; return node.innerHTML; };
 const initials = (name) => String(name || 'W').split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
 const time = (value) => value ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '';
@@ -68,6 +87,8 @@ function show(html) {
 export function unmountMessagingExperience() {
   if (realtime && state?.supabase) void state.supabase.removeChannel(realtime);
   realtime = null;
+  if (unreadCountsListener) window.removeEventListener(UNREAD_COUNTS_EVENT, unreadCountsListener);
+  unreadCountsListener = null;
   root?.remove();
   root = null;
   state = null;
@@ -210,6 +231,13 @@ async function setConversationFavorite(conversationId, favorite) {
   renderMessages({ thread: 'preserve' });
 }
 
+async function loadUnreadCounts() {
+  const { data, error } = await state.supabase.rpc('get_unread_counts');
+  if (error) return;
+  const row = Array.isArray(data) ? data[0] : data;
+  state.unreadCounts = { messages: Number(row?.unread_messages || 0), notifications: Number(row?.unread_notifications || 0) };
+}
+
 async function loadNotifications() {
   const { data, error } = await state.supabase.from('notifications').select('*').eq('user_id', state.user.id).order('created_at', { ascending: false }).range(0, NOTIFICATION_PAGE_SIZE - 1);
   if (error) throw error;
@@ -286,8 +314,7 @@ async function uploadAttachment(path, file, onProgress) {
 }
 
 function header() {
-  const unread = state.conversations.reduce((total, item) => total + Number(item.unread_count || 0), 0) + state.notifications.filter((item) => !item.read_at).length;
-  return `<header class="message-header">${featureBrandButton('wm-home','brand message-brand')}<nav aria-label="Messaging workspace navigation"><a href="#dashboard/${state.role}">Dashboard</a><a class="active" href="#messages">Messages${unread ? `<b>${unread}</b>` : ''}</a><a href="#notifications">Notifications</a>${state.role === 'client' ? '<a href="#talent">Find talent</a><a href="#jobs/manage">My jobs</a>' : '<a href="#jobs">Find work</a><a href="#proposals">Proposals</a>'}<a href="#contracts">Contracts</a></nav><div class="message-header-actions"><span>${esc(state.displayName)}</span><button id="wm-signout">Sign out</button></div></header>`;
+  return `<header class="message-header">${featureBrandButton('wm-home','brand message-brand')}<nav aria-label="Messaging workspace navigation"><a href="#dashboard/${state.role}">Dashboard</a><a class="active" href="#messages">Messages${unreadBadge('messages')}</a><a href="#notifications">Notifications${unreadBadge('notifications')}</a>${state.role === 'client' ? '<a href="#talent">Find talent</a><a href="#jobs/manage">My jobs</a>' : '<a href="#jobs">Find work</a><a href="#proposals">Proposals</a>'}<a href="#contracts">Contracts</a></nav><div class="message-header-actions"><span>${esc(state.displayName)}</span><button id="wm-signout">Sign out</button></div></header>`;
 }
 
 function alerts() {
@@ -329,7 +356,6 @@ function conversationRows(activeId) {
 }
 
 function inboxControls(activeId) {
-  const unread = state.conversations.reduce((total, item) => total + Number(item.unread_count || 0), 0);
   return `<div class="message-inbox-controls">
     <label class="message-inbox-search">
       <span aria-hidden="true">⌕</span>
@@ -338,7 +364,7 @@ function inboxControls(activeId) {
     </label>
     <div class="message-filter-tabs" role="tablist" aria-label="Filter conversations">
       <button type="button" role="tab" data-inbox-filter="all" aria-selected="${state.inboxFilter === 'all'}">All</button>
-      <button type="button" role="tab" data-inbox-filter="unread" aria-selected="${state.inboxFilter === 'unread'}">Unread${unread ? ` <b>${unread > 99 ? '99+' : unread}</b>` : ''}</button>
+      <button type="button" role="tab" data-inbox-filter="unread" aria-selected="${state.inboxFilter === 'unread'}" title="Unread messages">Unread ${unreadBadge('messages')}</button>
       <button type="button" role="tab" data-inbox-filter="favorites" aria-selected="${state.inboxFilter === 'favorites'}">Favorites</button>
     </div>
   </div>
@@ -436,7 +462,6 @@ function renderMessages(options = {}) {
   const viewport = captureMessageViewport();
   const activeId = state.route.view === 'conversation' ? state.route.conversationId : null;
   const active = state.conversations.find((item) => item.conversation_id === activeId);
-  const unreadNotifications = state.notifications.filter((item) => !item.read_at).length;
   const fileChips = state.files.map((file, index) => `<span><b>${esc(file.name)}</b><small>${esc(formatFileSize(file.size))}</small><button type="button" data-remove-file="${index}" aria-label="Remove ${esc(file.name)}">×</button></span>`).join('');
   const detail = !activeId
     ? '<div class="message-empty message-welcome"><span aria-hidden="true">↗</span><h2>Choose a conversation</h2><p>Review project context, share files, and keep decisions together in one private workspace.</p></div>'
@@ -472,7 +497,7 @@ function renderMessages(options = {}) {
     ${header()}${alerts()}
     <section class="message-workspace${active && !state.contextOpen ? ' context-collapsed' : ''}">
       <aside class="conversation-sidebar${activeId ? ' mobile-hidden' : ''}" aria-label="Conversation inbox">
-        <header><div><span>Private workspace</span><h1>Messages</h1></div><a href="#notifications" aria-label="Open notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${unreadNotifications ? `<b>${unreadNotifications}</b>` : ''}</a></header>
+        <header><div><span>Private workspace</span><h1>Messages</h1></div><a href="#notifications" aria-label="Open notifications (unread notifications)" title="Unread notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${unreadBadge('notifications')}</a></header>
         ${inboxControls(activeId)}
       </aside>
       <section class="conversation-detail${activeId ? '' : ' desktop-empty'}${active?.other_account_status !== 'active' ? ' participant-disabled' : ''}">${detail}</section>
@@ -540,7 +565,7 @@ function renderNotifications() {
     const haystack = `${item.title || ''} ${item.body || ''} ${notificationCategory(item.notification_type)}`.toLowerCase();
     return matchesView && (!query || haystack.includes(query));
   });
-  const unreadCount = state.notifications.filter((item) => !item.read_at).length;
+  const unreadCount = Number(state.unreadCounts?.notifications || 0);
   const opportunityCount = state.notifications.filter((item) => opportunityTypes.test(String(item.notification_type || '').toLowerCase())).length;
   const messageCount = state.notifications.filter((item) => item.notification_type === 'new_message').length;
   const cards = filtered.map((item) => `<button type="button" class="notification-card${item.read_at ? '' : ' unread'}" data-notification="${item.id}">${notificationIcon(item)}<span><small>${esc(notificationCategory(item.notification_type))}</small><strong>${esc(brandedNotificationText(item.title))}</strong><p>${esc(brandedNotificationText(item.body))}</p></span><time>${esc(relative(item.created_at))}</time></button>`).join('');
@@ -918,13 +943,17 @@ export async function mountMessagingExperience({ supabase, user, routeHash, supa
     notificationQuery: '',
     pushSubscriptionActive: false,
     pushSubscriptionEndpoint: null,
+    unreadCounts: { messages: 0, notifications: 0 },
   };
+  if (unreadCountsListener) window.removeEventListener(UNREAD_COUNTS_EVENT, unreadCountsListener);
+  unreadCountsListener = (event) => applyUnreadCounts(event.detail);
+  window.addEventListener(UNREAD_COUNTS_EVENT, unreadCountsListener);
   pageState('Opening your workspace', 'Loading private conversations and notification settings…');
   try {
     const [profile, preferences] = await Promise.all([
       supabase.from('profiles').select('role,account_status,display_name,full_name').eq('id', user.id).maybeSingle(),
       supabase.from('notification_preferences').select('*').eq('user_id', user.id).maybeSingle(),
-      loadConversations(), loadNotifications(), loadConversationFavorites(),
+      loadConversations(), loadNotifications(), loadConversationFavorites(), loadUnreadCounts(),
     ]);
     if (profile.error) throw profile.error;
     state.role = profile.data?.role; state.accountStatus = profile.data?.account_status;

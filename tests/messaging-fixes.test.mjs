@@ -97,3 +97,23 @@ test("changed modules carry the messaging-fixes cache key", async () => {
   assert.ok(messaging.includes(`./workflow.js?v=${VERSION}`));
   assert.ok(contracts.includes(`./workflow.js?v=${VERSION}`));
 });
+
+test("round 2: every unread counter uses get_unread_counts and stays in sync", async () => {
+  const [badges, experience, main, sql] = await Promise.all([
+    text("../public/goworkora/shared/unread-badges.js"),
+    text("../public/goworkora/features/messaging/experience.js"),
+    text("../public/goworkora/main.js"),
+    text("../supabase/migrations/20261126190000_unread_count_definition.sql"),
+  ]);
+  assert.match(badges, /window\.dispatchEvent\(new CustomEvent\(UNREAD_COUNTS_EVENT/);
+  assert.match(experience, /rpc\('get_unread_counts'\)/);
+  assert.match(experience, /window\.addEventListener\(UNREAD_COUNTS_EVENT, unreadCountsListener\)/);
+  assert.doesNotMatch(experience, /state\.notifications\.filter\(\(item\) => !item\.read_at\)\.length/,
+    "no counter is derived from the first page of loaded notifications");
+  // Both importers resolve to the same module instance.
+  assert.ok(main.includes("./shared/unread-badges.js?v=messaging-fixes-20261126b"));
+  assert.ok(experience.includes("../../shared/unread-badges.js?v=messaging-fixes-20261126b"));
+  assert.match(sql, /message\.message_type <> 'system'/);
+  assert.match(sql, /conversation\.merged_into_conversation_id is null/);
+  assert.match(sql, /unread\.message_type <> 'system'/);
+});

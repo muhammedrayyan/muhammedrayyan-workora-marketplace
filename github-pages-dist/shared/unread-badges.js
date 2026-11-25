@@ -1,6 +1,8 @@
 // Unread badges for the workspace sidebar, top bar and mobile tab bar.
 //
-// One get_unread_counts() call returns the Messages and Notifications totals.
+// One get_unread_counts() call returns the Messages and Notifications totals
+// (unread messages from people in conversations that are not muted; unread
+// notifications). Every other unread counter listens for UNREAD_COUNTS_EVENT.
 // Counts refresh on realtime inserts/updates (messages, notifications), when
 // the tab becomes visible, when another module announces a read
 // ("goworkora:unread-changed"), and on a light 60 s poll as a fallback.
@@ -13,6 +15,9 @@ const KIND_NOUN = Object.freeze({ messages: "unread message", notifications: "un
 const POLL_MS = 60_000;
 const DEBOUNCE_MS = 350;
 export const UNREAD_CHANGED_EVENT = "goworkora:unread-changed";
+// Broadcast after every refresh so in-page counters (the Messages panel bell,
+// the inbox Unread tab) show exactly the badge numbers.
+export const UNREAD_COUNTS_EVENT = "goworkora:unread-counts";
 
 const state = {
   supabase: null,
@@ -98,6 +103,7 @@ async function refreshNow() {
       notifications: Number(row?.unread_notifications || 0),
     };
     paint();
+    window.dispatchEvent(new CustomEvent(UNREAD_COUNTS_EVENT, { detail: { ...state.counts } }));
   } catch {
     // Badges are a convenience; a failed refresh keeps the last known counts.
   }

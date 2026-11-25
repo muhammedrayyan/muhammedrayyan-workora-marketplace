@@ -47,7 +47,7 @@
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=messaging-fixes-20261126';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
-    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=messaging-fixes-20261126';
+    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=messaging-fixes-20261126b';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=ops-console-20261126b';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=profile-fixes-20261126';
@@ -55,7 +55,7 @@
     import { renderAccountPage } from './pages/account-pages.js?v=qa-fixes-20261126';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
-    import { syncUnreadBadges } from './shared/unread-badges.js?v=workspace-shell-20261122';
+    import { syncUnreadBadges } from './shared/unread-badges.js?v=messaging-fixes-20261126b';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=site-video-20261125';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 

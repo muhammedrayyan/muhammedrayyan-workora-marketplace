@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(27);
+select plan(30);
 
 create or replace function pg_temp.act_as(p_user_id uuid)
 returns void
@@ -243,6 +243,42 @@ select is(
   1::bigint,
   'milestone additions and edits on one contract queue one email'
 );
+
+-- Round 2: one definition of unread. A person's message counts; a platform
+-- system note and anything left in a merged thread do not.
+select pg_temp.act_as('e7100000-0000-4000-8000-000000000001');
+set local role authenticated;
+select public.send_conversation_message((select conversation_id from fixture), 'Counted message', 'e7700000-0000-4000-8000-000000000005');
+reset role;
+insert into public.messages (conversation_id, sender_user_id, body, message_type, client_generated_id)
+values
+  ((select conversation_id from fixture), 'e7100000-0000-4000-8000-000000000001', 'Offer accepted. Platform note.', 'system', gen_random_uuid()),
+  ('e7600000-0000-4000-8000-000000000001', 'e7100000-0000-4000-8000-000000000001', 'Left behind in a merged thread', 'text', gen_random_uuid());
+-- Every row in this transaction shares one now(); move the freelancer's read
+-- markers back so all of the client's messages are unread.
+update public.conversation_members set last_read_at = now() - interval '1 minute'
+where user_id = 'e7200000-0000-4000-8000-000000000001';
+
+select pg_temp.act_as('e7200000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is(
+  (select unread_messages from public.get_unread_counts()),
+  (select count(*) from public.messages
+   where conversation_id = (select conversation_id from fixture)
+     and sender_user_id = 'e7100000-0000-4000-8000-000000000001' and message_type <> 'system'),
+  'unread messages count people''s messages only, not system notes or merged threads'
+);
+select is(
+  (select sum(unread_count) from public.list_user_conversations(100, 0)),
+  (select unread_messages::numeric from public.get_unread_counts()),
+  'inbox rows add up to the Messages badge'
+);
+select is(
+  (select unread_notifications from public.get_unread_counts()),
+  (select count(*) from public.notifications where user_id = 'e7200000-0000-4000-8000-000000000001' and read_at is null),
+  'the notifications badge counts every unread notification, not just the first page'
+);
+reset role;
 
 select * from finish();
 rollback;

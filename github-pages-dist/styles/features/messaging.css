@@ -3369,3 +3369,7 @@ html body .workora-messaging-root .preference-card input {
   overflow-wrap: anywhere;
 }
 .message-system-note > time { font-size: 11px; opacity: 0.8; }
+
+/* Unread counters are always rendered and hidden at zero so live updates can
+   reveal them without re-rendering the page. */
+.workora-messaging-root b[data-unread-count][hidden] { display: none !important; }
