@@ -198,8 +198,10 @@ export function compactAdminValue(value) {
   return text;
 }
 
+// The record's own id comes first: a support request also carries the
+// member's user_id, and its actions must target the request, not the member.
 export function rowIdentity(row = {}) {
-  return row.user_id || row.id || row.flag_key || row.key || '';
+  return row.id || row.user_id || row.flag_key || row.key || '';
 }
 
 export function resourceActionOptions(section, row = {}) {
@@ -222,4 +224,202 @@ export function resourceActionOptions(section, row = {}) {
   ];
   if (section === 'content') return [[row.is_active ? 'deactivate' : 'activate', row.is_active ? 'Deactivate' : 'Activate']];
   return [];
+}
+
+// ---------------------------------------------------------------------------
+// Operations console helpers (Today queues, waiting times, activity labels).
+// ---------------------------------------------------------------------------
+
+// Profiles should get a decision within this many working days.
+export const REVIEW_SLA_WORKING_DAYS = 2;
+
+// Working days (Monday to Friday, UTC) after `from` up to and including `to`.
+// Mirrors public.admin_working_days_between: submitted Monday, it has waited
+// two working days on Wednesday.
+export function workingDaysBetween(from, to = new Date()) {
+  const start = new Date(from);
+  const end = new Date(to);
+  if (!from || Number.isNaN(start.valueOf()) || Number.isNaN(end.valueOf()) || end <= start) return 0;
+  const first = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+  const last = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
+  let count = 0;
+  for (let cursor = first + 86400000; cursor <= last; cursor += 86400000) {
+    const weekday = new Date(cursor).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) count += 1;
+  }
+  return count;
+}
+
+// "overdue" once a profile has waited longer than the SLA, "due_today" on the
+// last working day of it, otherwise "on_time".
+export function reviewSlaState(submittedAt, now = new Date()) {
+  if (!submittedAt) return 'on_time';
+  const days = workingDaysBetween(submittedAt, now);
+  if (days > REVIEW_SLA_WORKING_DAYS) return 'overdue';
+  if (days === REVIEW_SLA_WORKING_DAYS) return 'due_today';
+  return 'on_time';
+}
+
+// Short, human waiting time: "45 min", "5 h", "3 days".
+export function waitingLabel(since, now = new Date()) {
+  const start = new Date(since);
+  if (!since || Number.isNaN(start.valueOf())) return '—';
+  const minutes = Math.max(0, Math.floor((new Date(now) - start) / 60000));
+  if (minutes < 60) return `${Math.max(1, minutes)} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} h`;
+  return `${Math.floor(hours / 24)} days`;
+}
+
+// The Today queues in reading order. Each item links to the most specific
+// view of that record.
+export const TRIAGE_QUEUES = [
+  { key: 'approvals', label: 'Profiles awaiting review', section: 'approvals', overdue: 'over 2 working days', empty: 'Every submitted profile has a decision.', link: (item) => adminCanonicalPath('approvals', item.id) },
+  { key: 'support', label: 'Support requests', section: 'support', overdue: 'past response deadline', empty: 'No open support requests.', link: (item) => adminCanonicalPath('support', null, { q: item.id }) },
+  { key: 'disputes', label: 'Open disputes', section: 'disputes', overdue: 'open 5+ days', empty: 'No disputes need a decision.', link: (item) => adminCanonicalPath('disputes', item.id) },
+  { key: 'reports', label: 'Safety reports', section: 'reports', overdue: 'not triaged after a day', empty: 'No open safety reports.', link: (item) => adminCanonicalPath('reports', null, { q: item.id }) },
+  { key: 'messages', label: 'Reported messages', section: 'messages', overdue: 'not reviewed after a day', empty: 'No reported messages.', link: (item) => adminCanonicalPath('messages', null, { q: item.id }) },
+  { key: 'talent-requests', label: 'New talent requests', section: 'talent-requests', overdue: 'not contacted after a working day', empty: 'Every visitor request has been contacted.', link: (item) => adminCanonicalPath('talent-requests', null, { q: item.ref || item.title }) },
+  { key: 'contracts', label: 'Stuck contracts', section: 'contracts', overdue: 'need a nudge', empty: 'Every contract is moving.', link: (item) => adminCanonicalPath('contracts', null, { q: item.id }) },
+  { key: 'payments', label: 'Payment problems', section: 'payments', overdue: 'failed', empty: 'No failed or stalled payments.', link: (item) => adminCanonicalPath('payments', null, { q: item.id }) },
+  { key: 'credits', label: 'Credits awaiting approval', section: 'credits', overdue: 'waiting over a day', empty: 'No credits waiting for a second approver.', link: () => adminCanonicalPath('credits') },
+];
+
+// Queues ordered for display: anything overdue first, then anything with
+// items, then the quiet ones, keeping the reading order within a tier.
+export function orderTriageQueues(queues = []) {
+  const byKey = new Map((Array.isArray(queues) ? queues : []).map((queue) => [queue.key, queue]));
+  const tier = (queue) => (Number(queue.overdue) > 0 ? 0 : Number(queue.count) > 0 ? 1 : 2);
+  return TRIAGE_QUEUES
+    .filter((definition) => byKey.has(definition.key))
+    .map((definition, index) => ({ definition, queue: byKey.get(definition.key), index }))
+    .sort((a, b) => tier(a.queue) - tier(b.queue) || a.index - b.index);
+}
+
+export const ACTIVITY_AREAS = {
+  user: 'Accounts', profile: 'Approvals', note: 'Internal notes', restriction: 'Restrictions', credit: 'Credits',
+  admin: 'Admin team & access', dispute: 'Disputes', job: 'Jobs', contract: 'Contracts', 'work-diary': 'Work diaries',
+  'message-report': 'Reported messages', support: 'Support', company: 'Companies', content: 'Content',
+  feature_flag: 'Feature flags', platform_setting: 'Platform settings', finance: 'Finance', founding: 'Founding beta',
+  review: 'Reviews',
+};
+
+const ACTIVITY_PHRASES = {
+  'user.suspended': 'suspended the account of',
+  'user.active': 'reinstated the account of',
+  'user.notice_sent': 'sent a notice to',
+  'note.added': 'added an internal note about',
+  'profile.review_approved': 'approved the profile of',
+  'profile.review_changes_requested': 'asked for profile changes from',
+  'profile.review_rejected': 'declined the profile of',
+  'restriction.applied': 'restricted',
+  'restriction.released': 'released a restriction on',
+  'credit.requested': 'issued a credit to',
+  'credit.approved': 'approved a credit for',
+  'credit.reversed': 'reversed a credit for',
+  'admin.view_as_started': 'opened a read-only view of',
+  'admin.view_as_ended': 'closed the read-only view of',
+  'admin.provisioned': 'provisioned administrator access for',
+  'admin.membership_updated': 'changed the administrator access of',
+  'admin.role_created': 'created an administrator role',
+  'admin.role_updated': 'updated an administrator role',
+  'admin.role_deleted': 'deleted an administrator role',
+  'admin.role_permissions_updated': 'changed what a role can do',
+  'dispute.status_changed': 'moved a dispute forward',
+  'dispute.assigned': 'assigned a dispute',
+  'job.hide': 'hid a job post',
+  'job.restore': 'restored a job post',
+  'job.pause': 'paused a job post',
+  'job.close': 'closed a job post',
+  'contract.pause': 'paused a contract',
+  'contract.resume': 'resumed a contract',
+  'feature_flag.created': 'created a feature flag',
+  'feature_flag.updated': 'changed a feature flag',
+  'platform_setting.updated': 'changed a platform setting',
+  'finance.expense_created': 'recorded an expense',
+  'finance.expense_updated': 'edited an expense',
+  'finance.expense_deleted': 'deleted an expense',
+  'founding.talent_request_status': 'updated a talent request',
+};
+
+// The verb phrase for an action type ("suspended the account of"), falling
+// back to a readable version of the key for actions without a phrase.
+export function activityPhrase(actionType = '') {
+  const key = String(actionType || '');
+  if (ACTIVITY_PHRASES[key]) return ACTIVITY_PHRASES[key];
+  const [area, ...rest] = key.split('.');
+  const verb = rest.join(' ').replace(/[_-]+/g, ' ').trim();
+  const noun = (ACTIVITY_AREAS[area] || area.replace(/[_-]+/g, ' ')).toLowerCase();
+  return verb ? `${verb} · ${noun}` : `recorded ${noun || 'an action'}`;
+}
+
+export function activityArea(actionType = '') {
+  const area = String(actionType || '').split('.')[0];
+  return ACTIVITY_AREAS[area] || area.replace(/[_-]+/g, ' ') || 'Other';
+}
+
+// Group activity rows by calendar day (local time), keeping the row order.
+export function groupActivityByDay(rows = [], now = new Date()) {
+  const dayKey = (value) => {
+    const date = new Date(value);
+    return Number.isNaN(date.valueOf()) ? 'unknown' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+  const today = dayKey(now);
+  const yesterday = dayKey(new Date(new Date(now).valueOf() - 86400000));
+  const groups = [];
+  for (const row of rows) {
+    const key = dayKey(row.created_at);
+    let group = groups.find((entry) => entry.key === key);
+    if (!group) {
+      const label = key === today ? 'Today' : key === yesterday ? 'Yesterday'
+        : key === 'unknown' ? 'Unknown date' : new Date(row.created_at).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      group = { key, label, rows: [] };
+      groups.push(group);
+    }
+    group.rows.push(row);
+  }
+  return groups;
+}
+
+// Field-level differences between sanitized before/after audit values.
+export function activityChanges(before, after) {
+  const left = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
+  const right = after && typeof after === 'object' && !Array.isArray(after) ? after : {};
+  const ignored = new Set(['updated_at', 'created_at', 'id']);
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])]
+    .filter((key) => !ignored.has(key) && JSON.stringify(left[key]) !== JSON.stringify(right[key]))
+    .slice(0, 12)
+    .map((key) => ({ key, before: left[key] ?? null, after: right[key] ?? null }));
+}
+
+// Status choices for the resource filter bars (values match the database).
+export const SECTION_STATUS_OPTIONS = {
+  companies: ['unverified', 'pending', 'verified', 'rejected'],
+  jobs: ['draft', 'published', 'paused', 'closed', 'filled', 'cancelled', 'hidden'],
+  proposals: ['submitted', 'viewed', 'shortlisted', 'interview', 'accepted', 'rejected', 'withdrawn'],
+  invitations: ['pending', 'viewed', 'accepted', 'declined', 'withdrawn', 'expired'],
+  contracts: ['pending_funding', 'active', 'paused', 'disputed', 'completed', 'cancelled'],
+  milestones: ['awaiting_funding', 'funded', 'in_progress', 'submitted', 'revision_requested', 'approved', 'released', 'refunded', 'cancelled', 'disputed'],
+  messages: ['open', 'reviewing', 'resolved', 'dismissed'],
+  disputes: ['opened', 'awaiting_client', 'awaiting_freelancer', 'under_review', 'resolved_client', 'resolved_freelancer', 'resolved_split', 'closed', 'cancelled'],
+  reports: ['submitted', 'triaged', 'investigating', 'resolved', 'dismissed'],
+  support: ['submitted', 'in_progress', 'waiting_for_user', 'resolved', 'closed'],
+  payments: ['pending', 'processing', 'succeeded', 'failed', 'cancelled', 'reversed'],
+};
+
+// Client-side checks before a note or notice is sent (the database repeats them).
+export function validateAdminNote(body) {
+  const text = String(body || '').trim();
+  if (text.length < 2) return 'Write a note before saving.';
+  if (text.length > 4000) return 'Keep the note under 4,000 characters.';
+  return '';
+}
+
+export function validateAdminNotice({ title, body, reason } = {}) {
+  const cleanTitle = String(title || '').trim();
+  const cleanBody = String(body || '').trim();
+  if (cleanTitle.length < 3 || cleanTitle.length > 120) return 'Write a title between 3 and 120 characters.';
+  if (cleanBody.length < 10 || cleanBody.length > 2000) return 'Write a message between 10 and 2,000 characters.';
+  if (String(reason || '').trim().length < 10) return 'Enter a reason of at least 10 characters.';
+  return '';
 }

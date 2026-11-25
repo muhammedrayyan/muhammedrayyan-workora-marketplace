@@ -1,6 +1,6 @@
 # GoWorkora administrator control center
 
-Reviewed: 23 August 2026
+Reviewed: 26 November 2026
 
 This document describes the additive administrator control-center extension in
 `20260823180000_admin_control_center.sql`. It reuses the existing GoWorkora
@@ -102,6 +102,104 @@ route directly does not bypass the database permission check.
 - Masked finance listings, deterministic invoice references, currency-aware
   values, feature flags, non-secret platform settings, sanitized system health,
   append-only audits, and final-super-admin protection.
+
+## Operations console (closed beta, November 2026)
+
+Migration `20261126100000_admin_operations_console.sql` and
+`features/admin-control/operations.js` add the day-to-day tools a small
+operations team needs. Nothing new bypasses the existing model: every read is
+a permission-checked `admin_*` RPC, every write needs a recent authenticator
+code and a reason, and every write lands in `admin_actions`/`audit_logs`.
+
+### Today (Overview)
+
+`admin_triage_summary()` (needs `overview.read`) returns one queue per area the
+caller's role can open, each with a count, how many are overdue, when the
+oldest item started waiting and the five oldest items. Overdue cards sort
+first and every item links to its record.
+
+| Queue | Shown with | Counts as overdue |
+| --- | --- | --- |
+| Profiles awaiting review | `users.review` | more than 2 working days since submission |
+| Support requests (also "not picked up yet", "unassigned") | `support.read` | response deadline passed |
+| Open disputes (also "unassigned") | `trust.read` | open 5+ days |
+| Safety reports | `trust.read` | still `submitted` after a day |
+| Reported messages | `communications.report_manage` | still `open` after a day |
+| New talent requests | `founding.read` | not contacted after a working day |
+| Stuck contracts | `marketplace.read` | unfunded 3+ days, submitted work waiting 5+ days, or on dispute hold |
+| Payment problems (also failed provider events) | `finance.read` | failed in the last 30 days (pending 1+ day also listed) |
+| Credits awaiting approval | `credits.approve` | waiting over a day |
+
+A "Find a user" box searches name, email, organisation and company name
+(`admin_user_directory` now also matches companies).
+
+### User 360 (`/app/admin/users/:userId`)
+
+`admin_user_360(user_id)` (needs `users.read`) returns the account, review
+status, company, counts, recent contracts (with the other party), jobs or
+proposals, GoSparks balance, credit balances, restrictions, review history and
+internal notes. Payments need `finance.read`, support requests `support.read`,
+disputes and reports `trust.read`. The audit trail needs `audit.read` and a
+recent authenticator code; without the code the page offers "Confirm code and
+show history".
+
+Quick actions, each shown only when the role allows it:
+
+| Action | Permission | RPC |
+| --- | --- | --- |
+| Review profile now / Open profile review | `users.review` | existing approvals flow |
+| View as this user | `users.view_as` | existing read-only view |
+| Suspend / reinstate | `users.restrict` | `admin_set_account_access` |
+| Send a notice (in-app + email) | `users.notify` (new) | `admin_notify_user` |
+| Add GoSparks | `credits.issue` | existing `admin_issue_credit` (application credit) |
+| Add an internal note | `users.notes` (new) | `admin_add_note` |
+| Scoped restriction / release | `users.restrict` | existing RPCs, reason now inside each form |
+
+`admin_set_account_access` refuses self-changes, administrator accounts
+(managed on the Admin team page), double suspensions and reinstating a
+non-suspended account. To let delegated administrators use it,
+`guard_profile_sensitive_fields` now also accepts an `account_status` change
+made inside the trusted `workora.allow_admin_moderation` transaction flag (the
+flag `guard_profile_moderation_fields` already trusts). Members still cannot
+change their own status.
+
+### Internal notes
+
+`admin_notes` is append-only (no edits or deletes; add a correcting note),
+RLS-forced, with no browser grants. Notes attach to an account or a support
+request. Reading needs `users.read` (accounts) or `support.read` (support);
+writing needs `users.notes`. Super, operations, support and trust & safety
+administrators hold the two new permissions by default.
+
+### Support queue
+
+Each support row now has "Read the request and internal notes", which loads
+`admin_support_request_context` (the member's own words, requester, related
+record, assignee and notes; attachment paths stay private) and lets the
+operator add a note. It also links to the member's User 360. Fixed: support
+row actions (assign, status) previously used the member's user id instead of
+the request id.
+
+### Approvals
+
+The pending queue shows waiting time, an On time / Due today / Overdue badge
+(target: 2 working days, Monday–Friday UTC, matching
+`admin_working_days_between`) and a summary from `admin_review_queue_stats`.
+After each decision the profile that has waited longest opens next.
+
+### Activity (Audit history)
+
+`/app/admin/audit` is now a readable timeline from `admin_activity_feed`
+(needs `audit.read` and a recent code): "Ana suspended the account of Sam",
+the reason, the area, a before → after diff and the correlation reference,
+grouped by day, filterable by text, area and account (`?user=`). The raw
+`audit_logs` listing is still available at `/app/admin/audit?view=raw`.
+
+### Filters
+
+Resource lists (jobs, proposals, invitations, contracts, milestones, reports,
+disputes, support, payments, companies, users) use a status dropdown with the
+real database values instead of a free-text status box.
 
 ## Data and privacy boundaries
 
