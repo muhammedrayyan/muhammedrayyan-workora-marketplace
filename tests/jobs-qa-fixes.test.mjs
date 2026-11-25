@@ -119,3 +119,36 @@ test("job editor and proposal form wiring for the QA fixes", async () => {
   const profile = await read("public/goworkora/features/profile/experience.js");
   assert.match(profile, /mountTalentProfileActions\(/);
 });
+
+test("round 2: /app/jobs keeps Find Work filters for freelancers", async () => {
+  const { legacyHashFromPath } = await import("../public/goworkora/routing/site-routes.js");
+  assert.equal(legacyHashFromPath("/app/jobs?q=logo&category=Design", "freelancer"), "#jobs?q=logo&category=Design");
+  assert.equal(legacyHashFromPath("/app/jobs?q=logo", "client"), "#jobs/manage");
+  const jobs = await read("public/goworkora/features/jobs/experience.js");
+  assert.ok(jobs.includes("(?:find-work|app\\/jobs)"));
+});
+
+test("round 2: payment totals use the account's currencies", async () => {
+  const { transactionTotalsByCurrency } = await import("../public/goworkora/features/payments/workflow.js");
+  assert.deepEqual(transactionTotalsByCurrency([], ["AUD"]), [["AUD", { funded: 0, released: 0, fees: 0, refunded: 0 }]]);
+  assert.deepEqual(transactionTotalsByCurrency([], []).map(([code]) => code), ["USD"]);
+  const rows = [
+    { currency: "AUD", status: "succeeded", transaction_type: "funding", amount_minor: 5000 },
+    { currency: "NZD", status: "succeeded", transaction_type: "funding", amount_minor: 700 },
+    { currency: "AUD", status: "failed", transaction_type: "funding", amount_minor: 9999 },
+  ];
+  assert.deepEqual(transactionTotalsByCurrency(rows, ["AUD"]).map(([code, totals]) => [code, totals.funded]), [["AUD", 5000], ["NZD", 700]]);
+  const payments = await read("public/goworkora/features/payments/experience.js");
+  // Only the contract client gets fund/release/refund buttons.
+  assert.ok(payments.includes("contractMap.get(milestone.contract_id)?.client_user_id !== user.id ? 'viewer' : role"));
+});
+
+test("round 2: job page states for hired, restricted and country-limited freelancers", async () => {
+  const jobs = await read("public/goworkora/features/jobs/experience.js");
+  assert.ok(jobs.includes("You were hired for this job"));
+  assert.ok(jobs.includes('href="#contracts/${esc(hiredContract.id)}"'));
+  assert.ok(jobs.includes("rpc('account_has_restriction',{p_user_id:user.id,p_scope:'proposal_submission'})"));
+  assert.ok(jobs.includes("ACCOUNT_RESTRICTED_MESSAGE"));
+  assert.ok(jobs.includes("data-action=\"draft\" ${countryBlocked?'disabled':''}"));
+  assert.ok(jobs.includes("createSignedUrl(row.file_path,3600,{download:row.file_name||true})"));
+});

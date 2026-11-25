@@ -250,7 +250,7 @@ export function legacyHashFromPath(value, role = "client") {
   if (path === "/app/profile") return "#profile";
   if (path === "/app/profile/edit") return `#onboarding/${role}`;
   if (path === "/app/settings/privacy") return "#settings/privacy";
-  if (path === "/app/jobs") return role === "client" ? "#jobs/manage" : "#jobs";
+  if (path === "/app/jobs") return role === "client" ? "#jobs/manage" : `#jobs${suffix}`;
   if (path === "/app/jobs/new") return "#jobs/new";
   if ((match = path.match(/^\/app\/jobs\/([^/]+)\/(edit|preview|proposals|applications)$/))) return `#jobs/${match[1]}/${match[2] === "applications" ? "proposals" : match[2]}`;
   if ((match = path.match(/^\/app\/jobs\/([^/]+)$/))) return `#jobs/${match[1]}`;
