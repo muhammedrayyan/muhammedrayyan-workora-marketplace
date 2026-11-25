@@ -164,7 +164,7 @@ function reportNavigation(activePath) {
     ["Transactions", "/app/reports/transactions"],
     ["Receipts & statements", "/app/reports/invoices"],
     ["Work diary", "/app/work-diary"],
-    ["Payout settings", "/app/settings/billing"],
+    ["Payout settings", "/app/settings/payouts"],
   ];
   return `<nav class="freelancer-report-tabs" aria-label="Freelancer reports">
     ${links.map(([label, path]) => `<a href="${path}" data-account-route="${path}" class="${activePath === path ? "active" : ""}">${label}</a>`).join("")}
@@ -264,7 +264,7 @@ async function reportsOverview(context) {
       <section class="pages-account-grid freelancer-report-links">
         <a href="/app/reports/transactions" data-account-route="/app/reports/transactions"><strong>Transaction history</strong><span>Every funding, release and refund, filterable by contract and date.</span><small>Review transactions →</small></a>
         <a href="/app/reports/invoices" data-account-route="/app/reports/invoices"><strong>Receipts & statements</strong><span>Download a statement for each payment released to you.</span><small>Open documents →</small></a>
-        <a href="/app/settings/billing" data-account-route="/app/settings/billing"><strong>Payout account</strong><span>Check that released payments can reach your bank.</span><small>Open payout settings →</small></a>
+        <a href="/app/settings/payouts" data-account-route="/app/settings/payouts"><strong>Payout account</strong><span>Check that released payments can reach your bank.</span><small>Open payout settings →</small></a>
       </section>
     `);
     if (diaryResult.error) {

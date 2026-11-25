@@ -214,7 +214,47 @@ test("client onboarding persists role-appropriate fields and safely replaces com
   assert.match(source, /hiring_urgency:state\.client\.hiringUrgency/);
   assert.match(source, /bucket:'company-logos'/);
   assert.match(source, /if\(logoUpdate\.error\)\{await supabase\.storage\.from\('company-logos'\)\.remove\(\[path\]\)/);
-  assert.match(source, /if\(previous\)await supabase\.storage\.from\('company-logos'\)\.remove\(\[previous\]\)/);
+  assert.match(source, /if\(previous&&previous!==path\)await supabase\.storage\.from\('company-logos'\)\.remove\(\[previous\]\)/);
+});
+
+test("client onboarding keeps a created company when the logo upload fails (QA H-1)", () => {
+  // The company id is kept before the logo upload, so a retry never inserts a second company.
+  assert.match(source, /state\.client\.companyId=companyId\}/);
+  assert.match(source, /try\{await saveCompanyLogo\(state,config,companyId\)\}catch\{/);
+  assert.match(source, /the logo couldn’t be uploaded/);
+  // Duplicate company slugs retry with a suffix and get their own message.
+  assert.match(source, /async function createCompany\(state,supabase,payload\)/);
+  assert.match(source, /if\(result\.error\.code!=='23505'\)throw result\.error/);
+  assert.match(source, /A company with that web address already exists/);
+  // A company created by an earlier failed attempt is picked up again.
+  assert.match(source, /eq\('owner_user_id',user\.id\)/);
+});
+
+test("choosing a country sets its main timezone unless the timezone was changed by hand (QA M-10)", async () => {
+  const { primaryTimezoneForCountry } = await import("../public/goworkora/shared/regions.js");
+  assert.equal(primaryTimezoneForCountry("nz"), "Pacific/Auckland");
+  assert.equal(primaryTimezoneForCountry("IN"), "Asia/Kolkata");
+  assert.equal(primaryTimezoneForCountry("ZZ"), "");
+  assert.match(source, /if\(input\.dataset\.field==='shared\.timezone'\)state\.timezoneTouched=true/);
+  assert.match(source, /input\.dataset\.field==='shared\.countryCode'&&!state\.timezoneTouched/);
+});
+
+test("profile dates and stored values are shown in plain words (QA L-2)", async () => {
+  const { formatDateRange, formatMonthYear, profileValueLabel } = await import("../public/goworkora/shared/profile-format.js");
+  assert.equal(formatMonthYear("2021-03-01"), "Mar 2021");
+  assert.equal(formatDateRange("2021-03-01", null, { current: true }), "Mar 2021 – Present");
+  assert.equal(formatDateRange("2019-01-15", "2021-12-01"), "Jan 2019 – Dec 2021");
+  assert.equal(profileValueLabel("availability", "available"), "Available now");
+  assert.equal(profileValueLabel("proficiency", "native"), "Native or bilingual");
+  assert.equal(profileValueLabel("availability", "on_break"), "On break");
+  assert.doesNotMatch(source, /\$\{esc\(item\.start_date\)\} —/);
+});
+
+test("public freelancer profiles can be shared and explain pending approval to their owner (QA L-3)", () => {
+  assert.match(source, /id="pe-share-profile"/);
+  assert.match(source, /navigator\.clipboard\.writeText\(url\)/);
+  assert.match(source, /meta\[property="og:title"\]/);
+  assert.match(source, /Your profile goes public once it’s approved/);
 });
 
 test("onboarding loads and persists all owner-scoped history entries", () => {

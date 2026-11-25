@@ -1,10 +1,10 @@
-import { renderFreelancerWorkspacePage } from "../features/freelancer/workspace.js";
-import { renderClientWorkspacePage } from "../features/client/workspace.js";
+import { renderFreelancerWorkspacePage } from "../features/freelancer/workspace.js?v=profile-fixes-20261126";
+import { renderClientWorkspacePage } from "../features/client/workspace.js?v=profile-fixes-20261126";
 import { safeStripeNavigationUrl } from "../shared/security.js";
 import { confirmDialog } from "../shared/confirm-dialog.js";
 import { loadPaymentMode } from "../shared/payment-mode.js";
 import { createThemeToggle } from "../shared/theme.js";
-import { countryName, countryOptions, timezoneOptions } from "../shared/regions.js";
+import { countryName, countryOptions, timezoneOptions } from "../shared/regions.js?v=profile-fixes-20261126";
 import { PASSWORD_MIN_LENGTH, requestReauthenticationCode, setAccountPassword } from "../features/auth/flow.js?v=password-signin-20261125";
 import { isViewingAs } from "../features/admin-view-as/session.js?v=admin-access-20261122";
 
@@ -39,6 +39,10 @@ const COMPANY_SIZE_LABELS = [["solo", "Just me"], ["2-10", "2–10 people"], ["1
 const COMPANY_VERIFICATION_LABELS = { unverified: "Not verified yet", pending: "Verification in review", verified: "Verified", rejected: "Verification declined" };
 const COMPANY_ROLE_LABELS = { owner: "Owner", admin: "Company administrator", hiring_manager: "Hiring manager", recruiter: "Recruiter", viewer: "Viewer", billing: "Billing", member: "Member" };
 const MEMBER_STATUS_LABELS = { active: "Active", suspended: "Suspended", removed: "Removed" };
+const INVITATION_STATUS_LABELS = { pending: "Waiting for a reply", accepted: "Accepted", declined: "Declined", revoked: "Cancelled", expired: "Expired" };
+// Client and freelancer dashboards count the same contract statuses.
+const CONTRACTS_IN_PROGRESS = ["pending_funding", "active", "paused", "disputed"];
+const CONTRACTS_IN_PROGRESS_HINT = "Active, awaiting funding, paused or in dispute";
 
 function initials(name, fallback = "GW") {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -101,7 +105,7 @@ function shell(title, eyebrow, body, { role, path }) {
         ["Support", "/app/support"],
       ];
   return `
-    <main class="pages-account${role === "freelancer" ? " pages-account--freelancer" : role === "client" ? " pages-account--client" : ""}">
+    <div class="pages-account${role === "freelancer" ? " pages-account--freelancer" : role === "client" ? " pages-account--client" : ""}">
       <div class="pages-account-container">
         ${role === "freelancer" || role === "client" ? "" : `<nav class="pages-account-nav" aria-label="Account pages">
           ${items.map(([label, href]) => `<a href="${href}" data-account-route="${href}" class="${path === href ? "active" : ""}">${label}</a>`).join("")}
@@ -113,7 +117,7 @@ function shell(title, eyebrow, body, { role, path }) {
         <div id="pages-account-status" aria-live="polite"></div>
         ${body}
       </div>
-    </main>`;
+    </div>`;
 }
 
 function appearancePanel() {
@@ -198,7 +202,7 @@ async function dashboardPage(context) {
     ? [
         supabase.from("jobs").select("id", { count: "exact", head: true }).eq("client_user_id", user.id).in("status", ["published", "paused"]),
         supabase.from("jobs").select("id", { count: "exact", head: true }).eq("client_user_id", user.id).eq("status", "draft"),
-        supabase.from("contracts").select("id", { count: "exact", head: true }).eq("client_user_id", user.id).in("status", ["pending_funding", "active", "paused", "disputed"]),
+        supabase.from("contracts").select("id", { count: "exact", head: true }).eq("client_user_id", user.id).in("status", CONTRACTS_IN_PROGRESS),
         supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
         supabase.from("saved_freelancers").select("freelancer_user_id", { count: "exact", head: true }).eq("client_user_id", user.id),
         supabase.from("payment_transactions").select("id", { count: "exact", head: true }).eq("payer_user_id", user.id),
@@ -207,7 +211,7 @@ async function dashboardPage(context) {
         supabase.from("saved_jobs").select("job_id", { count: "exact", head: true }).eq("user_id", user.id),
         supabase.from("proposals").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id),
         supabase.from("job_invitations").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id).in("status", ["pending", "viewed"]),
-        supabase.from("contracts").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id).eq("status", "active"),
+        supabase.from("contracts").select("id", { count: "exact", head: true }).eq("freelancer_user_id", user.id).in("status", CONTRACTS_IN_PROGRESS),
         supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
         loadUnreadMessageCount(),
         supabase.from("profiles").select("full_name,onboarding_completed,profile_visibility,country_code,timezone,avatar_path").eq("id", user.id).maybeSingle(),
@@ -261,7 +265,7 @@ async function dashboardPage(context) {
     ? [
         ["Open jobs", "/app/jobs?status=published", "Published and paused hiring work"],
         ["Draft jobs", "/app/jobs?status=draft", "Continue incomplete job posts"],
-        ["Active contracts", "/app/contracts?status=active", "Contracts requiring attention"],
+        ["Contracts in progress", "/app/contracts", CONTRACTS_IN_PROGRESS_HINT],
         ["Unread notifications", "/app/notifications?filter=unread", "Recent marketplace updates"],
         ["Saved talent", "/app/saved-talent", "Freelancers kept for later"],
         ["Payment records", "/app/payments", "Currency-separated transaction history"],
@@ -270,7 +274,7 @@ async function dashboardPage(context) {
         ["Saved jobs", "/app/saved-jobs", "Opportunities saved for later"],
         ["Proposals", "/app/proposals", "Every proposal you have sent"],
         ["Open invitations", "/app/invitations", "Client invitations awaiting action"],
-        ["Active contracts", "/app/contracts?status=active", "Work in progress"],
+        ["Contracts in progress", "/app/contracts", CONTRACTS_IN_PROGRESS_HINT],
         ["Unread notifications", "/app/notifications?filter=unread", "Updates you have not seen"],
         ["Unread messages", "/app/messages", "Across all your conversations"],
       ];
@@ -368,7 +372,7 @@ async function dashboardPage(context) {
     ["Profile completion", "/app/profile", `${profileCompletion}%`, "Review and improve your freelancer profile"],
     ["Active proposals", "/app/proposals", countValue(activeProposalResponse), "Submitted, viewed, shortlisted or interviewing"],
     ["Open invitations", "/app/invitations", countValue(responses[2]), "Client invitations awaiting action"],
-    ["Active contracts", "/app/contracts?status=active", countValue(responses[3]), "Work in progress"],
+    ["Contracts in progress", "/app/contracts", countValue(responses[3]), CONTRACTS_IN_PROGRESS_HINT],
     ["Released earnings", "/app/earnings", financialMetric("released_minor"), "Paid to you, after fees"],
     ["Payments on the way", "/app/reports", financialMetric("pending_minor"), "Released by clients, still transferring"],
     ["Unread messages", "/app/messages", countValue(responses[5]), "Across all your conversations"],
@@ -767,11 +771,45 @@ async function companyContext(supabase, userId) {
   return { profileResult, company: companyResult.data || null, companyError: companyResult.error, membership: membershipResult.data || null };
 }
 
+async function loadMyCompanyInvitations(supabase) {
+  const { data, error } = await supabase.rpc("list_my_company_invitations");
+  return error ? [] : data || [];
+}
+
+function myCompanyInvitationsMarkup(supabase, invitations) {
+  if (!invitations.length) return "";
+  return `<section class="pages-account-panel client-company-invitations" aria-labelledby="my-company-invitations-title">
+    <span>Invitations</span><h2 id="my-company-invitations-title">You’re invited to join ${invitations.length === 1 ? "a company" : "companies"}</h2>
+    <p>Joining gives you the access that comes with the role below. The company’s owner and administrators can change or remove it later.</p>
+    <div class="client-member-list">${invitations.map((invitation) => {
+      const logo = invitation.company_logo_path ? supabase.storage.from("company-logos").getPublicUrl(invitation.company_logo_path).data.publicUrl : "";
+      return `<article data-my-invitation="${escapeHtml(invitation.id)}">${logo ? `<img src="${escapeHtml(logo)}" width="40" height="40" alt="">` : `<span class="client-company-placeholder" aria-hidden="true">${escapeHtml(initials(invitation.company_name))}</span>`}<div><strong>${escapeHtml(invitation.company_name)}</strong><small>${escapeHtml(invitation.invited_by_name)} invited you as ${escapeHtml(COMPANY_ROLE_LABELS[invitation.role] || "Member")} · Expires ${escapeHtml(shortDate(invitation.expires_at))}</small></div><div class="pages-account-button-row"><button type="button" class="pages-account-button" data-invitation-response="accept">Accept</button><button type="button" data-invitation-response="decline">Decline</button></div></article>`;
+    }).join("")}</div>
+  </section>`;
+}
+
+function bindMyCompanyInvitations(root, context, rerender) {
+  root.querySelectorAll("[data-my-invitation] [data-invitation-response]").forEach((button) => button.addEventListener("click", async () => {
+    const row = button.closest("[data-my-invitation]");
+    const accept = button.dataset.invitationResponse === "accept";
+    row.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+    status(root, accept ? "Joining the company…" : "Declining the invitation…");
+    const { error } = await context.supabase.rpc("respond_company_invitation", { p_invitation_id: row.dataset.myInvitation, p_accept: accept });
+    if (error) {
+      row.querySelectorAll("button").forEach((item) => { item.disabled = false; });
+      status(root, /expired|no longer available/i.test(error.message || "") ? error.message : friendlyError(error, "We couldn’t answer that invitation. Please try again."), "error");
+      return;
+    }
+    await rerender(context);
+    status(root, accept ? "You’ve joined the company." : "Invitation declined.", "success");
+  }));
+}
+
 async function companyPage(context) {
   const { root, supabase, user, role, path, onNavigate } = context;
   root.innerHTML = shell("Company profile", "Client workspace", '<div class="pages-account-status">Loading company information…</div>', { role, path });
   bindRoutes(root, onNavigate);
-  const loaded = await companyContext(supabase, user.id);
+  const [loaded, myInvitations] = await Promise.all([companyContext(supabase, user.id), loadMyCompanyInvitations(supabase)]);
   if (loaded.profileResult.error || loaded.companyError) {
     status(root, "Company information could not be loaded.", "error");
     return;
@@ -781,6 +819,7 @@ async function companyPage(context) {
   const canManageCompany = !loaded.company || ["owner", "admin"].includes(loaded.membership?.role);
   const logoUrl = company.logo_path ? supabase.storage.from("company-logos").getPublicUrl(company.logo_path).data.publicUrl : "";
   root.innerHTML = shell("Company profile", "Client workspace", `
+    ${myCompanyInvitationsMarkup(supabase, myInvitations)}
     <section class="client-company-intro pages-account-panel">
       ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" width="96" height="96" alt="${escapeHtml(company.name || "Company")} logo">` : `<span class="client-company-placeholder" aria-hidden="true">${escapeHtml(initials(company.name))}</span>`}
       <div><span>Company workspace</span><h2>${escapeHtml(company.name || "Set up your company")}</h2><p>Freelancers see your company name, industry, size and description on your job posts. Keep them accurate so the right people apply.</p></div>
@@ -815,6 +854,7 @@ async function companyPage(context) {
       <button class="pages-account-button" type="submit">Save hiring profile</button>
     </form>`, { role, path });
   bindRoutes(root, onNavigate);
+  bindMyCompanyInvitations(root, context, companyPage);
   root.querySelector("#company-form")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -893,47 +933,75 @@ async function companyMembersPage(context) {
   const { root, supabase, user, role, path, onNavigate } = context;
   root.innerHTML = shell("Company members", "Delegated access", '<div class="pages-account-status">Loading company members…</div>', { role, path });
   bindRoutes(root, onNavigate);
-  const loaded = await companyContext(supabase, user.id);
+  const [loaded, myInvitations] = await Promise.all([companyContext(supabase, user.id), loadMyCompanyInvitations(supabase)]);
   if (loaded.profileResult.error || loaded.companyError) {
     status(root, "Company membership information could not be loaded.", "error");
     return;
   }
+  const invitationsForMe = myCompanyInvitationsMarkup(supabase, myInvitations);
   if (!loaded.company) {
-    root.innerHTML = shell("Company members", "Delegated access", '<section class="pages-account-panel"><h2>No company profile yet</h2><p>Create your company profile before reviewing delegated access.</p><a href="/app/company" data-account-route="/app/company">Create company profile →</a></section>', { role, path });
+    root.innerHTML = shell("Company members", "Delegated access", `${invitationsForMe}<section class="pages-account-panel"><h2>No company profile yet</h2><p>Create your company profile to invite teammates, or accept an invitation from a company that has invited you.</p><a href="/app/company" data-account-route="/app/company">Create company profile →</a></section>`, { role, path });
     bindRoutes(root, onNavigate);
+    bindMyCompanyInvitations(root, context, companyMembersPage);
     return;
   }
-  let { data: members, error } = await supabase.rpc("list_company_members_secure", { p_company_id: loaded.company.id });
-  const secureDirectoryAvailable = !error;
-  if (error && /list_company_members_secure|schema cache|function/i.test(error.message || "")) {
-    ({ data: members, error } = await supabase.from("company_members").select("user_id,role,status,created_at").eq("company_id", loaded.company.id).order("created_at", { ascending: true }).limit(100));
-  }
   const canManage = ["owner", "admin"].includes(loaded.membership?.role);
+  const [{ data: members, error }, invitationsResult] = await Promise.all([
+    supabase.rpc("list_company_members_secure", { p_company_id: loaded.company.id }),
+    canManage ? supabase.rpc("list_company_invitations", { p_company_id: loaded.company.id }) : Promise.resolve({ data: [], error: null }),
+  ]);
+  const invitations = invitationsResult.data || [];
   const roleOptions = [["admin", "Company administrator"], ["hiring_manager", "Hiring manager"], ["recruiter", "Recruiter"], ["viewer", "Viewer"], ["billing", "Billing"], ["member", "Member"]];
+  const inviteRoles = roleOptions.filter(([value]) => value !== "admin" || loaded.membership?.role === "owner");
+  const memberRow = (member) => {
+    const name = member.user_id === user.id ? `${escapeHtml(member.display_name || "You")} (you)` : escapeHtml(member.display_name || "Company member");
+    const editable = canManage && !error && member.role !== "owner" && member.user_id !== user.id && member.status !== "removed";
+    const controls = editable
+      ? `<label>Role<select data-member-role>${roleOptions.map(([value, label]) => `<option value="${value}" ${member.role === value ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>Status<select data-member-status>${["active", "suspended", "removed"].map((value) => `<option value="${value}" ${member.status === value ? "selected" : ""}>${MEMBER_STATUS_LABELS[value]}</option>`).join("")}</select></label><button type="button" data-member-save>Save access</button>`
+      : `<span class="client-status">${escapeHtml(COMPANY_ROLE_LABELS[member.role] || "Member")}</span><small>${escapeHtml(member.status === "removed" ? "Removed · invite them again to bring them back" : MEMBER_STATUS_LABELS[member.status] || "Active")}</small>`;
+    return `<article data-company-member="${escapeHtml(member.user_id)}"><div><strong>${name}</strong><small>Added ${escapeHtml(shortDate(member.created_at))}</small></div>${controls}</article>`;
+  };
+  const invitationRow = (invitation) => `<article data-company-invitation="${escapeHtml(invitation.id)}"><div><strong>${escapeHtml(invitation.email)}</strong><small>${escapeHtml(COMPANY_ROLE_LABELS[invitation.role] || "Member")} · invited by ${escapeHtml(invitation.invited_by_name)} on ${escapeHtml(shortDate(invitation.created_at))}${invitation.status === "pending" ? ` · expires ${escapeHtml(shortDate(invitation.expires_at))}` : ""}</small></div><span class="client-status">${escapeHtml(INVITATION_STATUS_LABELS[invitation.status] || "Pending")}</span>${invitation.status === "pending" ? '<button type="button" data-invitation-revoke>Cancel invitation</button>' : ""}</article>`;
   root.innerHTML = shell("Company members", "Delegated access", `
+    ${invitationsForMe}
     ${error ? '<div class="pages-account-status error" role="alert">Company members could not be loaded.</div>' : ""}
     <section class="pages-account-panel"><span>${escapeHtml(loaded.company.name)}</span><h2>Team members and what they can do</h2><p>Hiring managers post jobs and decide on proposals. Recruiters find and invite talent. Viewers can see company activity but cannot change it.</p>
-      ${secureDirectoryAvailable ? "" : '<div class="pages-account-status">Member names and access controls are temporarily unavailable. Please try again later.</div>'}
-      <div class="client-member-list">${(members || []).map((member) => `<article data-company-member="${member.user_id}"><div><strong>${member.user_id === user.id ? `${escapeHtml(member.display_name || "You")} (you)` : escapeHtml(member.display_name || "Company member")}</strong><small>Added ${escapeHtml(shortDate(member.created_at))}</small></div>${canManage && secureDirectoryAvailable && member.role !== "owner" && member.user_id !== user.id ? `<label>Role<select data-member-role>${roleOptions.map(([value, label]) => `<option value="${value}" ${member.role === value ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>Status<select data-member-status>${["active", "suspended", "removed"].map((value) => `<option value="${value}" ${member.status === value ? "selected" : ""}>${MEMBER_STATUS_LABELS[value]}</option>`).join("")}</select></label><button type="button" data-member-save>Save access</button>` : `<span class="client-status">${escapeHtml(COMPANY_ROLE_LABELS[member.role] || "Member")}</span><small>${escapeHtml(MEMBER_STATUS_LABELS[member.status] || "Active")}</small>`}</article>`).join("") || "<p>No team members yet.</p>"}</div>
+      <div class="client-member-list">${(members || []).map(memberRow).join("") || "<p>No team members yet.</p>"}</div>
       <p><a href="/app/company" data-account-route="/app/company">Edit company profile →</a></p>
     </section>
-    ${canManage && secureDirectoryAvailable ? `<form id="company-member-add" class="pages-account-panel pages-account-form"><span>Add a teammate</span><h2>Add a company member</h2><p>Enter the email of a colleague who already has a verified GoWorkora client account. They get access straight away.</p><div class="pages-account-form-grid"><label>Account email<input type="email" name="email" autocomplete="off" required></label><label>Company role<select name="member_role">${roleOptions.filter(([value]) => value !== "admin").map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label></div><button class="pages-account-button" type="submit">Add member</button></form>` : ""}`, { role, path });
+    ${canManage ? `<section class="pages-account-panel" aria-labelledby="company-invitations-title"><span>Invitations</span><h2 id="company-invitations-title">Pending invitations</h2>${invitationsResult.error ? '<div class="pages-account-status error" role="alert">Invitations could not be loaded.</div>' : invitations.length ? `<div class="client-member-list">${invitations.map(invitationRow).join("")}</div>` : "<p>No open invitations.</p>"}</section>
+    <form id="company-member-invite" class="pages-account-panel pages-account-form"><span>Add a teammate</span><h2>Invite someone to your company</h2><p>They join only after they accept from their own GoWorkora client account. If they don’t have an account yet, the invitation waits for them when they sign up as a client with this email. Invitations expire after 14 days.</p><div class="pages-account-form-grid"><label>Email address<input type="email" name="email" autocomplete="off" maxlength="320" required></label><label>Company role<select name="member_role">${inviteRoles.map(([value, label]) => `<option value="${value}" ${value === "hiring_manager" ? "selected" : ""}>${label}</option>`).join("")}</select></label></div><button class="pages-account-button" type="submit">Send invitation</button></form>` : ""}`, { role, path });
   bindRoutes(root, onNavigate);
-  root.querySelector("#company-member-add")?.addEventListener("submit", async (event) => {
+  bindMyCompanyInvitations(root, context, companyMembersPage);
+  root.querySelector("#company-member-invite")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const button = event.currentTarget.querySelector("button[type=submit]");
+    const email = String(form.get("email") || "").trim();
     button.disabled = true;
-    status(root, "Adding team member…");
-    const { error: addError } = await supabase.rpc("add_company_member_by_email", { p_company_id: loaded.company.id, p_email: String(form.get("email") || ""), p_role: String(form.get("member_role") || "viewer") });
+    status(root, "Sending invitation…");
+    const { error: inviteError } = await supabase.rpc("invite_company_member", { p_company_id: loaded.company.id, p_email: email, p_role: String(form.get("member_role") || "viewer") });
     button.disabled = false;
-    if (addError) {
-      status(root, friendlyError(addError, "We couldn't add that person. Check they have a verified GoWorkora client account using that email."), "error");
+    if (inviteError) {
+      status(root, /valid email|too many invitations/i.test(inviteError.message || "") ? inviteError.message : friendlyError(inviteError, "The invitation could not be sent. Please try again."), "error");
       return;
     }
     await companyMembersPage(context);
-    status(root, "Company member access saved.", "success");
+    status(root, `Invitation sent to ${email}. They’ll join once they accept it.`, "success");
   });
+  root.querySelectorAll("[data-invitation-revoke]").forEach((button) => button.addEventListener("click", async () => {
+    const row = button.closest("[data-company-invitation]");
+    if (!(await confirmDialog({ title: "Cancel this invitation?", message: "The person will no longer be able to join with it. You can invite them again later.", confirmLabel: "Cancel invitation", cancelLabel: "Keep it" }))) return;
+    button.disabled = true;
+    const { error: revokeError } = await supabase.rpc("revoke_company_invitation", { p_invitation_id: row.dataset.companyInvitation });
+    if (revokeError) {
+      button.disabled = false;
+      status(root, friendlyError(revokeError, "The invitation could not be cancelled."), "error");
+      return;
+    }
+    await companyMembersPage(context);
+    status(root, "Invitation cancelled.", "success");
+  }));
   root.querySelectorAll("[data-member-save]").forEach((button) => button.addEventListener("click", async () => {
     const row = button.closest("[data-company-member]");
     button.disabled = true;
@@ -941,7 +1009,7 @@ async function companyMembersPage(context) {
     const { error: updateError } = await supabase.rpc("update_company_member_access", { p_company_id: loaded.company.id, p_user_id: row.dataset.companyMember, p_role: row.querySelector("[data-member-role]").value, p_status: row.querySelector("[data-member-status]").value });
     button.disabled = false;
     if (updateError) {
-      status(root, friendlyError(updateError, "Company access could not be updated."), "error");
+      status(root, /new invitation/i.test(updateError.message || "") ? updateError.message : friendlyError(updateError, "Company access could not be updated."), "error");
       return;
     }
     await companyMembersPage(context);
@@ -959,7 +1027,7 @@ function settingsOverview(context) {
     ["Security", "Sign-in codes, signed-in devices and account protection.", "/app/settings/security", "Manage security"],
     ["Notifications", "Choose which emails GoWorkora sends you.", "/app/settings/notifications", "Choose emails"],
     role === "freelancer"
-      ? ["Payouts", "Check that released milestone payments can reach your bank.", "/app/settings/billing", "Check payout account"]
+      ? ["Payouts", "Set up how released milestone payments reach your bank.", "/app/settings/payouts", "Payout settings"]
       : role === "client"
         ? ["Billing", "Your billing country, currency and how milestone payments are taken.", "/app/settings/billing", "Review billing"]
         : ["Payments", "Platform payments are managed in the control centre.", "/app/admin/payments", "Open payments"],
@@ -1247,10 +1315,36 @@ async function billingPage(context) {
         : data.details_submitted
           ? ["Being reviewed by Stripe", "Stripe is checking the details you submitted. Payouts start as soon as the review is complete."]
           : ["Setup not finished", "Finish your payout setup with Stripe so released payments can reach you."];
-    body = `<section class="pages-account-panel"><h2>Payout account</h2><dl class="pages-account-details"><div><dt>Status</dt><dd>${escapeHtml(state[0])}</dd></div><div><dt>Details submitted</dt><dd>${data?.details_submitted ? "Yes" : "Not yet"}</dd></div><div><dt>Payouts</dt><dd>${ready ? "Enabled" : "Not enabled yet"}</dd></div>${due ? `<div><dt>Stripe needs</dt><dd>${due} more detail${due === 1 ? "" : "s"}</dd></div>` : ""}${modeRow}</dl><p>${escapeHtml(state[1])} Your bank and identity details stay with Stripe; GoWorkora never stores them.</p><a href="/app/earnings" data-account-route="/app/earnings">${!data ? "Connect payout account" : ready ? "View earnings and payouts" : "Finish payout setup"} →</a></section>`;
+    const action = ready
+      ? '<a class="pages-account-button" href="/app/earnings" data-account-route="/app/earnings">View earnings and payouts →</a>'
+      : `<button class="pages-account-button" type="button" id="payout-setup">${!data ? "Set up payouts with Stripe" : "Finish payout setup with Stripe"}</button>`;
+    body = `<section class="pages-account-panel"><h2>Payout account</h2><dl class="pages-account-details"><div><dt>Status</dt><dd>${escapeHtml(state[0])}</dd></div><div><dt>Details submitted</dt><dd>${data?.details_submitted ? "Yes" : "Not yet"}</dd></div><div><dt>Payouts</dt><dd>${ready ? "Enabled" : "Not enabled yet"}</dd></div>${due ? `<div><dt>Stripe needs</dt><dd>${due} more detail${due === 1 ? "" : "s"}</dd></div>` : ""}${modeRow}</dl><p>${escapeHtml(state[1])}</p><p>GoWorkora pays freelancers through Stripe Connect. Stripe checks your identity and keeps your bank details; GoWorkora never stores them. Released milestone payments stay safely in escrow until your payout account is ready.</p><div class="pages-account-button-row">${action}${ready ? "" : '<a href="/help/earnings-and-payments" data-account-route="/help/earnings-and-payments">How getting paid works</a>'}</div></section>`;
   }
   root.innerHTML = shell(client ? "Billing settings" : "Payout settings", client ? "How you pay" : "How you get paid", `${response.error ? `<div class="pages-account-status error" role="alert">${client ? "Your billing details" : "Your payout account status"} could not be loaded. Please refresh the page.</div>` : ""}${body}`, { role, path });
   bindRoutes(root, onNavigate);
+  root.querySelector("#payout-setup")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    status(root, "Opening secure payout setup with Stripe…");
+    let result;
+    try {
+      result = await supabase.functions.invoke("stripe-connect-account", { body: { refresh: true } });
+    } catch (error) {
+      result = { error };
+    }
+    const onboardingUrl = safeStripeNavigationUrl(result?.data?.onboardingUrl);
+    if (!result?.error && onboardingUrl) {
+      location.assign(onboardingUrl);
+      return;
+    }
+    button.disabled = false;
+    if (!result?.error && result?.data) {
+      await billingPage(context);
+      status(root, "Your payout account is up to date.", "success");
+      return;
+    }
+    status(root, "Payout setup with Stripe isn’t available yet. Your released payments stay safely in escrow, and we’ll let you know as soon as you can connect your bank.", "error");
+  });
 }
 
 async function supportPage(context) {
@@ -1348,7 +1442,7 @@ export async function renderAccountPage(context) {
   if (path === "/app/settings/security") return securityPage(context);
   if (path === "/app/settings/notifications") return notificationPage(context);
   if (path === "/app/settings/privacy") return privacySettingsPage(context);
-  if (path === "/app/settings/billing") return billingPage(context);
+  if (path === "/app/settings/billing" || path === "/app/settings/payouts") return billingPage(context);
   if (["/app/reports", "/app/reports/transactions", "/app/reports/invoices", "/app/work-diary"].includes(path)) {
     if (context.role === "client" && path !== "/app/work-diary") {
       return renderClientWorkspacePage(context, shell, bindRoutes);

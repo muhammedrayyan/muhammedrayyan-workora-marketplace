@@ -15,6 +15,7 @@ const LEGACY_APP_DESTINATIONS = new Set([
   'dashboard',
   'onboarding',
   'invitations',
+  'company',
   'contracts',
   'reviews',
   'disputes',

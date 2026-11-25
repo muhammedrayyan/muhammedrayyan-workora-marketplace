@@ -645,3 +645,10 @@ body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) .pages-acc
 html[data-theme="light"] body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline-color: var(--ws-accent-text);
 }
+
+/* Company invitations (QA H-4): invitee rows and the pending list. */
+.client-company-invitations .client-member-list article { align-items: center; grid-template-columns: 40px minmax(0,1fr) auto; }
+.client-company-invitations .client-member-list img, .client-company-invitations .client-company-placeholder { border-radius: 10px; flex: none; font-size: 14px; height: 40px; object-fit: contain; padding: 4px; width: 40px; }
+.client-company-invitations .pages-account-button-row { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+[data-company-invitation] { align-items: center !important; grid-template-columns: minmax(0,1fr) auto auto !important; }
+@media (max-width: 640px) { .client-company-invitations .client-member-list article { grid-template-columns: 40px minmax(0,1fr); } .client-company-invitations .pages-account-button-row { grid-column: 1 / -1; } [data-company-invitation] { grid-template-columns: 1fr !important; } }

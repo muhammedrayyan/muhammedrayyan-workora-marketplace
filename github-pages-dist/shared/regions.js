@@ -17,6 +17,27 @@ export const TIMEZONES = Object.freeze([
   "America/Mexico_City", "America/Denver", "America/Los_Angeles", "America/Vancouver", "Pacific/Honolulu",
 ]);
 
+/** Main (most populous) IANA timezone for each supported country. */
+export const COUNTRY_PRIMARY_TIMEZONES = Object.freeze({
+  AE: "Asia/Dubai", AR: "America/Buenos_Aires", AT: "Europe/Vienna", AU: "Australia/Sydney", BD: "Asia/Dhaka",
+  BE: "Europe/Brussels", BR: "America/Sao_Paulo", CA: "America/Toronto", CH: "Europe/Zurich", CL: "America/Santiago",
+  CN: "Asia/Shanghai", CO: "America/Bogota", CZ: "Europe/Prague", DE: "Europe/Berlin", DK: "Europe/Copenhagen",
+  EG: "Africa/Cairo", ES: "Europe/Madrid", FI: "Europe/Helsinki", FR: "Europe/Paris", GB: "Europe/London",
+  GH: "Africa/Accra", GR: "Europe/Athens", HK: "Asia/Hong_Kong", HU: "Europe/Budapest", ID: "Asia/Jakarta",
+  IE: "Europe/Dublin", IL: "Asia/Jerusalem", IN: "Asia/Kolkata", IT: "Europe/Rome", JP: "Asia/Tokyo",
+  KE: "Africa/Nairobi", KR: "Asia/Seoul", LK: "Asia/Colombo", MA: "Africa/Casablanca", MX: "America/Mexico_City",
+  MY: "Asia/Kuala_Lumpur", NG: "Africa/Lagos", NL: "Europe/Amsterdam", NO: "Europe/Oslo", NZ: "Pacific/Auckland",
+  PE: "America/Lima", PH: "Asia/Manila", PK: "Asia/Karachi", PL: "Europe/Warsaw", PT: "Europe/Lisbon",
+  RO: "Europe/Bucharest", SA: "Asia/Riyadh", SE: "Europe/Stockholm", SG: "Asia/Singapore", TH: "Asia/Bangkok",
+  TR: "Europe/Istanbul", TW: "Asia/Taipei", UA: "Europe/Kyiv", US: "America/New_York", VN: "Asia/Ho_Chi_Minh",
+  ZA: "Africa/Johannesburg",
+});
+
+/** "NZ" → "Pacific/Auckland"; empty string for unknown countries. */
+export function primaryTimezoneForCountry(code) {
+  return COUNTRY_PRIMARY_TIMEZONES[String(code || "").trim().toUpperCase()] || "";
+}
+
 let displayNames = null;
 function regionNames() {
   if (displayNames === null) {
