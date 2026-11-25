@@ -25,6 +25,7 @@ Status as of 2026-11-25. Tick items off as they are done.
 - [ ] **A9. Operations owner** — who reviews profile approvals (promise: within 2 working days) and who answers the support inbox.
 - [ ] **A10. Approve production release** of the work on the local preview (workspace shell, roles & access, view-as, financials).
 - [ ] **A12. Password sign-in settings** — Supabase Dashboard → Authentication → Sign In / Providers → Email: Confirm email ON, Secure password change ON, Minimum password length 10, Prevent leaked passwords ON (Pro plan). Must be done before password sign-in goes live (see `docs/password-sign-in.md`).
+- [ ] **A14. Production function secret** — confirm `WORKORA_PUBLIC_ACTION_SALT` (32+ random characters) is set for the `public-page-actions` edge function; without it the Contact form fails.
 - [ ] **A13. Decisions from this round** (defaults are in place; tell Claude to change any):
   - [ ] Clients can refund a funded milestone in full until release, even after work is submitted. Keep, or block once work is submitted?
   - [ ] Dispute outcomes: admins can only refund in full; there is no split payout. OK for beta?
@@ -37,7 +38,7 @@ Status as of 2026-11-25. Tick items off as they are done.
 ## B. Claude (can do now, no input needed)
 
 - [ ] **B1. Release preview work to production** (needs your approval; password sign-in also needs A12 and ideally A5 first). Branch `codex/launch-security-blockers`.
-  - Database: the 21 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261126190000`), with a drift check first; enable `pgrst.db_pre_request` for view-as. Replaying them in order on a separate local copy succeeded (2026-11-26).
+  - Database: the 29 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261126260000`), with a drift check first; enable `pgrst.db_pre_request` for view-as. Replaying them in order on a separate local copy succeeded (2026-11-26).
   - Functions: deploy `admin-view-as`; redeploy `stripe-webhook`, `notification-email-worker` and every function using `_shared/workora.ts`.
   - Stripe dashboard (when keys exist): add webhook events `charge.succeeded`, `charge.updated`, `charge.refund.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`.
   - Push to main (publishes site + starts the 15-minute health check), then live test.
@@ -48,6 +49,7 @@ Status as of 2026-11-25. Tick items off as they are done.
 - [x] **B6. Stripe processing fees** recorded per payment (idempotent) and shown in Financials. See `docs/financials.md`.
 - [x] **B8. Password sign-in** (optional, after code sign-up) with takeover protections. See `docs/password-sign-in.md`.
 - [x] **B9. End-to-end QA** of freelancer, client and admin workflows: three rounds, all findings fixed except payment-only H-3 (see `docs/qa/2026-11-25-end-to-end.md`).
+- [x] **B10. Live Control Centre**: every admin queue on real data with live updates; new Enquiries, Account requests and member safety reports (see `docs/admin-audit-2026-11-26.md`).
 - [ ] **B7. Clean-up (needs your OK to delete)** — remove 16 finished builder worktrees + 4 just-merged ones (all work is on the branch); delete `@test.invalid` accounts and the "Support Lite" test role in the local demo DB; stop the spare launch-test database. Keep the 4190 preview running while you review.
 
 ## C. Together (after A1–A5)
