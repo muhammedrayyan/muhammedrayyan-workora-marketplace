@@ -33,7 +33,7 @@ test("discovery pages open the in-app equivalent for each role", () => {
   assert.equal(workspaceRedirectFor("/find-talent", "client"), "");
   assert.equal(workspaceRedirectFor("/find-work", "client"), "/find-talent");
   assert.equal(workspaceRedirectFor("/find-work?q=react%20dev", "client"), "/find-talent?q=react%20dev");
-  for (const path of ["/help", "/help/getting-paid", "/blog", "/terms", "/privacy", "/cookies", "/accessibility", "/jobs/example"]) {
+  for (const path of ["/help", "/help/getting-paid", "/blog", "/terms", "/privacy", "/cookies", "/fees", "/refunds", "/acceptable-use", "/accessibility", "/jobs/example"]) {
     assert.equal(workspaceRedirectFor(path, "client"), "", path);
     assert.equal(workspaceRedirectFor(path, "freelancer"), "", path);
   }

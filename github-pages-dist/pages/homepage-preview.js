@@ -5,7 +5,7 @@ import {
 } from "../features/talent/workflow.js?v=ui-refresh-20261119";
 import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
-import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=unified-chrome-20261119";
+import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
 
 let activeRoot = null;

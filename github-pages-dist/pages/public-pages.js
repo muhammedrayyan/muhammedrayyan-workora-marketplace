@@ -12,6 +12,7 @@ import {
   pricingPage,
   trustPage,
 } from "./public-content.js";
+import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js";
 import { bindReveals, playPageEnter } from "./public-motion.js";
 
 const ENQUIRIES = [
@@ -157,37 +158,6 @@ const MANAGED_ENGAGEMENTS = [
     includes: ["Delivery ownership", "Quality and exception management", "Capacity and continuity planning"],
   },
 ];
-
-const LEGAL = {
-  "/terms": ["Terms", [
-    ["Acceptance and eligibility", "Account creation and platform use are subject to approved legal terms, age and authority requirements."],
-    ["Accounts", "Users are responsible for accurate information, authorised access and protecting verification credentials."],
-    ["Marketplace role", "GoWorkora provides marketplace and managed-service workflows; the exact contractual role must be approved in final legal language."],
-    ["Clients and freelancers", "Each party is responsible for lawful scope, accurate representations, professional conduct and agreed deliverables."],
-    ["Fees and payments", "Applicable fees and supported payment processes must be displayed before commitment. Final refund and payout terms require legal approval."],
-    ["Contracts, disputes and reviews", "Structured workflows preserve important states but do not replace professional or legal advice."],
-    ["Prohibited conduct", "Fraud, impersonation, harassment, illegal work, credential sharing and attempts to bypass security controls are prohibited."],
-    ["Intellectual property and confidentiality", "Final ownership, licences and confidentiality provisions must be agreed and legally reviewed."],
-    ["Termination, disclaimers and liability", "Suspension, termination, warranty, liability and governing-law language remains subject to counsel approval."],
-  ]],
-  "/privacy": ["Privacy Notice", [
-    ["Data collected", "GoWorkora processes account, profile, job, proposal, contract, message, file, support and technical log data needed for platform operation."],
-    ["Payments", "Stripe processes payment and connected-account data. GoWorkora stores required identifiers and status information, not full bank or card details."],
-    ["Service providers", "Supabase, Stripe, Resend, Amazon Web Services and GitHub Pages process relevant data for authentication, hosting, payments and email."],
-    ["Usage statistics", "GoWorkora keeps anonymous, cookie-free usage statistics (page type, referring website, campaign tags, device type and signed-in status) to improve the service. They exclude IP addresses, account identity and full page addresses, and Do Not Track and Global Privacy Control signals are respected."],
-    ["Uses and sharing", "Data is used to provide, secure, support and improve the service and is shared only for defined operational, legal or safety purposes."],
-    ["Retention and rights", "Final retention schedules, legal bases and jurisdiction-specific user rights require legal approval."],
-    ["International processing and security", "Providers may process data across regions. Technical controls reduce risk but no system can promise absolute security."],
-    ["Children and contact", "Eligibility and formal privacy-contact details must be confirmed in the approved notice."],
-  ]],
-  "/cookies": ["Cookie Policy", [
-    ["Essential storage", "GoWorkora uses browser storage and cookies needed for Supabase authentication, session continuity, security and preferences."],
-    ["Analytics", "GoWorkora counts anonymous page views and sign-up steps without cookies or any other storage on your device. It records the page type, the referring website, campaign tags, device type and whether you are signed in, and never your IP address, account identity or full page address. Browsers that send Do Not Track or Global Privacy Control are not counted."],
-    ["Third parties", "Supabase and Stripe may use necessary storage in their hosted flows under their own notices."],
-    ["Managing preferences", "Blocking essential authentication storage may prevent sign-in and protected workflows from functioning."],
-    ["Retention and contact", "Specific storage durations and the formal contact point require legal review before launch."],
-  ]],
-};
 
 function escape(value) {
   return String(value ?? "")
@@ -362,17 +332,34 @@ function contactForm(search = "") {
   </form>`;
 }
 
+// Legal copy is escaped first; then [[PLACEHOLDER]] tokens are highlighted,
+// {{/route|label}} becomes an in-app link and `key` becomes code.
+function legalInline(text) {
+  return escape(text)
+    .replace(/\[\[([^\]]+)\]\]/g, (_, name) => `<mark class="pp-legal-placeholder" data-legal-placeholder>[[${name}]]</mark>`)
+    .replace(/\{\{(\/[^|}]*)\|([^}]+)\}\}/g, (_, destination, label) => `<a href="${destination}" data-route="${destination}">${label}</a>`)
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function legalBlock(block) {
+  return Array.isArray(block)
+    ? `<ul class="pp-legal-list">${block.map((item) => `<li>${legalInline(item)}</li>`).join("")}</ul>`
+    : `<p>${legalInline(block)}</p>`;
+}
+
 function legalPage(path) {
-  const [title, itemSections] = LEGAL[path];
-  const toc = itemSections.map(([heading], index) => `<li><a href="#legal-${index + 1}" data-legal-anchor="legal-${index + 1}">${escape(heading)}</a></li>`).join("");
-  const body = itemSections.map(([heading, copy], index) => `<section id="legal-${index + 1}" class="nx-reveal"><span class="pp-step-index">${String(index + 1).padStart(2, "0")}</span><div><h2>${escape(heading)}</h2><p>${escape(copy)}</p></div></section>`).join("");
+  const { title, summary, sections } = LEGAL_DOCUMENTS[path];
+  const toc = sections.map(([heading], index) => `<li><a href="#legal-${index + 1}" data-legal-anchor="legal-${index + 1}">${escape(heading)}</a></li>`).join("");
+  const documents = Object.entries(LEGAL_DOCUMENTS).map(([documentPath, entry]) => `<li><a href="${documentPath}" data-route="${documentPath}"${documentPath === path ? ' aria-current="page"' : ""}>${escape(entry.nav)}</a></li>`).join("");
+  const body = sections.map(([heading, blocks], index) => `<section id="legal-${index + 1}" class="nx-reveal"><span class="pp-step-index">${String(index + 1).padStart(2, "0")}</span><div><h2>${escape(heading)}</h2>${blocks.map(legalBlock).join("")}</div></section>`).join("");
+  const banner = LEGAL_DRAFT_BANNER ? `<p class="pp-legal-draft" role="note" data-legal-draft-banner><strong>${escape(LEGAL_DRAFT_BANNER)}</strong><span>Highlighted items are business details still to be confirmed.</span></p>` : "";
   return routePage(
-    "Draft for legal review",
-    `GoWorkora ${title}`,
-    "This draft describes how GoWorkora works today. It has not yet been approved by a lawyer, and the final version will replace it before launch.",
+    "Legal",
+    title,
+    summary,
     `<div class="pp-page pp-legal">
-      <aside class="pp-legal-aside"><div class="public-legal-note"><strong>Legal review required</strong><p>Company identity, jurisdiction, formal contact details, retention periods and liability terms must be approved before production launch.</p></div><nav aria-label="${escape(title)} sections"><span class="pp-label">On this page</span><ol>${toc}</ol></nav></aside>
-      <article class="pp-legal-body">${body}<p class="pp-meta">Questions about this document? <a href="/contact?subject=other" data-route="/contact?subject=other">Contact GoWorkora</a>.</p></article>
+      <aside class="pp-legal-aside"><nav aria-label="${escape(title)} sections"><span class="pp-label">On this page</span><ol>${toc}</ol></nav><nav aria-label="Legal documents"><span class="pp-label">Legal documents</span><ol>${documents}</ol></nav></aside>
+      <article class="pp-legal-body">${banner}<p class="pp-meta">Effective date: ${legalInline(LEGAL_EFFECTIVE_DATE)}</p>${body}<p class="pp-meta">Questions about this document? <a href="/contact?subject=other" data-route="/contact?subject=other">Contact GoWorkora</a>.</p></article>
     </div>`,
     [],
   );
@@ -464,7 +451,7 @@ export async function publicPageContent(match, { supabase } = {}) {
     return helpIndexPage();
   }
   if (path === "/contact") return contactPage(match.search);
-  if (LEGAL[path]) return legalPage(path);
+  if (LEGAL_DOCUMENTS[path]) return legalPage(path);
   return null;
 }
 

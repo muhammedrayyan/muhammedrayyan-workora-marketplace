@@ -124,6 +124,9 @@ export const SITE_FOOTER_GROUPS = Object.freeze([
     ["Terms", "/terms"],
     ["Privacy", "/privacy"],
     ["Cookie Policy", "/cookies"],
+    ["Fees & Payment Protection", "/fees"],
+    ["Refunds & Disputes", "/refunds"],
+    ["Acceptable Use", "/acceptable-use"],
   ]],
 ]);
 

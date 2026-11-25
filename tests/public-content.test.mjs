@@ -70,7 +70,7 @@ test("every help and guide link used anywhere in the app resolves to an article"
 
 test("content pages render, link only to real routes and avoid invented social proof", async () => {
   const pages = [
-    ["/about"], ["/trust-and-safety"], ["/accessibility"], ["/help"], ["/blog"], ["/contact"], ["/terms"], ["/privacy"], ["/cookies"],
+    ["/about"], ["/trust-and-safety"], ["/accessibility"], ["/help"], ["/blog"], ["/contact"], ["/terms"], ["/privacy"], ["/cookies"], ["/fees"], ["/refunds"], ["/acceptable-use"],
     ...HELP_ARTICLES.map((article) => [`/help/${article.slug}`]),
     ...GUIDES.map((guide) => [`/blog/${guide.slug}`]),
   ];
