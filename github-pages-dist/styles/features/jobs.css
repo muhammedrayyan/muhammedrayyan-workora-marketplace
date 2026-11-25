@@ -46,3 +46,6 @@ body.goworkora-public-feature>.workora-jobs-root .jobs-shell{padding-top:clamp(2
 .detail-save .save-large span{font-size:18px}
 .detail-save-status{color:var(--ws-text-muted);font-size:11px;min-height:14px;text-align:right}
 @media(max-width:700px){.detail-title{flex-direction:column;gap:14px}.detail-save{align-items:flex-start}.detail-save-status{text-align:left}}
+/* Submit buttons in the interview and offer forms match the other actions instead of stretching full width. */
+.proposal-action-form>button[type=submit]{border-radius:99px;font-weight:800;justify-self:start;min-height:44px;padding:0 22px;width:auto}
+@media(max-width:560px){.proposal-action-form>button[type=submit]{justify-self:stretch}}

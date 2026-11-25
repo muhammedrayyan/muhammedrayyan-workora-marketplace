@@ -439,6 +439,8 @@
       apply();
       if(typeof ResizeObserver==='function'&&viewAsBarResize?.target!==bar){viewAsBarResize?.observer.disconnect();const observer=new ResizeObserver(apply);observer.observe(bar);viewAsBarResize={observer,target:bar}}
     }
+    // Spending or buying GoSparks elsewhere in the app asks for a fresh balance.
+    window.addEventListener('goworkora:gosparks-changed',()=>{gosparksCheckedAt=0;void refreshGosparksBalance()});
     async function refreshGosparksBalance(){
       const userId=currentUser?.id||'';if(!userId)return;
       if(gosparksUserId===userId&&Date.now()-gosparksCheckedAt<20000)return;
