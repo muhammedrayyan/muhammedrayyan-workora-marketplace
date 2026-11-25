@@ -8,7 +8,7 @@ import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/pu
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
 import { talentRequestPath } from "../shared/founding-beta.js?v=founding-beta-20261125";
-import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
+import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, bindProductShowcase, productShowcaseMarkup, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
 
 let activeRoot = null;
 let menuCleanup = null;
@@ -456,6 +456,13 @@ const PROTECTION_FACTS = [
   { value: 5, prefix: "", suffix: "", label: "Steps per milestone", copy: "Agree, fund, deliver, approve, release. Every time." },
 ];
 
+function showcaseSection() {
+  return `<section class="ke-section ke-showcase-section" aria-labelledby="ke-showcase-title"><div class="ke-shell">
+    <div class="ke-process-heading" data-ke-reveal><p class="ke-kicker">See it in action</p><h2 id="ke-showcase-title">The real product, start to finish.</h2><p>Short recordings of GoWorkora itself: posting a job, comparing proposals, approving milestones and keeping the conversation in one place.</p></div>
+    <div data-ke-reveal style="--ke-delay:100ms">${productShowcaseMarkup(["post-a-job", "find-talent", "compare-proposals", "milestones", "messages", "send-proposal"], { label: "Choose a GoWorkora workflow" })}</div>
+  </div></section>`;
+}
+
 function protectionSection() {
   return `<section class="ke-section ke-protect-section" aria-labelledby="ke-protect-title"><div class="ke-shell">
     <div class="ke-protect" data-ke-reveal>
@@ -570,7 +577,7 @@ function initialMarkup(context) {
   return `<div class="ke-preview">
     <div class="ke-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
     ${previewHeader(context)}
-    <main>${previewHero(context.role, context.authReady)}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
+    <main>${previewHero(context.role, context.authReady)}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${showcaseSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
     ${previewFooter(context.role, context.authReady)}
     ${processDialogMarkup()}
   </div>`;
@@ -956,7 +963,9 @@ function refreshInteractiveElements(root) {
   const cleanupPointer = bindPointerResponse(root);
   const cleanupCounts = bindCountUps(root);
   const cleanupVideos = bindAmbientVideos(root);
+  const cleanupShowcase = bindProductShowcase(root);
   interactionCleanup = () => {
+    cleanupShowcase();
     cleanupVideos();
     cleanupCounts();
     cleanupStory();

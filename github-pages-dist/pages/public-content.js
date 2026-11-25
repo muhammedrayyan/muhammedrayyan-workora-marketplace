@@ -7,7 +7,7 @@
 // Never add customer names, ratings, testimonials or adoption numbers here.
 
 import { prefersReducedMotion, tweenNumber } from "./public-motion.js";
-import { FOOTAGE, ambientVideoMarkup } from "../shared/ambient-video.js?v=site-video-20261125";
+import { FOOTAGE, ambientVideoMarkup, productClip } from "../shared/ambient-video.js?v=site-video-20261125";
 
 export const PLATFORM_FEE_BASIS_POINTS = 1000;
 export const MINIMUM_PLATFORM_FEE_MINOR = 100;
@@ -207,8 +207,11 @@ const PROTECTIONS = [
   { title: "Reviews from real contracts", copy: "Ratings come only from completed contracts, so a profile's reputation reflects work actually done on GoWorkora." },
 ];
 
+const AUDIENCE_CLIPS = { clients: ["post-a-job", "compare-proposals"], freelancers: ["send-proposal", "messages"] };
+
 function audiencePanel(key, label, title, intro, list, actions) {
-  return `<section class="pp-audience" id="pp-panel-${key}" role="tabpanel" aria-labelledby="pp-tab-${key}" data-pp-panel="${key}">
+  return `<section class="pp-audience-panel" id="pp-panel-${key}" role="tabpanel" aria-labelledby="pp-tab-${key}" data-pp-panel="${key}">
+    <div class="pp-audience">
     <div class="pp-audience-intro">
       <span class="pp-label">${escape(label)}</span>
       <h2>${escape(title)}</h2>
@@ -216,6 +219,8 @@ function audiencePanel(key, label, title, intro, list, actions) {
       <div class="pp-inline-actions">${actions.map(([text, path], index) => link(path, `${escape(text)}${index === 0 ? ' <b aria-hidden="true">↗</b>' : ""}`, `btn ${index === 0 ? "btn-lime" : "btn-outline"}`)).join("")}</div>
     </div>
     ${steps(list)}
+    </div>
+    <div class="pp-clip-pair">${AUDIENCE_CLIPS[key].map((name) => productClip(name)).join("")}</div>
   </section>`;
 }
 
@@ -239,6 +244,7 @@ export function howItWorksPage(search = "") {
       <section class="pp-section" aria-labelledby="pp-escrow-title">
         ${sectionHead("Milestone escrow", "Every milestone follows the same five steps.", "Escrow keeps both sides honest: the client commits the money before work begins, and the freelancer is paid the moment the client accepts the result.", "pp-escrow-title")}
         ${escrowTrack()}
+        <div class="pp-clip">${productClip("milestones")}</div>
         <div class="pp-split pp-note-row">
           <article class="pp-note nx-reveal"><h3>If the work needs changes</h3><p>The client requests a revision with specific feedback. The milestone stays funded while the freelancer updates and resubmits.</p></article>
           <article class="pp-note nx-reveal"><h3>If you cannot agree</h3><p>Either side can open a dispute. Funds stay where they are while the GoWorkora team reviews the contract, messages and submissions.</p></article>
@@ -364,12 +370,14 @@ export function pricingPage() {
       <section class="pp-section" aria-labelledby="pp-calc-section">
         ${sectionHead("Worked example", "What a milestone really costs.", "Type any amount to see how a milestone splits between the client, the freelancer and GoWorkora.", "pp-calc-section")}
         ${feeCalculator()}
+        <div class="pp-clip">${productClip("milestones")}</div>
       </section>
 
       <section class="pp-section" aria-labelledby="pp-packs-title">
         ${sectionHead("GoSpark packs", "Top up proposal credits when you need them.", `Buy a pack only if you run out of the ${GOSPARK_WELCOME_GRANT} free GoSparks. One-off purchases through Stripe; no subscription.`, "pp-packs-title")}
         ${gosparkPacks()}
         <p class="pp-fineprint nx-reveal">GoSparks have no cash value and cannot be withdrawn or transferred. They are spent only when a proposal is submitted.</p>
+        <div class="pp-clip">${productClip("send-proposal")}</div>
       </section>
 
       <section class="pp-section pp-split-section" aria-labelledby="pp-managed-title">

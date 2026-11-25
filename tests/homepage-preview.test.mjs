@@ -267,7 +267,7 @@ test("homepage explains protected payments with the enforced figures and honest 
   const source = await read("../public/goworkora/pages/homepage-preview.js");
 
   assert.match(source, /function protectionSection/);
-  assert.match(source, /\$\{processSection\(\)\}\$\{protectionSection\(\)\}/);
+  assert.match(source, /\$\{processSection\(\)\}\$\{showcaseSection\(\)\}\$\{protectionSection\(\)\}/);
   assert.match(source, /label: "Fee on released milestones"/);
   assert.match(source, /value: 20, prefix: "", suffix: "", label: "Free GoSparks"/);
   assert.match(source, /function bindCountUps/);

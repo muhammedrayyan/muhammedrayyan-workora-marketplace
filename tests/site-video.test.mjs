@@ -46,3 +46,23 @@ test("recordings of the product are labelled as sample data", async () => {
   const source = await read("shared/ambient-video.js");
   assert.match(source, /Recorded in GoWorkora with sample data/);
 });
+
+test("product recordings appear on the homepage, How it works and Pricing", async () => {
+  const home = await read("pages/homepage-preview.js");
+  assert.match(home, /productShowcaseMarkup\(\["post-a-job", "find-talent", "compare-proposals", "milestones", "messages", "send-proposal"\]/);
+  assert.match(home, /\$\{processSection\(\)\}\$\{showcaseSection\(\)\}\$\{protectionSection\(\)\}/);
+  const content = await read("pages/public-content.js");
+  assert.match(content, /clients: \["post-a-job", "compare-proposals"\], freelancers: \["send-proposal", "messages"\]/);
+  assert.equal((content.match(/productClip\("milestones"\)/g) || []).length, 2);
+  assert.match(content, /productClip\("send-proposal"\)/);
+  const helper = await read("shared/ambient-video.js");
+  assert.match(helper, /role="tablist"/);
+  assert.match(helper, /"messages": \{[^}]*mobile: "mobile-messages"/);
+});
+
+test("the job editor highlights checked skills and profiles show initials", async () => {
+  assert.match(await read("styles/features/jobs.css"), /\.editor-skill-picker label:has\(input:checked\)/);
+  const profile = await read("features/profile/experience.js");
+  assert.match(profile, /publicInitials\(safePublicDisplayName\(data\.display_name\)\)/);
+  assert.doesNotMatch(profile, /profile">`:'W'\}/);
+});

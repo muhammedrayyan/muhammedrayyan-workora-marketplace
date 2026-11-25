@@ -131,3 +131,73 @@ export function productClipMarkup(name, { title, caption = "", address = "gowork
     <figcaption>${escape(caption || title)}<small>Recorded in GoWorkora with sample data</small></figcaption>
   </figure>`;
 }
+
+// Real screen recordings (sample data, fictional people). Descriptions double
+// as the accessible label for each video.
+export const PRODUCT_CLIPS = Object.freeze({
+  "post-a-job": { tab: "Post a job", title: "A client writes a job brief, picks skills and budget, and publishes it.", address: "goworkora.com/app/jobs/new" },
+  "find-talent": { tab: "Find talent", title: "A client searches for Figma designers and opens a product designer’s profile.", address: "goworkora.com/find-talent" },
+  "compare-proposals": { tab: "Compare proposals", title: "A client reads a cover letter, shortlists the freelancer and drafts an offer.", address: "goworkora.com/app/jobs/proposals" },
+  "milestones": { tab: "Milestone payments", title: "A client approves submitted work and reviews the milestone payment release.", address: "goworkora.com/app/contracts" },
+  "messages": { tab: "Messages", title: "A client and freelancer talk in the contract conversation, with files alongside.", address: "goworkora.com/app/messages", mobile: "mobile-messages" },
+  "send-proposal": { tab: "Send a proposal", title: "A freelancer writes a cover letter and rate, then submits for 4 GoSparks.", address: "goworkora.com/jobs" },
+});
+
+/** A single product recording by slug from PRODUCT_CLIPS. */
+export function productClip(name) {
+  const clip = PRODUCT_CLIPS[name];
+  return productClipMarkup(name, { title: clip.title, address: clip.address });
+}
+
+/** Tabbed showcase of several product recordings. */
+export function productShowcaseMarkup(names, { label = "GoWorkora in action" } = {}) {
+  const tabs = names.map((name, index) => `<button type="button" role="tab" id="gw-show-tab-${name}" aria-controls="gw-show-panel-${name}" aria-selected="${index === 0}" tabindex="${index === 0 ? "0" : "-1"}" data-gw-show-tab="${name}">${escape(PRODUCT_CLIPS[name].tab)}</button>`).join("");
+  const panels = names.map((name, index) => {
+    const clip = PRODUCT_CLIPS[name];
+    const desktop = productClipMarkup(name, { title: clip.title, address: clip.address });
+    const phone = clip.mobile
+      ? `<figure class="gw-phone-frame">${ambientVideoMarkup(clip.mobile, { label: clip.title })}<figcaption>${escape(clip.title)}<small>Recorded in GoWorkora with sample data</small></figcaption></figure>`
+      : "";
+    return `<div class="gw-show-panel${phone ? " has-phone" : ""}" role="tabpanel" id="gw-show-panel-${name}" aria-labelledby="gw-show-tab-${name}"${index === 0 ? "" : " hidden"}>${desktop}${phone}</div>`;
+  }).join("");
+  return `<div class="gw-showcase" data-gw-showcase><div class="gw-show-tabs" role="tablist" aria-label="${escape(label)}">${tabs}</div>${panels}</div>`;
+}
+
+/** Tab switching for productShowcaseMarkup; returns a cleanup function. */
+export function bindProductShowcase(root = document) {
+  const showcases = [...root.querySelectorAll("[data-gw-showcase]")];
+  const cleanups = showcases.map((showcase) => {
+    const tabs = [...showcase.querySelectorAll("[data-gw-show-tab]")];
+    const select = (tab, focus = false) => {
+      tabs.forEach((item) => {
+        const active = item === tab;
+        item.setAttribute("aria-selected", String(active));
+        item.tabIndex = active ? 0 : -1;
+        const panel = showcase.querySelector(`#gw-show-panel-${item.dataset.gwShowTab}`);
+        if (!panel) return;
+        panel.hidden = !active;
+        if (!active) panel.querySelectorAll("video").forEach((video) => video.pause());
+      });
+      if (focus) tab.focus();
+    };
+    const onClick = (event) => {
+      const tab = event.target.closest("[data-gw-show-tab]");
+      if (tab) select(tab);
+    };
+    const onKeydown = (event) => {
+      const index = tabs.indexOf(document.activeElement);
+      if (index < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+        : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      select(tabs[next], true);
+    };
+    showcase.addEventListener("click", onClick);
+    showcase.addEventListener("keydown", onKeydown);
+    return () => {
+      showcase.removeEventListener("click", onClick);
+      showcase.removeEventListener("keydown", onKeydown);
+    };
+  });
+  return () => cleanups.forEach((cleanup) => cleanup());
+}

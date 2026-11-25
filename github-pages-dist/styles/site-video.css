@@ -171,3 +171,108 @@
     aspect-ratio: 4 / 3;
   }
 }
+
+/* Tabbed product showcase. */
+.gw-showcase {
+  display: grid;
+  gap: 18px;
+}
+
+.gw-show-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.gw-show-tabs::-webkit-scrollbar { display: none; }
+
+.gw-show-tabs button {
+  background: transparent;
+  border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  color: var(--nx-text-2, #b5b5bd);
+  cursor: pointer;
+  flex: none;
+  font-family: var(--nx-mono, ui-monospace, monospace);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  min-height: 40px;
+  padding: 0 16px;
+  text-transform: uppercase;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.gw-show-tabs button:hover { border-color: var(--nx-line-strong, rgba(255, 255, 255, 0.24)); color: var(--nx-text, #f5f1e8); }
+
+.gw-show-tabs button[aria-selected="true"] {
+  background: var(--nx-accent, #ffb000);
+  border-color: var(--nx-accent, #ffb000);
+  color: var(--nx-invert-ink, #111);
+}
+
+.gw-show-tabs button:focus-visible {
+  outline: 2px solid var(--nx-accent, #ffb000);
+  outline-offset: 2px;
+}
+
+.gw-phone-frame {
+  background: var(--nx-panel, #121316);
+  border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.1));
+  border-radius: 34px;
+  display: none;
+  margin: 0 auto;
+  max-width: 320px;
+  overflow: hidden;
+  padding: 10px;
+}
+
+.gw-phone-frame .gw-video {
+  aspect-ratio: 780 / 1688;
+  border-radius: 26px;
+  height: auto;
+}
+
+.gw-phone-frame figcaption {
+  color: var(--nx-text-2, #b5b5bd);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px 8px 4px;
+}
+
+.gw-phone-frame figcaption small {
+  color: var(--nx-text-3, #8b8b93);
+  display: block;
+  font-size: 11px;
+}
+
+/* On phones, show the phone-sized recording where one exists. */
+@media (max-width: 700px) {
+  .gw-show-panel.has-phone .gw-product-frame { display: none; }
+  .gw-show-panel.has-phone .gw-phone-frame { display: block; }
+}
+
+/* Clips placed inside public content pages. */
+.pp-clip {
+  margin: clamp(24px, 4vw, 40px) 0 0;
+}
+
+.pp-clip-pair {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: clamp(24px, 4vw, 40px);
+}
+
+@media (max-width: 860px) {
+  .pp-clip-pair { grid-template-columns: 1fr; }
+}
+
+
+/* Smaller toggle inside framed product clips. */
+.gw-product-frame .gw-video-toggle {
+  bottom: 10px;
+  min-height: 28px;
+  right: 10px;
+}
