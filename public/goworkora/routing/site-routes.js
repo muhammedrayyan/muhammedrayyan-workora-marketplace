@@ -94,6 +94,7 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/settings/notifications", "Notification Settings", ["client", "freelancer", "admin"]],
   ["/app/settings/privacy", "Privacy Settings", ["client", "freelancer", "admin"]],
   ["/app/settings/billing", "Billing Settings", ["client", "freelancer", "admin"]],
+  ["/app/settings/payouts", "Payout Settings", ["client", "freelancer", "admin"]],
   ["/app/jobs", "Jobs", ["client", "freelancer", "admin"]],
   ["/app/jobs/new", "Post a Job", ["client"]],
   ["/app/jobs/:jobId", "Job Workspace", ["client", "freelancer", "admin"]],
@@ -299,6 +300,8 @@ export function pathFromLegacyHash(value, role = "client") {
   if (hash.startsWith("dashboard/")) return dashboardPath(hash.split("/")[1]);
   if (hash.startsWith("onboarding/")) return "/app/onboarding";
   if (hash === "settings/privacy") return "/app/settings/privacy";
+  if (hash.startsWith("company/members")) return "/app/company/members";
+  if (hash === "company") return "/app/company";
   if (hash.startsWith("invitations")) return "/app/invitations";
   if (hash.startsWith("contracts/")) return `/app/contracts/${hash.split("/")[1]}`;
   if (hash === "contracts") return "/app/contracts";

@@ -152,7 +152,7 @@ test("freelancer pages use the persistent workspace shell instead of a page shor
     "Profile completion",
     "Active proposals",
     "Open invitations",
-    "Active contracts",
+    "Contracts in progress",
     "Released earnings",
     "Payments on the way",
     "Unread messages",
