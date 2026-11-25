@@ -87,9 +87,11 @@ test("changed modules carry the messaging-fixes cache key", async () => {
     text("../public/goworkora/features/messaging/experience.js"),
     text("../public/goworkora/features/contracts/experience.js"),
   ]);
-  for (const path of ["features/contracts/experience.js", "features/messaging/experience.js", "pages/account-pages.js"]) {
+  for (const path of ["features/contracts/experience.js", "features/messaging/experience.js"]) {
     assert.ok(main.includes(`${path}?v=${VERSION}`), path);
   }
+  // account-pages.js was also changed by the profile fixes, so it carries the combined key.
+  assert.ok(main.includes("pages/account-pages.js?v=qa-fixes-20261126"));
   assert.ok(index.includes(`styles/features/messaging.css?v=${VERSION}`));
   assert.ok(index.includes(`styles/features/contracts.css?v=${VERSION}`));
   assert.ok(messaging.includes(`./workflow.js?v=${VERSION}`));
