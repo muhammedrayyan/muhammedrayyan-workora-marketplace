@@ -34,7 +34,7 @@ export const AUTOMATIC_COST_LABELS = {
   promotional_gosparks: 'Free GoSparks granted (at list price)',
   account_credits: 'Promotional account credits',
   chargeback: 'Chargebacks after payout',
-  processing_fees: 'Payment processing fees (recorded)',
+  processing_fees: 'Stripe processing fees',
 };
 
 export const ACCOUNT_SORTS = ['name', 'gmv', 'income', 'refunds', 'active_contracts', 'last_payment_at'];

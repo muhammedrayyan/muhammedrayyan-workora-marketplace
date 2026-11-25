@@ -90,9 +90,9 @@ is about ten times larger than income.
 | Free GoSparks granted | Welcome grants and administrator adjustments in `gospark_ledger` (negative adjustments subtract), valued at the list price of one GoSpark = the per-credit price of the smallest active pack (today 4.00 / 20 = 0.20 USD). |
 | Promotional account credits | Monetary credits in `credit_ledger_entries` (credit types other than `application`): credits add, debits and reversals subtract. |
 | Chargebacks after payout | An escrow funding that was charged back (`status = reversed`) after its milestone was already paid out: the released net amount is a loss the platform bears. |
-| Payment processing fees | Only counted if a transaction stores `provider_data.stripe_fee_minor`. **Nothing records this today** — see gaps. |
+| Stripe processing fees | Automatic `finance_expenses` rows (`source` = `stripe_charge` / `stripe_refund` / `stripe_dispute`, category `payment_processing`) written by the payment webhook, one per Stripe balance transaction, dated when Stripe created the balance transaction. Fees returned on refunds or won disputes are negative rows. The count shown is the number of card charges. See "Stripe processing fees" below. |
 
-**Manual expenses** live in `finance_expenses` (date, category, vendor,
+**Manual expenses** are the `finance_expenses` rows with `source = 'manual'` (date, category, vendor,
 description, amount, currency, optional monthly recurrence with an optional
 end date, optional receipt reference, created/updated by, timestamps, soft
 delete). A recurring expense repeats every month on its original day of month
@@ -101,6 +101,63 @@ date, and is counted once for every month that falls in the report range.
 Deleting an expense sets `deleted_at`; the row and its audit history remain.
 
 Profit = net platform income − (automatic + manual expenses), per currency.
+
+### Stripe processing fees
+
+Migration: `supabase/migrations/20261125120000_stripe_processing_fees.sql`.
+Code: `supabase/functions/_shared/stripe-fees.ts` (used by `stripe-webhook`).
+
+1. After `stripe-webhook` has processed an event (or seen it again as a
+   duplicate), it looks up the Stripe balance transaction behind it:
+
+   | Event | What is fetched |
+   | --- | --- |
+   | `payment_intent.succeeded`, `checkout.session.completed` (paid) | the payment intent with `latest_charge.balance_transaction` expanded |
+   | `charge.succeeded`, `charge.updated` | the charge with `balance_transaction` expanded |
+   | `refund.created`, `refund.updated`, `charge.refund.updated` (succeeded refunds) | the refund with `balance_transaction` expanded |
+   | `charge.dispute.*` | the balance transactions embedded in the dispute |
+
+   Events from connected accounts (`event.account`) and live-mode events are
+   ignored: only GoWorkora's own platform balance is recorded.
+2. It calls `record_stripe_processing_fee` (service role only). That finds
+   the GoWorkora payment (by refund id, payment intent, charge id, then the
+   checkout metadata), stores `stripe_balance_transaction_id`,
+   `stripe_fee_minor`, `stripe_net_minor`, `stripe_fee_currency` and
+   `stripe_fee_recorded_at` on the `payment_transactions` row (funding or
+   refund) or `gospark_purchases` row, and inserts one automatic
+   `finance_expenses` row (vendor Stripe, `provider_data` keeps the Stripe
+   fee breakdown, net, gross and ids).
+
+**Idempotency.** `finance_expenses.stripe_balance_transaction_id` is unique
+and the insert is `on conflict do nothing`, so webhook retries and the several
+events Stripe sends for one payment never double count. A payment record never
+has its balance transaction replaced by a different one.
+
+**Not available yet.** If the charge has no balance transaction yet (or the
+payment is not a GoWorkora payment), nothing is written and the webhook still
+succeeds; the later `charge.updated` event (or a retry) fills it in. Fee
+recording is best effort: a Stripe or database error while recording a fee is
+logged and the webhook still returns success, because the payment itself was
+already processed.
+
+**Refunds and disputes.** Stripe normally keeps its processing fee when a
+charge is refunded: the refund balance transaction has fee 0, and nothing is
+added (the original charge fee stays a cost). When Stripe does return part of
+the fee, the refund balance transaction carries a negative fee and is recorded
+as a negative row on the refund date, lowering costs. Dispute fees are costs;
+a dispute fee reinstated after a won dispute is a negative row.
+
+**Currency.** The fee is in the currency Stripe settled in (the balance
+transaction currency), which can differ from the payment currency (for
+example an AUD charge settled in USD). It is reported under that currency and
+never converted or added to another currency.
+
+**Demo accounts.** Each fee row keeps the paying user (`related_user_id`;
+for refunds, the client who received the refund) so the usual demo filter
+applies.
+
+Automatic rows cannot be edited or deleted from the Expenses tab, are not
+listed with the manual expense records and are not counted as manual expenses.
 
 ## Projected income tab (next 30 / 90 / 180 days)
 
@@ -164,10 +221,17 @@ and records `finance.report_exported` in `audit_logs`. Cells starting with
 
 ## Gaps in the data model
 
-* **Stripe processing fees are not recorded.** The webhook stores no
-  `balance_transaction` fee, so the automatic line shows "Not recorded".
-  Record them monthly as a manual "Payment fees" expense, or extend the
-  webhook to write `provider_data.stripe_fee_minor`.
+* **Stripe processing fees start with the fee migration.** Payments made
+  before `20261125120000_stripe_processing_fees.sql` was released have no
+  fee recorded; add those as a manual "Payment fees" expense if needed (do
+  not also enter fees that are now recorded automatically). The Stripe
+  webhook endpoint must be subscribed to `charge.succeeded`,
+  `charge.updated`, `charge.refund.updated` and
+  `charge.dispute.funds_withdrawn` / `funds_reinstated` in addition to the
+  events it already receives, so late balance transactions are picked up.
+* **Stripe fees on payouts/transfers to freelancers** (Connect fees) are
+  not recorded; they appear on the Stripe invoice, not on a balance
+  transaction of a GoWorkora charge.
 * **No exchange rates.** Totals cannot be combined into one reporting
   currency; add a rates table if a single USD view is needed.
 * **`contracts.platform_fee_rate_basis_points` is stored but not used** — the
