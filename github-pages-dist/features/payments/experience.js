@@ -5,12 +5,16 @@ import {
   paymentIdempotencyKey,
   paymentStatusLabel,
   safePaymentError,
-  transactionTotals,
-} from './workflow.js';
+  transactionTotalsByCurrency,
+} from './workflow.js?v=jobs-fixes-20261126b';
 import { safeStripeNavigationUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
 import { loadPaymentMode, paymentCopy } from '../../shared/payment-mode.js';
+import { loadClientCompanyAccess } from '../../shared/client-access.js?v=20260823';
+
+// Company roles that may see company contracts and milestone payments (matches can_access_contract).
+const COMPANY_PAYMENT_ROLES = ['owner', 'admin', 'hiring_manager', 'billing'];
 
 let root = null;
 let context = null;
@@ -80,20 +84,31 @@ async function renderPayments(notice = '', error = '') {
   if (transactionsResult.error) return state('Payments unavailable', safePaymentError(transactionsResult.error));
   const transactions = transactionsResult.data || [];
   const contracts = contractsResult.data || [];
+  // Company recruiters, viewers and members do not handle money: the database hides the
+  // company contracts from them, so explain that instead of showing empty totals.
+  if (role === 'client' && !contracts.length && !transactions.length) {
+    const access = await loadClientCompanyAccess(supabase, user.id).catch(() => null);
+    if (access?.companyId && !COMPANY_PAYMENT_ROLES.includes(access.companyRole)) {
+      return state('Payments are handled by your company', 'Milestone payments for company contracts are managed by the company owner, administrators, hiring managers and billing members. Ask one of them if you need payment details.');
+    }
+  }
   const ids = contracts.map((item) => item.id);
   const milestones = ids.length ? (await supabase.from('milestones').select('*').in('contract_id', ids).order('sequence')).data || [] : [];
   const settings = Object.fromEntries((settingsResult.data || []).map((item) => [item.key, item.value]));
   const account = role === 'freelancer' ? (await supabase.from('stripe_connected_accounts').select('*').eq('user_id', user.id).maybeSingle()).data : null;
   const webhooks = role === 'admin' ? (await supabase.from('webhook_events').select('*').order('received_at', { ascending: false }).limit(50)).data || [] : [];
-  const totals = transactionTotals(transactions);
-  const currency = transactions[0]?.currency || 'USD';
-  const metric = (label, value) => `<article><span>${label}</span><strong>${esc(formatPaymentMoney(value, currency))}</strong></article>`;
+  // Totals per currency: a company paying in AUD sees A$ amounts, never a USD placeholder.
+  const totalsByCurrency = transactionTotalsByCurrency(transactions, [...contracts.map((item) => item.currency), ...milestones.map((item) => item.currency)]);
+  const metric = (label, key) => `<article><span>${label}</span><strong>${totalsByCurrency.map(([currency, totals]) => esc(formatPaymentMoney(totals[key], currency))).join('<br>')}</strong></article>`;
   const contractMap = new Map(contracts.map((item) => [item.id, item]));
+  // Only the contract client can fund, release or refund (enforced in the database too);
+  // company teammates who may view a contract see its milestones without payment buttons.
+  const actionRole = (milestone) => (role === 'client' && contractMap.get(milestone.contract_id)?.client_user_id !== user.id ? 'viewer' : role);
   // The payments page shows the latest activity; the full, filterable history
   // lives on /app/reports/transactions so the two pages do not duplicate each other.
   const recent = transactions.slice(0, RECENT_TRANSACTION_LIMIT);
   const history = recent.map((item) => `<article><div><strong>${esc(transactionLabel(item.transaction_type, role))}</strong><small>${esc(contractMap.get(item.contract_id)?.title || 'GoWorkora contract')}</small></div><time datetime="${esc(item.created_at)}">${esc(formatPaymentDate(item.created_at))}</time><span class="payment-status ${esc(item.status)}">${esc(paymentStatusLabel(item.status))}</span>${transactionAmountMarkup(item, role)}</article>`).join('');
-  const actions = milestones.filter((item) => milestonePaymentActions(item, role).length).map((item) => `<article><div><span>${esc(paymentStatusLabel(item.status))}</span><h3>${esc(item.title)}</h3><p>${esc(contractMap.get(item.contract_id)?.title || 'GoWorkora contract')}</p></div><strong>${esc(formatPaymentMoney(item.amount_minor, item.currency))}</strong><div>${milestonePaymentActions(item, role).map((action) => `<button class="${action === 'refund' ? 'secondary' : ''}" data-payment="${action}" data-milestone="${item.id}">${action === 'fund' ? 'Fund into escrow' : action === 'release' ? 'Release payment' : 'Request full refund'}</button>`).join('')}</div></article>`).join('');
+  const actions = milestones.filter((item) => milestonePaymentActions(item, actionRole(item)).length).map((item) => `<article><div><span>${esc(paymentStatusLabel(item.status))}</span><h3>${esc(item.title)}</h3><p>${esc(contractMap.get(item.contract_id)?.title || 'GoWorkora contract')}</p></div><strong>${esc(formatPaymentMoney(item.amount_minor, item.currency))}</strong><div>${milestonePaymentActions(item, actionRole(item)).map((action) => `<button class="${action === 'refund' ? 'secondary' : ''}" data-payment="${action}" data-milestone="${item.id}">${action === 'fund' ? 'Fund into escrow' : action === 'release' ? 'Release payment' : 'Request full refund'}</button>`).join('')}</div></article>`).join('');
   const accountPanel = role === 'freelancer' ? `<section class="payment-panel"><div><span>Payout account</span><h2>${esc(account ? paymentStatusLabel(account.account_status) : 'Not connected')}</h2><p>${account?.payouts_enabled && account?.transfers_capability === 'active' ? esc(copy.payoutReady) : 'Connect a payout account with Stripe so released milestone payments can reach you. Your bank and identity details stay with Stripe; GoWorkora never stores them.'}</p></div><div class="payment-panel-actions"><button id="wp-connect">${account ? (account.payouts_enabled ? 'Update payout details' : 'Finish payout setup') : 'Connect payout account'}</button>${account ? '<button class="secondary" id="wp-refresh">Refresh status</button><button class="secondary" id="wp-dashboard">View payouts in Stripe</button>' : ''}</div></section>` : '';
   const adminPanel = role === 'admin' ? `<section class="payment-section"><header><div><span>Administrator</span><h2>Payment provider events</h2></div></header><div class="webhook-list">${webhooks.slice(0, 20).map((event) => `<article><div><strong>${esc(event.event_type)}</strong><small>${esc(event.provider_event_id)}</small></div><span class="payment-status ${esc(event.processing_status)}">${esc(paymentStatusLabel(event.processing_status))}</span><time>${esc(new Date(event.received_at).toLocaleString())}</time></article>`).join('')}</div></section>` : '';
   const intro = role === 'client'
@@ -105,7 +120,7 @@ async function renderPayments(notice = '', error = '') {
     ? ['Funded into escrow', 'Paid to freelancers', 'Platform fees', 'Refunded to you']
     : ['Funded by clients', 'Released to you', 'Platform fees', 'Refunded to clients'];
   const historyLink = role === 'admin' ? '' : '<a class="payment-history-link" href="/app/reports/transactions" data-route="/app/reports/transactions">Full transaction history →</a>';
-  show(`<main class="payment-app">${paymentHeader(role)}<section class="payment-shell"><div class="payment-intro"><div>${copy.testMode ? `<span>${esc(copy.badge)}</span>` : '<span>Escrow payments</span>'}<h1>${role === 'client' ? 'Milestone payments' : role === 'freelancer' ? 'Earnings and payouts' : 'Payment operations'}</h1><p>${esc(intro)}</p></div>${copy.testMode ? `<div class="test-mode-lock"><strong>${esc(copy.lockTitle)}</strong><span>${esc(copy.lockBody)}</span></div>` : ''}</div>${notice ? `<div class="payment-alert success" role="status">✓ ${esc(notice)}</div>` : ''}${error ? `<div class="payment-alert error" role="alert">${esc(error)}</div>` : ''}<section class="payment-metrics">${labels.map((label, index) => metric(label, [totals.funded, totals.released, totals.fees, totals.refunded][index])).join('')}</section>${accountPanel}${role === 'client' ? `<section class="payment-section"><header><div><span>Needs your action</span><h2>Milestones to fund or release</h2></div></header>${actions ? `<div class="payment-action-list">${actions}</div>` : '<div class="payment-empty"><h3>Nothing to fund or release</h3><p>When a contract has a milestone waiting for funding, or approved work ready to pay, it appears here.</p><a href="/app/contracts" data-route="/app/contracts">Go to contracts</a></div>'}</section>` : ''}<section class="payment-section"><header><div><span>Latest activity</span><h2>Recent payments</h2></div>${transactions.length ? historyLink : ''}</header>${history ? `<div class="transaction-table"><div class="transaction-head"><span>Payment</span><span>Date</span><span>Status</span><span>Amount</span></div>${history}</div>` : `<div class="payment-empty"><h3>No payments yet</h3><p>${role === 'client' ? 'Payments appear here once you fund your first milestone.' : 'Payments appear here once a client funds a milestone on one of your contracts.'}</p></div>`}</section>${adminPanel}${role === 'admin' ? `<section class="payment-safety"><div><span>Configuration</span><h2>Payment settings</h2></div><dl><div><dt>Payments</dt><dd>${settings['payments.enabled'] === true ? 'Enabled' : 'Disabled'}</dd></div><div><dt>Live charges</dt><dd>${settings['payments.live_mode_enabled'] === true ? 'Approval required' : 'Off'}</dd></div></dl></section>` : ''}</section></main>`);
+  show(`<main class="payment-app">${paymentHeader(role)}<section class="payment-shell"><div class="payment-intro"><div>${copy.testMode ? `<span>${esc(copy.badge)}</span>` : '<span>Escrow payments</span>'}<h1>${role === 'client' ? 'Milestone payments' : role === 'freelancer' ? 'Earnings and payouts' : 'Payment operations'}</h1><p>${esc(intro)}</p></div>${copy.testMode ? `<div class="test-mode-lock"><strong>${esc(copy.lockTitle)}</strong><span>${esc(copy.lockBody)}</span></div>` : ''}</div>${notice ? `<div class="payment-alert success" role="status">✓ ${esc(notice)}</div>` : ''}${error ? `<div class="payment-alert error" role="alert">${esc(error)}</div>` : ''}<section class="payment-metrics">${labels.map((label, index) => metric(label, ['funded', 'released', 'fees', 'refunded'][index])).join('')}</section>${accountPanel}${role === 'client' ? `<section class="payment-section"><header><div><span>Needs your action</span><h2>Milestones to fund or release</h2></div></header>${actions ? `<div class="payment-action-list">${actions}</div>` : '<div class="payment-empty"><h3>Nothing to fund or release</h3><p>When a contract has a milestone waiting for funding, or approved work ready to pay, it appears here.</p><a href="/app/contracts" data-route="/app/contracts">Go to contracts</a></div>'}</section>` : ''}<section class="payment-section"><header><div><span>Latest activity</span><h2>Recent payments</h2></div>${transactions.length ? historyLink : ''}</header>${history ? `<div class="transaction-table"><div class="transaction-head"><span>Payment</span><span>Date</span><span>Status</span><span>Amount</span></div>${history}</div>` : `<div class="payment-empty"><h3>No payments yet</h3><p>${role === 'client' ? 'Payments appear here once you fund your first milestone.' : 'Payments appear here once a client funds a milestone on one of your contracts.'}</p></div>`}</section>${adminPanel}${role === 'admin' ? `<section class="payment-safety"><div><span>Configuration</span><h2>Payment settings</h2></div><dl><div><dt>Payments</dt><dd>${settings['payments.enabled'] === true ? 'Enabled' : 'Disabled'}</dd></div><div><dt>Live charges</dt><dd>${settings['payments.live_mode_enabled'] === true ? 'Approval required' : 'Off'}</dd></div></dl></section>` : ''}</section></main>`);
   bindPayments();
 }
 

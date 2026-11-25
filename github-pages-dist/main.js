@@ -43,14 +43,14 @@
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
     import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=qa-fixes-20261126';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=jobs-fixes-20261126';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=jobs-fixes-20261126b';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=messaging-fixes-20261126';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
-    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
+    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=jobs-fixes-20261126b';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=messaging-fixes-20261126';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=ops-console-20261126b';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=profile-fixes-20261126';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=jobs-fixes-20261126b';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=site-video-20261125';
     import { renderAccountPage } from './pages/account-pages.js?v=qa-fixes-20261126';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';

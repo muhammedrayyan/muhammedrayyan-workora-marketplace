@@ -47,6 +47,18 @@ export function transactionTotals(transactions) {
   }, { funded: 0, released: 0, fees: 0, refunded: 0 });
 }
 
+/**
+ * Totals grouped by currency, as [currency, totals] pairs. Currencies seen on
+ * the account's contracts are included even before any money moves, so an AUD
+ * company sees A$0.00 rather than a USD placeholder. USD is only the fallback
+ * when there is nothing at all.
+ */
+export function transactionTotalsByCurrency(transactions, knownCurrencies = []) {
+  const currencies = [...new Set([...(transactions || []).map((item) => item.currency), ...knownCurrencies].filter(Boolean).map((code) => String(code).toUpperCase()))];
+  if (!currencies.length) currencies.push("USD");
+  return currencies.sort().map((currency) => [currency, transactionTotals((transactions || []).filter((item) => String(item.currency || "").toUpperCase() === currency))]);
+}
+
 export function paymentIdempotencyKey(action, resourceId) {
   const storageKey = `workora:payment:${action}:${resourceId}`;
   const existing = globalThis.sessionStorage?.getItem(storageKey);
