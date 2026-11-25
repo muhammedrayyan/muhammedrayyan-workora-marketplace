@@ -14,3 +14,5 @@
 @media(max-width:680px){.pe-profile-overview{padding:28px 14px 55px}.pe-profile-overview-heading{align-items:flex-start;flex-direction:column}.pe-profile-overview-actions{width:100%}.pe-profile-overview-actions .pe-button{flex:1}.pe-profile-overview-grid{grid-template-columns:1fr}.pe-profile-detail-grid,.pe-profile-section-status{grid-template-columns:1fr 1fr}.pe-profile-panel{padding:18px}.pe-profile-panel-heading h2{font-size:20px}}
 .pe-share-status{color:var(--pe-muted,inherit);font-size:13px;min-height:1em;text-align:right}@media(max-width:620px){.pe-share-status{text-align:left}}
 .pe-public-pending{margin:48px auto;max-width:640px}.pe-public-pending .pe-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.pe-invite-notice{border:1px solid var(--nx-accent,currentColor);border-radius:14px;display:grid;gap:12px;margin:0 0 20px;padding:16px 18px}.pe-invite-notice p{margin:0 0 10px}.pe-invite-notice .pe-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.pe-joined-company h3{margin:0 0 6px}

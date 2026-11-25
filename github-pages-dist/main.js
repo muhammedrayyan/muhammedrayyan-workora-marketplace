@@ -27,7 +27,7 @@
       verifyEmailOtp,
       signInWithEmailPassword,
     } from './features/auth/flow.js?v=password-signin-20261125';
-    import { bindRoleChoice, roleChoiceMarkup } from './features/profile/role-choice.js?v=founding-beta-20261125';
+    import { bindRoleChoice, joinInvitedCompany, roleChoiceMarkup } from './features/profile/role-choice.js?v=profile-fixes-20261126b';
     import { inviteBannerMarkup, inviteCodeFromSearch, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=founding-beta-20261125';
     import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=ops-console-20261126b';
     import {
@@ -42,7 +42,7 @@
       writeOtpSecurityState,
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
-    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=qa-fixes-20261126';
+    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=round3-20261126c';
     import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=jobs-fixes-20261126b';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=messaging-fixes-20261126';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
@@ -73,7 +73,7 @@
 
     let currentUser=null,currentProfile=null,authMode='signup',authStep='email',authEmail='',authCode='',authError='',authErrorKind='',authNotice='',authBusy=false,authReady=false,lastCodeSentAt=0,verificationSucceeded=false,verificationSubmitting=false,lastAutoSubmittedCode='',otpSecurityStorageKey='',otpClientSecurityState=normalizeOtpSecurityState(null);
     // A verified email without a profile still has to choose Freelancer or Client.
-    let profileMissing=false,roleChoiceSelection='',roleChoiceBusy=false,roleChoiceError='';
+    let profileMissing=false,roleChoiceSelection='',roleChoiceBusy=false,roleChoiceError='',roleChoiceCompanyInvites={user:'',list:[]};
     const PRESET_ROLE_KEY='goworkora.presetRole';
     const readPresetRole=()=>{try{const value=sessionStorage.getItem(PRESET_ROLE_KEY);return isAccountRole(value)?value:''}catch{return ''}};
     const writePresetRole=value=>{try{if(isAccountRole(value))sessionStorage.setItem(PRESET_ROLE_KEY,value);else sessionStorage.removeItem(PRESET_ROLE_KEY)}catch{}};
@@ -496,7 +496,8 @@
     function renderRoleChoice(){
       clearExperiences();setChrome('static');document.title='Choose your account type | GoWorkora';
       if(!roleChoiceSelection)roleChoiceSelection=readPresetRole();
-      publicRoute.innerHTML=roleChoiceMarkup({selectedRole:roleChoiceSelection,busy:roleChoiceBusy,error:roleChoiceError,email:currentUser?.email||'',escape:escapeHtml,invite:inviteBannerMarkup(currentInvite())});
+      const inviteUser=currentUser?.id||'';if(roleChoiceCompanyInvites.user!==inviteUser){roleChoiceCompanyInvites={user:inviteUser,list:[]};supabase.rpc('preview_my_company_invitations').then(({data})=>{if(roleChoiceCompanyInvites.user===inviteUser&&data?.length){roleChoiceCompanyInvites.list=data;if(needsRoleChoice())renderRoleChoice()}})}
+      publicRoute.innerHTML=roleChoiceMarkup({selectedRole:roleChoiceSelection,busy:roleChoiceBusy,error:roleChoiceError,email:currentUser?.email||'',escape:escapeHtml,invite:inviteBannerMarkup(currentInvite()),companyInvites:roleChoiceCompanyInvites.list});
       bindRoleChoice(publicRoute,{
         onSelect(role){roleChoiceSelection=role;roleChoiceError='';renderRoleChoice()},
         async onSubmit(role){
@@ -508,6 +509,19 @@
           await loadProfileForUser(currentUser,false);await redeemStoredInvite();updateAccountHeader();navigateCanonical('/app/onboarding',true);
         },
         onSignOut:()=>void signOut(),
+        async onJoinCompany(id){
+          roleChoiceBusy=true;roleChoiceError='';renderRoleChoice();
+          const result=await joinInvitedCompany(supabase,id);roleChoiceBusy=false;
+          if(result.error){roleChoiceError=result.error;renderRoleChoice();return}
+          writePresetRole('');roleChoiceSelection='';roleChoiceCompanyInvites.list=[];window.goworkoraAnalytics?.track('role_chosen',{role:'client',via:'company_invitation'});
+          await loadProfileForUser(currentUser,false);await redeemStoredInvite();updateAccountHeader();navigateCanonical('/app/onboarding',true);
+        },
+        async onDeclineCompany(id){
+          roleChoiceBusy=true;roleChoiceError='';renderRoleChoice();
+          const {error}=await supabase.rpc('respond_company_invitation',{p_invitation_id:id,p_accept:false});roleChoiceBusy=false;
+          if(error)roleChoiceError='We couldn’t decline that invitation. Try again.';else roleChoiceCompanyInvites.list=roleChoiceCompanyInvites.list.filter(item=>item.id!==id);
+          renderRoleChoice();
+        },
       });
     }
     function syncSidebarReviewBadge(sidebar){
