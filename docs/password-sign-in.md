@@ -14,6 +14,7 @@ signing in with a code and setting a new one; there is no separate reset email.
 | Passwords leaked elsewhere | Supabase leaked-password check (HaveIBeenPwned), when enabled in the dashboard | Hosted setting, Pro plan |
 | Probing which emails have accounts | Every failed password sign-in shows the same message | `classifyPasswordError` |
 | Someone pre-registers your email with their password | A password that existed before the first email confirmation is wiped when the owner confirms | `clear_password_set_before_email_confirmation` trigger on `auth.users` |
+| A stranger pre-fills your account type, name or headline | Those details are dropped at first confirmation (and can't be re-added afterwards), and a profile created before confirmation is removed, so you choose your own account type | `20261125130000_reset_unconfirmed_signup_details.sql` |
 | Stolen old session used to change the password | Supabase "secure password change": a session older than 24 hours must enter an emailed code first | Auth `secure_password_change = true` |
 | Other devices still signed in after a change | Saving a password signs out every other session | `signOut({ scope: "others" })` in Security settings |
 | Administrator "view as user" setting a password | Blocked in the database while a view is open; the form is also hidden | `block_password_change_during_admin_view` trigger |

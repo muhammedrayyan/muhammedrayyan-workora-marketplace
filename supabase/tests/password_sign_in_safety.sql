@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(8);
+select plan(13);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -58,10 +58,52 @@ select lives_ok(
   $$update auth.users set encrypted_password = crypt('member-password-3', gen_salt('bf')) where id = 'c3000000-0000-4000-8000-000000000001'$$,
   'an expired view no longer blocks password changes');
 
--- 4. Neither guard can be called directly through the API.
+-- 4. Details a stranger supplied before confirmation do not survive it.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+)
+values ('00000000-0000-0000-0000-000000000000', 'c5000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
+  'pw-prefilled@test.invalid', '', null, '{"provider":"email","providers":["email"]}',
+  '{"role":"freelancer","full_name":"Stranger Chosen","headline":"Fake headline","locale":"en"}', now(), now(), '', '', '', '');
+
+select is((select role from public.profiles where id = 'c5000000-0000-4000-8000-000000000001'), 'freelancer',
+  'a stranger''s sign-up metadata creates a pending profile before confirmation');
+
+update auth.users set email_confirmed_at = now() where id = 'c5000000-0000-4000-8000-000000000001';
+
+select ok(not exists (select 1 from public.profiles where id = 'c5000000-0000-4000-8000-000000000001')
+  and not exists (select 1 from public.freelancer_profiles where user_id = 'c5000000-0000-4000-8000-000000000001'),
+  'the pre-confirmation profile is removed when the owner confirms, so they choose their own account type');
+
+select is((select raw_user_meta_data from auth.users where id = 'c5000000-0000-4000-8000-000000000001'), '{"locale":"en"}'::jsonb,
+  'profile-shaping metadata is stripped at first confirmation; other keys stay');
+
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+)
+values ('00000000-0000-0000-0000-000000000000', 'c6000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
+  'pw-provisioned@test.invalid', '', now(), '{"provider":"email","providers":["email"]}',
+  '{"role":"client","full_name":"Original"}', now(), now(), '', '', '', '');
+update auth.users set raw_user_meta_data = raw_user_meta_data || '{"full_name":"Later Edit"}'
+where id = 'c6000000-0000-4000-8000-000000000001';
+select is((select raw_user_meta_data ->> 'full_name' from auth.users where id = 'c6000000-0000-4000-8000-000000000001'), 'Later Edit',
+  'accounts provisioned already confirmed with details keep editing them normally');
+
+update auth.users set raw_user_meta_data = raw_user_meta_data || '{"role":"client","full_name":"Re-added"}'
+where id = 'c5000000-0000-4000-8000-000000000001';
+select ok(not exists (select 1 from public.profiles where id = 'c5000000-0000-4000-8000-000000000001')
+  and (select raw_user_meta_data ->> 'role' from auth.users where id = 'c5000000-0000-4000-8000-000000000001') is null,
+  'Auth re-saving stale metadata after confirmation cannot bring the stranger''s account type back');
+
+-- 5. Neither guard can be called directly through the API.
 select ok(
   not has_function_privilege('authenticated', 'public.block_password_change_during_admin_view()', 'execute')
-  and not has_function_privilege('anon', 'public.clear_password_set_before_email_confirmation()', 'execute'),
+  and not has_function_privilege('anon', 'public.clear_password_set_before_email_confirmation()', 'execute')
+  and not has_function_privilege('authenticated', 'public.reset_profile_created_before_confirmation()', 'execute'),
   'the guard functions are not callable by API roles');
 
 select * from finish();

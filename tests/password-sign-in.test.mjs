@@ -128,3 +128,12 @@ test("the database wipes pre-confirmation passwords and blocks changes during vi
   assert.match(sql, /before update of encrypted_password on auth\.users/);
   assert.match(sql, /view_session\.ended_at is null/);
 });
+
+test("details supplied before confirmation are dropped when the owner confirms", async () => {
+  const sql = await read("supabase/migrations/20261125130000_reset_unconfirmed_signup_details.sql");
+  assert.match(sql, /before update of email_confirmed_at, raw_user_meta_data on auth\.users/);
+  assert.match(sql, /'role', 'full_name', 'display_name', 'headline', 'organization', 'location', 'bio'/);
+  // Must fire before sync_workora_profile_after_auth_change (alphabetical trigger order).
+  assert.ok("reset_profile_created_before_confirmation" < "sync_workora_profile_after_auth_change");
+  assert.match(sql, /exception when others then/);
+});
