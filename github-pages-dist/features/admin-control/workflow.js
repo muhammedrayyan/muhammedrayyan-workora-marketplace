@@ -290,12 +290,12 @@ export function waitingLabel(since, now = new Date()) {
 export const TRIAGE_QUEUES = [
   { key: 'approvals', label: 'Profiles awaiting review', section: 'approvals', overdue: 'over 2 working days', empty: 'Every submitted profile has a decision.', link: (item) => adminCanonicalPath('approvals', item.id) },
   { key: 'support', label: 'Support requests', section: 'support', overdue: 'past response deadline', empty: 'No open support requests.', link: (item) => adminCanonicalPath('support', null, { q: item.id }) },
-  { key: 'disputes', label: 'Open disputes', section: 'disputes', overdue: 'open 5+ days', empty: 'No disputes need a decision.', link: (item) => adminCanonicalPath('disputes', item.id) },
+  { key: 'disputes', label: 'Disputes awaiting a decision', section: 'disputes', overdue: 'open 5+ days', empty: 'No disputes are waiting for a decision.', link: (item) => adminCanonicalPath('disputes', item.id) },
   { key: 'reports', label: 'Safety reports', section: 'reports', overdue: 'not triaged after a day', empty: 'No open safety reports.', link: (item) => adminCanonicalPath('reports', null, { q: item.id }) },
   { key: 'messages', label: 'Reported messages', section: 'messages', overdue: 'not reviewed after a day', empty: 'No reported messages.', link: (item) => adminCanonicalPath('messages', null, { q: item.id }) },
   { key: 'talent-requests', label: 'New talent requests', section: 'talent-requests', overdue: 'not contacted after a working day', empty: 'Every visitor request has been contacted.', link: (item) => adminCanonicalPath('talent-requests', null, { q: item.ref || item.title }) },
   { key: 'contracts', label: 'Stuck contracts', section: 'contracts', overdue: 'need a nudge', empty: 'Every contract is moving.', link: (item) => adminCanonicalPath('contracts', null, { q: item.id }) },
-  { key: 'payments', label: 'Payment problems', section: 'payments', overdue: 'failed', empty: 'No failed or stalled payments.', link: (item) => adminCanonicalPath('payments', null, { q: item.id }) },
+  { key: 'payments', label: 'Payment problems', section: 'payments', overdue: 'failed or stuck over 1 hour', empty: 'No failed payments and nothing stuck in processing.', link: (item) => adminCanonicalPath('payments', null, { q: item.id }) },
   { key: 'credits', label: 'Credits awaiting approval', section: 'credits', overdue: 'waiting over a day', empty: 'No credits waiting for a second approver.', link: () => adminCanonicalPath('credits') },
 ];
 

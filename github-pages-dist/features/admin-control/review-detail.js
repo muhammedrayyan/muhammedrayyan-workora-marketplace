@@ -66,7 +66,7 @@ function changeMarkup(change, esc) {
 export function diffMarkup(extras, esc) {
   const last = extras?.last_snapshot;
   if (!last) {
-    return '<p class="admin-notes-empty">No earlier decision with a saved snapshot. Snapshots are kept for decisions made from 26 November 2026, so the next resubmission will show its changes here.</p>';
+    return '<p class="admin-notes-empty">Changes are shown after the first review decision. This profile has not had one yet (or its last decision was made before changes were recorded).</p>';
   }
   const changes = diffProfileSnapshots(last.snapshot, extras.current_snapshot);
   const heading = `<p class="admin-diff-since">Compared with the profile when it was marked <strong>${esc(String(last.decision).replace(/_/g, ' '))}</strong> on ${esc(compactAdminValue(last.created_at))}${last.reviewer ? ` by ${esc(last.reviewer)}` : ''}.</p>`;

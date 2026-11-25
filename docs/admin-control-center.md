@@ -295,6 +295,28 @@ support requests and disputes assigned to the signed-in administrator.
 Profile approvals have no assignment. They stay one shared queue, oldest
 first, with the oldest wait shown on the card.
 
+## Round 3 follow-ups (QA round 2, 26 November 2026)
+
+- **Step-up in place.**
+  - When an action needs a fresher authenticator code, a "Confirm it's you" dialog opens on the same page. It uses `supabase.auth.mfa.challengeAndVerify` and records `record_admin_mfa_verification`.
+  - After a valid code, the action finishes there. The ticked reasons, notes and other form input stay on the page, and a confirmation is shown.
+  - A wrong code is refused inside the dialog. Cancel leaves the page untouched. Codes are never stored.
+  - A notice or error raised while main.js remounts after the new code is carried across the remount.
+  - The security page is now only the fallback when no authenticator is set up yet.
+- **Suspend / reinstate tell the member** in the app and by email, with the
+  notification types `account_suspended` and `account_reinstated`.
+  - The wording is neutral, and the internal reason is never sent.
+  - An optional "Message to the member" is added only when it is filled in.
+  - `admin_set_account_access(uuid, text, text, text)` is new. The original three-argument version still works and sends the neutral notice.
+- **Today vs Platform numbers.**
+  - The Today card is "Disputes awaiting a decision": opened, awaiting either party, or under review.
+  - Platform numbers says "Disputes not yet closed (incl. resolved)".
+  - "Payment problems" now also lists funding and release rows stuck in pending or processing for over an hour, with separate stuck and failed counts. It is read-only.
+- **Outbox at phone width:** the panel no longer grows past the page. The banner, stats and filter chips wrap, and the queue table scrolls sideways in its own focusable region.
+- **Copy:** the resubmission panel now says "Changes are shown after the first review decision."
+
+Migration: `20261126160000_admin_round3_followups.sql`.
+
 ## Data and privacy boundaries
 
 - Passwords, OTPs, MFA secrets, session tokens, service keys, raw payment

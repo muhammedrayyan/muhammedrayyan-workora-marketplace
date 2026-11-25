@@ -46,7 +46,7 @@ export function renderDelivery(delivery, route, esc) {
   const maxPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pages = total > PAGE_SIZE || route.page > 1 ? `<nav class="admin-pagination" aria-label="Outbox pages"><button type="button" data-delivery-page="${route.page - 1}" ${route.page <= 1 ? 'disabled' : ''}>← Newer</button><span>Page ${esc(String(route.page))} of ${esc(String(maxPage))}</span><button type="button" data-delivery-page="${route.page + 1}" ${route.page >= maxPage ? 'disabled' : ''}>Older →</button></nav>` : '';
   const retryable = rows.filter((row) => row.status === 'failed');
-  const table = rows.length ? `<form id="admin-delivery-form"><div class="admin-table-wrap"><table class="admin-delivery-table">
+  const table = rows.length ? `<form id="admin-delivery-form"><div class="admin-table-wrap" tabindex="0" role="region" aria-label="Outbox items (scrolls sideways on small screens)"><table class="admin-delivery-table">
       <caption class="sr-only">${esc(channel === 'push' ? 'Push' : 'Email')} notifications, ${esc(status)}</caption>
       <thead><tr>${canRetry && retryable.length ? '<th scope="col"><span class="sr-only">Select</span></th>' : ''}<th scope="col">Notification</th><th scope="col">Recipient</th><th scope="col">Status</th><th scope="col">Attempts</th><th scope="col">Age</th><th scope="col">Last error</th></tr></thead>
       <tbody>${rows.map((row) => `<tr>

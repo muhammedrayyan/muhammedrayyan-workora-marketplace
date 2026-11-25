@@ -30,7 +30,8 @@ import {
   bindAdminControl,
   loadAdminControlView,
   renderAdminControlFailure,
-} from '../admin-control/experience.js?v=ops-console-20261126b';
+} from '../admin-control/experience.js?v=ops-console-20261126c';
+import { requestStepUpCode } from '../admin-control/step-up-dialog.js';
 
 let root = null;
 let state = null;
@@ -45,6 +46,9 @@ let returnToPending = null;
 // A confirmation raised just before the Control Centre navigates (for example
 // "Profile approved" before the next profile opens) survives the remount.
 let pendingAdminNotice = '';
+// Same for an error from an action that finished while main.js remounted this
+// experience (a fresh authenticator code fires an auth event that remounts).
+let pendingAdminError = '';
 const EVIDENCE_TYPES = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','image/jpeg','image/png','image/webp']);
 const EVIDENCE_EXTENSIONS = new Set(['pdf','doc','docx','txt','jpg','jpeg','png','webp']);
 
@@ -419,11 +423,40 @@ async function disputeDetailMarkup(dispute) {
 
 // tier "standard" accepts a code from the last 30 minutes (notes, review
 // decisions, evidence, retries); anything else needs the 10-minute window.
+// Asks for a fresh authenticator code in a dialog on the current page, so the
+// interrupted action finishes here with the form input intact. Resolves true
+// when verified, false when cancelled, null when no authenticator is set up
+// (the security page handles enrollment).
+async function verifyAdminInPlace(tier) {
+  const supabase = state.supabase;
+  const factorId = state.adminSecurity?.snapshot?.verifiedFactors?.[0]?.id;
+  if (!factorId) return null;
+  return requestStepUpCode({
+    windowMinutes: tier === 'standard' ? 30 : 10,
+    verify: async (code) => {
+      const result = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+      if (result.error) return 'That code did not work. Use the newest code from your authenticator app.';
+      const audit = await supabase.rpc('record_admin_mfa_verification');
+      if (audit.error) return 'The code was accepted but could not be recorded. Try again.';
+      return '';
+    },
+  });
+}
+
 async function runHighRiskAdminAction(action, returnTo = '/app/admin', tier = 'sensitive') {
   let actionStarted = false;
   try {
     await loadAdminSecurity();
-    if (!stepUpSatisfied(tier === 'standard' ? 'standard' : 'sensitive', state.adminSecurity.snapshot)) {
+    const needed = tier === 'standard' ? 'standard' : 'sensitive';
+    if (!stepUpSatisfied(needed, state.adminSecurity.snapshot)) {
+      const verified = await verifyAdminInPlace(needed);
+      // Cancelled: nothing changed and the page (with its form input) stays as it is.
+      if (verified === false) return;
+      if (verified === true) {
+        actionStarted = true;
+        await action();
+        return;
+      }
       pendingHighRiskAction = {
         action,
         returnTo,
@@ -440,7 +473,9 @@ async function runHighRiskAdminAction(action, returnTo = '/app/admin', tier = 's
   } catch (error) {
     // Only failures of the security check itself are security errors; a
     // rejected admin action explains its own business rule.
-    state.error = actionStarted ? safeAdminActionError(error) : safeAdminSecurityError(error);
+    const message = actionStarted ? safeAdminActionError(error) : safeAdminSecurityError(error);
+    pendingAdminError = message;
+    if (state) state.error = message;
     await renderCurrent();
   }
 }
@@ -534,18 +569,20 @@ async function renderCurrent() {
     if (state.adminControlView.redirect) { state.onNavigate(state.adminControlView.redirect, true); return; }
     shell(adminControlMarkup({ route: adminRoute, view: state.adminControlView, esc }));
     pendingAdminNotice = '';
+    pendingAdminError = '';
     bindAdminControl({
       route: adminRoute,
       view: state.adminControlView,
       supabase: state.supabase,
       onNavigate: state.onNavigate,
       onReload: async (refreshContext = false) => {
-        if (refreshContext) state.adminControlView = null;
+        if (refreshContext && state) state.adminControlView = null;
         await renderCurrent();
       },
       onHighRisk: (action, tier) => runHighRiskAdminAction(action, adminCanonicalPath(adminRoute.section, adminRoute.id, adminRoute.params), tier),
-      onError: (message) => { state.error = message; void renderCurrent(); },
-      onNotice: (message) => { state.notice = message; state.error = ''; pendingAdminNotice = message; },
+      // state can be briefly null while main.js remounts after a fresh code.
+      onError: (message) => { pendingAdminError = message; if (state) state.error = message; void renderCurrent(); },
+      onNotice: (message) => { pendingAdminNotice = message; pendingAdminError = ''; if (state) { state.notice = message; state.error = ''; } },
       esc,
     });
   } catch (error) {
@@ -592,7 +629,7 @@ export async function mountTrustAdminExperience({
     reviews: [],
     disputes: [],
     notice: pendingAdminNotice,
-    error: '',
+    error: pendingAdminError,
     admin: null,
     adminControlView: null,
     adminSecurity: null,
