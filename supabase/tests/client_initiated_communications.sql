@@ -214,24 +214,6 @@ values (
   now()
 );
 
-insert into public.proposals (
-  id,
-  job_id,
-  freelancer_user_id,
-  cover_letter,
-  proposed_budget_minor,
-  currency,
-  status
-)
-values (
-  '75000000-0000-4000-8000-000000000001',
-  '74000000-0000-4000-8000-000000000001',
-  '72000000-0000-4000-8000-000000000001',
-  'Local-only proposal used to test a client-created contract offer.',
-  150000,
-  'USD',
-  'submitted'
-);
 
 select has_column(
   'public',
@@ -334,6 +316,31 @@ select is(
   1::bigint,
   'the invitation has a private conversation immediately'
 );
+
+-- The proposal arrives after the invitation: clients cannot invite someone
+-- who has already applied to the same job (20261126110000_jobs_proposals_qa_fixes).
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+insert into public.proposals (
+  id,
+  job_id,
+  freelancer_user_id,
+  cover_letter,
+  proposed_budget_minor,
+  currency,
+  status
+)
+values (
+  '75000000-0000-4000-8000-000000000001',
+  '74000000-0000-4000-8000-000000000001',
+  '72000000-0000-4000-8000-000000000001',
+  'Local-only proposal used to test a client-created contract offer.',
+  150000,
+  'USD',
+  'submitted'
+);
+select pg_temp.set_authenticated_user('71000000-0000-4000-8000-000000000001');
+set local role authenticated;
 
 -- Since 20261026120000_job_proposal_hiring_flow the client sends an offer and
 -- the contract is created when the freelancer accepts it.

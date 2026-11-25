@@ -42,10 +42,10 @@
       writeOtpSecurityState,
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
-    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=site-video-20261125';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=launch-batch-20261125';
+    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=jobs-fixes-20261126';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=jobs-fixes-20261126';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=app-polish-20261120';
-    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=founding-beta-20261125';
+    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=app-polish-20261120';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=ops-console-20261126';
