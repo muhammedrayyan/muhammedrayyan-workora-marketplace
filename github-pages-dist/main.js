@@ -47,15 +47,16 @@
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=messaging-fixes-20261126';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=jobs-fixes-20261126';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=jobs-fixes-20261126b';
-    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=messaging-fixes-20261126b';
+    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=admin-live-20261126';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=admin-live-20261126';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=site-video-20261125';
-    import { renderAccountPage } from './pages/account-pages.js?v=qa-fixes-20261126';
+    import { renderAccountPage } from './pages/account-pages.js?v=member-live-20261126';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
-    import { syncUnreadBadges } from './shared/unread-badges.js?v=messaging-fixes-20261126b';
+    import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126';
+    import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261126';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=site-video-20261125';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
@@ -568,7 +569,7 @@
       return role?postAuthenticationPath(role,role==='admin'||Boolean(currentProfile.onboarding_completed)):'';
     }
     async function renderCanonicalRoute(){
-      const current=locationRoute(),match=matchRoute(current);closeMobileMenu(false);
+      const current=locationRoute(),match=matchRoute(current);closeMobileMenu(false);clearMemberUpdatedNotice();
       if(!match){const pathname=current.split('?')[0];refreshFreelancerWorkspace(pathname);refreshClientWorkspace(pathname);refreshWorkspaceTopbar(pathname);syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
       const retiredDestination=publicRedirectFor(current);if(retiredDestination){navigateCanonical(retiredDestination,true);return}
       const workspaceDestination=isWorkspaceMember()?workspaceRedirectFor(current,currentRole()):'';if(workspaceDestination){navigateCanonical(workspaceDestination,true);return}
@@ -675,6 +676,18 @@
     const footerPostJob=[...document.querySelectorAll('#global-footer a')].find(link=>link.textContent.trim()==='Post a Job');
     if(footerPostJob)footerPostJob.onclick=event=>{event.preventDefault();postJob()};
     setupMobileMenu();
+    // F-8: an admin decision arriving as a notification refreshes the state it
+    // changed; unsaved typing is kept and an "Updated" notice offers the refresh.
+    startMemberLive({onUpdate:async scopes=>{
+      if(!currentUser||!['client','freelancer'].includes(currentRole()))return;
+      if(scopes.has('profile')||scopes.has('account'))await loadProfileForUser(currentUser,false);
+      syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);
+      document.body.dataset.profileReview=currentProfile?profileReviewState(currentProfile).status:'';
+      if(!memberRouteAffected(locationRoute(),scopes))return;
+      const refresh=async()=>{clearMemberUpdatedNotice();await renderCanonicalRoute()};
+      if(memberFormIsDirty()){showMemberUpdatedNotice(refresh);return}
+      await refresh();
+    }});
 
     const callbackUrl=new URL(location.href),callbackCode=callbackCodeFromUrl(callbackUrl.href),callbackError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
     if(callbackCode){const {error}=await supabase.auth.exchangeCodeForSession(callbackCode);if(error){const issue=classifyAuthError(error,'callback');authErrorKind=issue.kind;authError=issue.message;authMode='login';authStep='email';modal.classList.add('open')}history.replaceState({},'',removeAuthCallbackParameters(callbackUrl.href))}

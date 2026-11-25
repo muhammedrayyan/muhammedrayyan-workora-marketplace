@@ -1403,6 +1403,50 @@
   }
 }
 
+/* Support requests as conversations (F-3). */
+.pages-support-request { border: 1px solid var(--nx-line); border-radius: 14px; padding: 0; }
+.pages-support-request > summary {
+  align-items: center; cursor: pointer; display: grid; gap: 6px 12px;
+  grid-template-columns: 130px minmax(0, 1fr) auto; list-style: none; padding: 14px 16px;
+}
+.pages-support-request > summary::-webkit-details-marker { display: none; }
+.pages-support-request > summary small { color: var(--ws-text-muted); grid-column: 2 / -1; }
+.pages-support-status {
+  background: var(--nx-panel-2); border-radius: 99px; font-size: 11px; font-style: normal;
+  font-weight: 800; padding: 4px 10px; white-space: nowrap;
+}
+.pages-support-status[data-status="waiting_for_user"] { background: var(--nx-accent-soft); color: var(--ws-accent-text); }
+.pages-support-status[data-status="resolved"] { background: var(--nx-success-soft); color: var(--nx-success); }
+.pages-support-request > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.pages-support-hint { color: var(--ws-text-muted); font-size: 13px; margin-top: 0; }
+.pages-support-thread { display: grid; gap: 10px; list-style: none; padding: 0; }
+.pages-support-thread li { border: 1px solid var(--nx-line); border-radius: 12px; padding: 12px 14px; }
+.pages-support-thread li.from-team { background: var(--nx-panel-2); border-color: var(--nx-line-strong); }
+.pages-support-thread header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 12px; }
+.pages-support-thread time { color: var(--ws-text-muted); }
+.pages-support-thread p { margin: 6px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pages-support-attachment { font-size: 13px; }
+.pages-support-attachment a { text-decoration: underline; }
+.pages-support-reply { margin-bottom: 16px; }
+@media (max-width: 640px) {
+  .pages-support-request > summary { grid-template-columns: 1fr auto; }
+  .pages-support-request > summary span { grid-column: 1 / -1; }
+}
+
+/* Live "Updated" notice for member pages (F-8). */
+.member-live-notice {
+  align-items: center; background: var(--nx-panel); border: 1px solid var(--nx-line-strong);
+  border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); color: var(--nx-text);
+  display: flex; gap: 12px; max-width: min(520px, calc(100vw - 32px)); padding: 12px 14px;
+  position: fixed; right: 20px; top: 84px; z-index: 200; font-size: 13px;
+}
+@media (max-width: 640px) { .member-live-notice { left: 16px; right: 16px; top: 72px; } }
+.member-live-notice button {
+  background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 99px;
+  color: var(--nx-text); font-weight: 800; min-height: 34px; padding: 0 12px;
+}
+.member-live-notice button[data-refresh] { background: var(--nx-accent); border-color: var(--nx-accent); color: var(--nx-accent-ink); }
+
 @media (prefers-reduced-motion: reduce) {
   .pages-account--freelancer *,
   .pages-account--freelancer *::before,

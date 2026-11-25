@@ -17,7 +17,7 @@ import {
   messageAuthorLabel,
 } from './workflow.js?v=messaging-fixes-20261126';
 import { safeLegacyAppHash } from '../../shared/security.js';
-import { UNREAD_COUNTS_EVENT, announceUnreadChange, badgeText } from '../../shared/unread-badges.js?v=messaging-fixes-20261126b';
+import { UNREAD_COUNTS_EVENT, announceUnreadChange, badgeText } from '../../shared/unread-badges.js?v=member-live-20261126';
 import { notificationDisplayText } from '../../shared/notification-text.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 

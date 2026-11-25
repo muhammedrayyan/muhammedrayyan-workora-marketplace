@@ -87,11 +87,11 @@ test("changed modules carry the messaging-fixes cache key", async () => {
     text("../public/goworkora/features/messaging/experience.js"),
     text("../public/goworkora/features/contracts/experience.js"),
   ]);
-  for (const path of ["features/contracts/experience.js", "features/messaging/experience.js"]) {
+  for (const path of ["features/contracts/experience.js"]) {
     assert.ok(main.includes(`${path}?v=${VERSION}`), path);
   }
   // account-pages.js was also changed by the profile fixes, so it carries the combined key.
-  assert.ok(main.includes("pages/account-pages.js?v=qa-fixes-20261126"));
+  assert.ok(main.includes("pages/account-pages.js?v=member-live-20261126"));
   assert.ok(index.includes(`styles/features/messaging.css?v=${VERSION}`));
   assert.ok(index.includes(`styles/features/contracts.css?v=${VERSION}`));
   assert.ok(messaging.includes(`./workflow.js?v=${VERSION}`));
@@ -111,8 +111,8 @@ test("round 2: every unread counter uses get_unread_counts and stays in sync", a
   assert.doesNotMatch(experience, /state\.notifications\.filter\(\(item\) => !item\.read_at\)\.length/,
     "no counter is derived from the first page of loaded notifications");
   // Both importers resolve to the same module instance.
-  assert.ok(main.includes("./shared/unread-badges.js?v=messaging-fixes-20261126b"));
-  assert.ok(experience.includes("../../shared/unread-badges.js?v=messaging-fixes-20261126b"));
+  assert.ok(main.includes("./shared/unread-badges.js?v=member-live-20261126"));
+  assert.ok(experience.includes("../../shared/unread-badges.js?v=member-live-20261126"));
   assert.match(sql, /message\.message_type <> 'system'/);
   assert.match(sql, /conversation\.merged_into_conversation_id is null/);
   assert.match(sql, /unread\.message_type <> 'system'/);
