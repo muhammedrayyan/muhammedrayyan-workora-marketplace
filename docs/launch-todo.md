@@ -37,8 +37,8 @@ Status as of 2026-11-25. Tick items off as they are done.
 ## B. Claude (can do now, no input needed)
 
 - [ ] **B1. Release preview work to production** (needs your approval; password sign-in also needs A12 and ideally A5 first). Branch `codex/launch-security-blockers`.
-  - Database, in order, with a drift check first: `20261122100000` roles & access, `20261122100100` view-as (+ `pgrst.db_pre_request`), `20261122110000` + `20261122110100` financials, `20261125100000` password safety, `20261125110000` founding beta, `20261125120000` Stripe fees, `20261125130000` sign-up details reset.
-  - Functions: deploy `admin-view-as`; redeploy `stripe-webhook` and every function using `_shared/workora.ts`.
+  - Database: the 21 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261126190000`), with a drift check first; enable `pgrst.db_pre_request` for view-as. Replaying them in order on a separate local copy succeeded (2026-11-26).
+  - Functions: deploy `admin-view-as`; redeploy `stripe-webhook`, `notification-email-worker` and every function using `_shared/workora.ts`.
   - Stripe dashboard (when keys exist): add webhook events `charge.succeeded`, `charge.updated`, `charge.refund.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`.
   - Push to main (publishes site + starts the 15-minute health check), then live test.
 - [x] **B2. Legal pages drafted** — Terms, Privacy, Cookies, Fees & payment protection, Refunds & disputes, Acceptable use. 16 `[[PLACEHOLDERS]]` + "Draft — pending legal review" banner; `GOWORKORA_LEGAL_FINAL=1` test blocks launch until filled. Open points for you/lawyer in `docs/legal-pages.md`.
@@ -47,6 +47,7 @@ Status as of 2026-11-25. Tick items off as they are done.
 - [x] **B5. Small fixes** — sign-up account-type hint no longer wraps; a blocked job publish is kept as a draft; the phone approval badge was already in the top bar.
 - [x] **B6. Stripe processing fees** recorded per payment (idempotent) and shown in Financials. See `docs/financials.md`.
 - [x] **B8. Password sign-in** (optional, after code sign-up) with takeover protections. See `docs/password-sign-in.md`.
+- [x] **B9. End-to-end QA** of freelancer, client and admin workflows: three rounds, all findings fixed except payment-only H-3 (see `docs/qa/2026-11-25-end-to-end.md`).
 - [ ] **B7. Clean-up (needs your OK to delete)** — remove 16 finished builder worktrees + 4 just-merged ones (all work is on the branch); delete `@test.invalid` accounts and the "Support Lite" test role in the local demo DB; stop the spare launch-test database. Keep the 4190 preview running while you review.
 
 ## C. Together (after A1–A5)
