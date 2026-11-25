@@ -16,5 +16,8 @@
   <url><loc>https://www.goworkora.com/terms</loc><priority>0.5</priority></url>
   <url><loc>https://www.goworkora.com/privacy</loc><priority>0.5</priority></url>
   <url><loc>https://www.goworkora.com/cookies</loc><priority>0.5</priority></url>
+  <url><loc>https://www.goworkora.com/fees</loc><priority>0.5</priority></url>
+  <url><loc>https://www.goworkora.com/refunds</loc><priority>0.5</priority></url>
+  <url><loc>https://www.goworkora.com/acceptable-use</loc><priority>0.5</priority></url>
   <url><loc>https://www.goworkora.com/accessibility</loc><priority>0.5</priority></url>
 </urlset>
