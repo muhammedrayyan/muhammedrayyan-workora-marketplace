@@ -29,7 +29,7 @@ import {
   bindAdminControl,
   loadAdminControlView,
   renderAdminControlFailure,
-} from '../admin-control/experience.js';
+} from '../admin-control/experience.js?v=ops-console-20261126';
 
 let root = null;
 let state = null;
