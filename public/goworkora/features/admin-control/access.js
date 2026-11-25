@@ -253,10 +253,11 @@ export function bindAdminAccessSection({ route, view, supabase, onNavigate, onRe
   const rpc = async (name, args) => { const result = await supabase.rpc(name, args); if (result.error) throw result.error; return result.data; };
 
   // Roles: create, rename, matrix save, delete.
-  document.querySelector('#access-role-create')?.addEventListener('submit', (event) => {
+  document.querySelector('#access-role-create')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const why = reason(); if (!why) return;
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const why = await reason(); if (!why) return;
+    const form = new FormData(target);
     const name = String(form.get('display_name') || '').trim();
     if (name.length < 3) return onError('Give the role a name of at least 3 characters.');
     const copyFrom = (payload.catalog?.roles || []).find((role) => role.role_key === form.get('copy_from'));
@@ -267,10 +268,11 @@ export function bindAdminAccessSection({ route, view, supabase, onNavigate, onRe
       onNavigate(adminCanonicalPath('roles', null, { selected: roleKey }));
     });
   });
-  document.querySelector('#access-role-update')?.addEventListener('submit', (event) => {
+  document.querySelector('#access-role-update')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const why = reason(); if (!why) return;
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const why = await reason(); if (!why) return;
+    const form = new FormData(target);
     const roleKey = document.querySelector('.access-role-detail')?.dataset.roleKey;
     void onHighRisk(async () => {
       await rpc('admin_update_role', { p_role_key: roleKey, p_display_name: String(form.get('display_name') || ''), p_description: String(form.get('description') || ''), p_reason: why });
@@ -298,9 +300,9 @@ export function bindAdminAccessSection({ route, view, supabase, onNavigate, onRe
     };
     matrixForm.addEventListener('change', refresh);
     matrixForm.addEventListener('reset', () => setTimeout(refresh, 0));
-    matrixForm.addEventListener('submit', (event) => {
+    matrixForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const why = reason(); if (!why) return;
+      const why = await reason(); if (!why) return;
       const permissions = normalizeRolePermissionSelection(selection(), catalogPermissions);
       if (!permissions.length) return onError('A role needs at least one permission. Delete the role instead if it is no longer needed.');
       const { added, removed } = roleChangeSummary(role?.permissions || [], permissions);
@@ -312,11 +314,12 @@ export function bindAdminAccessSection({ route, view, supabase, onNavigate, onRe
       });
     });
   }
-  document.querySelector('#access-role-delete')?.addEventListener('submit', (event) => {
+  document.querySelector('#access-role-delete')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const why = reason(); if (!why) return;
+    const target = event.currentTarget;
+    const why = await reason(); if (!why) return;
     const roleKey = document.querySelector('.access-role-detail')?.dataset.roleKey;
-    const reassign = String(new FormData(event.currentTarget).get('reassign_to') || '') || null;
+    const reassign = String(new FormData(target).get('reassign_to') || '') || null;
     void onHighRisk(async () => {
       await rpc('admin_delete_role', { p_role_key: roleKey, p_reassign_to: reassign, p_reason: why });
       onNotice('The role was deleted.');
@@ -325,21 +328,23 @@ export function bindAdminAccessSection({ route, view, supabase, onNavigate, onRe
   });
 
   // Admin team: add by email, change role/status.
-  document.querySelector('#access-admin-add')?.addEventListener('submit', (event) => {
+  document.querySelector('#access-admin-add')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const why = reason(); if (!why) return;
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const why = await reason(); if (!why) return;
+    const form = new FormData(target);
     void onHighRisk(async () => {
       await rpc('admin_add_admin', { p_email: String(form.get('email') || '').trim(), p_role_key: form.get('role_key'), p_reason: why });
       onNotice('Administrator added. They need to sign in again and verify their authenticator.'); await onReload(true);
     });
   });
-  document.querySelectorAll('.access-member-form[data-membership-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
+  document.querySelectorAll('.access-member-form[data-membership-form]').forEach((formElement) => formElement.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const why = reason(); if (!why) return;
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const why = await reason(); if (!why) return;
+    const form = new FormData(target);
     void onHighRisk(async () => {
-      await rpc('admin_update_membership', { p_user_id: event.currentTarget.dataset.membershipForm, p_role_key: form.get('role'), p_status: form.get('status'), p_reason: why });
+      await rpc('admin_update_membership', { p_user_id: target.dataset.membershipForm, p_role_key: form.get('role'), p_status: form.get('status'), p_reason: why });
       onNotice('Access updated. The administrator was signed out so the change applies straight away.'); await onReload(true);
     });
   }));

@@ -14,7 +14,14 @@ import {
   rowIdentity,
   safeAdminControlError,
   SECTION_STATUS_OPTIONS,
+  collectReferenceIds,
+  hasReferenceIds,
+  referenceDestination,
+  referenceLabel,
 } from './workflow.js';
+import { bindCompanies, loadCompanies, renderCompanies } from './companies.js';
+import { bindDelivery, loadDelivery, renderDelivery } from './delivery.js';
+import { loadReviewExtras, reviewExtrasPanels } from './review-detail.js';
 import {
   ACTIVITY_PAGE_SIZE,
   activityRouteParams,
@@ -29,6 +36,7 @@ import {
   renderUser360,
   reviewSlaBadge,
 } from './operations.js';
+import { requestActionReason } from './reason-dialog.js';
 import { bindFinancials, loadFinanceView, renderFinancials } from '../admin-finance/experience.js';
 import { ACCESS_SECTIONS, bindAdminAccessSection, loadAdminAccessPayload, renderAdminAccessSection } from './access.js';
 import { FOUNDING_SECTIONS, bindFoundingSection, loadFoundingPayload, renderFoundingSection } from './founding.js';
@@ -73,7 +81,7 @@ const SECTION_INTROS = {
 };
 
 const MANAGE_PERMISSIONS = {
-  // User detail pages carry the restrict/release controls, which need the action reason field.
+  // Sections whose rows offer audited actions (each asks for its reason in a dialog).
   users: 'users.restrict',
   clients: 'users.restrict',
   freelancers: 'users.restrict',
@@ -109,7 +117,7 @@ const SECTION_FIELDS = {
   credits: ['user_id', 'credit_type', 'direction', 'amount', 'currency', 'reason_code', 'created_at'],
   disputes: ['contract_id', 'category', 'status', 'assigned_admin_user_id', 'created_at', 'updated_at'],
   reports: ['reported_user_id', 'category', 'status', 'assigned_admin_user_id', 'created_at'],
-  support: ['reference_code', 'subject', 'category', 'priority', 'service_deadline_at', 'status', 'assigned_admin_user_id', 'updated_at'],
+  support: ['reference_code', 'subject', 'user_id', 'category', 'priority', 'service_deadline_at', 'status', 'assigned_admin_user_id', 'updated_at'],
   content: ['name', 'slug', 'category', 'is_active', 'created_at'],
   settings: ['key', 'value', 'description', 'is_public', 'updated_at'],
   'feature-flags': ['flag_key', 'description', 'enabled', 'configuration', 'updated_at'],
@@ -166,9 +174,18 @@ function adminReferenceHref(field, value) {
   return adminCanonicalPath('search', null, { q: value });
 }
 
+// Names for the people and records the current page refers to, loaded once
+// per page by admin_reference_labels (see loadReferenceLabels).
+let activeLabels = {};
+
 function adminFieldMarkup(field, row, esc) {
   const value = row?.[field];
   if (typeof value === 'string' && UUID_PATTERN.test(value)) {
+    const label = referenceLabel(field, value, activeLabels);
+    if (label) {
+      const href = referenceDestination(field, value);
+      return `<a class="admin-ref admin-ref-named" href="${esc(href)}" data-admin-route="${esc(href)}" title="${esc(label.secondary || value)}">${esc(label.text)}</a>${label.secondary ? `<small class="admin-ref-secondary">${esc(label.secondary)}</small>` : ''}`;
+    }
     const href = adminReferenceHref(field, value);
     return `<a class="admin-ref" href="${esc(href)}" data-admin-route="${esc(href)}" title="${esc(value)}"><code>${esc(value.slice(0, 8))}</code></a>`;
   }
@@ -216,11 +233,12 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
   } else if (FOUNDING_SECTIONS.has(route.section)) {
     payload = await loadFoundingPayload({ supabase, route });
   } else if (route.section === 'overview') {
-    const [overview, triage] = await Promise.all([
+    const [overview, triage, mine] = await Promise.all([
       supabase.rpc('admin_control_overview'),
       supabase.rpc('admin_triage_summary'),
+      supabase.rpc('admin_my_queue'),
     ]);
-    payload = { ...(resultData(overview) || {}), triage: resultData(triage) || { queues: [] } };
+    payload = { ...(resultData(overview) || {}), triage: resultData(triage) || { queues: [] }, my_queue: mine.error ? null : mine.data };
   } else if (route.section === 'search') {
     payload = route.query.length >= 2
       ? resultData(await supabase.rpc('admin_global_search', {
@@ -247,6 +265,7 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
         const signed = await supabase.storage.from('profile-avatars').createSignedUrl(avatarPath, 600);
         payload.avatar_url = signed.data?.signedUrl || null;
       }
+      if (payload) payload.extras = await loadReviewExtras(supabase, route.id).catch(() => null);
     } else {
       const [queue, stats] = await Promise.all([
         supabase.rpc('admin_profile_review_queue', {
@@ -266,6 +285,9 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
     payload = await loadFinanceView({ supabase, route });
   } else if (route.section === 'system') {
     payload = resultData(await supabase.rpc('admin_system_health')) || {};
+    payload.delivery = await loadDelivery(supabase, route).catch(() => null);
+  } else if (route.section === 'companies' && !route.id) {
+    payload = await loadCompanies(supabase, route);
   } else if (route.section === 'audit' && route.params?.view !== 'raw') {
     const { area, user } = activityRouteParams(route);
     payload = resultData(await supabase.rpc('admin_activity_feed', {
@@ -286,7 +308,23 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
       p_offset: (route.page - 1) * PAGE_SIZE,
     })) || { rows: [], total: 0 };
   }
+  await loadReferenceLabels(supabase, route, payload);
   return { context, payload, loadedAt: new Date().toISOString() };
+}
+
+// Swaps uuid prefixes for names: one admin_reference_labels call per page for
+// the people, contracts, jobs and milestones the rows mention.
+async function loadReferenceLabels(supabase, route, payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+  const rows = route.section === 'disputes' && route.id
+    ? [payload.dispute].filter(Boolean)
+    : [...(Array.isArray(payload.rows) ? payload.rows : []), ...(Array.isArray(payload.pending_requests) ? payload.pending_requests : [])];
+  const refs = collectReferenceIds(rows);
+  if (!hasReferenceIds(refs)) return;
+  const result = await supabase.rpc('admin_reference_labels', {
+    p_user_ids: refs.users, p_contract_ids: refs.contracts, p_job_ids: refs.jobs, p_milestone_ids: refs.milestones,
+  });
+  if (!result.error && result.data) payload.labels = result.data;
 }
 
 function statusClass(value) {
@@ -323,7 +361,7 @@ function renderOverview(payload, esc) {
     ['Financial operations', payload.financial || {}, 'payments'],
     ['System', payload.system || {}, 'system'],
   ];
-  return `${renderTriageBoard(payload.triage, esc)}<h2 class="admin-section-subheading">Platform numbers</h2><section class="admin-overview-grid">${groups.map(([title, values, destination]) => `
+  return `${renderTriageBoard(payload.triage, esc, new Date(), payload.my_queue)}<h2 class="admin-section-subheading">Platform numbers</h2><section class="admin-overview-grid">${groups.map(([title, values, destination]) => `
     <article class="admin-overview-card">
       <div><span>${esc(title)}</span><a href="${esc(adminCanonicalPath(destination))}" data-admin-route="${esc(adminCanonicalPath(destination))}">Open ${esc(title.toLowerCase())} →</a></div>
       <section>${Object.entries(values).filter(([, value]) => typeof value !== 'object').map(([key, value]) => `
@@ -431,8 +469,8 @@ function renderApprovalDetail(detail, permissions, esc) {
         ${approvalFacts([['Main category', freelancer.primary_category], ['Specialties', freelancer.specialties], ['Experience level', freelancer.experience_level ? safeKeyLabel(freelancer.experience_level) : null], ['Years of experience', freelancer.years_experience], ['Hourly rate', money(freelancer.hourly_rate_minor, freelancer.currency)], ['Hours per week', freelancer.weekly_capacity_hours], ['Minimum project', money(freelancer.minimum_project_minor, freelancer.currency)], ['Skills', freelancer.skills], ['Languages', (freelancer.languages || []).map((item) => `${item.name} (${item.level})`)], ['Public profile URL', freelancer.profile_slug ? `/find-talent/${freelancer.profile_slug}` : null]], esc)}
         <h3>Bio</h3><p class="admin-approval-bio">${esc(freelancer.bio || 'No bio yet.')}</p>
       </article>
-      <article class="admin-panel"><div class="admin-panel-heading"><div><span>Proof of work</span><h2>Experience and links</h2></div></div>
-        ${approvalFacts([['Work history', (freelancer.work_history || []).map((item) => `${item.title} at ${item.company}`)], ['Education', (freelancer.education || []).map((item) => `${item.qualification}, ${item.institution}`)], ['Certifications', freelancer.certifications], ['Portfolio projects', freelancer.portfolio_count], ['Links', Object.entries(freelancer.links || {}).map(([key, value]) => `${safeKeyLabel(key)}: ${value}`)]], esc)}
+      <article class="admin-panel"><div class="admin-panel-heading"><div><span>Proof of work</span><h2>${detail.extras ? 'Certifications and links' : 'Experience and links'}</h2></div></div>
+        ${approvalFacts([['Work history', detail.extras ? null : (freelancer.work_history || []).map((item) => `${item.title} at ${item.company}`)], ['Education', detail.extras ? null : (freelancer.education || []).map((item) => `${item.qualification}, ${item.institution}`)], ['Certifications', freelancer.certifications], ['Portfolio projects', detail.extras ? null : freelancer.portfolio_count], ['Links', Object.entries(freelancer.links || {}).map(([key, value]) => `${safeKeyLabel(key)}: ${value}`)]], esc)}
       </article>` : client ? `
       <article class="admin-panel"><div class="admin-panel-heading"><div><span>Hiring</span><h2>${esc(client.independent_client ? 'Hiring as an individual' : client.company?.name || 'Company not added')}</h2></div></div>
         ${approvalFacts([['Job title', client.job_title], ['Company size', client.company?.company_size], ['Industry', client.company?.industry], ['Website', client.company?.website], ['Company description', client.company?.description], ['Hiring categories', client.hiring_categories], ['Typical project size', client.typical_project_size], ['Engagement', client.preferred_engagement_type ? safeKeyLabel(client.preferred_engagement_type) : null], ['Hiring timeline', client.hiring_urgency ? safeKeyLabel(client.hiring_urgency) : null], ['Billing', [client.billing_country, client.preferred_currency].filter(Boolean).join(' · ')]], esc)}
@@ -440,13 +478,14 @@ function renderApprovalDetail(detail, permissions, esc) {
   return `<section class="admin-detail-grid admin-approval-detail">
     <article class="admin-panel admin-user-summary">
       <a href="${esc(back)}" data-admin-route="${esc(back)}">← Approvals queue</a>
-      <div class="admin-profile-heading">${detail.avatar_url ? `<img class="admin-approval-photo" src="${esc(detail.avatar_url)}" alt="Profile photo of ${esc(name)}">` : `<span class="admin-avatar large">${esc(name.slice(0, 2).toUpperCase())}</span>`}<div><h2>${esc(name)}</h2><p>${esc(profile.email || '')}</p><span class="admin-status ${reviewStatusClass(profile.review_status)}">${esc(reviewStatusLabel(profile.review_status))}</span></div></div>
+      <div class="admin-profile-heading">${detail.avatar_url ? `<a class="admin-approval-photo-link" href="${esc(detail.avatar_url)}" target="_blank" rel="noopener noreferrer" title="Open the full-size photo"><img class="admin-approval-photo admin-approval-photo-large" src="${esc(detail.avatar_url)}" alt="Profile photo of ${esc(name)}"></a>` : `<span class="admin-avatar large">${esc(name.slice(0, 2).toUpperCase())}</span>`}<div><h2>${esc(name)}</h2><p>${esc(profile.email || '')}</p><span class="admin-status ${reviewStatusClass(profile.review_status)}">${esc(reviewStatusLabel(profile.review_status))}</span></div></div>
       ${approvalFacts([['Account type', safeKeyLabel(profile.role)], ['Display name', profile.display_name], ['Location', [profile.city, profile.country_code].filter(Boolean).join(', ')], ['Timezone', profile.timezone], ['Phone added', profile.phone_added ? 'Yes' : 'No'], ['Joined', profile.created_at], ['Submitted', profile.submitted_at], ['Last decision', profile.reviewed_at]], esc)}
       <section class="admin-approval-checklist"><h3>Automatic checks</h3><div class="admin-approval-score"><span class="admin-completeness"><i style="width:${Math.max(0, Math.min(100, Number(checks.completeness || 0)))}%"></i></span><strong>${esc(String(checks.completeness ?? 0))}% complete</strong></div><div class="admin-approval-flags">${reviewCheckFlags(checks, esc) || '<span class="admin-status positive">No warnings</span>'}</div>${missing.length ? `<p><strong>Missing:</strong> ${esc(missing.join(', '))}</p>` : ''}<a href="${esc(adminCanonicalPath('users', profile.id))}" data-admin-route="${esc(adminCanonicalPath('users', profile.id))}">Open account record →</a></section>
     </article>
     <section class="admin-detail-stack">
       ${roleFacts}
-      ${canReview ? `<article class="admin-panel admin-approval-actions"><div class="admin-panel-heading"><div><span>Decision</span><h2>Review this profile</h2></div><strong>Recent MFA required</strong></div>
+      ${'extras' in detail ? reviewExtrasPanels(detail, detail.extras, esc) : ''}
+      ${canReview ? `<article class="admin-panel admin-approval-actions"><div class="admin-panel-heading"><div><span>Decision</span><h2>Review this profile</h2></div><strong>Code from the last 30 minutes</strong></div>
         <p>The member is notified in the app and by email. Every decision is added to the audit history. After each decision the profile that has waited longest opens next.</p>
         <div class="admin-approval-decisions">
           <form id="admin-approval-approve" class="admin-form"><button type="submit" class="admin-approve-button" ${profile.review_status === 'approved' ? 'disabled' : ''}>Approve profile</button></form>
@@ -477,7 +516,7 @@ function renderCredits(payload, route, permissions, esc) {
   const canApprove = permissions.includes('credits.approve');
   return `<section class="admin-detail-stack">
     ${canIssue ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Immutable ledger</span><h2>Issue a controlled credit</h2></div><strong>Recent MFA required</strong></div><p>Application credits are GoSparks. Monetary credit amounts are entered in minor currency units and never alter payment records.</p><form id="admin-credit-form" class="admin-form admin-credit-form"><label>User ID<input name="user_id" required pattern="[0-9a-fA-F\\-]{36}" placeholder="Authenticated user UUID"></label><label>Credit type<select name="credit_type"><option value="application">GoSparks application credit</option><option value="promotional">Promotional monetary credit</option><option value="client_spending">Client spending credit</option><option value="financial_adjustment">Financial adjustment</option></select></label><label>Amount<input name="amount" type="number" min="1" step="1" required></label><label>Currency<input name="currency" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="USD (not used for GoSparks)"></label><label>Reason code<input name="reason_code" value="service_adjustment" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input name="expires_at" type="datetime-local"></label><label class="admin-form-wide">Internal note<textarea name="internal_note" maxlength="10000" placeholder="Non-secret operational context"></textarea></label><button type="submit">Submit credit request</button></form></article>` : ''}
-    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>User ${esc(String(request.user_id).slice(0, 12))}… · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
+    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article data-row-label="${esc(safeKeyLabel(request.credit_type))} credit"><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>${(() => { const label = referenceLabel('user_id', request.user_id, activeLabels); const href = referenceDestination('user_id', request.user_id); return `<a href="${esc(href)}" data-admin-route="${esc(href)}">${esc(label?.text || `Account ${String(request.user_id).slice(0, 8)}`)}</a>`; })()} · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
     <article class="admin-panel"><div class="admin-panel-heading"><div><span>Permanent record</span><h2>Credit history</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(adminEnumLabel(entry.credit_type))}</span><code title="${esc(entry.id)}">${esc(String(entry.id).slice(0, 8))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd>${adminFieldMarkup(field, entry, esc)}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<div class="admin-row-actions"><button type="button" data-credit-reverse="${esc(entry.id)}">Create reversal</button></div>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Credit adjustments appear here once they are approved and posted.')}</article>
   </section>`;
 }
@@ -500,7 +539,7 @@ function renderDisputeDetail(detail, permissions, esc) {
 
 function renderFeatureFlags(payload, route, permissions, esc) {
   const createForm = permissions.includes('feature_flags.manage')
-    ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Audited change</span><h2>Create flag</h2></div><strong>Recent MFA required</strong></div><p>New flags are recorded in the audit log with the action reason above. Keys use lowercase letters, numbers, dots, dashes or underscores.</p><form id="admin-flag-create" class="admin-form"><label>Key<input name="flag_key" required maxlength="80" pattern="[a-z0-9]+(?:[._][a-z0-9]+|-[a-z0-9]+)*" placeholder="new_checkout_flow"></label><label class="admin-form-wide">Description<textarea name="description" required minlength="5" maxlength="500" placeholder="What the flag controls and who it affects"></textarea></label><label class="admin-checkbox"><input type="checkbox" name="enabled"> Enabled when created</label><button type="submit">Create flag</button></form></article>`
+    ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Audited change</span><h2>Create flag</h2></div><strong>Recent MFA required</strong></div><p>You give a reason when you create the flag; it is recorded in the audit history. Keys use lowercase letters, numbers, dots, dashes or underscores.</p><form id="admin-flag-create" class="admin-form"><label>Key<input name="flag_key" required maxlength="80" pattern="[a-z0-9]+(?:[._][a-z0-9]+|-[a-z0-9]+)*" placeholder="new_checkout_flow"></label><label class="admin-form-wide">Description<textarea name="description" required minlength="5" maxlength="500" placeholder="What the flag controls and who it affects"></textarea></label><label class="admin-checkbox"><input type="checkbox" name="enabled"> Enabled when created</label><button type="submit">Create flag</button></form></article>`
     : '';
   return `<section class="admin-detail-stack">${createForm}${renderResourceRows('feature-flags', payload, route, permissions, esc)}</section>`;
 }
@@ -513,7 +552,8 @@ function renderResourceRows(section, payload, route, permissions, esc) {
   return `<section class="admin-resource-list">${rows.map((row) => {
     const id = rowIdentity(row);
     const actions = canManage ? resourceActionOptions(section, row) : [];
-    return `<article class="admin-resource-row" ${route.selected === id ? 'data-selected="true"' : ''}>
+    const label = row.title || row.name || row.subject || row.reference_code || row.flag_key || row.key || `${safeKeyLabel(section.replace(/s$/, ''))} ${String(id).slice(0, 8)}`;
+    return `<article class="admin-resource-row" data-row-label="${esc(label)}" ${route.selected === id ? 'data-selected="true"' : ''}>
       <div class="admin-resource-id"><span>${esc(safeKeyLabel(section.replace(/s$/, '')))}</span><code title="${esc(id)}">${esc(UUID_PATTERN.test(String(id)) ? String(id).slice(0, 8) : String(id || 'record').slice(0, 24))}</code></div>
       <dl>${fields.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd class="${field === 'status' || field.endsWith('_status') ? `admin-status ${statusClass(row[field])}` : ''}">${adminFieldMarkup(field, row, esc)}</dd></div>`).join('')}</dl>
       ${actions.length ? `<div class="admin-row-actions">${actions.map(([action, label]) => `<button type="button" data-resource-action="${esc(action)}" data-resource-id="${esc(id)}">${esc(label)}</button>`).join('')}</div>` : ''}
@@ -547,7 +587,7 @@ function navMarkup(context, route, esc) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'companies' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
   if (route.section === 'audit' && route.params?.view !== 'raw') return '';
   const options = SECTION_STATUS_OPTIONS[route.section];
   const isPeople = ['users', 'clients', 'freelancers'].includes(route.section);
@@ -563,6 +603,7 @@ export function adminControlMarkup({ route, view, esc }) {
   const definition = adminSectionDefinition(route.section) || ADMIN_SECTIONS[0];
   const context = view.context;
   const permissions = context.permissions || [];
+  activeLabels = view.payload?.labels || {};
   let content;
   if (route.section === 'overview') content = renderOverview(view.payload, esc);
   else if (route.section === 'audit' && route.params?.view !== 'raw') content = renderActivityFeed(view.payload, route, esc);
@@ -573,40 +614,37 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (['users', 'clients', 'freelancers'].includes(route.section)) content = renderUserDirectory(view.payload || [], route, esc);
   else if (route.section === 'disputes' && route.id) content = renderDisputeDetail(view.payload, permissions, esc);
   else if (route.section === 'financials') content = renderFinancials({ route, view: view.payload, permissions, esc });
-  else if (route.section === 'system') content = renderSystem(view.payload, esc);
+  else if (route.section === 'system') content = `${renderDelivery(view.payload?.delivery, route, esc)}${renderSystem(view.payload, esc)}`;
+  else if (route.section === 'companies' && !route.id) content = renderCompanies(view.payload, route, esc);
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
   else if (FOUNDING_SECTIONS.has(route.section)) content = renderFoundingSection(route, view.payload, esc);
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
-  const managePermission = MANAGE_PERMISSIONS[route.section];
   const detailTitle = route.section === 'financials' ? 'Financials' : route.section === 'disputes' ? 'Dispute case' : route.section === 'approvals' ? 'Profile review' : 'User 360';
-  // User pages carry a reason field inside each action form instead.
-  const showReason = managePermission && permissions.includes(managePermission) && !['users', 'clients', 'freelancers'].includes(route.section);
   return `<section class="admin-control" data-admin-section="${esc(route.section)}">
     <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span>Navigation</span></button>
     <aside class="admin-sidebar" id="admin-sidebar"><div class="admin-sidebar-brand"><span>GW</span><div><strong>Control Center</strong><small>Protected operations</small></div></div><nav aria-label="Administrator control center">${navMarkup(context, route, esc)}</nav><footer><strong>${esc(adminRoleLabel(context.role))}</strong><small>${context.aal === 'aal2' ? 'Authenticator verified' : 'Authenticator required'} · ${context.recent_mfa ? 'recently confirmed' : 'confirm again for sensitive areas'}</small></footer></aside>
     <main class="admin-main">
       <header class="admin-commandbar"><form id="admin-global-search"><label><span class="sr-only">Search the control center</span><input name="q" value="${route.section === 'search' ? esc(route.query) : ''}" placeholder="Search people, jobs, contracts, cases, or references" minlength="2"></label><button type="submit">Search</button></form><div><span class="admin-status ${context.recent_mfa ? 'positive' : 'warning'}">${context.recent_mfa ? 'Identity confirmed' : 'Code needed for sensitive areas'}</span></div></header>
-      <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id && route.section !== 'financials' ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div>${showReason ? '<label class="admin-reason"><span>Required action reason</span><input id="admin-action-reason" minlength="10" maxlength="10000" placeholder="Explain why this administrative action is needed"></label>' : ''}</section>
+      <section class="admin-page-heading"><div><span>${esc(definition.group)}</span><h1>${esc(route.id ? detailTitle : definition.label)}</h1><p>${esc(route.id && route.section !== 'financials' ? 'Everything recorded about this record, with the actions your role allows. Every change is written to the audit history.' : (SECTION_INTROS[route.section] || 'Search, filter and act on live marketplace records. Every change is written to the audit history.'))}</p></div></section>
       ${filterMarkup(route, esc)}
       <section class="admin-page-content">${content}</section>
     </main>
   </section>`;
 }
 
-function formReason() {
-  return document.querySelector('#admin-action-reason')?.value.trim() || '';
+// Every audited action asks for its reason in a dialog opened by the button
+// that was pressed, so the reason is written next to the action it explains.
+function askReason(title, detail = '', confirm = 'Confirm', danger = false) {
+  return requestActionReason({ title, detail, confirm, danger });
 }
 
-function assertReason(onError) {
-  const reason = formReason();
-  if (reason.length < 10) {
-    onError('Enter an administrative reason of at least 10 characters before continuing.');
-    return '';
-  }
-  return reason;
+const DANGER_ACTIONS = new Set(['hide', 'close', 'pause', 'void', 'reject', 'dismissed', 'deactivate', 'reset_verification']);
+
+function rowLabel(element) {
+  return element?.closest('[data-row-label]')?.dataset.rowLabel || '';
 }
 
 function idempotencyKey(prefix) {
@@ -652,6 +690,11 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const form = new FormData(event.currentTarget);
     onNavigate(adminCanonicalPath(route.section, null, { q: form.get('q'), status: form.get('status') }));
   });
+  if (route.section === 'companies' && !route.id) {
+    bindCompanies({ route, view, supabase, onNavigate, onReload, onHighRisk, onNotice, onError });
+    return;
+  }
+  if (route.section === 'system') bindDelivery({ route, view, supabase, onNavigate, onReload, onHighRisk, onNotice, onError });
   if (route.section === 'financials') {
     bindFinancials({ route, view: view.payload, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc });
   }
@@ -664,7 +707,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     return;
   }
   if (ACCESS_SECTIONS.has(route.section)) {
-    bindAdminAccessSection({ route, view, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc, reason: () => assertReason(onError) });
+    bindAdminAccessSection({ route, view, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc, reason: () => askReason('Confirm this change', 'Administrator access changes are recorded in the audit history.') });
     return;
   }
 
@@ -689,7 +732,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
       }
       onNotice(`${message} The approvals queue is clear.`);
       onNavigate(adminCanonicalPath('approvals'));
-    });
+    }, 'standard');
   };
   document.querySelector('#admin-approval-approve')?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -714,16 +757,18 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     reviewProfile('reject', [reason], note, 'Profile declined. The member has been notified.');
   });
 
-  document.querySelectorAll('[data-resource-action]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-resource-action]').forEach((button) => button.addEventListener('click', async () => {
     const resource = resourceRpcName(route.section); if (!resource) return;
+    const label = button.textContent.trim();
+    const reason = await askReason(label, rowLabel(button), label, DANGER_ACTIONS.has(button.dataset.resourceAction)); if (!reason) return;
     void onHighRisk(async () => {
       const result = await supabase.rpc('admin_resource_action', { p_resource: resource, p_resource_id: button.dataset.resourceId, p_action: button.dataset.resourceAction, p_reason: reason });
       resultData(result); onNotice('Done. The change is live and recorded in the audit history.'); await onReload();
     });
   }));
-  document.querySelectorAll('[data-report-action]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-report-action]').forEach((button) => button.addEventListener('click', async () => {
+    const label = button.textContent.trim();
+    const reason = await askReason(`${label}: safety report`, rowLabel(button), label, button.dataset.reportAction === 'dismissed'); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_update_user_report', { p_report_id: button.dataset.resourceId, p_status: button.dataset.reportAction, p_reason: reason }));
       onNotice('The report workflow was updated.'); await onReload();
@@ -746,31 +791,33 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     if (reason.length < 10) return onError('Enter a reason of at least 10 characters.');
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_release_restriction', { p_restriction_id: formElement.dataset.releaseRestriction, p_reason: reason })); onNotice('The restriction was released.'); await onReload(); });
   }));
-  document.querySelector('#admin-flag-create')?.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
+  document.querySelector('#admin-flag-create')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
     const form = new FormData(event.currentTarget);
     const flagKey = String(form.get('flag_key') || '').trim().toLowerCase();
     const description = String(form.get('description') || '').trim();
     if (!/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(flagKey)) return onError('Use a lowercase flag key such as new_checkout_flow.');
     if (description.length < 5) return onError('Describe the flag in at least 5 characters.');
+    const reason = await askReason('Create feature flag', flagKey, 'Create flag'); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_create_feature_flag', { p_flag_key: flagKey, p_description: description, p_enabled: form.get('enabled') === 'on', p_reason: reason }));
       onNotice(`The feature flag ${flagKey} was created and audited.`); await onReload();
     });
   });
-  document.querySelectorAll('[data-feature-flag]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-feature-flag]').forEach((button) => button.addEventListener('click', async () => {
+    const reason = await askReason(`${button.textContent.trim()} ${button.dataset.featureFlag}`, 'The change applies to everyone immediately.', button.textContent.trim(), button.dataset.enabled !== 'true'); if (!reason) return;
     const row = (view.payload.rows || []).find((item) => item.flag_key === button.dataset.featureFlag);
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_feature_flag', { p_flag_key: button.dataset.featureFlag, p_enabled: button.dataset.enabled === 'true', p_configuration: row?.configuration || {}, p_reason: reason })); onNotice('The feature flag was updated and audited.'); await onReload(); });
   }));
-  document.querySelectorAll('[data-setting-form]').forEach((formElement) => formElement.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
-    let value; try { value = JSON.parse(String(new FormData(event.currentTarget).get('value'))); } catch { return onError('Enter a valid JSON value.'); }
-    const row = (view.payload.rows || []).find((item) => item.key === event.currentTarget.dataset.settingForm);
+  document.querySelectorAll('[data-setting-form]').forEach((formElement) => formElement.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    let value; try { value = JSON.parse(String(new FormData(formElement).get('value'))); } catch { return onError('Enter a valid JSON value.'); }
+    const row = (view.payload.rows || []).find((item) => item.key === formElement.dataset.settingForm);
+    const reason = await askReason(`Change ${row?.key || 'setting'}`, 'The change applies to everyone immediately.', 'Save setting'); if (!reason) return;
     void onHighRisk(async () => { resultData(await supabase.rpc('admin_update_platform_setting', { p_key: row.key, p_value: value, p_description: row.description, p_is_public: row.is_public, p_reason: reason })); onNotice('The platform setting was updated and audited.'); await onReload(); });
   }));
-  document.querySelector('#admin-credit-form')?.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
+  document.querySelector('#admin-credit-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
     const form = new FormData(event.currentTarget);
     const amount = Number(form.get('amount'));
     if (!Number.isSafeInteger(amount) || amount <= 0) return onError('Enter a positive whole-number credit amount.');
@@ -778,6 +825,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const currency = String(form.get('currency') || '').trim().toUpperCase();
     if (creditType !== 'application' && !/^[A-Z]{3}$/.test(currency)) return onError('Enter a three-letter currency for monetary credits.');
     const expires = String(form.get('expires_at') || '').trim();
+    const reason = await askReason('Issue credit', `${amount} ${creditType === 'application' ? 'GoSparks' : currency} to ${form.get('user_id')}`, 'Issue credit'); if (!reason) return;
     void onHighRisk(async () => {
       const response = resultData(await supabase.rpc('admin_issue_credit', {
         p_user_id: form.get('user_id'),
@@ -796,15 +844,15 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
       await onReload();
     });
   });
-  document.querySelectorAll('[data-credit-approve]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-credit-approve]').forEach((button) => button.addEventListener('click', async () => {
+    const reason = await askReason('Approve credit', rowLabel(button), 'Approve credit'); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_approve_credit', { p_request_id: button.dataset.creditApprove, p_reason: reason }));
       onNotice('Credit approved and posted to the account.'); await onReload();
     });
   }));
-  document.querySelectorAll('[data-credit-reverse]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-credit-reverse]').forEach((button) => button.addEventListener('click', async () => {
+    const reason = await askReason('Reverse credit', 'A balancing entry is added; the original stays in the history.', 'Create reversal', true); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_reverse_credit', {
         p_entry_id: button.dataset.creditReverse,
@@ -814,10 +862,11 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
       onNotice('A balancing reversal was appended; the original entry remains unchanged.'); await onReload();
     });
   }));
-  document.querySelector('#admin-dispute-assignment')?.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
+  document.querySelector('#admin-dispute-assignment')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
     const adminUserId = String(new FormData(event.currentTarget).get('admin_user_id') || '');
     if (!adminUserId) return onError('Choose an eligible dispute administrator.');
+    const reason = await askReason('Assign dispute', '', 'Assign case'); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_assign_dispute', {
         p_dispute_id: route.id, p_admin_user_id: adminUserId, p_reason: reason,
@@ -825,20 +874,21 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
       onNotice('The dispute assignment was updated and audited.'); await onReload();
     });
   });
-  document.querySelectorAll('[data-dispute-contract-state]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-dispute-contract-state]').forEach((button) => button.addEventListener('click', async () => {
     const contractId = view.payload?.contract?.id;
     if (!contractId) return onError('The disputed contract could not be identified.');
+    const reason = await askReason(button.textContent.trim(), 'Funds never move automatically.', button.textContent.trim(), button.dataset.disputeContractState === 'cancelled'); if (!reason) return;
     void onHighRisk(async () => {
       resultData(await supabase.rpc('change_contract_state', { p_contract_id: contractId, p_new_status: button.dataset.disputeContractState, p_reason: reason }));
       onNotice('The dispute outcome was applied to the contract.'); await onReload();
     });
   }));
-  document.querySelector('#admin-dispute-transition')?.addEventListener('submit', (event) => {
-    event.preventDefault(); const reason = assertReason(onError); if (!reason) return;
+  document.querySelector('#admin-dispute-transition')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
     const form = new FormData(event.currentTarget);
     const internalNote = String(form.get('internal_note') || '').trim();
     if (internalNote.length < 10) return onError('Enter an internal resolution note of at least 10 characters.');
+    // The internal resolution note is the audit reason for a dispute transition.
     void onHighRisk(async () => {
       resultData(await supabase.rpc('admin_transition_dispute', {
         p_dispute_id: route.id,
@@ -851,8 +901,8 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
       onNotice('The dispute moved through an approved state transition.'); await onReload();
     });
   });
-  document.querySelectorAll('[data-support-view]').forEach((button) => button.addEventListener('click', () => {
-    const reason = assertReason(onError); if (!reason) return;
+  document.querySelectorAll('[data-support-view]').forEach((button) => button.addEventListener('click', async () => {
+    const reason = await askReason('Open case-bound messages', 'You will see only the conversation linked to this support case for 30 minutes.', 'Open messages'); if (!reason) return;
     void onHighRisk(async () => {
       const sessionId = resultData(await supabase.rpc('admin_open_support_view', { p_support_request_id: button.dataset.supportView, p_reason: reason }));
       const messages = resultData(await supabase.rpc('admin_support_case_messages', { p_session_id: sessionId, p_limit: 50, p_offset: 0 })) || [];

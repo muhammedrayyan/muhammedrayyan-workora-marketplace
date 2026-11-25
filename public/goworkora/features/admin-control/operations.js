@@ -64,7 +64,23 @@ const REVIEW_LABELS = { draft: 'Not submitted', pending: 'Pending approval', cha
 // Today: triage board
 // ---------------------------------------------------------------------------
 
-export function renderTriageBoard(triage, esc, now = new Date()) {
+// Support requests and disputes assigned to the signed-in administrator.
+// Profile approvals have no assignment, so they stay in the shared queue
+// (oldest first) and are not part of "my queue".
+export function myQueueMarkup(myQueue, esc, now = new Date()) {
+  if (!myQueue || (myQueue.support == null && myQueue.disputes == null)) return '';
+  const items = [
+    ...(myQueue.support || []).map((item) => ({ ...item, kind: 'Support', href: adminCanonicalPath('support', null, { q: item.id }) })),
+    ...(myQueue.disputes || []).map((item) => ({ ...item, kind: 'Dispute', href: adminCanonicalPath('disputes', item.id) })),
+  ];
+  return `<article class="admin-triage-card admin-my-queue ${items.some((item) => item.overdue) ? 'has-overdue' : items.length ? 'has-items' : 'is-clear'}" aria-labelledby="triage-mine">
+      <header><h2 id="triage-mine">Assigned to me</h2><strong class="admin-triage-count">${esc(String(items.length))}</strong></header>
+      <p class="admin-triage-meta"><span>Support requests and disputes you own</span></p>
+      ${items.length ? `<ul class="admin-triage-items">${items.map((item) => `<li>${link(item.href, `<strong>${esc(item.title || 'Record')}</strong><small>${esc(item.kind)} · ${esc(item.subtitle || '')}</small>`, esc)}<span class="admin-wait ${item.overdue ? 'overdue' : ''}">${esc(waitingLabel(item.since, now))}</span></li>`).join('')}</ul>` : '<p class="admin-triage-clear">Nothing is assigned to you. Use “Assign to me” on a support request or dispute to build your queue.</p>'}
+    </article>`;
+}
+
+export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null) {
   const queues = orderTriageQueues(triage?.queues || []);
   const finder = `<form class="admin-user-finder" id="admin-user-finder" role="search">
       <label for="admin-user-finder-input">Find a user</label>
@@ -103,7 +119,7 @@ export function renderTriageBoard(triage, esc, now = new Date()) {
   return `<section class="admin-today" aria-labelledby="admin-today-heading">
       <div class="admin-today-heading"><div><span>Today</span><h2 id="admin-today-heading">What needs attention</h2></div>${finder}</div>
       ${summary}
-      ${queues.length ? `<div class="admin-triage-grid">${cards}</div>` : empty('No queues for this role', 'Your administrator role does not include any work queues.', esc)}
+      ${queues.length || myQueue ? `<div class="admin-triage-grid">${myQueueMarkup(myQueue, esc, now)}${cards}</div>` : empty('No queues for this role', 'Your administrator role does not include any work queues.', esc)}
     </section>`;
 }
 
@@ -183,7 +199,7 @@ export function bindNotes({ supabase, permissions, onHighRisk, onReload, onNotic
         onNotice('Note saved. Only administrators can see it.');
         await onReload();
       }
-    });
+    }, 'standard');
   });
   const loadInto = async (container) => {
     const isSupport = container.dataset.notesLazy === 'support_request';
@@ -344,7 +360,7 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
 export function bindUser360({ route, view, supabase, onReload, onHighRisk, onNotice, onError }) {
   const userId = view.payload?.profile?.id || route.id;
   document.querySelector('#admin-360-unlock-audit')?.addEventListener('click', () => {
-    void onHighRisk(async () => { await onReload(); });
+    void onHighRisk(async () => { await onReload(); }, 'standard');
   });
   document.querySelector('#admin-360-access')?.addEventListener('submit', (event) => {
     event.preventDefault();

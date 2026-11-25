@@ -2055,3 +2055,126 @@ html body .admin-control :is(.admin-triage-items a, .admin-quick-link, .admin-36
   html body .admin-control .admin-activity-entry { gap: 4px; grid-template-columns: minmax(0, 1fr); }
   html body .admin-control .admin-activity-details dl div { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------------------------------------------------------------------------
+   Round 2: named references, reason dialog, review detail, companies, outbox.
+   --------------------------------------------------------------------------- */
+html body .admin-control .admin-ref-named { border-bottom: 0; color: var(--nx-text); text-decoration: underline; text-decoration-color: var(--nx-line-strong); text-underline-offset: 3px; }
+html body .admin-control .admin-ref-named:hover,
+html body .admin-control .admin-ref-named:focus-visible { color: var(--ws-accent-text); text-decoration-color: var(--nx-accent); }
+html body .admin-control .admin-ref-secondary { color: var(--ws-text-muted); display: block; font-size: 12px; overflow-wrap: anywhere; }
+
+/* Reason dialog */
+.admin-reason-dialog { background: var(--nx-panel); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-radius, 16px); color: var(--nx-text); max-width: min(520px, calc(100vw - 32px)); padding: 22px; width: 100%; }
+.admin-reason-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.admin-reason-dialog-form { display: grid; gap: 10px; }
+.admin-reason-dialog h2 { font-size: 20px; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+.admin-reason-dialog p { color: var(--ws-text-muted); margin: 0; overflow-wrap: anywhere; }
+.admin-reason-dialog label { color: var(--ws-text-muted); font-size: 12px; font-weight: 750; }
+.admin-reason-dialog textarea { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 11px; color: var(--nx-text); font: inherit; min-height: 96px; padding: 11px 13px; resize: vertical; width: 100%; box-sizing: border-box; }
+.admin-reason-dialog textarea:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+.admin-reason-dialog .admin-reason-dialog-error { color: var(--nx-danger); font-size: 13px; min-height: 18px; }
+.admin-reason-dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.admin-reason-dialog-actions button { border-radius: 11px; font: inherit; font-weight: 700; min-height: 44px; padding: 10px 18px; }
+.admin-reason-dialog-actions [data-reason-cancel] { background: transparent; border: 1px solid var(--nx-line-strong); color: var(--nx-text); }
+.admin-reason-dialog-actions button[type="submit"] { background: var(--nx-accent); border: 1px solid var(--nx-accent); color: var(--nx-accent-ink); }
+
+/* Profile review detail */
+html body .admin-control .admin-approval-photo.admin-approval-photo-large { border-radius: 18px; height: 168px; width: 168px; }
+html body .admin-control .admin-approval-detail .admin-profile-heading { align-items: flex-start; flex-wrap: wrap; }
+html body .admin-control .admin-subheading { font-size: 14px; font-weight: 500; margin: 16px 0 6px; }
+html body .admin-control .admin-portfolio-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); list-style: none; margin: 12px 0 0; padding: 0; }
+html body .admin-control .admin-portfolio-item { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm); display: grid; gap: 10px; overflow: hidden; }
+html body .admin-control .admin-portfolio-item > div { display: grid; gap: 6px; padding: 0 12px 12px; }
+html body .admin-control .admin-portfolio-item h3 { font-size: 15px; font-weight: 500; margin: 0; }
+html body .admin-control .admin-portfolio-item p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+html body .admin-control .admin-portfolio-item a { color: var(--ws-accent-text); overflow-wrap: anywhere; }
+html body .admin-control .admin-portfolio-image { aspect-ratio: 4 / 3; background: var(--nx-panel); display: block; }
+html body .admin-control .admin-portfolio-image img { display: block; height: 100%; object-fit: cover; width: 100%; }
+html body .admin-control .admin-portfolio-image.is-empty { align-items: center; color: var(--ws-text-muted); display: flex; font-size: 12px; justify-content: center; }
+html body .admin-control .admin-experience-list { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+html body .admin-control .admin-experience-list li { border-top: 1px solid var(--nx-line); display: grid; gap: 2px 14px; grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
+html body .admin-control .admin-experience-list li > div { display: grid; gap: 2px; }
+html body .admin-control .admin-experience-list span,
+html body .admin-control .admin-experience-list time { color: var(--ws-text-muted); font-size: 13px; }
+html body .admin-control .admin-experience-list time { font-family: var(--nx-mono); white-space: nowrap; }
+html body .admin-control .admin-experience-list p { grid-column: 1 / -1; margin: 4px 0 0; white-space: pre-wrap; }
+html body .admin-control .admin-review-diff.is-resubmission { box-shadow: inset 3px 0 0 var(--nx-accent); }
+html body .admin-control .admin-diff-since { color: var(--ws-text-muted); font-size: 13px; margin: 8px 0; }
+html body .admin-control .admin-diff-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+html body .admin-control .admin-diff-list > li { border-top: 1px solid var(--nx-line); display: grid; gap: 4px; padding-top: 10px; }
+html body .admin-control .admin-diff-list ul { list-style: none; margin: 0; padding: 0; }
+html body .admin-control .admin-diff-values { display: grid; gap: 4px; }
+html body .admin-control .admin-diff-list ins { color: var(--nx-success); text-decoration: none; overflow-wrap: anywhere; }
+html body .admin-control .admin-diff-list del { color: var(--nx-danger); overflow-wrap: anywhere; }
+html body .admin-control .admin-preview-panel > summary { color: var(--ws-accent-text); cursor: pointer; font-family: var(--nx-mono); font-size: 12px; letter-spacing: 0.08em; min-height: 44px; display: flex; align-items: center; text-transform: uppercase; }
+html body .admin-control .admin-public-preview { display: grid; gap: 10px; margin-top: 10px; }
+html body .admin-control .admin-preview-card { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm); display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
+html body .admin-control .admin-preview-card > div { flex: 1 1 240px; min-width: 0; }
+html body .admin-control .admin-preview-card h3 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+html body .admin-control .admin-preview-photo { border-radius: 50%; height: 88px; object-fit: cover; width: 88px; }
+html body .admin-control .admin-preview-title { font-weight: 500; margin: 0; }
+html body .admin-control .admin-preview-meta { color: var(--ws-text-muted); font-size: 13px; margin: 4px 0; }
+html body .admin-control .admin-preview-bio { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+html body .admin-control .admin-preview-skills { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+html body .admin-control .admin-preview-skills li { border: 1px solid var(--nx-line-strong); border-radius: 999px; font-size: 12px; padding: 4px 10px; }
+html body .admin-control .admin-preview-link,
+html body .admin-control .admin-review-360-link { color: var(--ws-text-muted); font-size: 13px; margin: 0; }
+html body .admin-control :is(.admin-preview-link, .admin-review-360-link) a { color: var(--ws-accent-text); }
+
+/* Companies */
+html body .admin-control .admin-company-list { display: grid; gap: 14px; }
+html body .admin-control .admin-company-card { display: grid; gap: 12px; }
+html body .admin-control .admin-company-head { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+html body .admin-control .admin-company-head h2 { font-size: 20px; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-company-head p { color: var(--ws-text-muted); margin: 4px 0 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-company-head a { color: var(--ws-accent-text); }
+html body .admin-control .admin-company-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+html body .admin-control .admin-company-facts { display: grid; gap: 0 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin: 0; }
+html body .admin-control .admin-company-facts div { border-top: 1px solid var(--nx-line); display: grid; gap: 2px; padding: 8px 0; }
+html body .admin-control .admin-company-facts dt { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+html body .admin-control .admin-company-facts dd { margin: 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-company-facts dd a { color: var(--nx-text); }
+html body .admin-control .admin-company-facts dd small { color: var(--ws-text-muted); display: block; font-size: 12px; }
+html body .admin-control .admin-company-duplicates { background: var(--nx-warning-soft); border-radius: var(--nx-radius-sm); color: var(--nx-text); padding: 10px 12px; }
+html body .admin-control .admin-company-duplicates ul { margin: 4px 0 0; padding-left: 18px; }
+html body .admin-control .admin-company-archived { color: var(--ws-text-muted); margin: 0; }
+html body .admin-control :is(.admin-company-members, .admin-company-evidence) > summary { color: var(--ws-accent-text); cursor: pointer; font-family: var(--nx-mono); font-size: 12px; letter-spacing: 0.06em; min-height: 40px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-transform: uppercase; }
+html body .admin-control :is(.admin-company-members, .admin-company-evidence) > summary small { color: var(--ws-text-muted); letter-spacing: 0; text-transform: none; }
+html body .admin-control .admin-company-members ul { display: grid; list-style: none; margin: 0; padding: 0; }
+html body .admin-control .admin-company-members li { align-items: center; border-top: 1px solid var(--nx-line); display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto auto; padding: 8px 0; }
+html body .admin-control .admin-company-members li a { color: var(--nx-text); }
+html body .admin-control .admin-company-members li small { color: var(--ws-text-muted); display: block; font-size: 12px; overflow-wrap: anywhere; }
+html body .admin-control .admin-evidence-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr); }
+html body .admin-control .admin-archive-form { align-items: end; display: flex; flex-wrap: wrap; gap: 8px; }
+html body .admin-control .admin-archive-form label { color: var(--ws-text-muted); display: grid; font-size: 12px; gap: 4px; }
+html body .admin-control .admin-archive-form select { background: var(--nx-panel); border: 1px solid var(--nx-line-strong); border-radius: 11px; color: var(--nx-text); min-height: 44px; padding: 8px 12px; }
+html body .admin-control .admin-row-actions small { color: var(--ws-text-muted); flex-basis: 100%; }
+html body .admin-control .admin-row-actions button[disabled] { cursor: not-allowed; opacity: 0.5; }
+
+/* Delivery outbox */
+html body .admin-control .admin-delivery { display: grid; gap: 14px; margin-bottom: 18px; }
+html body .admin-control .admin-delivery-alert { background: var(--nx-danger-soft); border-radius: var(--nx-radius-sm); color: var(--nx-text); margin: 0; padding: 12px 14px; }
+html body .admin-control .admin-delivery-tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+html body .admin-control .admin-delivery-tile { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm); color: var(--nx-text); display: grid; gap: 6px; padding: 14px; text-decoration: none; }
+html body .admin-control .admin-delivery-tile.active { border-color: var(--nx-accent); }
+html body .admin-control .admin-delivery-tile.is-negative { box-shadow: inset 3px 0 0 var(--nx-danger); }
+html body .admin-control .admin-delivery-tile > span { font-family: var(--nx-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+html body .admin-control .admin-delivery-tile small { color: var(--ws-text-muted); }
+html body .admin-control .admin-delivery-tile dl { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 4px 0; }
+html body .admin-control .admin-delivery-tile dt { color: var(--ws-text-muted); font-size: 11px; }
+html body .admin-control .admin-delivery-tile dd { font-size: 22px; font-weight: 300; margin: 0; }
+html body .admin-control .admin-table-wrap { overflow-x: auto; }
+html body .admin-control .admin-delivery-table { border-collapse: collapse; font-size: 13px; min-width: 640px; width: 100%; }
+html body .admin-control .admin-delivery-table th { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; padding: 8px; text-align: left; text-transform: uppercase; }
+html body .admin-control .admin-delivery-table td { border-top: 1px solid var(--nx-line); padding: 8px; vertical-align: top; }
+html body .admin-control .admin-delivery-table td small { color: var(--ws-text-muted); display: block; }
+html body .admin-control .admin-delivery-table a { color: var(--nx-text); }
+html body .admin-control .admin-delivery-error { color: var(--ws-text-muted); max-width: 280px; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  html body .admin-control .admin-approval-photo.admin-approval-photo-large { height: 120px; width: 120px; }
+  html body .admin-control .admin-evidence-row { grid-template-columns: minmax(0, 1fr); }
+  html body .admin-control .admin-experience-list li { grid-template-columns: minmax(0, 1fr); }
+  html body .admin-control .admin-company-members li { grid-template-columns: minmax(0, 1fr) auto; }
+}
