@@ -1,6 +1,6 @@
 # GoWorkora launch to-do
 
-Status as of 2026-11-22. Tick items off as they are done.
+Status as of 2026-11-25. Tick items off as they are done.
 
 ## A. You (needs your accounts, keys or decisions)
 
@@ -25,17 +25,29 @@ Status as of 2026-11-22. Tick items off as they are done.
 - [ ] **A9. Operations owner** — who reviews profile approvals (promise: within 2 working days) and who answers the support inbox.
 - [ ] **A10. Approve production release** of the work on the local preview (workspace shell, roles & access, view-as, financials).
 - [ ] **A12. Password sign-in settings** — Supabase Dashboard → Authentication → Sign In / Providers → Email: Confirm email ON, Secure password change ON, Minimum password length 10, Prevent leaked passwords ON (Pro plan). Must be done before password sign-in goes live (see `docs/password-sign-in.md`).
+- [ ] **A13. Decisions from this round** (defaults are in place; tell Claude to change any):
+  - [ ] Clients can refund a funded milestone in full until release, even after work is submitted. Keep, or block once work is submitted?
+  - [ ] Dispute outcomes: admins can only refund in full; there is no split payout. OK for beta?
+  - [ ] Should users be notified when an admin uses "view as user" on their account? (Privacy policy currently discloses it generally.)
+  - [ ] Beta invites: an invite for one role can be used for the other (recorded, not blocked). OK?
+  - [ ] Who gets the founding-beta permissions (currently super, support and operations admins)?
+  - [ ] Health-check alerts: comment only when the failing checks change (default) or every 15 minutes?
 - [ ] **A11. Founding users** — list of 20–50 freelancers (2–3 categories) and 5–10 clients to invite to the closed beta.
 
 ## B. Claude (can do now, no input needed)
 
-- [ ] **B1. Release preview work to production** (after A10 and A12): 5 database updates (including password sign-in safety) with drift check, deploy `admin-view-as`, redeploy payment functions, enable the view-as request check, publish site, live test.
-- [ ] **B2. Draft legal pages** from how GoWorkora actually works: Terms of Service, Privacy Policy, Fees & payment protection, Refunds & disputes, Acceptable use, Cookies. Business details left as clearly marked blanks until A6.
-- [ ] **B3. Empty-marketplace experience** — honest "founding talent" states on Find Talent / Find Work, a "tell us what you need" request for clients, invite links for the beta.
-- [ ] **B4. Site monitoring** — scheduled health check (site, sign-in page, database, functions) that alerts on failure.
-- [ ] **B5. Small fixes** — "Joining as a freelancer" label wrapping; blocked job publish should save as draft; approval badge visibility on phones.
-- [ ] **B6. Stripe processing fees** recorded per payment so Financials shows real costs (code ready before keys arrive).
-- [ ] **B7. Clean-up (needs your OK to delete)** — `@test.invalid` accounts, "Support Lite" test role/admin in the local demo DB; stop local test servers; remove finished builder worktrees.
+- [ ] **B1. Release preview work to production** (needs your approval; password sign-in also needs A12 and ideally A5 first). Branch `codex/launch-security-blockers`.
+  - Database, in order, with a drift check first: `20261122100000` roles & access, `20261122100100` view-as (+ `pgrst.db_pre_request`), `20261122110000` + `20261122110100` financials, `20261125100000` password safety, `20261125110000` founding beta, `20261125120000` Stripe fees, `20261125130000` sign-up details reset.
+  - Functions: deploy `admin-view-as`; redeploy `stripe-webhook` and every function using `_shared/workora.ts`.
+  - Stripe dashboard (when keys exist): add webhook events `charge.succeeded`, `charge.updated`, `charge.refund.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`.
+  - Push to main (publishes site + starts the 15-minute health check), then live test.
+- [x] **B2. Legal pages drafted** — Terms, Privacy, Cookies, Fees & payment protection, Refunds & disputes, Acceptable use. 16 `[[PLACEHOLDERS]]` + "Draft — pending legal review" banner; `GOWORKORA_LEGAL_FINAL=1` test blocks launch until filled. Open points for you/lawyer in `docs/legal-pages.md`.
+- [x] **B3. Founding beta** — honest empty states, `/tell-us-what-you-need` form (admin list + email), beta invite links (Control Centre → Founding beta).
+- [x] **B4. Site monitoring** — `.github/workflows/site-health.yml` every 15 min; opens/closes a `site-down` GitHub issue (emails you). Runs only after push to main. See `docs/monitoring.md`.
+- [x] **B5. Small fixes** — sign-up account-type hint no longer wraps; a blocked job publish is kept as a draft; the phone approval badge was already in the top bar.
+- [x] **B6. Stripe processing fees** recorded per payment (idempotent) and shown in Financials. See `docs/financials.md`.
+- [x] **B8. Password sign-in** (optional, after code sign-up) with takeover protections. See `docs/password-sign-in.md`.
+- [ ] **B7. Clean-up (needs your OK to delete)** — remove 16 finished builder worktrees + 4 just-merged ones (all work is on the branch); delete `@test.invalid` accounts and the "Support Lite" test role in the local demo DB; stop the spare launch-test database. Keep the 4190 preview running while you review.
 
 ## C. Together (after A1–A5)
 
