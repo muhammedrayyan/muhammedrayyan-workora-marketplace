@@ -21,7 +21,7 @@ export const RISK_LABELS = Object.freeze({
 // Feature areas in the order administrators think about them; areas added by
 // later permissions appear after these, alphabetically.
 export const ACCESS_AREA_ORDER = [
-  'Overview', 'Users', 'Approvals', 'Companies', 'Marketplace', 'Trust & Safety', 'Support',
+  'Overview', 'Users', 'Approvals', 'Companies', 'Founding beta', 'Marketplace', 'Trust & Safety', 'Support',
   'Finance', 'Credits', 'Content', 'Feature flags', 'Settings', 'Audit', 'Security & system',
   'Admin team', 'Platform internals',
 ];

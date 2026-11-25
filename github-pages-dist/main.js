@@ -27,7 +27,8 @@
       verifyEmailOtp,
       signInWithEmailPassword,
     } from './features/auth/flow.js?v=password-signin-20261125';
-    import { bindRoleChoice, roleChoiceMarkup } from './features/profile/role-choice.js?v=signup-review-20261121';
+    import { bindRoleChoice, roleChoiceMarkup } from './features/profile/role-choice.js?v=founding-beta-20261125';
+    import { inviteBannerMarkup, inviteCodeFromSearch, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=founding-beta-20261125';
     import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=signup-review-20261121';
     import {
       markOtpFailure,
@@ -42,20 +43,20 @@
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
     import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=signup-review-20261121';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=small-fixes-20261125';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=launch-batch-20261125';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=app-polish-20261120';
-    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=ui-refresh-20261119';
+    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=founding-beta-20261125';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=app-polish-20261120';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=app-polish-20261120';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=admin-access-20261122';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=founding-beta-20261125';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=legal-pages-20261125';
-    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=legal-pages-20261125';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=launch-batch-20261125';
+    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=launch-batch-20261125';
     import { renderAccountPage } from './pages/account-pages.js?v=password-signin-20261125';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=workspace-shell-20261122';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=legal-pages-20261125';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=launch-batch-20261125';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
     document.documentElement.dataset.applicationName=APP_NAME;
@@ -76,6 +77,28 @@
     const PRESET_ROLE_KEY='goworkora.presetRole';
     const readPresetRole=()=>{try{const value=sessionStorage.getItem(PRESET_ROLE_KEY);return isAccountRole(value)?value:''}catch{return ''}};
     const writePresetRole=value=>{try{if(isAccountRole(value))sessionStorage.setItem(PRESET_ROLE_KEY,value);else sessionStorage.removeItem(PRESET_ROLE_KEY)}catch{}};
+    // Founding-beta invite links (/signup/<role>?invite=CODE). The invite only
+    // adds a welcome and is linked to the profile once it exists; sign-up stays
+    // open without one and the database never lets an invite skip approval.
+    const inviteStorage=()=>{try{return globalThis.sessionStorage}catch{return null}};
+    const currentInvite=()=>readStoredInvite(inviteStorage());
+    async function captureInvite(search){
+      const code=inviteCodeFromSearch(search);if(!code)return;
+      writeStoredInvite(inviteStorage(),{code});
+      const {data,error}=await supabase.rpc('founding_invite_preview',{p_code:code});
+      if(error||currentInvite()?.code!==code)return;
+      const status=['valid','expired','used_up','unknown'].includes(data?.status)?data.status:'unknown',role=isAccountRole(data?.role)?data.role:'';
+      writeStoredInvite(inviteStorage(),{code,status,role});
+      if(status==='valid'&&role&&!readPresetRole())writePresetRole(role);
+      if(modal.classList.contains('open')&&authStep==='email')renderAuth();
+    }
+    async function redeemStoredInvite(){
+      const invite=currentInvite();if(!invite||!currentUser||!currentProfile||!isAccountRole(currentProfile.role))return;
+      const {data,error}=await supabase.rpc('redeem_founding_invite',{p_code:invite.code});
+      if(error)return;
+      if(inviteRedemptionSettled(data?.status))writeStoredInvite(inviteStorage(),null);
+      if(data?.status==='redeemed'){toast('Welcome to the GoWorkora founding beta')}
+    }
     const needsRoleChoice=()=>Boolean(currentUser&&profileMissing&&!currentProfile&&currentUser.email_confirmed_at);
     const modal=document.querySelector('#modal'),authContent=document.querySelector('#auth-content');
     // Keep keyboard and screen-reader focus inside the open dialog: every other
@@ -138,7 +161,7 @@
       const resendSeconds=Math.max(cooldownRemaining(lastCodeSentAt),otpRequestGate(otpClientSecurityState).retryAfterSeconds);
       if(authStep==='email'){
         const preset=readPresetRole();
-        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code. No password needed.</p>${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><button class="auth-alt" type="button" id="use-password" ${authBusy?'disabled':''}>Have a password? Sign in with it</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
+        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code. No password needed.</p>${authMode==='signup'?inviteBannerMarkup(currentInvite()):''}${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><button class="auth-alt" type="button" id="use-password" ${authBusy?'disabled':''}>Have a password? Sign in with it</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
       }else if(authStep==='password'){
         authContent.innerHTML=`<span class="modal-kicker">Welcome back</span><form id="password-form"><button class="auth-back" type="button" id="use-code" ${authBusy?'disabled':''}>← Use an emailed code instead</button><h2 id="modal-title">Sign in with your password</h2><p class="auth-intro">Passwords work once you’ve set one in Security settings. New here? Use an emailed code to create your account.</p><label>Email address<input id="auth-email" type="email" autocomplete="username" value="${escapeHtml(authEmail)}" placeholder="you@example.com" required></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" required></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Signing in…':'Sign in'}</button><p class="auth-help">Forgot it? Sign in with an emailed code, then set a new password in Security settings.</p></form>`;
         document.querySelector(authEmail?'#auth-password':'#auth-email')?.focus();
@@ -204,6 +227,7 @@
       if(result.authorized&&result.complete&&!user.user_metadata?.profile_completed){const {data}=await supabase.auth.updateUser({data:{...user.user_metadata,profile_completed:true}});if(data.user)currentUser=data.user}
       const destination=result.needsRole?'/app/onboarding':result.authorized?returnDestination(result.role,result.complete):result.restrictedPath||'/app/access-denied';routeReturnTo='/app';
       if(result.authorized)window.goworkoraAnalytics?.track('auth_completed',{signedIn:true});
+      if(result.authorized&&result.role)await redeemStoredInvite();
       navigateCanonical(destination,true);modal.classList.remove('open');document.body.style.overflow='';await renderCanonicalRoute();
       authStep=result.authorized?(result.complete||result.needsRole?'complete':'loading'):'complete';
       if(result.authorized)authNotice=result.complete?`${done}. Your secure session is active.`:`${done}. Continue your saved profile setup.`;
@@ -463,13 +487,14 @@
       routeReturnTo=safeReturnTo(new URLSearchParams(search).get('returnTo')||'/app');
       // Every entry leads into the same "Continue with email" step; signup routes only suggest an account type.
       const preset=presetRoleForAuthRoute(path,routeReturnTo);if(preset)writePresetRole(preset);
+      if(path.startsWith('/signup'))void captureInvite(search);
       openModal(path.startsWith('/signup')?'signup':'login');
       if(path==='/forgot-password'||path==='/reset-password'){authNotice='There’s no password to reset. Enter your email and we’ll send you a one-time code.';renderAuth()}
     }
     function renderRoleChoice(){
       clearExperiences();setChrome('static');document.title='Choose your account type | GoWorkora';
       if(!roleChoiceSelection)roleChoiceSelection=readPresetRole();
-      publicRoute.innerHTML=roleChoiceMarkup({selectedRole:roleChoiceSelection,busy:roleChoiceBusy,error:roleChoiceError,email:currentUser?.email||'',escape:escapeHtml});
+      publicRoute.innerHTML=roleChoiceMarkup({selectedRole:roleChoiceSelection,busy:roleChoiceBusy,error:roleChoiceError,email:currentUser?.email||'',escape:escapeHtml,invite:inviteBannerMarkup(currentInvite())});
       bindRoleChoice(publicRoute,{
         onSelect(role){roleChoiceSelection=role;roleChoiceError='';renderRoleChoice()},
         async onSubmit(role){
@@ -478,7 +503,7 @@
           const {error}=await supabase.rpc('choose_account_role',{p_role:role});
           if(error){roleChoiceBusy=false;roleChoiceError=/already been chosen/i.test(error.message||'')?'Your account type is already set. Refresh the page to continue.':'We couldn’t save your account type. Check your connection and try again.';renderRoleChoice();return}
           writePresetRole('');roleChoiceSelection='';roleChoiceBusy=false;window.goworkoraAnalytics?.track('role_chosen',{role});
-          await loadProfileForUser(currentUser,false);updateAccountHeader();navigateCanonical('/app/onboarding',true);
+          await loadProfileForUser(currentUser,false);await redeemStoredInvite();updateAccountHeader();navigateCanonical('/app/onboarding',true);
         },
         onSignOut:()=>void signOut(),
       });

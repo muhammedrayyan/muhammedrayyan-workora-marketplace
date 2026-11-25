@@ -16,6 +16,7 @@ import {
 } from './workflow.js';
 import { bindFinancials, loadFinanceView, renderFinancials } from '../admin-finance/experience.js';
 import { ACCESS_SECTIONS, bindAdminAccessSection, loadAdminAccessPayload, renderAdminAccessSection } from './access.js';
+import { FOUNDING_SECTIONS, bindFoundingSection, loadFoundingPayload, renderFoundingSection } from './founding.js';
 import { REVIEW_CHANGE_REASONS, REVIEW_REJECT_REASONS, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 
 const PAGE_SIZE = 30;
@@ -29,6 +30,8 @@ const SECTION_INTROS = {
   freelancers: 'Freelancer accounts, profile status and marketplace visibility.',
   approvals: 'New client and freelancer profiles waiting for review, oldest first. Approve, ask for changes or decline each one.',
   companies: 'Client companies, verification status and size.',
+  'talent-requests': 'What visitors asked for through “Tell us what you need”. Reply by email, then mark each request contacted or closed.',
+  'beta-invites': 'Founding-beta invite links. Each one welcomes new members at sign-up; it never skips profile approval.',
   jobs: 'Every job post with its publication and moderation status. Hide or restore listings here.',
   proposals: 'Proposals freelancers have submitted, with their current status.',
   invitations: 'Invitations clients have sent to freelancers and whether they were answered.',
@@ -195,6 +198,8 @@ export async function loadAdminControlView({ supabase, route, previousContext = 
   let payload = null;
   if (ACCESS_SECTIONS.has(route.section)) {
     payload = await loadAdminAccessPayload({ supabase, route });
+  } else if (FOUNDING_SECTIONS.has(route.section)) {
+    payload = await loadFoundingPayload({ supabase, route });
   } else if (route.section === 'overview') {
     payload = resultData(await supabase.rpc('admin_control_overview')) || {};
   } else if (route.section === 'search') {
@@ -520,7 +525,7 @@ function navMarkup(context, route, esc) {
 }
 
 function filterMarkup(route, esc) {
-  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials' || ACCESS_SECTIONS.has(route.section)) return '';
+  if (route.section === 'overview' || route.id || route.section === 'system' || route.section === 'approvals' || route.section === 'financials' || route.section === 'beta-invites' || ACCESS_SECTIONS.has(route.section)) return '';
   return `<form class="admin-filterbar" id="admin-filter-form"><label><span>Search this view</span><input name="q" value="${esc(route.query)}" placeholder="Name, reference, or ID"></label><label><span>Status</span><input name="status" value="${esc(route.status || '')}" placeholder="Any status"></label><button type="submit">Apply filters</button><a href="${esc(adminCanonicalPath(route.section))}" data-admin-route="${esc(adminCanonicalPath(route.section))}">Clear</a></form>`;
 }
 
@@ -541,6 +546,7 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
+  else if (FOUNDING_SECTIONS.has(route.section)) content = renderFoundingSection(route, view.payload, esc);
   else content = renderResourceRows(route.section, view.payload, route, permissions, esc);
 
   const managePermission = MANAGE_PERMISSIONS[route.section];
@@ -619,6 +625,10 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     onNavigate(adminCanonicalPath(route.section, null, { q: route.query, status: route.status, role: route.role, page: button.dataset.adminPage }));
   }));
 
+  if (FOUNDING_SECTIONS.has(route.section)) {
+    bindFoundingSection({ supabase, onReload, onHighRisk, onError, onNotice });
+    return;
+  }
   if (ACCESS_SECTIONS.has(route.section)) {
     bindAdminAccessSection({ route, view, supabase, onNavigate, onReload, onHighRisk, onError, onNotice, esc, reason: () => assertReason(onError) });
     return;

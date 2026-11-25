@@ -14,6 +14,18 @@ import {
 } from "./public-content.js";
 import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js";
 import { bindReveals, playPageEnter } from "./public-motion.js";
+import {
+  TALENT_REQUEST_BUDGETS,
+  TALENT_REQUEST_PATH,
+  TALENT_REQUEST_SOURCES,
+  TALENT_REQUEST_TIMEFRAMES,
+  foundingCategory,
+  talentRequestErrorMessage,
+  talentRequestPath,
+  talentRequestRpcArgs,
+  validateTalentRequest,
+} from "../shared/founding-beta.js?v=founding-beta-20261125";
+import { MARKETPLACE_CATEGORIES } from "../shared/categories.js";
 
 const ENQUIRIES = [
   ["hiring-freelancers", "Hiring freelancers"],
@@ -374,6 +386,52 @@ function categoryCards(items) {
     </a>`).join("")}</div>`;
 }
 
+// GoWorkora is in its founding beta: say so plainly on every category page
+// instead of implying a full bench of professionals.
+function foundingCategoryNote(selected) {
+  const requestPath = talentRequestPath({ category: selected.name, source: "category" });
+  return `<aside class="pp-note pp-founding-note nx-reveal" aria-label="Founding beta"><span class="pp-label">Founding beta</span><h3>GoWorkora is in its founding beta — we’re hand-picking the first professionals in ${escape(selected.name)}.</h3><p>Profiles appear only after a real professional joins and passes review, so the list starts small. Tell us what you need and the GoWorkora team will reply by email, or apply to be one of the first professionals in this category.</p><div class="route-actions"><a class="btn btn-lime" href="${escape(requestPath)}" data-route="${escape(requestPath)}">Tell us what you need</a><a class="btn btn-outline" href="/signup/freelancer" data-route="/signup/freelancer">Apply as a founding freelancer</a></div></aside>`;
+}
+
+function talentRequestForm(search = "") {
+  const query = new URLSearchParams(search);
+  const category = foundingCategory(query.get("category"));
+  const source = TALENT_REQUEST_SOURCES.includes(query.get("source")) ? query.get("source") : "";
+  const options = (items, selected, placeholder) => `${placeholder ? `<option value="">${escape(placeholder)}</option>` : ""}${items.map(([value, label]) => `<option value="${escape(value)}"${value === selected ? " selected" : ""}>${escape(label)}</option>`).join("")}`;
+  return `<form id="talent-request-form" class="public-form" novalidate>
+    <input type="hidden" name="source" value="${escape(source)}">
+    <div class="public-form-grid">
+      <label>Name *<input name="name" autocomplete="name" maxlength="120" required></label>
+      <label>Email *<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Category<select name="category">${options(MARKETPLACE_CATEGORIES.map((name) => [name, name]), category, "Not sure / something else")}</select></label>
+      <label>When do you need to start? *<select name="timeframe" required>${options(TALENT_REQUEST_TIMEFRAMES, "", "Choose a timeframe")}</select></label>
+      <label><span class="public-label">Budget range <small>(optional)</small></span><select name="budget">${options(TALENT_REQUEST_BUDGETS, "", "Prefer not to say")}</select></label>
+      <label class="public-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <label>What do you need? *<textarea name="need" rows="6" minlength="20" maxlength="2000" placeholder="The outcome you want, the skills involved and anything a professional should know." required></textarea></label>
+    <p id="talent-request-status" class="public-form-status" aria-live="polite"></p>
+    <button class="btn btn-dark" type="submit">Send request</button>
+    <p class="public-note">We use these details only to reply about this request, as described in the <a href="/privacy" data-route="/privacy">Privacy Notice</a>. Do not include passwords or payment details.</p>
+  </form>`;
+}
+
+function talentRequestPage(search) {
+  return routePage(
+    "Founding beta",
+    "Tell us what you need.",
+    "GoWorkora is in its founding beta and we’re hand-picking the first professionals. Describe the work and the GoWorkora team will reply by email — no account needed.",
+    `<div class="pp-page pp-contact">
+      ${talentRequestForm(search)}
+      <aside class="pp-contact-aside">
+        <div class="pp-note nx-reveal"><span class="pp-label">What happens next</span><h3>A person reads every request.</h3><p>We reply by email, usually with questions or suitable professionals as they are approved. There is no fee to ask.</p></div>
+        <div class="pp-note nx-reveal"><span class="pp-label">Prefer to post it yourself?</span><h3>Post a job for free.</h3><p>Create a client account and publish your job so it is ready for the first approved professionals.</p><a class="pp-card-link" href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">Post a job <b aria-hidden="true">→</b></a></div>
+      </aside>
+    </div>`,
+    [],
+    "Tell GoWorkora what you need. During the founding beta the team replies personally to every request for freelance help.",
+  );
+}
+
 function categoryDetailPage(selected) {
   const talentPath = `/find-talent?category=${encodeURIComponent(selected.name)}`;
   const workPath = `/find-work?category=${encodeURIComponent(selected.name)}`;
@@ -389,6 +447,7 @@ function categoryDetailPage(selected) {
         <header class="pp-head nx-reveal"><span class="pp-label">Skills in this category</span><h2 id="pp-skills-title">${skills.length ? `${skills.length} skill${skills.length === 1 ? "" : "s"} to search by` : "Skills are being added"}</h2></header>
         ${skills.length ? `<ul class="pp-chips nx-reveal">${skills.map((skill) => `<li><a href="/find-talent?q=${escape(encodeURIComponent(skill))}" data-route="/find-talent?q=${escape(encodeURIComponent(skill))}">${escape(skill)}</a></li>`).join("")}</ul>` : ""}
       </section>
+      ${foundingCategoryNote(selected)}
       <div class="pp-split pp-note-row">
         <article class="pp-note nx-reveal"><span class="pp-label">Hiring</span><h3>Find ${escape(selected.name)} professionals</h3><p>Compare public profiles, rates and availability, then invite the right person to your job.</p><a class="pp-card-link" href="${escape(talentPath)}" data-route="${escape(talentPath)}">Browse talent <b aria-hidden="true">→</b></a></article>
         <article class="pp-note nx-reveal"><span class="pp-label">Freelancing</span><h3>Find ${escape(selected.name)} work</h3><p>See open jobs in this category, with budgets and deadlines shown up front.</p><a class="pp-card-link" href="${escape(workPath)}" data-route="${escape(workPath)}">Browse jobs <b aria-hidden="true">→</b></a></article>
@@ -433,7 +492,7 @@ export async function publicPageContent(match, { supabase } = {}) {
       ? `<div class="public-state"><h2>Categories could not be loaded</h2><p>The marketplace did not respond. Try again in a moment, or browse all talent and jobs.</p></div>`
       : loaded.items.length
         ? categoryCards(loaded.items.sort((a, b) => (b.jobs - a.jobs) || a.name.localeCompare(b.name)))
-        : `<div class="public-state"><h2>No categories yet</h2><p>Categories appear as skills are added to the marketplace. Browse all talent and jobs in the meantime.</p></div>`;
+        : `<div class="public-state"><h2>GoWorkora is in its founding beta</h2><p>Categories appear as skills are added to the marketplace. Tell us what you need and the GoWorkora team will reply by email.</p><div class="route-actions"><a class="btn btn-lime" href="${TALENT_REQUEST_PATH}" data-route="${TALENT_REQUEST_PATH}">Tell us what you need</a></div></div>`;
     return routePage("Categories", "Browse the marketplace by skill.", "Each category is built from the skills professionals list and the jobs clients publish, with live counts of open work.", content, [["Find talent", "/find-talent"], ["Find work", "/find-work"]]);
   }
   if (path === "/blog" || match.path === "/blog/:articleSlug") {
@@ -451,6 +510,7 @@ export async function publicPageContent(match, { supabase } = {}) {
     return helpIndexPage();
   }
   if (path === "/contact") return contactPage(match.search);
+  if (path === TALENT_REQUEST_PATH) return talentRequestPage(match.search);
   if (LEGAL_DOCUMENTS[path]) return legalPage(path);
   return null;
 }
@@ -459,6 +519,34 @@ function setFormStatus(form, message, isError = false) {
   const status = form.querySelector("#public-contact-status");
   status.textContent = message;
   status.classList.toggle("error", isError);
+}
+
+function bindTalentRequestForm(root, supabase) {
+  const form = root.querySelector("#talent-request-form");
+  if (!form) return;
+  const status = form.querySelector("#talent-request-status");
+  const say = (message, isError = false) => { status.textContent = message; status.classList.toggle("error", isError); };
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const errors = validateTalentRequest(data);
+    const first = Object.keys(errors)[0];
+    if (first) {
+      say(errors[first], true);
+      form.querySelector(`[name="${first}"]`)?.focus();
+      return;
+    }
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    say("Sending securely…");
+    const { data: response, error } = await supabase.rpc("submit_talent_request", talentRequestRpcArgs(data));
+    if (error || !response?.received) {
+      say(talentRequestErrorMessage(error), true);
+      submit.disabled = false;
+      return;
+    }
+    form.innerHTML = `<div class="public-state" role="status"><h2>Thanks — we’ve got your request</h2>${response.reference ? `<p>Your reference is <strong>${escape(response.reference)}</strong>.</p>` : ""}<p>The GoWorkora team will reply by email. While you wait, you can <a href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">post the job yourself</a>.</p></div>`;
+  });
 }
 
 export function bindPublicPageActions({ root, supabase }) {
@@ -516,6 +604,7 @@ export function bindPublicPageActions({ root, supabase }) {
     output.textContent = error ? "Feedback could not be saved. Please try again." : "Thank you. Your feedback was recorded.";
     if (error) box.querySelectorAll("button").forEach((item) => { item.disabled = false; });
   }));
+  bindTalentRequestForm(root, supabase);
   const form = root.querySelector("#public-contact-form");
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();

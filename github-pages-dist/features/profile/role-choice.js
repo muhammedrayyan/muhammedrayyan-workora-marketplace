@@ -17,11 +17,13 @@ const ROLE_OPTIONS = [
   },
 ];
 
-export function roleChoiceMarkup({ selectedRole = '', busy = false, error = '', email = '', escape }) {
+// invite: trusted markup from inviteBannerMarkup (shared/founding-beta.js), or ''.
+export function roleChoiceMarkup({ selectedRole = '', busy = false, error = '', email = '', escape, invite = '' }) {
   return `<section class="role-choice" aria-labelledby="role-choice-title">
     <span class="role-choice-kicker">Email verified${email ? ` · ${escape(email)}` : ''}</span>
     <h1 id="role-choice-title">How will you use GoWorkora?</h1>
     <p class="role-choice-intro">Choose one to set up your profile. Your progress is saved after every step, so you can finish later.</p>
+    ${invite}
     <form id="role-choice-form" class="role-choice-form">
       <fieldset ${busy ? 'disabled' : ''}>
         <legend class="sr-only">Account type</legend>

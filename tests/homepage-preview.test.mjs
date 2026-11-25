@@ -26,7 +26,7 @@ test("the actual homepage preloads the approved presentation and retires the old
   const shell = await readShellSource();
 
   assert.match(shell, /id="kinetic-ember-preview-styles"[^>]+public-polish-20261120/);
-  assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=legal-pages-20261125/);
+  assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=launch-batch-20261125/);
   assert.match(shell, /id="gw-app-loading"/);
   assert.match(shell, /homeRoute\.hidden=true/);
   assert.match(shell, /setChrome\('preview'\)/);

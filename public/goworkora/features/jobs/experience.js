@@ -14,7 +14,7 @@ import {
   safeMarketplaceError,
   validateJobDraft,
   validateProposalDraft,
-} from './workflow.js?v=workspace-shell-20261122';
+} from './workflow.js?v=founding-beta-20261125';
 import { canonicalCategory } from '../../shared/categories.js';
 import { notificationDisplayText } from '../../shared/notification-text.js';
 import { safeLegacyAppHash } from '../../shared/security.js';
@@ -23,6 +23,7 @@ import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
 import { featureBrandButton } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
+import { FOUNDING_FEW_RESULTS, foundingCategory, foundingNoteMarkup, foundingStateMarkup } from '../../shared/founding-beta.js?v=founding-beta-20261125';
 
 let root=null;
 let notificationRows=[];
@@ -60,7 +61,7 @@ export async function mountJobsExperience({supabase,user,routeHash,onHome,onSign
   if(route.view==='interview')return void gated(role==='client'?'client':'freelancer',()=>void renderInterviewRoom({supabase,user,role,interviewId:route.interviewId,onHome,onSignOut}));
   if(route.view==='my-proposals')return void gated('freelancer',()=>void renderMyProposals({supabase,user,role,onHome,onSignOut}));
   if(route.view==='detail'||route.view==='preview')return renderDetail({supabase,user,role,slug:route.slug,preview:route.view==='preview',onHome,onSignOut});
-  return renderDiscovery({supabase,user,role,onHome,onSignOut,savedOnly:route.savedOnly,initialQuery:route.query||""});
+  return renderDiscovery({supabase,user,role,onHome,onSignOut,savedOnly:route.savedOnly,initialQuery:route.query||"",initialCategory:route.category||""});
 }
 
 // Saved jobs come from list_saved_jobs so listings that were filled or closed
@@ -91,16 +92,14 @@ async function loadPublishedJobs(supabase){
 
 const JOB_SKELETON_CARD='<div class="job-skeleton-card" aria-hidden="true"><span class="sk-chip"></span><span class="sk-line sk-wide"></span><span class="sk-line"></span><span class="sk-line sk-short"></span><span class="sk-row"><i></i><i></i><i></i></span></div>';
 function jobsSkeletonGrid(count=4){return `<div class="job-card-grid job-skeleton-grid" role="status" aria-label="Loading opportunities">${JOB_SKELETON_CARD.repeat(count)}</div>`}
-// Shown while the public job board has no published opportunities at all.
-function jobsLaunchEmptyState(role){
-  if(role==='client')return '<div class="jobs-empty jobs-launch-empty"><span class="jobs-empty-kicker">Now opening</span><h2>Post a job — vetted talent is joining</h2><p>Your opportunity will be one of the first on the board, in front of every professional who joins.</p><a class="btn btn-dark" href="#jobs/new">Post a job</a></div>';
-  const freelancerAction=role==='freelancer'?'<a class="btn btn-dark" href="#dashboard/freelancer">Polish your profile</a>':'<a class="btn btn-dark" href="/signup/freelancer" data-route="/signup/freelancer">Create your profile</a>';
-  const clientAction=role?'':'<a class="btn btn-outline" href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">Post a job</a>';
-  return `<div class="jobs-empty jobs-launch-empty"><span class="jobs-empty-kicker">Now opening</span><h2>Fresh opportunities are on the way</h2><p>Be one of the first professionals on GoWorkora — set up your profile now and you'll be ready the moment clients start posting.</p><div class="jobs-empty-actions">${freelancerAction}${clientAction}</div></div>`;
+// Shown while the public job board (or one category of it) has no published
+// opportunities: an honest founding-beta state with next steps.
+function jobsLaunchEmptyState(role,category=''){
+  return foundingStateMarkup({audience:'work',role,category,prefix:'jobs'});
 }
 
 async function renderDiscovery(context){
-  const {supabase,user,role,onHome,onSignOut,savedOnly=false,initialQuery=""}=context;
+  const {supabase,user,role,onHome,onSignOut,savedOnly=false,initialQuery="",initialCategory=""}=context;
   shell(role,user,`<section class="jobs-shell" aria-busy="true">${intro(savedOnly?'Saved opportunities':'GoWorkora marketplace',savedOnly?'Jobs you saved':'Find work that fits your expertise.','Loading opportunities…')}${jobsSkeletonGrid()}</section>`,onHome,onSignOut);
   const savedListing=savedOnly&&user&&role==='freelancer';
   const [jobsResult,skillsResult,savedResult]=await Promise.all([
@@ -125,7 +124,8 @@ async function renderDiscovery(context){
     const pageCount=Math.max(1,Math.ceil(visible.length/JOB_PAGE_SIZE));page=Math.min(page,pageCount);
     const pageJobs=visible.slice((page-1)*JOB_PAGE_SIZE,page*JOB_PAGE_SIZE);
     const cards=pageJobs.map(job=>{const closed=job.accepting_proposals===false,canOpen=!closed||job.status==='published';return `<article class="real-job-card${closed?' is-closed':''}"><div class="job-card-top"><span class="job-card-chips"><span class="status-chip published">${esc(status(job.engagement_type))}</span>${closed?`<span class="status-chip ${esc(job.status==='published'?'closed':job.status)}">No longer accepting proposals</span>`:''}</span>${job.is_demo?'<span class="demo-badge">Demo</span>':''}${role==='freelancer'?`<button class="save-job ${savedIds.has(job.id)?'saved':''}" data-save="${job.id}" aria-label="${savedIds.has(job.id)?`Remove ${esc(job.title)} from saved jobs`:`Save ${esc(job.title)}`}" aria-pressed="${savedIds.has(job.id)}">${savedIds.has(job.id)?'♥':'♡'}</button>`:''}</div>${canOpen?`<a href="#jobs/${esc(job.slug)}"><h2>${esc(job.title)}</h2></a>`:`<h2>${esc(job.title)}</h2>`}${closed?`<p class="job-closed-note">${esc(CLOSED_JOB_LABELS[job.status]||'No longer accepting proposals')}. It stays here for your records until you remove it.</p>`:''}<p>${esc(job.description)}</p><div class="job-meta"><strong>${esc(compensation(job))}</strong><span>${esc(status(job.experience_level))}</span><span>${esc(status(job.location_type))}</span></div><div class="job-skill-list">${(skillMap[job.id]||[]).map(skill=>`<span>${esc(skill)}</span>`).join('')}</div><footer><span>${esc(job.category)}</span><span>Posted ${esc(date(job.published_at))}</span>${job.application_deadline&&!closed?`<span>Apply by ${esc(date(job.application_deadline))}</span>`:''}</footer></article>`}).join('');
-    document.querySelector('#wj-results').innerHTML=cards||(savedOnly?'<div class="jobs-empty"><h2>No saved jobs match</h2><p>Save opportunities from Find work and they will stay organized here.</p><a class="btn btn-dark" href="#jobs">Browse jobs</a></div>':(jobs.length?'<div class="jobs-empty"><h2>No matching jobs</h2><p>Try a broader keyword or fewer filters.</p></div>':jobsLaunchEmptyState(role)));
+    const onlyCategory=!query.trim()&&engagement==='all'&&experience==='all'&&!showSavedOnly,selectedCategory=category==='all'?'':category;
+    document.querySelector('#wj-results').innerHTML=cards?`${cards}${!showSavedOnly&&visible.length<=FOUNDING_FEW_RESULTS&&page===1?foundingNoteMarkup({audience:'work',role,category:selectedCategory}):''}`:(savedOnly?'<div class="jobs-empty"><h2>No saved jobs match</h2><p>Save opportunities from Find work and they will stay organized here.</p><a class="btn btn-dark" href="#jobs">Browse jobs</a></div>':(jobs.length&&!onlyCategory?'<div class="jobs-empty"><h2>No matching jobs</h2><p>Try a broader keyword or fewer filters.</p></div>':jobsLaunchEmptyState(role,selectedCategory)));
     document.querySelector('#wj-pagination').innerHTML=visible.length?`<button id="wj-prev" ${page===1?'disabled':''}>Previous</button><span>Page ${page} of ${pageCount}</span><button id="wj-next" ${page===pageCount?'disabled':''}>Next</button>`:'';
     document.querySelector('#wj-summary').textContent=`${visible.length} matching job${visible.length===1?'':'s'}`;
     document.querySelector('#wj-prev')?.addEventListener('click',()=>{page-=1;draw()});document.querySelector('#wj-next')?.addEventListener('click',()=>{page+=1;draw()});
@@ -133,7 +133,7 @@ async function renderDiscovery(context){
   };
   const introAction=role==='client'?'<a class="btn btn-lime" href="#jobs/new">Post a job</a>':savedOnly?'<a class="btn btn-dark" href="#jobs">Browse all jobs</a>':'';
   shell(role,user,`<section class="jobs-shell${!jobs.length&&!savedOnly?' jobs-board-empty':''}">${intro(savedOnly?'Saved opportunities':'GoWorkora marketplace',savedOnly?'Jobs you saved':'Find work that fits your expertise.',savedOnly?'Search and review the opportunities you kept for later. Closed or unavailable jobs remain clearly identified.':'Search published opportunities, compare clear budgets, and keep proposals in one place.',introAction)}<div class="job-search-panel"><label class="wide"><span>${savedOnly?'Search saved jobs':'Search jobs'}</span><input id="wj-query" type="search" placeholder="Search title, category, or description"></label><label><span>Category</span><select id="wj-category"><option value="all">All categories</option>${JOB_CATEGORIES.map(item=>`<option>${esc(item)}</option>`).join('')}</select></label><label><span>Engagement</span><select id="wj-engagement"><option value="all">All types</option><option value="fixed">Fixed</option><option value="hourly">Hourly</option><option value="managed">Managed</option></select></label><label><span>Experience</span><select id="wj-experience"><option value="all">All levels</option><option value="entry">Entry</option><option value="intermediate">Intermediate</option><option value="expert">Expert</option></select></label><label><span>Sort</span><select id="wj-sort"><option value="newest">Newest</option><option value="deadline">Deadline</option><option value="budget-high">Highest budget</option></select></label>${role==='freelancer'&&!savedOnly?'<label class="saved-filter"><input id="wj-saved" type="checkbox"><span>Saved only</span></label>':''}</div><div class="results-summary"><strong id="wj-summary"></strong><span>${savedOnly?'Only your saved opportunities are shown.':'New opportunities appear here as soon as clients publish them.'}</span></div><div class="job-card-grid" id="wj-results"></div><div class="pagination" id="wj-pagination"></div></section>`,onHome,onSignOut);
-  ['#wj-query','#wj-category','#wj-engagement','#wj-experience','#wj-sort','#wj-saved'].forEach(selector=>{const control=document.querySelector(selector);if(control)control.oninput=()=>{page=1;draw()}});const queryInput=document.querySelector('#wj-query');if(queryInput&&initialQuery)queryInput.value=initialQuery;draw();
+  ['#wj-query','#wj-category','#wj-engagement','#wj-experience','#wj-sort','#wj-saved'].forEach(selector=>{const control=document.querySelector(selector);if(control)control.oninput=()=>{page=1;draw()}});const queryInput=document.querySelector('#wj-query');if(queryInput&&initialQuery)queryInput.value=initialQuery;const categoryInput=document.querySelector('#wj-category');if(categoryInput&&foundingCategory(initialCategory))categoryInput.value=foundingCategory(initialCategory);draw();
 }
 
 async function renderManage(context){

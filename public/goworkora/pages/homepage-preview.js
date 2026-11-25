@@ -7,6 +7,7 @@ import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
+import { talentRequestPath } from "../shared/founding-beta.js?v=founding-beta-20261125";
 
 let activeRoot = null;
 let menuCleanup = null;
@@ -384,22 +385,25 @@ function talentCard(person, index) {
 }
 
 // Shown instead of empty "featured" grids while the marketplace is filling up.
+// GoWorkora is in its founding beta: no counts, profiles or testimonials are
+// shown until real members exist.
 function launchSection(role) {
   const freelancerCard = role === "client" || role === "admin" ? "" : `<article class="ke-launch-card">
       <span class="ke-launch-label">For freelancers</span>
-      <h3>Build your profile and start applying</h3>
-      <p>${role === "freelancer" ? "Keep your profile complete and your availability current so clients can find and invite you." : "Create a free profile, claim your 20 free GoSparks and apply to jobs that fit your skills."}</p>
-      ${role === "freelancer" ? routeLink("/app/freelancer", "Open your dashboard", "ke-button ke-button-coral") : routeLink("/signup/freelancer", "Create profile", "ke-button ke-button-coral")}
+      <h3>${role === "freelancer" ? "Keep your profile ready" : "Apply as a founding freelancer"}</h3>
+      <p>${role === "freelancer" ? "Keep your profile complete and your availability current so clients can find and invite you." : "Create a free profile, claim your 20 free GoSparks and apply to jobs as they are posted. Every profile is reviewed before it goes live."}</p>
+      ${role === "freelancer" ? routeLink("/app/freelancer", "Open your dashboard", "ke-button ke-button-coral") : routeLink("/signup/freelancer", "Apply as a founding freelancer", "ke-button ke-button-coral")}
     </article>`;
   const clientCard = role === "freelancer" ? "" : `<article class="ke-launch-card ke-launch-card-light">
       <span class="ke-launch-label">For clients</span>
-      <h3>Post a job and receive proposals</h3>
-      <p>Describe the outcome once, for free. Compare private proposals and pay only for milestones you approve.</p>
-      ${routeLink(role === "client" ? "/app/jobs/new" : "/signup/client?returnTo=/app/jobs/new", "Post a job", "ke-button ke-button-violet")}
+      <h3>Tell us what you need</h3>
+      <p>Describe the work and the GoWorkora team will reply by email, or post a job for free and pay only for milestones you approve.</p>
+      ${routeLink(talentRequestPath({ source: "homepage" }), "Tell us what you need", "ke-button ke-button-violet")}
+      ${routeLink(role === "client" ? "/app/jobs/new" : "/signup/client?returnTo=/app/jobs/new", "Post a job", "ke-launch-secondary")}
     </article>`;
   return `<section class="ke-section ke-talent-section ke-launch-section" aria-labelledby="ke-talent-title"><div class="ke-shell">
     <div class="ke-launch" data-ke-reveal>
-      <div class="ke-launch-copy"><p class="ke-kicker"><span class="ke-live-dot" aria-hidden="true"></span>Now opening</p><h2 id="ke-talent-title">A new marketplace, ready for its first members.</h2><p>GoWorkora has just opened. Public profiles and jobs will appear here as people join, so this space only ever shows real members and real work.</p></div>
+      <div class="ke-launch-copy"><p class="ke-kicker"><span class="ke-live-dot" aria-hidden="true"></span>Founding beta</p><h2 id="ke-talent-title">GoWorkora is in its founding beta.</h2><p>We’re hand-picking the first professionals and clients. Profiles and jobs appear here only once real members join, so this space never shows made-up people or work.</p></div>
       <div class="ke-launch-grid${freelancerCard && clientCard ? "" : " ke-launch-grid-single"}">${freelancerCard}${clientCard}</div>
     </div>
   </div></section>`;
