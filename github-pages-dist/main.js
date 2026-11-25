@@ -52,11 +52,11 @@
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
     import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=admin-live-20261126b';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=report-20261126';
-    import { renderAccountPage } from './pages/account-pages.js?v=live-batch-20261126b';
+    import { renderAccountPage } from './pages/account-pages.js?v=member-live-20261126b';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
-    import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126';
-    import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261126';
+    import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126b';
+    import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261126b';
     import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=site-video-20261125';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
@@ -685,6 +685,8 @@
     startMemberLive({onUpdate:async scopes=>{
       if(!currentUser||!['client','freelancer'].includes(currentRole()))return;
       if(scopes.has('profile')||scopes.has('account'))await loadProfileForUser(currentUser,false);
+      // N-6: the approval banner changes in place now; a page re-render can take seconds.
+      if(scopes.has('profile')){if(reviewBannerMarkup(currentProfile,escapeHtml))injectReviewBanner();else publicRoute.querySelectorAll('.profile-review-banner').forEach(el=>el.remove())}
       syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);
       document.body.dataset.profileReview=currentProfile?profileReviewState(currentProfile).status:'';
       if(!memberRouteAffected(locationRoute(),scopes))return;

@@ -6,7 +6,7 @@ import { loadPaymentMode } from "../shared/payment-mode.js";
 import { createThemeToggle } from "../shared/theme.js";
 import { countryName, countryOptions, timezoneOptions } from "../shared/regions.js?v=profile-fixes-20261126";
 import { PASSWORD_MIN_LENGTH, requestReauthenticationCode, setAccountPassword } from "../features/auth/flow.js?v=password-signin-20261125";
-import { supportRequestsMarkup } from "./support-requests.js?v=member-live-20261126";
+import { attachmentDisplayName, safeSupportFileName, supportRequestsMarkup } from "./support-requests.js?v=member-live-20261126b";
 import { isViewingAs } from "../features/admin-view-as/session.js?v=admin-access-20261122";
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
@@ -74,7 +74,7 @@ function escapeHtml(value) {
 
 function friendlyError(error, fallback) {
   const message = String(error?.message || "").toLowerCase();
-  if (message.includes("recent authentication")) return "Log out and sign back in before submitting this protected account request.";
+  if (message.includes("recent authentication")) return "Confirm it’s you to submit this request.";
   if (message.includes("active contract")) return "Active contract obligations must be resolved before this request can be completed.";
   if (message.includes("row-level security") || message.includes("permission")) return "Your account is not permitted to perform that action.";
   if (message.includes("network") || message.includes("fetch")) return "Check your connection and try again.";
@@ -1040,6 +1040,24 @@ function settingsOverview(context) {
   mountAppearanceToggle(root);
 }
 
+// N-7: deactivation and deletion requests need a recent sign-in. Instead of
+// asking the member to sign out and back in, the request panel re-verifies
+// them in place (password, or a sign-in code sent by email) and then submits.
+// Signing in again refreshes the session, which can redraw this page, so the
+// outcome is kept here and shown by the next render.
+let accountRequestNotice = null;
+
+function reverifyMarkup(requestType) {
+  return `<div class="pages-account-reverify" id="account-reverify" data-live-ignore data-request-type="${escapeHtml(requestType)}">
+    <h3>Confirm it’s you</h3>
+    <p>For your security, confirm your identity to submit the ${escapeHtml(requestType)} request. You stay signed in.</p>
+    <form id="reverify-password-form" class="pages-account-form"><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="pages-account-button" type="submit">Confirm with password</button></form>
+    <p class="pages-account-reverify-or">No password? <button type="button" id="reverify-send-code">Email me a sign-in code</button></p>
+    <form id="reverify-code-form" class="pages-account-form" hidden><label>6-digit code from your email<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="pages-account-button" type="submit">Confirm code</button></form>
+    <button type="button" id="reverify-cancel" class="pages-account-reverify-cancel">Cancel</button>
+  </div>`;
+}
+
 async function accountSettingsPage(context) {
   const { root, supabase, user, role, path, onNavigate } = context;
   root.innerHTML = shell("Account settings", "Profile preferences", '<div class="pages-account-status">Loading account settings…</div>', { role, path });
@@ -1069,6 +1087,8 @@ async function accountSettingsPage(context) {
     </section>`, { role, path });
   bindRoutes(root, onNavigate);
   mountAppearanceToggle(root);
+  if (accountRequestNotice && Date.now() - accountRequestNotice.at < 30_000) status(root, accountRequestNotice.message, accountRequestNotice.kind);
+  accountRequestNotice = null;
   root.querySelector("#pages-account-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -1103,11 +1123,72 @@ async function accountSettingsPage(context) {
       })) return;
       button.disabled = true;
       const reason = root.querySelector("#account-request-reason").value.trim();
-      const { error: requestError } = await supabase.rpc("request_account_change", { p_request_type: requestType, p_reason: reason });
+      const outcome = await submitAccountRequest(requestType, reason);
       button.disabled = false;
-      status(root, requestError ? friendlyError(requestError, "The account request could not be submitted.") : `Your ${requestType} request was submitted for review.`, requestError ? "error" : "success");
+      if (outcome === "needs_verification") openReverify(requestType, reason);
     });
   });
+
+  async function submitAccountRequest(requestType, reason) {
+    const { error: requestError } = await supabase.rpc("request_account_change", { p_request_type: requestType, p_reason: reason });
+    if (requestError && /recent authentication/i.test(String(requestError.message || ""))) {
+      status(root, "Confirm it’s you to submit this request.", "info");
+      return "needs_verification";
+    }
+    const notice = requestError
+      ? { message: friendlyError(requestError, "The account request could not be submitted."), kind: "error" }
+      : { message: `Your ${requestType} request was submitted for review.`, kind: "success" };
+    // Kept briefly in case the fresh sign-in redraws this page.
+    accountRequestNotice = { ...notice, at: Date.now() };
+    status(root, notice.message, notice.kind);
+    root.querySelector("#account-reverify")?.remove();
+    return requestError ? "error" : "submitted";
+  }
+
+  function openReverify(requestType, reason) {
+    root.querySelector("#account-reverify")?.remove();
+    const panel = root.querySelector(".pages-account-danger");
+    panel.insertAdjacentHTML("beforeend", reverifyMarkup(requestType));
+    const box = panel.querySelector("#account-reverify");
+    const email = user.email || "";
+    const finish = async () => {
+      // A fresh session now carries a recent sign-in; submit straight away.
+      await submitAccountRequest(requestType, reason);
+    };
+    box.querySelector("#reverify-password-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = event.currentTarget.querySelector("button[type=submit]");
+      submit.disabled = true;
+      const password = String(new FormData(event.currentTarget).get("password") || "");
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      submit.disabled = false;
+      if (signInError) { status(root, "That password did not work. Try again, or use an emailed sign-in code.", "error"); return; }
+      await finish();
+    });
+    box.querySelector("#reverify-send-code").addEventListener("click", async (event) => {
+      const send = event.currentTarget;
+      send.disabled = true;
+      const { error: sendError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (sendError) { send.disabled = false; status(root, friendlyError(sendError, "The sign-in code could not be sent. Please wait a minute and try again."), "error"); return; }
+      status(root, `We sent a 6-digit code to ${email}.`, "success");
+      const codeForm = box.querySelector("#reverify-code-form");
+      codeForm.hidden = false;
+      codeForm.querySelector("input").focus();
+      setTimeout(() => { send.disabled = false; }, 60_000);
+    });
+    box.querySelector("#reverify-code-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = event.currentTarget.querySelector("button[type=submit]");
+      submit.disabled = true;
+      const token = String(new FormData(event.currentTarget).get("code") || "").replace(/\D/g, "");
+      const { error: verifyError } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+      submit.disabled = false;
+      if (verifyError) { status(root, "That code did not work. Check the latest email and try again.", "error"); return; }
+      await finish();
+    });
+    box.querySelector("#reverify-cancel").addEventListener("click", () => { box.remove(); status(root, ""); });
+    box.querySelector("input[name=password]").focus();
+  }
 }
 
 // Saving a password fires an Auth update that redraws the route, so the
@@ -1357,12 +1438,13 @@ async function supportPage(context) {
   const loadRequests = async () => {
     const { data, error: loadError } = await supabase.rpc("my_support_requests", { p_limit: 20 });
     const rows = Array.isArray(data) ? data : [];
-    const paths = rows.map((row) => row.attachment_path).filter(Boolean);
+    // Signed links download under the member's original file name (N-3).
     const links = new Map();
-    if (paths.length) {
-      const { data: signed } = await supabase.storage.from("support-attachments").createSignedUrls(paths, 600);
-      (signed || []).forEach((item) => { if (item?.signedUrl && item.path) links.set(item.path, item.signedUrl); });
-    }
+    await Promise.all(rows.filter((row) => row.attachment_path).map(async (row) => {
+      const { data: signed } = await supabase.storage.from("support-attachments")
+        .createSignedUrl(row.attachment_path, 600, { download: attachmentDisplayName(row) });
+      if (signed?.signedUrl) links.set(row.attachment_path, signed.signedUrl);
+    }));
     return { data: rows, links, error: loadError };
   };
   const openIds = () => new Set([...root.querySelectorAll(".pages-support-request[open]")].map((item) => item.dataset.requestId));
@@ -1381,9 +1463,11 @@ async function supportPage(context) {
       await refreshList();
     }));
   };
-  const refreshList = async () => {
+  const refreshList = async ({ openNewest = false } = {}) => {
     const keepOpen = openIds();
     const refreshed = await loadRequests();
+    // A request the member just sent opens so they can see it and its file.
+    if (openNewest && refreshed.data?.[0]?.id) keepOpen.add(refreshed.data[0].id);
     const list = root.querySelector("#support-requests");
     if (list && !refreshed.error) { list.innerHTML = requestsMarkup(refreshed.data, refreshed.links, keepOpen); bindReplies(); }
   };
@@ -1438,6 +1522,7 @@ async function supportPage(context) {
       description: String(form.get("description") || "").trim(),
       related_reference: relatedReference || null,
       attachment_path: attachmentPath,
+      attachment_name: attachmentPath ? safeSupportFileName(file.name) : null,
     }).select("reference_code").single();
     if (requestError && attachmentPath) await supabase.storage.from("support-attachments").remove([attachmentPath]);
     button.disabled = false;
@@ -1445,7 +1530,7 @@ async function supportPage(context) {
     if (!requestError) {
       formElement.reset();
       // Show the new request straight away (M-8).
-      await refreshList();
+      await refreshList({ openNewest: true });
     }
   });
 }

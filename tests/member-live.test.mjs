@@ -41,7 +41,7 @@ test("F-3: the support page reads and replies through permission-checked RPCs", 
   ]);
   assert.match(pages, /rpc\("my_support_requests"/);
   assert.match(pages, /rpc\("reply_to_support_request"/);
-  assert.match(pages, /createSignedUrls\(paths, 600\)/);
+  assert.match(pages, /createSignedUrl\(row\.attachment_path, 600/);
   assert.match(sql, /if not found or request\.user_id <> caller_id then/);
   assert.match(sql, /admin_notify_admins\('support\.read', 'admin_support_member_reply'/);
 });
@@ -73,10 +73,54 @@ test("member-live modules carry the member-live cache key", async () => {
     text("../public/goworkora/index.html"),
     text("../public/goworkora/pages/account-pages.js"),
   ]);
-  assert.ok(main.includes("./shared/member-live.js?v=member-live-20261126"));
-  assert.ok(main.includes("./pages/account-pages.js?v=live-batch-20261126b"));
+  assert.ok(main.includes("./shared/member-live.js?v=member-live-20261126b"));
+  assert.ok(main.includes("./pages/account-pages.js?v=member-live-20261126b"));
   // main.js was also changed by other merges, so it carries a combined key.
   assert.match(index, /main\.js\?v=[a-z0-9-]+-20261126/);
-  assert.ok(index.includes("account-pages.css?v=member-live-20261126"));
-  assert.ok(pages.includes("./support-requests.js?v=member-live-20261126"));
+  assert.ok(index.includes("account-pages.css?v=member-live-20261126b"));
+  assert.ok(pages.includes("./support-requests.js?v=member-live-20261126b"));
+});
+
+test("N-3: support attachments keep their original file name", async () => {
+  const support = await import("../public/goworkora/pages/support-requests.js");
+  assert.equal(support.attachmentDisplayName({ attachment_path: "u/65c8ab59-x.txt", attachment_name: "Invoice March.txt" }), "Invoice March.txt");
+  assert.equal(support.attachmentDisplayName({ attachment_path: "u/65c8ab59-1d2e-4f00-9a1b-0c3d4e5f6a7b.TXT" }), "attachment.txt", "older requests never show the random name");
+  assert.equal(support.safeSupportFileName("../a/b.pdf"), ".. a b.pdf", "folder separators are removed");
+  const html = support.supportRequestsMarkup([{ id: "r", reference_code: "GW", subject: "S", status: "submitted", created_at: "2026-11-26T00:00:00Z",
+    attachment_path: "u/65c8.txt", attachment_name: "notes.txt", messages: [] }], { escapeHtml: (v) => String(v), links: new Map([["u/65c8.txt", "https://x/signed"]]) });
+  assert.match(html, /download="notes\.txt">notes\.txt<\/a>/);
+  assert.doesNotMatch(html, /65c8\.txt</);
+  const [pages, admin, sql] = await Promise.all([
+    text("../public/goworkora/pages/account-pages.js"),
+    text("../public/goworkora/features/admin-control/operations.js"),
+    text("../supabase/migrations/20261126260000_support_attachment_names.sql"),
+  ]);
+  assert.match(pages, /attachment_name: attachmentPath \? safeSupportFileName\(file\.name\) : null/);
+  assert.match(pages, /createSignedUrl\(row\.attachment_path, 600, \{ download: attachmentDisplayName\(row\) \}\)/);
+  assert.match(admin, /Download \$\{esc\(attachmentName \|\| 'the attachment'\)\}/);
+  assert.match(sql, /add column if not exists attachment_name text/);
+});
+
+test("N-5: GoSparks credits refresh the top-bar balance at once", async () => {
+  const live = await import("../public/goworkora/shared/member-live.js");
+  assert.equal(live.memberUpdateScope("credit_added"), "gosparks");
+  assert.equal(live.memberUpdateScope("credit_adjusted"), "gosparks");
+  assert.equal(live.memberUpdateScope("admin_credit_approval"), null, "admin queue notices are not member balance changes");
+  const [source, main] = await Promise.all([text("../public/goworkora/shared/member-live.js"), text("../public/goworkora/main.js")]);
+  assert.match(source, /if \(scope === "gosparks"\) window\.dispatchEvent\(new CustomEvent\(GOSPARKS_CHANGED_EVENT\)\)/);
+  assert.match(main, /addEventListener\('goworkora:gosparks-changed'/);
+});
+
+test("N-6: the approval banner changes in place before the page re-renders", async () => {
+  const main = await text("../public/goworkora/main.js");
+  assert.match(main, /if\(scopes\.has\('profile'\)\)\{if\(reviewBannerMarkup\(currentProfile,escapeHtml\)\)injectReviewBanner\(\);else publicRoute\.querySelectorAll\('\.profile-review-banner'\)\.forEach\(el=>el\.remove\(\)\)\}/);
+});
+
+test("N-7: account requests re-verify in place instead of asking to sign out", async () => {
+  const pages = await text("../public/goworkora/pages/account-pages.js");
+  assert.doesNotMatch(pages, /Log out and sign back in before submitting/);
+  assert.match(pages, /supabase\.auth\.signInWithPassword\(\{ email, password \}\)/);
+  assert.match(pages, /supabase\.auth\.signInWithOtp\(\{ email, options: \{ shouldCreateUser: false \} \}\)/);
+  assert.match(pages, /supabase\.auth\.verifyOtp\(\{ email, token, type: "email" \}\)/);
+  assert.match(pages, /if \(outcome === "needs_verification"\) openReverify\(requestType, reason\);/);
 });

@@ -21,6 +21,26 @@ export function supportStatusHint(status) {
   return "GoWorkora support will reply here and by notification.";
 }
 
+/** The name a member chose for their file; never the random storage name. */
+export function attachmentDisplayName(request) {
+  const saved = String(request?.attachment_name || "").trim();
+  if (saved) return saved;
+  const stored = String(request?.attachment_path || "").split("/").pop();
+  // Uploads are stored as <uuid>.<ext>; that random name is never shown.
+  if (stored && !/^[0-9a-f]{8}-?[0-9a-f-]*\.[a-z0-9]{1,8}$/i.test(stored)) return stored;
+  const extension = stored.match(/\.([A-Za-z0-9]{1,8})$/)?.[1];
+  return extension ? `attachment.${extension.toLowerCase()}` : "attachment";
+}
+
+/** Keeps a chosen file name safe to store: no folders or control characters. */
+export function safeSupportFileName(name) {
+  const cleaned = String(name || "").normalize("NFC").replace(/[\/\\\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!cleaned) return null;
+  if (cleaned.length <= 180) return cleaned;
+  const extension = cleaned.match(/\.[A-Za-z0-9]{1,8}$/)?.[0] || "";
+  return cleaned.slice(0, 180 - extension.length).trim() + extension;
+}
+
 export function canReplyToSupportRequest(request) {
   return Boolean(request) && request.status !== "closed";
 }
@@ -42,7 +62,7 @@ export function supportRequestsMarkup(requests, { escapeHtml, links = new Map(),
     const messages = Array.isArray(request.messages) ? request.messages : [];
     const link = request.attachment_path ? links.get(request.attachment_path) : null;
     const attachment = request.attachment_path
-      ? `<p class="pages-support-attachment">Attachment: ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener">${escapeHtml(request.attachment_path.split("/").pop())}</a>` : "could not be loaded right now"}</p>`
+      ? `<p class="pages-support-attachment">Attachment: ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener" download="${escapeHtml(attachmentDisplayName(request))}">${escapeHtml(attachmentDisplayName(request))}</a>` : `${escapeHtml(attachmentDisplayName(request))} (could not be loaded right now)`}</p>`
       : "";
     const reply = canReplyToSupportRequest(request)
       ? `<form class="pages-support-reply pages-account-form" data-support-reply="${escapeHtml(request.id)}"><label>Your reply<textarea name="message" rows="3" minlength="2" maxlength="4000" required></textarea></label><button class="pages-account-button" type="submit">Send reply</button></form>`
