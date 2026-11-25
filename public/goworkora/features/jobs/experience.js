@@ -19,6 +19,7 @@ import { canonicalCategory } from '../../shared/categories.js';
 import { notificationDisplayText } from '../../shared/notification-text.js';
 import { safeLegacyAppHash } from '../../shared/security.js';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
 import { featureBrandButton } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
@@ -208,12 +209,19 @@ async function renderEditor(context){const {supabase,user,role,slug,onHome,onSig
       application_deadline:values.applicationDeadline?new Date(values.applicationDeadline).toISOString():null,
       screening_questions:questions.filter(question=>question.label.trim()).map(question=>({...question,label:question.label.trim()})),
     };
-    const result=await supabase.rpc('save_client_job',clientJobRpcParams({
+    let result=await supabase.rpc('save_client_job',clientJobRpcParams({
       jobId:job?.id||null,
       payload,
       skillIds,
       publish,
     }));
+    // A client awaiting approval cannot publish yet; keep their work as a private draft instead of losing it.
+    const approvalMessage=publish&&result.error?profileApprovalErrorMessage(result.error):null;
+    let heldForApproval=false;
+    if(approvalMessage){
+      const draft=await supabase.rpc('save_client_job',clientJobRpcParams({jobId:job?.id||null,payload:{...payload,visibility:values.visibility},skillIds,publish:false}));
+      if(!draft.error){result=draft;heldForApproval=true}
+    }
     if(result.error){
       document.querySelector('#wj-alert').innerHTML=`<div class="jobs-alert error" role="alert">${esc(safeMarketplaceError(result.error))}</div>`;
       submitButton.disabled=false;
@@ -232,11 +240,11 @@ async function renderEditor(context){const {supabase,user,role,slug,onHome,onSig
     }
     fileInput.value='';
 
-    if(publish){
+    if(publish&&!heldForApproval){
       location.hash='jobs/manage';
       return;
     }
-    document.querySelector('#wj-alert').innerHTML='<div class="jobs-alert success" role="status">✓ Draft saved safely.</div>';
+    document.querySelector('#wj-alert').innerHTML=heldForApproval?`<div class="jobs-alert success" role="status">✓ Saved as a draft, not published. ${esc(approvalMessage)}</div>`:'<div class="jobs-alert success" role="status">✓ Draft saved safely.</div>';
     history.replaceState({},'',`app/jobs/${encodeURIComponent(job.slug)}/edit`);
     submitButton.disabled=false;
   };

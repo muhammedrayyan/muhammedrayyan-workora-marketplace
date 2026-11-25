@@ -1053,16 +1053,33 @@ body:not(.goworkora-home) #global-header.mobile-open > .nav > a:nth-of-type(6) {
   color: var(--nx-accent);
 }
 
+/* Two short lines: the label stays on one line and the hint sits beneath it,
+   so neither wraps into a cramped column at phone widths. */
 #modal .modal .role-summary {
+  align-items: flex-start;
   background: var(--nx-bg-elev);
   border: 1px solid var(--nx-line);
-  border-radius: var(--nx-pill);
+  border-radius: 14px;
   color: var(--nx-text);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 16px;
+}
+
+#modal .modal .role-summary > span {
   font-family: var(--nx-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
-  padding: 0 6px 0 16px;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+#modal .modal .role-summary > small {
+  font-family: inherit;
+  letter-spacing: normal;
+  margin-top: 0;
+  text-transform: none;
 }
 
 #modal .modal .progress i {
