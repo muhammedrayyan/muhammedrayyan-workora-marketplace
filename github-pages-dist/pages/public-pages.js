@@ -11,8 +11,9 @@ import {
   howItWorksPage,
   pricingPage,
   trustPage,
-} from "./public-content.js";
-import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js";
+} from "./public-content.js?v=site-video-20261125";
+import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=site-video-20261125";
+import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos } from "../shared/ambient-video.js?v=site-video-20261125";
 import { bindReveals, playPageEnter } from "./public-motion.js";
 import {
   TALENT_REQUEST_BUDGETS,
@@ -238,6 +239,7 @@ function managedServicesPage(search = "") {
     "Your operation, staffed and managed.",
     "Build dependable remote capacity with a clear scope, accountable delivery and the right level of GoWorkora support.",
     `<div class="managed-services-page">
+      <figure class="gw-footage ms-footage nx-reveal">${ambientVideoMarkup("team-brainstorm", { label: "A team planning work together around a table" })}<figcaption>Video · <a href="${escape(FOOTAGE["team-brainstorm"].source)}" target="_blank" rel="noopener noreferrer">${escape(FOOTAGE["team-brainstorm"].credit)}</a></figcaption></figure>
       <section class="ms-principles" aria-label="Managed service foundations">
         <article><span>01</span><strong>Scope before staffing</strong><p>Define outcomes, ownership, systems and decision boundaries before a team is proposed.</p></article>
         <article><span>02</span><strong>Curated for the work</strong><p>Review suitable professionals against the role, coverage and operating context you approve.</p></article>
@@ -549,8 +551,12 @@ function bindTalentRequestForm(root, supabase) {
   });
 }
 
+let publicVideoCleanup = null;
+
 export function bindPublicPageActions({ root, supabase }) {
   root.classList.toggle("route-content-page", Boolean(root.querySelector(".pp-page")));
+  publicVideoCleanup?.();
+  publicVideoCleanup = bindAmbientVideos(root);
   root.querySelector("[data-copy-url]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     try {

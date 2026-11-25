@@ -25,8 +25,8 @@ test("the approved marketplace homepage is canonical at root and the preview ali
 test("the actual homepage preloads the approved presentation and retires the old surface", async () => {
   const shell = await readShellSource();
 
-  assert.match(shell, /id="kinetic-ember-preview-styles"[^>]+public-polish-20261120/);
-  assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=launch-batch-20261125/);
+  assert.match(shell, /id="kinetic-ember-preview-styles"[^>]+site-video-20261125/);
+  assert.match(shell, /rel="modulepreload"[^>]+homepage-preview\.js\?v=site-video-20261125/);
   assert.match(shell, /id="gw-app-loading"/);
   assert.match(shell, /homeRoute\.hidden=true/);
   assert.match(shell, /setChrome\('preview'\)/);
@@ -78,14 +78,16 @@ test("hero collaboration video is decorative, restrained, and motion-safe", asyn
   const styles = await read("../public/goworkora/styles/pages/homepage-preview.css");
   const shell = await readShellSource();
 
-  assert.match(source, /7148578-sd_960_540_25fps\.mp4/);
-  assert.match(source, /class="ke-hero-video" autoplay muted loop playsinline preload="metadata"/);
+  assert.match(source, /videoAsset\("team-collaboration", "\.webm"\)/);
+  assert.match(source, /videoAsset\("team-collaboration", "\.mp4"\)/);
+  assert.match(source, /class="ke-hero-video" autoplay muted loop playsinline preload="none"/);
   assert.match(source, /aria-hidden="true" tabindex="-1"/);
   assert.match(source, /prefers-reduced-motion: reduce/);
   assert.match(styles, /\.ke-hero-video\s*\{/);
   assert.match(styles, /\.ke-hero-media-scrim\s*\{/);
   assert.match(styles, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.ke-hero-video\s*\{\s*display:\s*none/);
-  assert.match(shell, /media-src 'self' https:\/\/videos\.pexels\.com/);
+  // Footage is self-hosted, so media never loads from a third party.
+  assert.match(shell, /media-src 'self';/);
 });
 
 test("human-centered interactions are accessible, optional, and route-safe", async () => {
@@ -147,13 +149,13 @@ test("refined marketplace sections use media, distinct actions, and scroll-safe 
   const styles = await read("../public/goworkora/styles/pages/homepage-preview.css");
 
   assert.match(source, /goworkora-hero-marketplace\.jpg/);
-  assert.match(source, /pexels-photo-3184360\.jpeg/);
+  assert.match(source, /ambientVideoMarkup\("remote-video-call"/);
   assert.match(source, /class="ke-human-frame"/);
   assert.match(source, /Good work starts with a real conversation/);
   assert.match(source, /avatar_url/);
   assert.match(source, /profile-avatars/);
   assert.match(source, /class="ke-category-media"/);
-  assert.match(source, /class="ke-managed-video"/);
+  assert.match(source, /ambientVideoMarkup\("team-overhead", \{ className: "ke-managed-videobox"/);
   assert.match(source, /loading="lazy" decoding="async"/);
   assert.match(source, /ke-category-directory-action/);
   assert.match(source, /ke-talent-browse-action/);

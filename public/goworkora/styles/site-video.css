@@ -1,0 +1,173 @@
+/* Silent looping footage (shared/ambient-video.js). */
+.gw-video {
+  background: var(--nx-panel-2, #16171b);
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.gw-video-media {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.gw-video-toggle {
+  align-items: center;
+  backdrop-filter: blur(10px);
+  background: rgba(12, 12, 14, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  bottom: 12px;
+  color: #f5f1e8;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--nx-mono, ui-monospace, monospace);
+  font-size: 11px;
+  gap: 8px;
+  letter-spacing: 0.06em;
+  min-height: 32px;
+  opacity: 0.78;
+  padding: 0 12px;
+  position: absolute;
+  right: 12px;
+  text-transform: uppercase;
+  transition: opacity 180ms ease, background 180ms ease;
+  z-index: 4;
+}
+
+.gw-video:hover .gw-video-toggle,
+.gw-video-toggle:focus-visible {
+  opacity: 1;
+}
+
+.gw-video-toggle:focus-visible {
+  outline: 2px solid var(--nx-accent, #ffb000);
+  outline-offset: 2px;
+}
+
+/* Keep the label for screen readers only on small screens. */
+@media (max-width: 560px) {
+  .gw-video-toggle { padding: 0 10px; }
+  .gw-video-toggle-text {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
+
+/* Product recordings sit in a quiet browser frame. */
+.gw-product-frame {
+  background: var(--nx-panel, #121316);
+  border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.1));
+  border-radius: 18px;
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.7);
+  margin: 0;
+  overflow: hidden;
+}
+
+.gw-product-frame-bar {
+  align-items: center;
+  border-bottom: 1px solid var(--nx-line, rgba(255, 255, 255, 0.1));
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+}
+
+.gw-product-frame-bar i {
+  background: var(--nx-line-strong, rgba(255, 255, 255, 0.2));
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+.gw-product-frame-bar span {
+  color: var(--nx-text-3, #8b8b93);
+  font-family: var(--nx-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-product-frame .gw-video {
+  aspect-ratio: 16 / 10;
+  height: auto;
+}
+
+.gw-product-frame figcaption {
+  color: var(--nx-text-2, #b5b5bd);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px 16px 14px;
+}
+
+.gw-product-frame figcaption small {
+  color: var(--nx-text-3, #8b8b93);
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+/* Stock footage panels on public pages. */
+.gw-footage {
+  border-radius: 20px;
+  margin: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.gw-footage .gw-video {
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+.gw-footage figcaption {
+  bottom: 0;
+  color: rgba(245, 241, 232, 0.82);
+  font-size: 11px;
+  left: 0;
+  letter-spacing: 0.03em;
+  padding: 14px 16px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
+
+.gw-footage figcaption a {
+  color: inherit;
+  pointer-events: auto;
+}
+
+.gw-footage::after {
+  background: linear-gradient(0deg, rgba(10, 10, 12, 0.55), transparent 45%);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.ms-footage,
+.pp-about-footage {
+  margin: 0 0 clamp(28px, 4vw, 52px);
+}
+
+.ms-footage .gw-video,
+.pp-about-footage .gw-video {
+  aspect-ratio: 21 / 9;
+}
+
+@media (max-width: 700px) {
+  .ms-footage .gw-video,
+  .pp-about-footage .gw-video {
+    aspect-ratio: 4 / 3;
+  }
+}

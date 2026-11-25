@@ -3042,3 +3042,32 @@ html:not([data-theme="light"]) .ke-preview .ke-final-brand .ke-kicker img {
   .ke-preview .ke-protect-actions { flex-direction: column; }
   .ke-preview .ke-protect-actions .ke-button { width: 100%; }
 }
+
+/* Self-hosted looping footage (shared/ambient-video.js). */
+.ke-preview .ke-managed-media > .ke-managed-videobox {
+  background: none;
+  inset: 0;
+  position: absolute;
+}
+
+.ke-preview .ke-managed-media > .ke-managed-videobox .gw-video-media {
+  inset: 0;
+  position: absolute;
+  z-index: -2;
+}
+
+.ke-preview .ke-managed-media > .ke-managed-videobox .gw-video-toggle {
+  bottom: auto;
+  top: 14px;
+}
+
+.ke-preview .ke-human-image .gw-video-media {
+  filter: grayscale(0.15) contrast(1.02);
+  transform: translate(var(--ke-parallax-x, 0), var(--ke-parallax-y, 0)) scale(1.04);
+  transition: transform 700ms var(--nx-ease);
+}
+
+/* Keep the laptop screen (the call itself) in frame in the portrait crop. */
+.ke-preview .ke-human-video .gw-video-media {
+  object-position: 22% 50%;
+}

@@ -168,7 +168,7 @@ export const LEGAL_DOCUMENTS = Object.freeze({
           "Stripe: milestone payments, GoSpark purchases, refunds and freelancer payouts through Stripe Connect.",
           "Resend: delivery of notification emails and contact-form replies.",
           "GitHub Pages: hosting of the website files. Like any web host, it receives your network address when your browser loads the site.",
-          "Google Fonts, jsDelivr and Pexels: deliver the site’s fonts, a code library and homepage images and video, and receive your network address when your browser downloads them. Google and Cloudflare STUN servers help video interviews connect and see your network address while a call starts.",
+          "Google Fonts and jsDelivr: deliver the site’s fonts and a code library, and receive your network address when your browser downloads them. Photos and video on the site are served from GoWorkora’s own website. Google and Cloudflare STUN servers help video interviews connect and see your network address while a call starts.",
           "Your browser’s push service (for example Google, Mozilla or Apple), if you turn on push notifications.",
           "Cloudflare Turnstile, if we add it to protect sign-in from bots. We will update this policy when it is in use.",
           "Professional advisers, authorities or courts where the law requires it or to protect people from harm, and a buyer or successor if GoWorkora’s business is sold or reorganised.",
@@ -238,7 +238,7 @@ export const LEGAL_DOCUMENTS = Object.freeze({
         "If you turn on browser notifications, GoWorkora installs a small service worker that only displays notifications we send. You can turn them off in Settings → Notifications or in your browser.",
       ]],
       ["Other services", [
-        "Stripe’s checkout and payout pages run on Stripe’s own websites and may set cookies there for security and fraud prevention, under Stripe’s cookie policy. Google Fonts, jsDelivr and Pexels deliver fonts, a code library and homepage media to your browser and do not set cookies on GoWorkora. If we add Cloudflare Turnstile to protect sign-in, we will update this page.",
+        "Stripe’s checkout and payout pages run on Stripe’s own websites and may set cookies there for security and fraud prevention, under Stripe’s cookie policy. Google Fonts and jsDelivr deliver fonts and a code library to your browser and do not set cookies on GoWorkora. If we add Cloudflare Turnstile to protect sign-in, we will update this page.",
       ]],
       ["Managing storage", [
         "You can clear or block site storage in your browser settings. If you block local storage, you will not be able to stay signed in, and payment pages may not work.",

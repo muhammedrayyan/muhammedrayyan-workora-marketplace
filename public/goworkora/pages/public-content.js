@@ -7,6 +7,7 @@
 // Never add customer names, ratings, testimonials or adoption numbers here.
 
 import { prefersReducedMotion, tweenNumber } from "./public-motion.js";
+import { FOOTAGE, ambientVideoMarkup } from "../shared/ambient-video.js?v=site-video-20261125";
 
 export const PLATFORM_FEE_BASIS_POINTS = 1000;
 export const MINIMUM_PLATFORM_FEE_MINOR = 100;
@@ -414,6 +415,7 @@ export function aboutPage() {
     "A marketplace built around clear agreements.",
     "GoWorkora connects businesses with independent professionals and makes the deal between them explicit: what will be delivered, for how much, and when the money moves.",
     `<div class="pp-page pp-about">
+      <figure class="gw-footage pp-about-footage nx-reveal">${ambientVideoMarkup("freelancer-at-work", { label: "An independent professional working on a laptop" })}<figcaption>Video · <a href="${escape(FOOTAGE["freelancer-at-work"].source)}" target="_blank" rel="noopener noreferrer">${escape(FOOTAGE["freelancer-at-work"].credit)}</a></figcaption></figure>
       <section class="pp-section pp-split-section" aria-labelledby="pp-why-title">
         <div class="pp-split">
           <div class="nx-reveal">

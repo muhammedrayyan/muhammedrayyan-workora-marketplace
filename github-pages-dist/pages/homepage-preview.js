@@ -8,6 +8,7 @@ import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/pu
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
 import { talentRequestPath } from "../shared/founding-beta.js?v=founding-beta-20261125";
+import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
 
 let activeRoot = null;
 let menuCleanup = null;
@@ -17,10 +18,6 @@ let renderVersion = 0;
 const brandLogoUrl = new URL("../assets/brand/goworkora-wordmark-transparent.png", import.meta.url).href;
 const brandMarkUrl = new URL("../assets/brand/goworkora-mark-transparent.png", import.meta.url).href;
 const marketplaceImageUrl = new URL("../goworkora-hero-marketplace.jpg", import.meta.url).href;
-// Free-to-use collaboration footage by Tiger Lily via Pexels, video 7148578.
-const heroVideoUrl = "https://videos.pexels.com/video-files/7148578/7148578-sd_960_540_25fps.mp4";
-// Free-to-use collaboration photography by fauxels via Pexels, photo 3184360.
-const humanCollaborationImageUrl = "https://images.pexels.com/photos/3184360/pexels-photo-3184360.jpeg?auto=compress&cs=tinysrgb&w=1600";
 
 const escapeHtml = (value) => String(value ?? "")
   .replaceAll("&", "&amp;")
@@ -198,10 +195,11 @@ function previewHero(role, authReady) {
 function reelSection() {
   const heroVideo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     ? ""
-    : `<video class="ke-hero-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" data-footage-source="Pexels video 7148578">
-        <source src="${escapeHtml(heroVideoUrl)}" type="video/mp4">
+    : `<video class="ke-hero-video" autoplay muted loop playsinline preload="none" poster="${escapeHtml(videoAsset("team-collaboration", "-poster.webp"))}" aria-hidden="true" tabindex="-1" data-footage-source="${escapeHtml(FOOTAGE["team-collaboration"].credit)}">
+        <source src="${escapeHtml(videoAsset("team-collaboration", ".webm"))}" type="video/webm">
+        <source src="${escapeHtml(videoAsset("team-collaboration", ".mp4"))}" type="video/mp4">
       </video>`;
-  const heroStill = `<img class="ke-hero-still" src="${escapeHtml(humanCollaborationImageUrl)}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+  const heroStill = `<img class="ke-hero-still" src="${escapeHtml(videoAsset("team-collaboration", "-poster.webp"))}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
   return `<section class="ke-section ke-reel-section" aria-label="Marketplace workflow">
     <div class="ke-shell">
       <figure class="ke-reel" data-ke-reveal>
@@ -281,8 +279,8 @@ function humanSection() {
     <div class="ke-shell">
       <div class="ke-human-frame" data-ke-reveal>
         <figure class="ke-human-photo">
-          <div class="ke-human-image"><img src="${escapeHtml(humanCollaborationImageUrl)}" alt="Professionals gathered around a table sharing ideas" loading="lazy" decoding="async"></div>
-          <figcaption class="ke-caption"><span><strong>Better work happens together.</strong><small>People first, process second</small></span><a href="https://www.pexels.com/photo/group-of-people-gathered-around-wooden-table-3184360/" target="_blank" rel="noopener noreferrer">Photo · fauxels / Pexels</a></figcaption>
+          <div class="ke-human-image">${ambientVideoMarkup("remote-video-call", { className: "ke-human-video", label: "A professional on a video call with a remote team" })}</div>
+          <figcaption class="ke-caption"><span><strong>Better work happens together.</strong><small>People first, process second</small></span><a href="${escapeHtml(FOOTAGE["remote-video-call"].source)}" target="_blank" rel="noopener noreferrer">Video · ${escapeHtml(FOOTAGE["remote-video-call"].credit)}</a></figcaption>
         </figure>
         <div class="ke-human-copy">
           <p class="ke-kicker">The human side of work</p>
@@ -545,9 +543,7 @@ function jobsSection(data) {
 }
 
 function managedSection() {
-  const managedVideo = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ? ""
-    : `<video class="ke-managed-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" data-footage-source="Pexels video 7148578"><source src="${escapeHtml(heroVideoUrl)}" type="video/mp4"></video>`;
+  const managedVideo = ambientVideoMarkup("team-overhead", { className: "ke-managed-videobox" });
   return `<section class="ke-section ke-managed" aria-labelledby="ke-managed-title"><div class="ke-shell ke-managed-grid" data-ke-reveal>
     <div class="ke-managed-citron"><p class="ke-kicker">GoWorkora Managed Services</p><h2 id="ke-managed-title">Need more than a marketplace?</h2><p>Build a more supported remote workforce around clearly defined roles, responsibilities and outcomes.</p>${routeLink("/managed-services", "Design a managed team", "ke-managed-action ke-button ke-button-violet")}</div>
     <figure class="ke-managed-plum"><div class="ke-managed-media">${managedVideo}<div class="ke-managed-scrim" aria-hidden="true"></div><ul class="ke-managed-content"><li><span><strong>Talent sourcing</strong><small>Find professionals aligned to the role.</small></span></li><li><span><strong>Managed remote professionals</strong><small>Shape a dependable long-term workforce.</small></span></li><li><span><strong>Workforce support</strong><small>Keep expectations and communication clear.</small></span></li><li><span><strong>Operational assistance</strong><small>Support coordination around day-to-day delivery.</small></span></li></ul></div><figcaption class="ke-caption"><span><strong>Remote collaboration in motion</strong><small>A more supported path from hiring need to ongoing work</small></span><i class="ke-dots" aria-hidden="true"><b></b><b></b><b></b></i></figcaption></figure>
@@ -959,7 +955,9 @@ function refreshInteractiveElements(root) {
   const cleanupPerspectives = bindHumanPerspectives(root);
   const cleanupPointer = bindPointerResponse(root);
   const cleanupCounts = bindCountUps(root);
+  const cleanupVideos = bindAmbientVideos(root);
   interactionCleanup = () => {
+    cleanupVideos();
     cleanupCounts();
     cleanupStory();
     cleanupPerspectives();
