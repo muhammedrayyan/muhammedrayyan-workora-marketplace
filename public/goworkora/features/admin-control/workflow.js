@@ -588,3 +588,13 @@ export function navBadgeCounts(triage = {}) {
   }
   return badges;
 }
+
+// "1 GoSpark", "1,200 GoSparks".
+export function goSparksLabel(amount) {
+  const value = Number(amount) || 0;
+  return `${value.toLocaleString('en')} ${Math.abs(value) === 1 ? 'GoSpark' : 'GoSparks'}`;
+}
+
+// Today headline: work items only. Notification delivery is system health,
+// shown separately, so hundreds of waiting emails do not swamp the count.
+export const NON_WORK_QUEUES = new Set(['delivery']);

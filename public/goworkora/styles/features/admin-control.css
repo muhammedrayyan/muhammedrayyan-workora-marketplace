@@ -2233,3 +2233,8 @@ html body .admin-control .admin-enquiry-reply { border-top: 1px solid var(--nx-l
 html body .admin-control .admin-safety-report .admin-row-actions,
 html body .admin-control .admin-enquiry .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-reason-dialog #admin-reason-dialog-message { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 11px; box-sizing: border-box; color: var(--nx-text); font: inherit; min-height: 80px; padding: 11px 13px; resize: vertical; width: 100%; }
+
+/* Polish: waiting note on own credit requests, checkbox in the reason dialog. */
+html body .admin-control .admin-waiting-note { color: var(--ws-text-muted); font-size: 12px; }
+.admin-reason-dialog .admin-reason-dialog-check { align-items: center; color: var(--nx-text); display: flex; font-size: 14px; font-weight: 500; gap: 8px; }
+.admin-reason-dialog .admin-reason-dialog-check input { height: 18px; width: 18px; }

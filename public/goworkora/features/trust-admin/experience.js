@@ -30,7 +30,7 @@ import {
   bindAdminControl,
   loadAdminControlView,
   renderAdminControlFailure,
-} from '../admin-control/experience.js?v=admin-live-20261126b';
+} from '../admin-control/experience.js?v=admin-live-20261126c';
 import { requestStepUpCode } from '../admin-control/step-up-dialog.js';
 import {
   captureViewState,

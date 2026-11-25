@@ -18,6 +18,8 @@ import {
   validateAdminNotice,
   waitingLabel,
   ACTIVITY_AREAS,
+  NON_WORK_QUEUES,
+  goSparksLabel,
 } from './workflow.js';
 
 export const ACTIVITY_PAGE_SIZE = 30;
@@ -86,11 +88,19 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
       <label for="admin-user-finder-input">Find a user</label>
       <div><input id="admin-user-finder-input" name="q" minlength="2" maxlength="120" autocomplete="off" placeholder="Name, email or company"><button type="submit">Find</button></div>
     </form>`;
-  const attention = queues.reduce((total, { queue }) => total + Number(queue.count || 0), 0);
-  const overdue = queues.reduce((total, { queue }) => total + Number(queue.overdue || 0), 0);
+  const work = queues.filter(({ definition }) => !NON_WORK_QUEUES.has(definition.key));
+  const attention = work.reduce((total, { queue }) => total + Number(queue.count || 0), 0);
+  const overdue = work.reduce((total, { queue }) => total + Number(queue.overdue || 0), 0);
+  const delivery = queues.find(({ definition }) => definition.key === 'delivery')?.queue;
+  const deliveryChip = delivery
+    ? (delivery.stalled ? `<a class="admin-status negative" href="${esc(adminCanonicalPath('system'))}" data-admin-route="${esc(adminCanonicalPath('system'))}">Email delivery stalled · ${esc(String(delivery.waiting ?? 0))} waiting</a>`
+      : Number(delivery.failed) > 0 ? `<a class="admin-status warning" href="${esc(adminCanonicalPath('system'))}" data-admin-route="${esc(adminCanonicalPath('system'))}">${esc(String(delivery.failed))} notifications failed</a>`
+        : '<span class="admin-status positive">Email delivery healthy</span>')
+    : '';
   const summary = `<div class="admin-today-summary" role="status">
-      <strong>${esc(String(attention))}</strong><span>${attention === 1 ? 'item needs' : 'items need'} attention</span>
+      <strong>${esc(String(attention))}</strong><span>${attention === 1 ? 'work item needs' : 'work items need'} attention</span>
       ${overdue ? `<span class="admin-status negative">${esc(String(overdue))} overdue</span>` : '<span class="admin-status positive">Nothing overdue</span>'}
+      ${deliveryChip}
       <small>${esc(String(triage?.new_today ?? 0))} joined today · ${esc(String(triage?.new_week ?? 0))} this week</small>
     </div>`;
   const cards = queues.map(({ definition, queue }) => {
@@ -463,7 +473,7 @@ export function bindUser360({ route, view, supabase, onReload, onHighRisk, onNot
       if (result.error) throw result.error;
       onNotice(result.data?.approval_required
         ? 'GoSparks request created. A second administrator must approve it on the Credits page.'
-        : `${amount} GoSparks added. The balance below is up to date.`);
+        : `${goSparksLabel(amount)} added. The balance below is up to date.`);
       await onReload();
     });
   });

@@ -48,7 +48,7 @@ function reportCard(report, payload, esc) {
       ${actions.map(([status, label]) => `<button type="button" data-safety-status="${esc(status)}" data-report-id="${esc(report.id)}" class="${status === 'dismissed' ? 'admin-danger-button' : ''}">${esc(label)}</button>`).join('')}
       ${report.reported && payload.can_notify ? `<button type="button" data-safety-warn="${esc(report.id)}">Warn the account</button>` : ''}
       ${report.reported && payload.can_restrict ? `<a class="admin-quick-link" href="${esc(adminCanonicalPath('users', report.reported.id))}" data-admin-route="${esc(adminCanonicalPath('users', report.reported.id))}">Restrict in User 360</a>` : ''}
-      ${report.job && payload.can_moderate && report.job.moderation_status !== 'hidden' ? `<button type="button" class="admin-danger-button" data-safety-hide-job="${esc(report.job.id)}">Hide the job</button>` : ''}
+      ${report.job && payload.can_moderate && report.job.moderation_status !== 'hidden' ? `<button type="button" class="admin-danger-button" data-safety-hide-job="${esc(report.job.id)}" data-report-id="${esc(report.id)}" data-report-status="${esc(report.status)}">Hide the job</button>` : ''}
     </div>` : ''}
   </article>`;
 }
@@ -66,6 +66,7 @@ export function renderSafetyReports(payload, route, esc) {
 export function bindSafetyReports({ view, supabase, onReload, onHighRisk, onNotice }) {
   const rpc = async (name, args) => { const result = await supabase.rpc(name, args); if (result.error) throw result.error; return result.data; };
   const find = (id) => (view.payload?.rows || []).find((row) => row.id === id);
+  const payload = () => view.payload || {};
   document.querySelectorAll('[data-safety-status]').forEach((button) => button.addEventListener('click', async () => {
     const label = button.textContent.trim();
     const reason = await requestActionReason({ title: `${label} this report`, detail: button.dataset.safetyStatus === 'resolved' || button.dataset.safetyStatus === 'dismissed' ? 'The person who reported it is told the outcome.' : '', confirm: label, danger: button.dataset.safetyStatus === 'dismissed' });
@@ -85,11 +86,23 @@ export function bindSafetyReports({ view, supabase, onReload, onHighRisk, onNoti
     });
   }));
   document.querySelectorAll('[data-safety-hide-job]').forEach((button) => button.addEventListener('click', async () => {
-    const reason = await requestActionReason({ title: 'Hide the reported job', detail: 'The client is told it was hidden after a review.', confirm: 'Hide job', danger: true });
-    if (!reason) return;
+    const canResolve = payload().can_manage;
+    const result = await requestActionReason({
+      title: 'Hide the reported job', detail: 'The client is told it was hidden after a review.', confirm: 'Hide job', danger: true,
+      checkbox: canResolve ? { label: 'Also resolve this report (the person who reported it is told action was taken)', checked: true } : null,
+    });
+    if (!result) return;
+    const reason = typeof result === 'string' ? result : result.reason;
+    const resolve = typeof result === 'object' && result.checked;
     void onHighRisk(async () => {
       await rpc('admin_resource_action', { p_resource: 'job', p_resource_id: button.dataset.safetyHideJob, p_action: 'hide', p_reason: reason });
-      onNotice('The job is hidden and the client was told.'); await onReload();
+      if (resolve) {
+        // A new report must be triaged before it can be resolved.
+        if (button.dataset.reportStatus === 'submitted') await rpc('admin_update_user_report', { p_report_id: button.dataset.reportId, p_status: 'triaged', p_reason: reason });
+        await rpc('admin_update_user_report', { p_report_id: button.dataset.reportId, p_status: 'resolved', p_reason: reason });
+      }
+      onNotice(resolve ? 'The job is hidden, the client was told and the report is resolved (the reporter was told).' : 'The job is hidden and the client was told.');
+      await onReload();
     });
   }));
 }

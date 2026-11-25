@@ -448,6 +448,32 @@ Migration `20261126210000_admin_round5_fixes.sql`.
   the company owner (`admin_set_company_verification`). It goes into the
   owner's notice; the internal reason stays in the audit history.
 
+## Final polish (26 November 2026)
+
+Migration `20261126250000_admin_polish.sql`.
+
+- **N-1:** the Today headline counts work items only. Email delivery health is
+  a separate chip in the summary, linking to System health.
+- **N-2:** the administrator who requested a high-value credit sees "Waiting
+  for another administrator" instead of Approve. The database already refused
+  self-approval.
+- **N-4 wording:**
+  - Report outcomes name the subject: client (a job report about its
+    client), job, profile, message or account.
+  - "Restriction lifted" uses the notification type
+    `account_restriction_lifted`. "released" was being read as a payment;
+    old rows were renamed.
+  - GoSparks counts are singular or plural correctly ("1 GoSpark",
+    "10 GoSparks were taken back") in notices, Today and the admin pages.
+- **N-8:** accounts closed through a deactivation or deletion request before
+  the `deactivated` state existed are moved from `suspended` to
+  `deactivated`. This only applies when no active full-account restriction
+  exists and the suspension reason is the old automatic one. It is safe to
+  re-run.
+- **N-9:** hiding a reported job offers "Also resolve this report", ticked by
+  default. The reporter is told action was taken; a new report is triaged
+  first.
+
 ## Data and privacy boundaries
 
 - Passwords, OTPs, MFA secrets, session tokens, service keys, raw payment

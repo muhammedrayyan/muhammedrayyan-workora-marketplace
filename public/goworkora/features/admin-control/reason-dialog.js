@@ -17,7 +17,7 @@ export function validateActionReason(value) {
 const escapeText = (value) => String(value ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-export function reasonDialogMarkup({ title, detail = '', confirm = 'Confirm', danger = false, withMemberMessage = false, memberMessageLabel = 'Message to the member (optional)', memberMessageRequired = false } = {}) {
+export function reasonDialogMarkup({ title, detail = '', confirm = 'Confirm', danger = false, withMemberMessage = false, memberMessageLabel = 'Message to the member (optional)', memberMessageRequired = false, checkbox = null } = {}) {
   return `<form method="dialog" class="admin-reason-dialog-form" novalidate>
       <h2 id="admin-reason-dialog-title">${escapeText(title || 'Confirm this action')}</h2>
       ${detail ? `<p id="admin-reason-dialog-detail">${escapeText(detail)}</p>` : ''}
@@ -25,6 +25,7 @@ export function reasonDialogMarkup({ title, detail = '', confirm = 'Confirm', da
       <textarea id="admin-reason-dialog-input" name="reason" rows="3" minlength="${MIN_REASON_LENGTH}" maxlength="${MAX_REASON_LENGTH}" required aria-describedby="admin-reason-dialog-error" placeholder="Why is this needed? Other administrators will read this."></textarea>
       ${withMemberMessage ? `<label for="admin-reason-dialog-message">${escapeText(memberMessageLabel)}</label>
       <textarea id="admin-reason-dialog-message" name="member_message" rows="3" maxlength="1000" ${memberMessageRequired ? 'required' : ''} placeholder="The member receives this. Keep it neutral and clear."></textarea>` : ''}
+      ${checkbox ? `<label class="admin-reason-dialog-check"><input type="checkbox" id="admin-reason-dialog-check" ${checkbox.checked === false ? '' : 'checked'}> ${escapeText(checkbox.label)}</label>` : ''}
       <p class="admin-reason-dialog-error" id="admin-reason-dialog-error" role="alert"></p>
       <div class="admin-reason-dialog-actions">
         <button type="button" value="cancel" data-reason-cancel>Cancel</button>
@@ -45,6 +46,7 @@ export function requestActionReason(options = {}) {
     (document.querySelector('.admin-control') || document.body).append(dialog);
     const input = dialog.querySelector('#admin-reason-dialog-input');
     const messageInput = dialog.querySelector('#admin-reason-dialog-message');
+    const checkInput = dialog.querySelector('#admin-reason-dialog-check');
     const error = dialog.querySelector('.admin-reason-dialog-error');
     let settled = false;
     const finish = (value) => {
@@ -75,6 +77,10 @@ export function requestActionReason(options = {}) {
           return;
         }
         finish({ reason: input.value.trim(), memberMessage });
+        return;
+      }
+      if (checkInput) {
+        finish({ reason: input.value.trim(), checked: checkInput.checked });
         return;
       }
       finish(input.value.trim());

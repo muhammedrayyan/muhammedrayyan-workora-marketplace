@@ -19,6 +19,7 @@ import {
   referenceDestination,
   referenceLabel,
   navBadgeCounts,
+  goSparksLabel,
 } from './workflow.js';
 import { bindAccountRequests, loadAccountRequests, renderAccountRequests } from './account-requests.js';
 import { bindEnquiries, loadEnquiries, renderEnquiries } from './enquiries.js';
@@ -212,7 +213,7 @@ function adminFieldValue(field, row) {
   if (ENUM_FIELDS.has(field) || field.endsWith('_status')) return adminEnumLabel(value);
   if (field === 'amount' && row.credit_type) {
     return row.credit_type === 'application' || !row.currency
-      ? `${Number(value).toLocaleString('en')} GoSparks`
+      ? goSparksLabel(value)
       : adminMinorMoney(value, row.currency);
   }
   return compactAdminValue(value);
@@ -531,14 +532,14 @@ function renderSystem(payload, esc) {
   return `<section class="admin-system-grid">${summary.map(([key, value]) => `<article><span>${esc(safeKeyLabel(key))}</span><strong>${esc(compactAdminValue(value))}</strong></article>`).join('')}</section><article class="admin-panel"><div class="admin-panel-heading"><div><span>Service signals</span><h2>Recent health events</h2></div></div>${(payload.recent_events || []).length ? `<div class="admin-record-stack">${payload.recent_events.map((event) => `<article><div><strong>${esc(event.component)}</strong><small>${esc(event.safe_message || 'No public detail')}</small></div><span class="admin-status ${statusClass(event.status)}">${esc(event.status)}</span><time>${esc(compactAdminValue(event.observed_at))}</time></article>`).join('')}</div>` : emptyState('No health events', 'All services are reporting normally. New health events will appear here.')}</article>`;
 }
 
-function renderCredits(payload, route, permissions, esc) {
+function renderCredits(payload, route, permissions, esc, currentUserId = null) {
   const entries = payload?.rows || [];
   const pending = payload?.pending_requests || [];
   const canIssue = permissions.includes('credits.issue');
   const canApprove = permissions.includes('credits.approve');
   return `<section class="admin-detail-stack">
     ${canIssue ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Immutable ledger</span><h2>Issue a controlled credit</h2></div><strong>Recent MFA required</strong></div><p>Application credits are GoSparks. Monetary credit amounts are entered in minor currency units and never alter payment records.</p><form id="admin-credit-form" class="admin-form admin-credit-form"><label>User ID<input name="user_id" required pattern="[0-9a-fA-F\\-]{36}" placeholder="Authenticated user UUID"></label><label>Credit type<select name="credit_type"><option value="application">GoSparks application credit</option><option value="promotional">Promotional monetary credit</option><option value="client_spending">Client spending credit</option><option value="financial_adjustment">Financial adjustment</option></select></label><label>Amount<input name="amount" type="number" min="1" step="1" required></label><label>Currency<input name="currency" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="USD (not used for GoSparks)"></label><label>Reason code<input name="reason_code" value="service_adjustment" pattern="[a-z0-9._\\-]+" required></label><label>Expires (optional)<input name="expires_at" type="datetime-local"></label><label class="admin-form-wide">Internal note<textarea name="internal_note" maxlength="10000" placeholder="Non-secret operational context"></textarea></label><button type="submit">Submit credit request</button></form></article>` : ''}
-    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article data-row-label="${esc(safeKeyLabel(request.credit_type))} credit"><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>${(() => { const label = referenceLabel('user_id', request.user_id, activeLabels); const href = referenceDestination('user_id', request.user_id); return `<a href="${esc(href)}" data-admin-route="${esc(href)}">${esc(label?.text || `Account ${String(request.user_id).slice(0, 8)}`)}</a>`; })()} · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>` : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
+    <article class="admin-panel"><div class="admin-panel-heading"><div><span>Two-person control</span><h2>Pending approvals</h2></div><strong>${esc(String(pending.length))}</strong></div>${pending.length ? `<div class="admin-record-stack">${pending.map((request) => `<article data-row-label="${esc(safeKeyLabel(request.credit_type))} credit"><div><strong>${esc(safeKeyLabel(request.credit_type))} · ${esc(adminFieldValue('amount', request))}</strong><small>${(() => { const label = referenceLabel('user_id', request.user_id, activeLabels); const href = referenceDestination('user_id', request.user_id); return `<a href="${esc(href)}" data-admin-route="${esc(href)}">${esc(label?.text || `Account ${String(request.user_id).slice(0, 8)}`)}</a>`; })()} · ${esc(request.reason_code)}</small></div><span class="admin-status warning">Pending</span>${canApprove ? (request.requested_by_user_id && request.requested_by_user_id === currentUserId ? '<small class="admin-waiting-note">Waiting for another administrator</small>' : `<button type="button" data-credit-approve="${esc(request.id)}">Approve</button>`) : ''}</article>`).join('')}</div>` : emptyState('No pending approvals', 'High-value credit requests awaiting a different authorized administrator will appear here.')}</article>
     <article class="admin-panel"><div class="admin-panel-heading"><div><span>Permanent record</span><h2>Credit history</h2></div><strong>${esc(String(payload?.total || 0))} entries</strong></div>${entries.length ? `<div class="admin-resource-list">${entries.map((entry) => `<article class="admin-resource-row"><div class="admin-resource-id"><span>${esc(adminEnumLabel(entry.credit_type))}</span><code title="${esc(entry.id)}">${esc(String(entry.id).slice(0, 8))}</code></div><dl>${SECTION_FIELDS.credits.map((field) => `<div><dt>${esc(adminFieldLabel(field))}</dt><dd>${adminFieldMarkup(field, entry, esc)}</dd></div>`).join('')}</dl>${canIssue && !entry.reversal_of_entry_id ? `<details class="admin-action-box admin-confirm-box"><summary>Create reversal…</summary><p>Adds a balancing entry that takes ${esc(adminFieldValue('amount', entry))} back. The original entry stays in the history and the member is told. You give the reason next.</p><button type="button" class="admin-danger-button" data-credit-reverse="${esc(entry.id)}">Confirm reversal</button></details>` : ''}</article>`).join('')}</div>${pagination(route, Number(payload?.total || 0), esc)}` : emptyState('No credit history', 'Credit adjustments appear here once they are approved and posted.')}</article>
   </section>`;
 }
@@ -646,7 +647,7 @@ export function adminControlMarkup({ route, view, esc }) {
   else if (route.section === 'account-requests') content = renderAccountRequests(view.payload, route, esc);
   else if (route.section === 'enquiries') content = renderEnquiries(view.payload, route, permissions, esc);
   else if (route.section === 'reports' && !route.id) content = renderSafetyReports(view.payload, route, esc);
-  else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc);
+  else if (route.section === 'credits') content = renderCredits(view.payload, route, permissions, esc, context.user_id);
   else if (route.section === 'feature-flags') content = renderFeatureFlags(view.payload, route, permissions, esc);
   else if (ACCESS_SECTIONS.has(route.section)) content = renderAdminAccessSection(route, view.payload, esc);
   else if (FOUNDING_SECTIONS.has(route.section)) content = renderFoundingSection(route, view.payload, esc);
@@ -870,7 +871,7 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const currency = String(form.get('currency') || '').trim().toUpperCase();
     if (creditType !== 'application' && !/^[A-Z]{3}$/.test(currency)) return onError('Enter a three-letter currency for monetary credits.');
     const expires = String(form.get('expires_at') || '').trim();
-    const reason = await askReason('Issue credit', `${amount} ${creditType === 'application' ? 'GoSparks' : currency} to ${form.get('user_id')}`, 'Issue credit'); if (!reason) return;
+    const reason = await askReason('Issue credit', `${creditType === 'application' ? goSparksLabel(amount) : `${amount} ${currency}`} to ${form.get('user_id')}`, 'Issue credit'); if (!reason) return;
     void onHighRisk(async () => {
       const response = resultData(await supabase.rpc('admin_issue_credit', {
         p_user_id: form.get('user_id'),

@@ -122,7 +122,7 @@ select is(public.admin_release_account_restriction((select id from public.accoun
   'Identity confirmed by video call', 'Thanks for confirming.') ->> 'released', 'true', 'the lock is released with a message');
 reset role;
 select pg_temp.as_postgres();
-select ok((select body like '%Thanks for confirming.' from public.notifications where user_id = '1a400000-0000-4000-8000-000000000001' and notification_type = 'account_restriction_released'),
+select ok((select body like '%Thanks for confirming.' from public.notifications where user_id = '1a400000-0000-4000-8000-000000000001' and notification_type = 'account_restriction_lifted'),
   'the member is told the lock was lifted');
 select pg_temp.as_member('1a400000-0000-4000-8000-000000000001');
 set local role authenticated;
