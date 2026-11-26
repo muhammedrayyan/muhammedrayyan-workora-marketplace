@@ -58,6 +58,26 @@ const ICONS = {
   trash: { ios: "trash", android: "delete" },
   company: { ios: "building.2", android: "business" },
   invite: { ios: "person.badge.plus", android: "person_add" },
+  // Messages, notifications, profile, settings and support
+  document: { ios: "doc", android: "draft" },
+  image: { ios: "photo", android: "image" },
+  camera: { ios: "camera", android: "photo_camera" },
+  download: { ios: "arrow.down.circle", android: "download" },
+  share: { ios: "square.and.arrow.up", android: "share" },
+  plus: { ios: "plus", android: "add" },
+  checkAll: { ios: "checkmark.circle", android: "done_all" },
+  mute: { ios: "bell.slash", android: "notifications_off" },
+  starFilled: { ios: "star.fill", android: "kid_star" },
+  globe: { ios: "globe", android: "language" },
+  shield: { ios: "checkmark.shield", android: "shield" },
+  help: { ios: "questionmark.circle", android: "help" },
+  eye: { ios: "eye", android: "visibility" },
+  building: { ios: "building.2", android: "apartment" },
+  key: { ios: "key", android: "key" },
+  phone: { ios: "iphone", android: "smartphone" },
+  link: { ios: "link", android: "link" },
+  warning: { ios: "exclamationmark.triangle", android: "warning" },
+  chat: { ios: "bubble.left", android: "chat_bubble" },
 } as const;
 
 export type IconName = keyof typeof ICONS;

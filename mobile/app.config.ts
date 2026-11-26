@@ -26,6 +26,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // (see mobile/README.md, "Deep links").
     associatedDomains: WEBSITE_HOSTS.map((host) => `applinks:${host}`),
     config: { usesNonExemptEncryption: false },
+    // Push notifications (expo-notifications adds the aps-environment entitlement).
+    infoPlist: { UIBackgroundModes: ["remote-notification"] },
   },
   android: {
     package: "com.goworkora.app",
@@ -51,12 +53,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-router",
     "expo-secure-store",
     "expo-font",
-    // Client company logo upload (photo library only; no camera).
+    "expo-sharing",
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/android-icon-monochrome.png",
+        color: "#ffb000",
+        defaultChannel: "default",
+      },
+    ],
     [
       "expo-image-picker",
       {
-        photosPermission: "GoWorkora uses your photo library so you can choose a company logo.",
-        cameraPermission: false,
+        photosPermission: "GoWorkora uses your photos so you can add a profile photo, company logo or message attachment.",
+        cameraPermission: "GoWorkora uses the camera so you can take a profile photo or attach a picture to a message.",
         microphonePermission: false,
       },
     ],

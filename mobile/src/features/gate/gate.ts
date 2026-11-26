@@ -119,10 +119,19 @@ export function gateSegment(decision: GateDecision): string | null {
   }
 }
 
+/**
+ * Route group for screens both roles open on top of their tabs (conversation,
+ * notifications, profile, settings, support): src/app/(shared)/. Only a
+ * member the gate lets into their workspace may stay on it.
+ */
+export const SHARED_SEGMENT = "(shared)";
+
 /** True when the current route (useSegments()) is not where the gate wants the member. */
 export function needsRedirect(decision: GateDecision, segments: readonly string[]): boolean {
   const required = gateSegment(decision);
-  return required !== null && segments[0] !== required;
+  if (required === null) return false;
+  if (decision.screen === "workspace" && segments[0] === SHARED_SEGMENT) return false;
+  return segments[0] !== required;
 }
 
 /** expo-router path for a decision (the root layout redirects here). */

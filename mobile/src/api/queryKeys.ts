@@ -21,4 +21,30 @@ export const queryKeys = {
   earningsOverview: (userId: string) => ["earnings", userId, "overview"] as const,
   transactions: (userId: string, type: string) => ["earnings", userId, "transactions", type] as const,
   paymentMode: () => ["gosparks", "payment-mode"] as const,
+
+  // Messaging (features/messaging/workflow.js)
+  messaging: (userId: string) => ["messaging", userId] as const,
+  conversations: (userId: string) => ["messaging", userId, "conversations"] as const,
+  conversation: (userId: string, conversationId: string) => ["messaging", userId, "conversation", conversationId] as const,
+  conversationMessages: (userId: string, conversationId: string) => ["messaging", userId, "messages", conversationId] as const,
+
+  // Notifications list + push token registration
+  notifications: (userId: string) => ["notifications", userId, "list"] as const,
+  pushRegistration: (userId: string) => ["push", userId, "registration"] as const,
+
+  // Profile and onboarding (features/profile/*)
+  profileDomain: (userId: string) => ["profile", userId] as const,
+  ownProfile: (userId: string) => ["profile", userId, "own"] as const,
+  onboarding: (userId: string) => ["profile", userId, "onboarding"] as const,
+  company: (userId: string) => ["profile", userId, "company"] as const,
+
+  // Settings and account
+  settings: (userId: string) => ["settings", userId] as const,
+  notificationPreferences: (userId: string) => ["settings", userId, "notification-preferences"] as const,
+  privacy: (userId: string) => ["settings", userId, "privacy"] as const,
+  accountRequests: (userId: string) => ["settings", userId, "account-requests"] as const,
+
+  // Help & support
+  support: (userId: string) => ["support", userId] as const,
+  supportRequests: (userId: string) => ["support", userId, "requests"] as const,
 };

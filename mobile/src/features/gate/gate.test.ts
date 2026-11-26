@@ -103,6 +103,15 @@ describe("routing helpers", () => {
     expect(needsRedirect({ screen: "loading" }, [])).toBe(false);
   });
 
+  it("lets only workspace members stay on the shared screens", () => {
+    expect(needsRedirect({ screen: "workspace", role: "client" }, ["(shared)", "settings"])).toBe(false);
+    expect(needsRedirect({ screen: "workspace", role: "freelancer" }, ["(shared)", "messages", "abc"])).toBe(false);
+    expect(needsRedirect({ screen: "finish_profile", role: "freelancer" }, ["(shared)", "settings"])).toBe(true);
+    expect(needsRedirect({ screen: "restricted", reason: "suspended" }, ["(shared)", "messages", "abc"])).toBe(true);
+    expect(needsRedirect({ screen: "signed_out" }, ["(shared)", "notifications"])).toBe(true);
+    expect(needsRedirect({ screen: "role_choice" }, ["(shared)", "profile"])).toBe(true);
+  });
+
   it("matches profileHasVerifiedActiveAccess", () => {
     expect(profileHasVerifiedActiveAccess(profile(), confirmedUser)).toBe(true);
     expect(profileHasVerifiedActiveAccess(profile({ access_locked: true }), confirmedUser)).toBe(false);

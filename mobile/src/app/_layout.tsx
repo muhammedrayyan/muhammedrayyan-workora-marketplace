@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { gatePath, needsRedirect } from "@/features/gate/gate";
+import { MemberServices } from "@/features/member/MemberServices";
 import { bindQueryFocusToAppState, queryClient } from "@/lib/queryClient";
 import { fontAssets } from "@/theme/fonts";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
@@ -49,7 +50,7 @@ export default function RootLayout() {
  * open, the member is moved to the one screen their account state allows.
  */
 function RootNavigator() {
-  const { gate, refreshProfile, signOut } = useAuth();
+  const { gate, user, refreshProfile, signOut } = useAuth();
   const { colors, scheme } = useTheme();
   const segments = useSegments();
   const router = useRouter();
@@ -96,6 +97,7 @@ function RootNavigator() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      {gate.screen === "workspace" && user ? <MemberServices key={user.id} userId={user.id} /> : null}
       {overlay ?? (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "fade" }}>
           <Stack.Screen name="index" />
@@ -106,6 +108,7 @@ function RootNavigator() {
           <Stack.Screen name="finish-profile" />
           <Stack.Screen name="freelancer" />
           <Stack.Screen name="client" />
+          <Stack.Screen name="(shared)" options={{ animation: "slide_from_right" }} />
         </Stack>
       )}
     </View>
