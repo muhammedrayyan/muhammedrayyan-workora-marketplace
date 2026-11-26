@@ -45,9 +45,18 @@ const NATIVE_ROUTES: NativeRoute[] = [
   { hash: /^gosparks(\/|$)/, freelancer: "/freelancer/gosparks" },
   { hash: /^jobs$/, freelancer: "/freelancer/find-work", client: "/client/jobs" },
   { hash: /^jobs\/(?!manage$|new$)([^/?]+)$/, freelancer: (m) => `/freelancer/find-work/${m[1]}` },
-  // Client workspace
+  // Client workspace (app/client/**; contracts, payments and company live under manage/).
+  { hash: /^contracts\/([^/?]+)$/, client: (m) => `/client/manage/contracts/${m[1]}` },
+  { hash: /^contracts$/, client: (_m, ids) => (ids.contract_id ? `/client/manage/contracts/${ids.contract_id}` : "/client/manage/contracts") },
+  { hash: /^payments(\/|$)/, client: "/client/manage/payments" },
+  { hash: /^company\/members$/, client: "/client/manage/company/members" },
+  { hash: /^company$/, client: "/client/manage/company" },
+  { hash: /^proposals\/([^/?]+)$/, client: (m) => `/client/jobs/proposals/${m[1]}` },
+  { hash: /^proposals$/, client: (_m, ids) => (ids.proposal_id ? `/client/jobs/proposals/${ids.proposal_id}` : "/client/jobs/proposals") },
   { hash: /^jobs\/manage$/, client: "/client/jobs" },
-  { hash: /^jobs\/([^/?]+)\/(proposals|edit|preview)$/, client: "/client/jobs" },
+  { hash: /^jobs\/([^/?]+)\/proposals$/, client: (m) => `/client/jobs/${m[1]}/proposals` },
+  { hash: /^jobs\/([^/?]+)\/edit$/, client: (m) => `/client/jobs/${m[1]}/edit` },
+  { hash: /^jobs\/([^/?]+)\/preview$/, client: "/client/jobs" },
   { hash: /^talent(\/|$)/, client: "/client/talent" },
 ];
 

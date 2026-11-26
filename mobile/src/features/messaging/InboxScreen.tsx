@@ -1,5 +1,5 @@
-import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from "react-native";
 
 import { errorMessage } from "@/api/errors";
@@ -23,6 +23,17 @@ export function InboxScreen() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [refreshing, setRefreshing] = useState(false);
+  const { conversation: requested } = useLocalSearchParams<{ conversation?: string }>();
+
+  // Other screens open a thread with /<role>/messages?conversation=<id>: show
+  // the inbox underneath, open the thread on top, then clear the parameter so
+  // returning to the tab does not reopen it.
+  useEffect(() => {
+    const id = typeof requested === "string" ? requested.trim() : "";
+    if (!id || !/^[A-Za-z0-9-]{1,64}$/.test(id)) return;
+    router.setParams({ conversation: undefined });
+    router.push({ pathname: "/messages/[id]", params: { id } });
+  }, [requested, router]);
 
   const conversations = useConversations(userId);
   const favorites = useConversationFavorites(userId);

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ANCHOR, clientRoutes } from "@/features/client/navigation";
 import { useSignOut } from "@/features/auth/useSignOut";
 import { profileReviewState } from "@/features/profile/review";
 import { openWebsite } from "@/lib/website";
@@ -74,7 +75,14 @@ export function MoreScreen() {
             <ListRow icon="mail" title="Invitations" subtitle="Jobs clients invited you to" onPress={() => router.push("/freelancer/invitations")} />
             <ListRow icon="payments" title="Earnings & transactions" subtitle="Released payments and statements" onPress={() => router.push("/freelancer/earnings")} />
           </>
-        ) : null}
+        ) : (
+          <>
+            <ListRow icon="contract" title="Contracts" subtitle="Milestones, funding and approvals" onPress={() => router.push(clientRoutes.contracts, ANCHOR)} />
+            <ListRow icon="payments" title="Payments" subtitle="Funding, invoices and receipts" onPress={() => router.push(clientRoutes.payments, ANCHOR)} />
+            <ListRow icon="company" title="Company" subtitle="Company profile and verification" onPress={() => router.push(clientRoutes.company, ANCHOR)} />
+            <ListRow icon="talent" title="Team" subtitle="Members, roles and invitations" onPress={() => router.push(clientRoutes.team, ANCHOR)} />
+          </>
+        )}
         <ListRow icon="settings" title="Settings" subtitle="Account, security, notifications and privacy" onPress={() => router.push("/settings")} />
       </Group>
 

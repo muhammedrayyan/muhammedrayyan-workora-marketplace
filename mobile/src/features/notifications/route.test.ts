@@ -56,16 +56,19 @@ describe("notificationRoute", () => {
     expect(notificationRoute({ action_url: "#jobs/manage" }, "freelancer")).toEqual({ kind: "website", path: "/app/jobs" });
     expect(notificationRoute({ action_url: "#jobs/timetable-poster-series-6170-1bbadcb0/proposals" }, "client")).toEqual({
       kind: "native",
-      href: "/client/jobs",
+      href: "/client/jobs/timetable-poster-series-6170-1bbadcb0/proposals",
     });
+    expect(notificationRoute({ action_url: "#proposals", data: { proposal_id: "p-2" } }, "client")).toEqual({ kind: "native", href: "/client/jobs/proposals/p-2" });
+    expect(notificationRoute({ action_url: "#payments" }, "client")).toEqual({ kind: "native", href: "/client/manage/payments" });
+    expect(notificationRoute({ action_url: "#company" }, "client")).toEqual({ kind: "native", href: "/client/manage/company" });
     expect(notificationRoute({ action_url: "#talent/pipeline" }, "client")).toEqual({ kind: "native", href: "/client/talent" });
     expect(notificationRoute({ action_url: "#contracts/8d963f79-4e1e-45a8-9b97-27c94880d21b" }, "client")).toEqual({
-      kind: "website",
-      path: "/app/contracts/8d963f79-4e1e-45a8-9b97-27c94880d21b",
+      kind: "native",
+      href: "/client/manage/contracts/8d963f79-4e1e-45a8-9b97-27c94880d21b",
     });
     expect(notificationRoute({ action_url: "#payments" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/earnings" });
-    expect(notificationRoute({ action_url: "#payments" }, "client")).toEqual({ kind: "website", path: "/app/payments" });
-    expect(notificationRoute({ action_url: "#company/members" }, "client")).toEqual({ kind: "website", path: "/app/company/members" });
+    expect(notificationRoute({ action_url: "#company/members" }, "client")).toEqual({ kind: "native", href: "/client/manage/company/members" });
+    expect(notificationRoute({ action_url: "#disputes/d1" }, "client")).toEqual({ kind: "website", path: "/app/disputes/d1" });
   });
 
   it("ignores unsafe and admin links", () => {

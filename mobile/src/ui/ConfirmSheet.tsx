@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/theme/ThemeProvider";
@@ -15,6 +15,9 @@ export type ConfirmOptions = {
   /** Red confirm button for destructive actions (withdraw, decline, sign out everywhere). */
   destructive?: boolean;
 };
+
+/** Height of the Android gesture/navigation bar area to keep clear when the inset is unknown. */
+const ANDROID_MIN_BOTTOM_INSET = 28;
 
 type ConfirmApi = (options: ConfirmOptions) => Promise<boolean>;
 
@@ -67,7 +70,8 @@ export function ConfirmSheet({ options, onClose }: { options: ConfirmOptions | n
             borderColor: colors.line,
             borderTopLeftRadius: radius.lg,
             borderTopRightRadius: radius.lg,
-            paddingBottom: insets.bottom + 20,
+            // Some Android modal windows report a 0 bottom inset: keep at least the gesture-bar height clear.
+            paddingBottom: Math.max(insets.bottom, Platform.OS === "android" ? ANDROID_MIN_BOTTOM_INSET : 0) + 20,
           },
         ]}
       >
