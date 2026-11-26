@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { errorMessage } from "@/api/errors";
@@ -10,7 +10,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { pickDocument, pickImage, readFileBody, type PickedFile } from "@/lib/files";
 import { openWebsite } from "@/lib/website";
 import { useTheme } from "@/theme/ThemeProvider";
-import { Button, EmptyState, ErrorState, Icon, LoadingState, Screen, StatusChip, Text, useToast } from "@/ui";
+import { Button, EmptyState, ErrorState, Icon, KeyboardSafeView, LoadingState, Screen, StatusChip, Text, useToast } from "@/ui";
 
 import { downloadAttachment } from "./attachments";
 import { AttachSheet, DetailsSheet, PreviewSheet, ReportSheet } from "./ConversationSheets";
@@ -284,7 +284,7 @@ export function ConversationScreen() {
         </View>
       ) : null}
 
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+      <KeyboardSafeView>
         {page.isPending ? (
           <View style={[styles.fill, { justifyContent: "center" }]}>
             <LoadingState label="Loading messages…" />
@@ -417,7 +417,7 @@ export function ConversationScreen() {
             Private to conversation members · {MESSAGE_ATTACHMENT_HINT}
           </Text>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
       <AttachSheet visible={attachOpen} onClose={() => setAttachOpen(false)} onPick={(source) => void addFile(source)} />
       <ReportSheet key={reportTarget ?? "none"} messageId={reportTarget} onClose={() => setReportTarget(null)} />

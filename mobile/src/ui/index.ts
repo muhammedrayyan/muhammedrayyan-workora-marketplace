@@ -8,6 +8,7 @@ export { CheckRow, ChoiceChip, ProgressBar, SelectField, type SelectOption } fro
 export { ConfirmProvider, ConfirmSheet, useConfirm, type ConfirmOptions } from "./ConfirmSheet";
 export { Header } from "./Header";
 export { Icon, type IconName } from "./Icon";
+export { KeyboardSafeView } from "./KeyboardSafeView";
 export { ListRow } from "./ListRow";
 export { Screen, type ScreenProps } from "./Screen";
 export { SegmentedTabs, type Segment } from "./SegmentedTabs";

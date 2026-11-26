@@ -84,6 +84,8 @@ export const MessageItem = memo(function MessageItem({ message, own, highlighted
             borderColor: highlighted ? colors.accent : message.failed ? colors.danger : own ? colors.accentSoft : colors.line,
             opacity: message.optimistic ? 0.7 : 1,
           },
+          // File cards need the full bubble width so names and actions stay readable.
+          files.length ? styles.bubbleWithFiles : null,
         ]}
       >
         <View style={styles.meta}>
@@ -151,7 +153,7 @@ function AttachmentRow({
         <Text variant="small" tone="muted">
           {formatMessageFileSize(file.size_bytes)}
         </Text>
-      </View>
+        <View style={styles.fileActions}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Preview ${file.file_name}`} disabled={disabled} onPress={onPreview} hitSlop={6} style={{ opacity: disabled ? 0.4 : 1 }}>
         <Text variant="label" tone="accent">
           Preview
@@ -162,6 +164,8 @@ function AttachmentRow({
           Download
         </Text>
       </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
@@ -174,7 +178,9 @@ const styles = StyleSheet.create({
   wrapOwn: { justifyContent: "flex-end" },
   bubble: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, gap: 6, maxWidth: "84%", flexShrink: 1 },
   meta: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  attachment: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, padding: 8, minWidth: 220 },
+  bubbleWithFiles: { width: "84%" },
+  attachment: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, padding: 8 },
+  fileActions: { flexDirection: "row", gap: 16, marginTop: 4 },
   fileIcon: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
   report: { alignSelf: "flex-start" },
 });

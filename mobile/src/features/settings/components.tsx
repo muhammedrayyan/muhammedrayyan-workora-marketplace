@@ -89,9 +89,9 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ true: colors.accent, false: colors.panel2 }}
-        thumbColor={colors.invert}
-        ios_backgroundColor={colors.panel2}
+        trackColor={{ true: colors.accent, false: colors.lineStrong }}
+        thumbColor={value ? colors.accentInk : colors.bgElev}
+        ios_backgroundColor={colors.lineStrong}
         importantForAccessibility="no"
       />
     </Pressable>
