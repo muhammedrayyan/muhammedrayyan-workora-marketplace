@@ -34,7 +34,7 @@ export function EmptyState({
           {body}
         </Text>
       ) : null}
-      {actionTitle && onAction ? <Button title={actionTitle} onPress={onAction} variant="outline" fullWidth={false} /> : null}
+      {actionTitle && onAction ? <Button title={actionTitle} onPress={onAction} variant="outline" fullWidth={false} style={{ alignSelf: "center" }} /> : null}
     </View>
   );
 }
@@ -60,7 +60,7 @@ export function ErrorState({
       <Text tone="secondary" align="center">
         {message}
       </Text>
-      {onRetry ? <Button title="Try again" icon="refresh" onPress={onRetry} variant="outline" fullWidth={false} /> : null}
+      {onRetry ? <Button title="Try again" icon="refresh" onPress={onRetry} variant="outline" fullWidth={false} style={{ alignSelf: "center" }} /> : null}
     </View>
   );
 }

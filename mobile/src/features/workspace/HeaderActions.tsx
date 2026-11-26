@@ -20,7 +20,7 @@ export function HeaderActions() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={goSparks === null ? "GoSparks balance unavailable" : `${formatCount(goSparks)} GoSparks available`}
-          onPress={() => router.navigate(moreRoute)}
+          onPress={() => router.push("/freelancer/gosparks")}
           style={[styles.sparks, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }]}
         >
           <Icon name="sparks" size={14} color={colors.accent} />

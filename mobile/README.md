@@ -188,6 +188,16 @@ does not permit. The database still enforces every rule on every request.
 - Replace a tab's `PlaceholderScreen` in place; keep the route file name,
   title and icon. Nested screens go in a folder with its own `_layout.tsx`
   (stack) under the role folder, e.g. `src/app/freelancer/jobs/[slug].tsx`.
+  - A tab that becomes a folder (list → detail) sets `headerShown: false` in
+    its `TabDefinition` and renders `<TabStackHeader>` itself; its layout
+    exports `unstable_settings = { anchor: "index" }`.
+  - Folders without a tab button are passed to `RoleTabs` as `hidden` (they
+    stay linkable; never use `href: null`, which drops the route from linking
+    and sends `router.push` to +not-found).
+  - Push a detail from another tab with `router.push(href, { withAnchor: true })`
+    so Back returns to that folder's list.
+  - Freelancer screens live in `src/features/freelancer/` (pure rules with web
+    parity tests in `jobs.ts`, `contracts.ts`, `money.ts`; screens in `screens/`).
 
 **Quality gate (run before every commit)**
 

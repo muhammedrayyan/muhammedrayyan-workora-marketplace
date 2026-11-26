@@ -1,9 +1,9 @@
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useSignOut } from "@/features/auth/useSignOut";
 import { profileReviewState } from "@/features/profile/review";
-import { canPurchaseDigitalCredits } from "@/lib/platform";
 import { openWebsite } from "@/lib/website";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Avatar, CountBadge, ListRow, Screen, StatusChip, Text } from "@/ui";
@@ -17,6 +17,7 @@ export function MoreScreen() {
   const { role, unread, goSparks } = useWorkspace();
   const { signOut, signingOut } = useSignOut();
   const { colors, radius } = useTheme();
+  const router = useRouter();
   const review = profileReviewState(profile);
 
   return (
@@ -42,13 +43,18 @@ export function MoreScreen() {
         />
         <ListRow icon="person" title="Profile" subtitle="View and edit on the website for now" onPress={() => void openWebsite("/app/profile/edit")} />
         {role === "freelancer" ? (
-          <ListRow
-            icon="sparks"
-            title="GoSparks"
-            subtitle={goSparks === null ? "Balance unavailable" : `${formatCount(goSparks)} available`}
-            // iOS: balance only — buying GoSparks is not offered in the iOS app.
-            onPress={canPurchaseDigitalCredits() ? () => void openWebsite("/app/gosparks") : undefined}
-          />
+          <>
+            <ListRow
+              icon="sparks"
+              title="GoSparks"
+              subtitle={goSparks === null ? "Balance unavailable" : `${formatCount(goSparks)} available`}
+              // The wallet screen hides buying on iOS (canPurchaseDigitalCredits()).
+              onPress={() => router.push("/freelancer/gosparks")}
+            />
+            <ListRow icon="contract" title="Contracts" subtitle="Milestones, deliverables and activity" onPress={() => router.push("/freelancer/contracts")} />
+            <ListRow icon="mail" title="Invitations" subtitle="Jobs clients invited you to" onPress={() => router.push("/freelancer/invitations")} />
+            <ListRow icon="payments" title="Earnings & transactions" subtitle="Released payments and statements" onPress={() => router.push("/freelancer/earnings")} />
+          </>
         ) : null}
         <ListRow icon="settings" title="Settings" subtitle="Account, security and notifications" onPress={() => void openWebsite("/app/settings")} />
         <ListRow icon="info" title="Help Centre" onPress={() => void openWebsite("/help")} />

@@ -1,3 +1,3 @@
-import { HomeScreen } from "@/features/workspace/HomeScreen";
+import { FreelancerHomeScreen } from "@/features/freelancer/screens/FreelancerHomeScreen";
 
-export default HomeScreen;
+export default FreelancerHomeScreen;
