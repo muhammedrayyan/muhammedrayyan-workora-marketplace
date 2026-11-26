@@ -73,10 +73,10 @@ test("member-live modules carry the member-live cache key", async () => {
     text("../public/goworkora/index.html"),
     text("../public/goworkora/pages/account-pages.js"),
   ]);
-  assert.ok(main.includes("./shared/member-live.js?v=member-live-20261126b"));
+  assert.ok(main.includes("./shared/member-live.js?v=member-live-20261127"));
   assert.ok(main.includes("./pages/account-pages.js?v=member-live-20261126b"));
   // main.js was also changed by other merges, so it carries a combined key.
-  assert.match(index, /main\.js\?v=[a-z0-9-]+-20261126/);
+  assert.match(index, /main\.js\?v=[a-z0-9-]+-\d{8}/);
   assert.ok(index.includes("account-pages.css?v=member-live-20261126b"));
   assert.ok(pages.includes("./support-requests.js?v=member-live-20261126b"));
 });
@@ -123,4 +123,24 @@ test("N-7: account requests re-verify in place instead of asking to sign out", a
   assert.match(pages, /supabase\.auth\.signInWithOtp\(\{ email, options: \{ shouldCreateUser: false \} \}\)/);
   assert.match(pages, /supabase\.auth\.verifyOtp\(\{ email, token, type: "email" \}\)/);
   assert.match(pages, /if \(outcome === "needs_verification"\) openReverify\(requestType, reason\);/);
+});
+
+test("F-1: marketplace activity refreshes the job, proposal and contract pages", async () => {
+  const live = await import("../public/goworkora/shared/member-live.js");
+  for (const type of ["proposal_submitted", "proposal_shortlisted", "proposal_interview_scheduled", "proposal_offer_received", "proposal_rejected", "new_invitation"]) {
+    assert.equal(live.memberUpdateScope(type), "hiring", type);
+  }
+  for (const type of ["contract_created", "milestone_created", "milestone_funded", "review_submitted", "dispute_update"]) {
+    assert.equal(live.memberUpdateScope(type), "contracts", type);
+  }
+  assert.equal(live.memberUpdateScope("company_invitation"), "company", "company invites stay with the company page");
+  const hiring = new Set(["hiring"]), contracts = new Set(["contracts"]);
+  assert.equal(live.memberRouteAffected("/app/jobs/wharf-signage-1/proposals", hiring), true, "client sees new proposals");
+  assert.equal(live.memberRouteAffected("/app/proposals/p1", hiring), true, "freelancer sees shortlist, interview, offer");
+  assert.equal(live.memberRouteAffected("/app/invitations", hiring), true);
+  assert.equal(live.memberRouteAffected("/app/freelancer", hiring), true);
+  assert.equal(live.memberRouteAffected("/app/jobs/new", hiring), false, "the job editor is never redrawn");
+  assert.equal(live.memberRouteAffected("/app/jobs/wharf-signage-1/edit", hiring), false);
+  assert.equal(live.memberRouteAffected("/app/contracts/c1", contracts), true);
+  assert.equal(live.memberRouteAffected("/app/messages", contracts), false, "messages have their own live thread");
 });

@@ -871,7 +871,12 @@ export function bindAdminControl({ route, view, supabase, onNavigate, onReload, 
     const currency = String(form.get('currency') || '').trim().toUpperCase();
     if (creditType !== 'application' && !/^[A-Z]{3}$/.test(currency)) return onError('Enter a three-letter currency for monetary credits.');
     const expires = String(form.get('expires_at') || '').trim();
-    const reason = await askReason('Issue credit', `${creditType === 'application' ? goSparksLabel(amount) : `${amount} ${currency}`} to ${form.get('user_id')}`, 'Issue credit'); if (!reason) return;
+    const userId = String(form.get('user_id') || '').trim();
+    const lookup = await supabase.rpc('admin_reference_labels', { p_user_ids: [userId], p_contract_ids: [], p_job_ids: [], p_milestone_ids: [] });
+    const label = lookup.error ? null : referenceLabel('user_id', userId, lookup.data);
+    const member = label && (label.secondary && label.secondary !== label.text ? `${label.text} (${label.secondary})` : label.text);
+    if (!member) return onError('No member account has that user ID. Copy it from the member’s profile in People.');
+    const reason = await askReason('Issue credit', `${creditType === 'application' ? goSparksLabel(amount) : `${amount} ${currency}`} to ${member}`, 'Issue credit'); if (!reason) return;
     void onHighRisk(async () => {
       const response = resultData(await supabase.rpc('admin_issue_credit', {
         p_user_id: form.get('user_id'),

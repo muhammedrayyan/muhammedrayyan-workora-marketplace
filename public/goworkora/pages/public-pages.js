@@ -25,7 +25,7 @@ import {
   talentRequestPath,
   talentRequestRpcArgs,
   validateTalentRequest,
-} from "../shared/founding-beta.js?v=founding-beta-20261125";
+} from "../shared/founding-beta.js?v=prodready-20261127";
 import { MARKETPLACE_CATEGORIES } from "../shared/categories.js";
 
 const ENQUIRIES = [

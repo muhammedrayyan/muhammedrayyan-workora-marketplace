@@ -7,7 +7,7 @@
 // history (20261125110000_founding_beta.sql). Hiding a button is only a
 // convenience.
 import { adminCanonicalPath, compactAdminValue } from './workflow.js';
-import { TALENT_REQUEST_BUDGETS, TALENT_REQUEST_TIMEFRAMES } from '../../shared/founding-beta.js?v=founding-beta-20261125';
+import { TALENT_REQUEST_BUDGETS, TALENT_REQUEST_TIMEFRAMES } from '../../shared/founding-beta.js?v=prodready-20261127';
 
 export const FOUNDING_SECTIONS = new Set(['talent-requests', 'beta-invites']);
 const PAGE_SIZE = 30;

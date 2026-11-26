@@ -33,7 +33,7 @@ import { rejectProposalDialog } from './reject-dialog.js?v=jobs-fixes-20261126';
 import { featureBrandButton } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
-import { FOUNDING_FEW_RESULTS, foundingCategory, foundingNoteMarkup, foundingStateMarkup } from '../../shared/founding-beta.js?v=founding-beta-20261125';
+import { FOUNDING_FEW_RESULTS, foundingCategory, foundingNoteMarkup, foundingStateMarkup } from '../../shared/founding-beta.js?v=prodready-20261127';
 
 let root=null;
 let notificationRows=[];
@@ -612,7 +612,9 @@ async function renderProposalManager(context){
   try{access=await loadClientCompanyAccess(supabase,user.id)}catch(error){return shell(role,user,pageState('Proposals unavailable',safeMarketplaceError(error),'#jobs/manage','My jobs'),onHome,onSignOut)}
   if(!access.canManageJobs)return shell(role,user,pageState('Hiring manager access required','Recruiters can source and invite talent, while proposal decisions remain with owners, administrators and hiring managers.','#jobs/manage','Return to jobs'),onHome,onSignOut);
   const {data:job,error:jobError}=await supabase.from('jobs').select('*').eq(jobKeyColumn(slug),slug).maybeSingle();
-  if(jobError||!job)return shell(role,user,pageState('Job unavailable',safeMarketplaceError(jobError||'Job not found'),'#jobs/manage','My jobs'),onHome,onSignOut);
+  if(jobError)return shell(role,user,pageState('Job unavailable',safeMarketplaceError(jobError),'#jobs/manage','My jobs'),onHome,onSignOut);
+  const manageable=job?(await supabase.rpc('can_manage_job',{p_job_id:job.id})).data===true:false;
+  if(!manageable)return shell(role,user,pageState('Job unavailable','This job isn\'t available to your account. It may have been removed, or it belongs to another company.','#jobs/manage','My jobs'),onHome,onSignOut);
   const {data:proposals,error}=await supabase.from('proposals').select('*').eq('job_id',job.id).neq('status','draft').order('submitted_at',{ascending:false});
   if(error)return shell(role,user,pageState('Proposals unavailable',safeMarketplaceError(error)),onHome,onSignOut);
   const ids=[...new Set((proposals||[]).map(item=>item.freelancer_user_id))];

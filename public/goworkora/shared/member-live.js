@@ -4,7 +4,9 @@
 // realtime and re-broadcasts each one (NOTIFICATION_RECEIVED_EVENT). When one
 // of them announces an admin decision, the page that shows that state is
 // refreshed: profile review (dashboard banner, sidebar badge), company
-// verification, support replies and account requests. Anything the member is
+// verification, support replies and account requests. Marketplace activity
+// (proposals, interviews, offers, invitations, contracts and milestones)
+// refreshes the job, proposal, invitation and contract pages the same way. Anything the member is
 // typing is never thrown away: if a field on the page has unsaved edits, a
 // small "Updated" notice offers the refresh instead.
 
@@ -24,6 +26,9 @@ export function memberUpdateScope(type) {
   if (value.startsWith("company_verification_") || value.startsWith("company_")) return "company";
   if (value.startsWith("support_request_")) return "support";
   if (value.startsWith("account_request_")) return "account";
+  // Marketplace activity from the other side of a hire.
+  if (value.startsWith("proposal_") || value === "new_invitation" || value.startsWith("invitation_")) return "hiring";
+  if (value.startsWith("contract_") || value.startsWith("milestone_") || value === "review_submitted" || value === "dispute_update") return "contracts";
   // Admin credits and reversals (credit_added, credit_adjusted) and purchases.
   if (!value.startsWith("admin_") && (value.startsWith("credit_") || value.includes("gospark"))) return "gosparks";
   return null;
@@ -38,6 +43,10 @@ export function memberRouteAffected(path, scopes) {
   if (has("support") && route === "/app/support") return true;
   if (has("account") && (route.startsWith("/app/settings") || route === "/app/restricted")) return true;
   if (has("gosparks") && route === "/app/gosparks") return true;
+  const dashboard = /^\/app\/(client|freelancer)$/.test(route);
+  if (has("hiring") && (dashboard || route === "/app/invitations" || route.startsWith("/app/proposals")
+    || (route.startsWith("/app/jobs") && !/\/(new|edit)$/.test(route)))) return true;
+  if (has("contracts") && (dashboard || route.startsWith("/app/contracts"))) return true;
   return false;
 }
 

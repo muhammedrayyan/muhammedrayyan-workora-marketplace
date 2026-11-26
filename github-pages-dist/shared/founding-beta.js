@@ -177,6 +177,6 @@ export function inviteBannerMarkup(invite) {
     const as = invite.role === 'client' ? 'a client' : invite.role === 'freelancer' ? 'a freelancer' : '';
     return `<div class="role-summary founding-invite-banner" role="status"><span>You’ve been invited to GoWorkora’s founding beta</span><small>${as ? `Your invitation is for ${as} account. ` : ''}Your profile is still reviewed before it goes live.</small></div>`;
   }
-  const reason = invite.status === 'expired' ? 'This invite link has expired' : invite.status === 'used_up' ? 'This invite link has already been used' : 'We couldn’t find that invite code';
+  const reason = invite.status === 'expired' ? 'This invite link has expired' : invite.status === 'used_up' ? 'This invite link has already been used' : 'This invite link isn’t active';
   return `<div class="role-summary founding-invite-banner is-muted" role="status"><span>${reason}</span><small>Sign-up is open, so you can still create your account.</small></div>`;
 }
