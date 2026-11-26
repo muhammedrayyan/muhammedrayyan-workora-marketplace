@@ -362,4 +362,9 @@ describe("payment rules", () => {
     for (const url of ["https://checkout.stripe.com/c/pay/x", "http://checkout.stripe.com/x", "https://evil.example.com", "https://user:pw@checkout.stripe.com/x", "https://express.stripe.com/a", 42])
       expect(payments.safeStripeNavigationUrl(url)).toBe(webSecurity.safeStripeNavigationUrl(url));
   });
+  it("explains an unavailable checkout instead of the generic failure", () => {
+    expect(payments.paymentActionError({ name: "FunctionsHttpError", message: "Edge Function returned a non-2xx status code" })).toBe(payments.PAYMENT_SERVICE_UNAVAILABLE);
+    expect(payments.paymentActionError({ name: "FunctionsHttpError", message: "permission denied" })).toBe("Your account cannot perform this payment action.");
+    expect(payments.paymentActionError({ message: "odd" })).toBe("The payment action could not be completed. Please try again.");
+  });
 });

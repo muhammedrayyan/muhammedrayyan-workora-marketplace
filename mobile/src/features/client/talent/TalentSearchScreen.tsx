@@ -216,6 +216,7 @@ export function TalentSearchScreen() {
           icon="filter"
           variant="outline"
           fullWidth={false}
+          style={{ alignSelf: "flex-end" }}
           onPress={() => {
             setDraft(filters);
             setFiltersOpen(true);

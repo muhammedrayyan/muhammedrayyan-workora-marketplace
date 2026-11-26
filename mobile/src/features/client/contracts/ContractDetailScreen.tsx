@@ -24,7 +24,7 @@ import { fromLocalDateTimeInput, toLocalDateTimeInput } from "@/features/client/
 import { ANCHOR, clientRoutes, openConversation } from "@/features/client/navigation";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useTheme } from "@/theme/ThemeProvider";
-import { Button, Card, EmptyState, LoadingState, Screen, StatusChip, Text, TextField, useConfirm } from "@/ui";
+import { Button, Card, EmptyState, LoadingState, Screen, StatusChip, Text, TextField, useConfirm, useToast } from "@/ui";
 import { formatDate, formatDateTime, formatMoney } from "@/utils/format";
 
 import { contractValue } from "./ContractsListScreen";
@@ -103,6 +103,7 @@ function Workspace({
 }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const toast = useToast();
   const { colors, radius } = useTheme();
   const { contract, info, milestones, deliverables, events } = data;
   const [alert, setAlert] = useState<{ tone: "success" | "error"; message: string } | null>(null);
@@ -128,6 +129,7 @@ function Workspace({
       await action();
       await onChanged();
       setAlert({ tone: "success", message: success });
+      toast.show(success);
       return true;
     } catch (error) {
       setAlert({ tone: "error", message: errorMessage(error) });

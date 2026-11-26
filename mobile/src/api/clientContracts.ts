@@ -11,8 +11,8 @@ import {
   clearPaymentIdempotencyKey,
   isStripeTestMode,
   paymentCopy,
+  paymentActionError,
   paymentIdempotencyKey,
-  safePaymentError,
   safeStripeNavigationUrl,
   type PaymentCopy,
 } from "@/features/client/payments/paymentRules";
@@ -145,7 +145,7 @@ export type PaymentResult = { kind: "checkout"; url: string } | { kind: "done" }
 export async function invokeMilestonePayment(action: PaymentAction, milestoneId: string): Promise<PaymentResult> {
   const name = action === "fund" ? "stripe-fund-milestone" : action === "release" ? "stripe-release-milestone" : "stripe-refund-milestone";
   const result = await supabase.functions.invoke(name, { body: { milestoneId, idempotencyKey: paymentIdempotencyKey(action, milestoneId, randomUUID) } });
-  if (result.error) throw mappedError(result.error, safePaymentError);
+  if (result.error) throw mappedError(result.error, paymentActionError);
   const data = (result.data ?? {}) as { checkoutUrl?: unknown };
   const checkoutUrl = safeStripeNavigationUrl(data.checkoutUrl);
   if (checkoutUrl) return { kind: "checkout", url: checkoutUrl };

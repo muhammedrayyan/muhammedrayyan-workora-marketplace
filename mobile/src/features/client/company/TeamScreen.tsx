@@ -19,7 +19,7 @@ import { errorMessage } from "@/api/errors";
 import { Notice, SectionTitle, SelectField } from "@/features/client/components/fields";
 import { ANCHOR, clientRoutes } from "@/features/client/navigation";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
-import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusChip, Text, TextField, useConfirm } from "@/ui";
+import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, StatusChip, Text, TextField, useConfirm, useToast } from "@/ui";
 import { formatDate } from "@/utils/format";
 
 import { COMPANY_COPY, COMPANY_ROLE_LABELS, INVITATION_STATUS_LABELS, MEMBER_ROLE_OPTIONS, MEMBER_STATUS_LABELS, inviteRoleOptions } from "./companyRules";
@@ -29,6 +29,7 @@ export function TeamScreen() {
   const { userId } = useWorkspace();
   const router = useRouter();
   const confirm = useConfirm();
+  const toast = useToast();
   const queryClient = useQueryClient();
   const context = useQuery({ queryKey: companyKeys.profile(userId), queryFn: () => loadCompanyContext(userId) });
   const companyId = context.data?.company?.id ?? "";
@@ -50,6 +51,7 @@ export function TeamScreen() {
       await Promise.all([members.refetch(), invitations.refetch(), mine.refetch()]);
       void queryClient.invalidateQueries({ queryKey: ["company", userId] });
       setAlert({ tone: "success", message: success });
+      toast.show(success);
       return true;
     } catch (error) {
       setAlert({ tone: "error", message: errorMessage(error) });

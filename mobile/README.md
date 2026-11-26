@@ -198,6 +198,17 @@ does not permit. The database still enforces every rule on every request.
     so Back returns to that folder's list.
   - Freelancer screens live in `src/features/freelancer/` (pure rules with web
     parity tests in `jobs.ts`, `contracts.ts`, `money.ts`; screens in `screens/`).
+  - Client screens live in `src/features/client/` (pure rules with web parity
+    tests in `rules.test.ts`: `access.ts` company roles, `jobs/jobRules.ts`,
+    `talent/talentRules.ts`, `contracts/contractRules.ts` (milestone budget
+    guard), `payments/paymentRules.ts`, `report.ts`). Routes: `client/jobs/`
+    (My jobs, new/edit, proposals), `client/talent/` (search, profile) and the
+    hidden `client/manage/` stack (contracts, payments, company + members).
+    Data calls are in `src/api/{clientJobs,talent,company,clientContracts,payments}.ts`.
+  - Dates are picked with `@react-native-community/datetimepicker` and kept as
+    a local `YYYY-MM-DDTHH:mm` string (web `toLocalDateTimeInput`) until saved,
+    so the time the member picks is the time stored. Logos use
+    `expo-image-picker` (photo library only; no camera permission).
 
 **Quality gate (run before every commit)**
 

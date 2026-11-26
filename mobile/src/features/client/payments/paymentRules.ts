@@ -163,11 +163,21 @@ export function clearPaymentIdempotencyKey(action: string, resourceId: string) {
   keys.delete(`${action}:${resourceId}`);
 }
 
-/** Function failures that mean Stripe is not set up in this environment (local stack). */
-export function isPaymentServiceUnavailable(error: unknown): boolean {
-  const message = String((error as { message?: unknown })?.message ?? error ?? "");
+export const PAYMENT_SERVICE_UNAVAILABLE =
+  "Secure checkout by Stripe isn’t available right now. Try again later, or fund and release this milestone on the GoWorkora website.";
+
+/**
+ * The app's wording for a failed fund/release call: the website's
+ * safePaymentError, except that an edge-function failure it can only describe
+ * with its generic fallback (for example Stripe not configured on a local
+ * stack) says that checkout is unavailable, so the member knows what to do.
+ */
+export function paymentActionError(error: unknown): string {
+  const fallback = "The payment action could not be completed. Please try again.";
+  const mapped = safePaymentError(error, fallback);
   const name = String((error as { name?: unknown })?.name ?? "");
-  return /FunctionsFetchError|FunctionsRelayError|not configured|stripe.*(key|secret)|503|502|404/i.test(`${name} ${message}`);
+  if (mapped === fallback && /^Functions(Http|Relay|Fetch)Error$/.test(name)) return PAYMENT_SERVICE_UNAVAILABLE;
+  return mapped;
 }
 
 // Error wording: the shared port in src/api/errors.ts (features/payments/workflow.js safePaymentError).
