@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local-only CommonJS tooling for re-recording the product videos.
     "scripts/video-recording/**",
+    // Native app (Expo) has its own ESLint, TypeScript and test setup in mobile/.
+    "mobile/**",
   ]),
 ]);
 

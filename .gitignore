@@ -31,6 +31,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Native app: the local-demo env and the production template are safe to commit.
+!mobile/.env.development
+!mobile/.env.production.example
 
 # vercel
 .vercel
@@ -49,3 +52,12 @@ next-env.d.ts
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Native app (Expo)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
+mobile/.env*.local
+mobile/.env.production

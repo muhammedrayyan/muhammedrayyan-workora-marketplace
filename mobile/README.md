@@ -1,0 +1,286 @@
+# GoWorkora mobile (iOS + Android)
+
+Native GoWorkora apps for **freelancers and clients**, built with React Native,
+Expo (SDK 58) and TypeScript. The apps talk to the **same Supabase project,
+tables, RPCs, RLS policies, storage, realtime and edge functions as the
+website**, so every rule, approval and permission behaves identically. Nothing
+here uses a service-role key; every request runs as the signed-in member.
+
+Administrators keep using the website. An admin who signs in to the app sees a
+"Use the GoWorkora website for the Control Centre" screen.
+
+## Stack and versions
+
+| Piece | Version |
+|---|---|
+| Expo SDK / expo-router | 58.0.26 / 58.0.32 |
+| React Native / React | 0.88.1 / 19.3.0 |
+| TypeScript | 6.0.3 (strict, `noUncheckedIndexedAccess`) |
+| @supabase/supabase-js | 2.119.2 (+ react-native-url-polyfill 4.0.0) |
+| @tanstack/react-query | 5.108.4 |
+| Session storage | expo-secure-store 58.0.3 (chunked) |
+| Fonts | Geist + Geist Mono via @expo-google-fonts (OFL, bundled) |
+| Icons | expo-symbols (SF Symbols on iOS, Material Symbols on Android) |
+| Tests / lint | jest-expo 58.0.15 + jest 30, eslint-config-expo 58.0.4 |
+
+All dependency versions are pinned exactly in `package.json`. Upgrade with
+`npx expo install --fix` and re-pin.
+
+## Setup
+
+```bash
+cd mobile
+npm install
+npm run check          # typecheck + lint + unit tests
+npm start              # Metro dev server (Expo dev client)
+```
+
+Node 22.13+ is required (same as the website).
+
+### Environment
+
+Expo inlines `EXPO_PUBLIC_*` variables at bundle time.
+
+| File | Used by | Committed |
+|---|---|---|
+| `.env.development` | `expo start`, debug builds — the **local demo stack** (`http://127.0.0.1:57421`) | yes (local public dev key only) |
+| `.env.production.example` | template for release builds (`https://zjkoravrmiieclneepiy.supabase.co`) | yes (placeholder key) |
+| `.env.production`, `.env*.local` | your real values / per-machine overrides | **no** (git-ignored) |
+
+Variables: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+`EXPO_PUBLIC_WEBSITE_URL`. For EAS builds set them as EAS environment variables
+instead of files. A build without them shows a "missing server settings" notice
+instead of crashing.
+
+**Android emulator:** in development builds, a loopback URL (`127.0.0.1` /
+`localhost`) is rewritten to `10.0.2.2` automatically
+(`src/config/env.ts`), so the same `.env.development` works on the emulator and
+the iOS simulator. On a physical phone, put your Mac's LAN IP in
+`.env.development.local`.
+
+The local stack must be running (`supabase start` in the repo root). Demo
+accounts (local only): `demo.freelancer@goworkora.test`,
+`demo.client@goworkora.test`, password `GoWorkoraDemo-2026!`. Codes sent to new
+emails arrive in the local Inbucket/Mailpit inbox.
+
+## Running
+
+### Android emulator
+
+```bash
+export ANDROID_HOME=~/Library/Android/sdk
+export JAVA_HOME=$(ls -d ~/Library/Java/jdk-17*/Contents/Home | head -1)
+$ANDROID_HOME/emulator/emulator -avd GoWorkora_Pixel &
+npm run android          # prebuild + Gradle debug build + install + Metro
+```
+
+`expo run:android` generates `android/` (git-ignored; Continuous Native
+Generation — never edit it by hand, change `app.config.ts` or a config plugin).
+
+### iOS simulator (macOS + Xcode)
+
+```bash
+npm run ios              # prebuild + CocoaPods + Xcode debug build
+```
+
+### Bundle-only check (no device)
+
+```bash
+npm run export:android
+npm run export:ios
+```
+
+## Project structure
+
+```
+mobile/
+  app.config.ts            app name, ids (com.goworkora.app), scheme, icons, splash, deep links
+  assets/images/           icon, adaptive icon layers, splash, wordmarks (generated)
+  scripts/generate-brand-assets.mjs   regenerates assets from public/goworkora/assets/brand
+  src/
+    app/                   expo-router routes (file-based)
+      _layout.tsx          providers + the post-sign-in gate redirect
+      (auth)/sign-in.tsx   Continue with email / password sign-in
+      (auth)/verify.tsx    6-digit code entry
+      role-choice.tsx      Freelancer or Client + company invitation Join/Decline
+      restricted.tsx       suspended / deactivated / locked / not active / recovery
+      finish-profile.tsx   onboarding placeholder (links to website onboarding)
+      admin-notice.tsx     admins: use the website
+      freelancer/          tabs: Home, Find work, Proposals, Messages, More
+      client/              tabs: Home, Jobs, Talent, Messages, More
+    api/                   typed Supabase calls per domain + errors + query keys
+    config/env.ts          EXPO_PUBLIC_* + emulator host rewrite
+    features/
+      auth/                flow.ts (port of web flow.js), otpSecurity.ts, AuthProvider, useSignOut
+      gate/                gate.ts (pure routing decision), restricted copy
+      profile/             review states + ReviewBanner
+      workspace/           tab shell, header actions, unread badges (realtime), GoSparks
+    lib/                   supabase client, secure storage, query client, platform, website links
+    theme/                 Nocturne tokens (ported from styles/nocturne.css), fonts, ThemeProvider
+    ui/                    shared UI kit (import from "@/ui")
+    utils/format.ts        money, counts, dates, relative time, initials
+```
+
+## How the app decides what to show (the gate)
+
+`src/features/gate/gate.ts` mirrors the website's `loadProfileForUser`,
+`profileHasVerifiedActiveAccess` and `signedInDestination`:
+
+1. No session → sign in.
+2. Session, profile loading → loading screen. Network failure → retry screen.
+3. No profile row and a confirmed email → role choice (`choose_account_role`).
+4. Profile with an untrusted role, or no row without a confirmed email → restricted (profile recovery).
+5. Not `active`, not email-verified (profile or identity), or locked by
+   `my_account_access()` → restricted (suspended / deactivated / locked / not active).
+6. Admin → website notice.
+7. `onboarding_completed = false` → "Finish your profile".
+8. Otherwise → the role's tab navigator.
+
+The root layout redirects whenever the current route's top segment is not the
+one the gate allows, so a member can never stay on a screen their account state
+does not permit. The database still enforces every rule on every request.
+
+## Conventions for feature phases
+
+**Data**
+
+- Add typed functions in `src/api/<domain>.ts` that call **the same RPCs and
+  queries as the website's matching `features/<domain>/workflow.js`**. Never
+  invent a new endpoint or bypass an RPC the web uses; if the web reads a table
+  directly, read the same columns.
+- Use `unwrap()` / `ApiError` so every thrown error carries a member-safe
+  message. Copy any domain-specific rules from the web's `safeMarketplaceError`
+  into `src/api/errors.ts` (keep the order: approval → restriction → domain →
+  permission → network → fallback).
+- Screens use React Query (`useQuery` / `useMutation`) with keys from
+  `src/api/queryKeys.ts` (`[domain, userId, ...params]`). Invalidate those keys
+  after mutations. Refetch on app foreground is automatic.
+- Realtime: subscribe inside a hook, clean up with `supabase.removeChannel`,
+  and invalidate queries rather than patching caches by hand. Unread badges and
+  GoSparks already live in `WorkspaceProvider` — read them with `useWorkspace()`,
+  call `announceUnreadChange()` after marking things read, and use
+  `useInvalidateGoSparks()` after spending GoSparks.
+- Money is stored in minor units: always display with `formatMoney`.
+  Dates with `formatDate` / `formatDateTime` / `formatRelative`.
+
+**Wording and rules**
+
+- Member-facing copy that exists on the website must be identical (port it,
+  and when a web helper is pure, add a parity test that imports the web file
+  — see `src/features/auth/flow.test.ts`).
+- **GoSparks purchases are hidden on iOS** (owner decision). Gate every buy
+  button, price list and checkout link with `canPurchaseDigitalCredits()` from
+  `src/lib/platform.ts`. Android keeps the Stripe checkout used by the website.
+- Approval locks come from the database; show `profileApprovalErrorMessage`
+  text as-is and use `profileReviewState` for badges.
+
+**UI**
+
+- Import components from `@/ui` and colours/spacing from `useTheme()`; never
+  hard-code hex values. Dark is the default; light follows the system.
+- Every screen uses `<Screen>` (safe area + optional pull-to-refresh). Tab
+  screens pass `edges={["left", "right"]}` because the tab header handles the
+  top inset.
+- Loading: `LoadingState` or skeletons. Empty: `EmptyState`. Errors:
+  `ErrorState` with `onRetry`. Confirmations: `useConfirm()` (bottom sheet,
+  replaces the web's `confirmDialog`). Feedback: `useToast()`.
+- Add icons to the map in `src/ui/Icon.tsx` (SF Symbol + Material name).
+- Replace a tab's `PlaceholderScreen` in place; keep the route file name,
+  title and icon. Nested screens go in a folder with its own `_layout.tsx`
+  (stack) under the role folder, e.g. `src/app/freelancer/jobs/[slug].tsx`.
+
+**Quality gate (run before every commit)**
+
+```bash
+npm run check                         # tsc --noEmit, expo lint, jest
+npm run export:android && npm run export:ios
+```
+
+Then from the repo root the web gate must still pass (`npm run static:check`,
+`npx eslint .`, `npm run typecheck`, `npm run build`, `node --test tests/*.test.mjs`).
+`mobile/**` is excluded from the root ESLint and TypeScript configs.
+
+## Deep links
+
+- Custom scheme: `goworkora://` (e.g. `goworkora://freelancer/proposals`).
+- Universal links (iOS) for `https://www.goworkora.com/app/*` and
+  `https://goworkora.com/app/*` via `ios.associatedDomains`.
+- App links (Android) via an `autoVerify` intent filter for the same hosts and
+  `/app` path prefix.
+
+Paths map onto routes in a later phase (a `+native-intent.tsx` that translates
+website paths such as `/app/proposals/<id>` to app routes).
+
+**What the website must serve (not changed by this phase):**
+
+1. `https://www.goworkora.com/.well-known/apple-app-site-association`
+   (and on `goworkora.com`), served as `application/json`, no redirect:
+
+   ```json
+   {
+     "applinks": {
+       "details": [
+         { "appIDs": ["<APPLE_TEAM_ID>.com.goworkora.app"], "components": [{ "/": "/app/*" }] }
+       ]
+     }
+   }
+   ```
+
+2. `https://www.goworkora.com/.well-known/assetlinks.json` (and on `goworkora.com`):
+
+   ```json
+   [
+     {
+       "relation": ["delegate_permission/common.handle_all_urls"],
+       "target": {
+         "namespace": "android_app",
+         "package_name": "com.goworkora.app",
+         "sha256_cert_fingerprints": ["<PLAY_APP_SIGNING_SHA256>"]
+       }
+     }
+   ]
+   ```
+
+   Use the **Play App Signing** certificate fingerprint from Play Console
+   (plus the upload key's, if you test release builds outside Play).
+
+GitHub Pages serves `.well-known/` only if the folder is published (it is
+ignored by Jekyll unless `.nojekyll` exists or the path is listed in
+`include:`). Check this when adding the files.
+
+## Supabase Auth settings for the app
+
+No redirect URLs are needed for email-code sign-in (codes are typed in). If a
+later phase adds magic links or OAuth, add `goworkora://**` to Auth → URL
+Configuration → Redirect URLs.
+
+## Release notes (outline)
+
+Accounts needed:
+
+- **Apple Developer Program** (organisation, USD 99/year) — App Store Connect app
+  record for `com.goworkora.app`, Team ID for the AASA file.
+- **Google Play Console** (one-time USD 25, organisation account, D-U-N-S
+  number) — app for `com.goworkora.app`, Play App Signing.
+- **Expo account** (free tier is enough to start) for EAS Build/Submit; set
+  `EXPO_OWNER` and run `eas init` to add the EAS project id.
+
+Build and submit with EAS:
+
+```bash
+npm i -g eas-cli
+eas login
+eas init                                  # adds extra.eas.projectId
+eas build:configure                       # creates eas.json (development / preview / production profiles)
+eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https://zjkoravrmiieclneepiy.supabase.co
+eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value <publishable key>
+eas build --platform all --profile production
+eas submit --platform ios                 # App Store Connect / TestFlight
+eas submit --platform android             # Play internal testing track first
+```
+
+Store review checklist (summary): privacy policy URL
+(`/privacy`), account deletion path (Apple requires in-app initiation — link to
+the website's account deletion in Settings for now), App Privacy / Data safety
+forms (email, name, profile content, messages, payments via Stripe on Android),
+demo reviewer account, and no GoSparks purchase UI on iOS.
