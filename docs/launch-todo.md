@@ -26,6 +26,12 @@ Status as of 2026-11-25. Tick items off as they are done.
 - [ ] **A10. Approve production release** of the work on the local preview (workspace shell, roles & access, view-as, financials).
 - [ ] **A12. Password sign-in settings** — Supabase Dashboard → Authentication → Sign In / Providers → Email: Confirm email ON, Secure password change ON, Minimum password length 10, Prevent leaked passwords ON (Pro plan). Must be done before password sign-in goes live (see `docs/password-sign-in.md`).
 - [ ] **A14. Production function secret** — confirm `WORKORA_PUBLIC_ACTION_SALT` (32+ random characters) is set for the `public-page-actions` edge function; without it the Contact form fails.
+- [ ] **A15. Mobile apps (iOS + Android)** — the apps in `mobile/` are built and Android-tested (see `mobile/README.md`). To test iPhone and publish:
+  - Install Xcode from the Mac App Store (needed to build and test the iPhone app).
+  - Apple Developer Program (US$99/year) and Google Play Console (US$25 one-off); an Expo account for EAS builds.
+  - Push notifications: Firebase project (`google-services.json` + FCM V1 key) and an Apple APNs key, added via `eas credentials`.
+  - Store listings: screenshots, description, privacy labels, and a support URL.
+  - App links: the website must serve `/.well-known/apple-app-site-association` (needs Apple Team ID) and `/.well-known/assetlinks.json` (needs Play signing SHA-256).
 - [ ] **A13. Decisions from this round** (defaults are in place; tell Claude to change any):
   - [ ] Clients can refund a funded milestone in full until release, even after work is submitted. Keep, or block once work is submitted?
   - [ ] Dispute outcomes: admins can only refund in full; there is no split payout. OK for beta?
@@ -50,6 +56,7 @@ Status as of 2026-11-25. Tick items off as they are done.
 - [x] **B8. Password sign-in** (optional, after code sign-up) with takeover protections. See `docs/password-sign-in.md`.
 - [x] **B9. End-to-end QA** of freelancer, client and admin workflows: three rounds, all findings fixed except payment-only H-3 (see `docs/qa/2026-11-25-end-to-end.md`).
 - [x] **B10. Live Control Centre**: every admin queue on real data with live updates; new Enquiries, Account requests and member safety reports (see `docs/admin-audit-2026-11-26.md`).
+- [x] **B11. Native apps** — Expo/React Native app for freelancers and clients in `mobile/`, same backend; Android end-to-end QA passed (payments excluded). Release needs the migration `20261127100000_mobile_push_tokens.sql` and redeploying `notification-push-worker`.
 - [ ] **B7. Clean-up (needs your OK to delete)** — remove 16 finished builder worktrees + 4 just-merged ones (all work is on the branch); delete `@test.invalid` accounts and the "Support Lite" test role in the local demo DB; stop the spare launch-test database. Keep the 4190 preview running while you review.
 
 ## C. Together (after A1–A5)
