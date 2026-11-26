@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Keyboard } from "react-native";
 
 import { errorMessage } from "@/api/errors";
 import { submitUserReport } from "@/api/talent";
@@ -25,6 +26,8 @@ function ReportForm({ subject, onClose }: { subject: ReportSubject; onClose: () 
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   async function send() {
+    // Close the keyboard so the outcome (sent, duplicate, validation) is visible in the sheet.
+    Keyboard.dismiss();
     const problem = validateReport({ category, details, evidenceUrl: evidence });
     if (problem) return setStatus({ tone: "error", message: problem });
     setBusy(true);
