@@ -186,6 +186,12 @@ function WizardForm({ initial, mode, onSubmitted, onSaved, onNavigateSupport, fo
     setSaving(false);
     setError(failure);
     setNotice(failure ? "" : message);
+    if (failure) {
+      // Keep the member where they are: the message shows above the button
+      // they just pressed (scrolling to the top would hide it).
+      toast.show(failure, "error");
+      return;
+    }
     if (submitted) {
       await onSubmitted();
       return;
@@ -578,6 +584,8 @@ function NameFields({ ctx }: { ctx: StepContext }) {
         value={ctx.state.shared.firstName}
         maxLength={80}
         autoComplete="given-name"
+        autoCorrect={false}
+        autoCapitalize="words"
         textContentType="givenName"
         onChangeText={(value) => ctx.update((draft) => void (draft.shared.firstName = value))}
       />
@@ -586,6 +594,8 @@ function NameFields({ ctx }: { ctx: StepContext }) {
         value={ctx.state.shared.lastName}
         maxLength={80}
         autoComplete="family-name"
+        autoCorrect={false}
+        autoCapitalize="words"
         textContentType="familyName"
         onChangeText={(value) => ctx.update((draft) => void (draft.shared.lastName = value))}
       />

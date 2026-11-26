@@ -22,6 +22,8 @@ export default function SecuritySettings() {
   const toast = useToast();
   const email = user?.email ?? "";
   const [status, setStatus] = useState<Status | null>(null);
+  // Shown inside the password panel, next to the fields it is about (the screen may be scrolled down).
+  const [passwordStatus, setPasswordStatus] = useState<Status | null>(null);
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [nonce, setNonce] = useState("");
@@ -46,17 +48,17 @@ export default function SecuritySettings() {
 
   async function savePassword() {
     setSaving(true);
-    setStatus({ message: "Saving your password…", tone: "info" });
+    setPasswordStatus({ message: "Saving your password…", tone: "info" });
     const result = await setAccountPassword(supabase.auth, { password, confirm: repeat, email, nonce: codeRequested ? nonce : "" });
     if (!result.ok && result.error.kind === "reauthentication_needed") {
       const sent = await requestReauthenticationCode(supabase.auth);
       setSaving(false);
       if (!sent.ok) {
-        setStatus({ message: sent.error.message, tone: "error" });
+        setPasswordStatus({ message: sent.error.message, tone: "error" });
         return;
       }
       setCodeRequested(true);
-      setStatus({ message: `For your security, enter the 6-digit code we just emailed to ${email || "you"}, then save again.`, tone: "info" });
+      setPasswordStatus({ message: `For your security, enter the 6-digit code we just emailed to ${email || "you"}, then save again.`, tone: "info" });
       setTimeout(() => codeInput.current?.focus(), 50);
       return;
     }
@@ -66,7 +68,7 @@ export default function SecuritySettings() {
         setCodeRequested(false);
         setNonce("");
       }
-      setStatus({ message: result.error.message, tone: "error" });
+      setPasswordStatus({ message: result.error.message, tone: "error" });
       return;
     }
     const message = "Password saved. You can now sign in with your email and this password, or keep using emailed codes.";
@@ -77,7 +79,7 @@ export default function SecuritySettings() {
     // A new password should lock out anyone holding an older session.
     await supabase.auth.signOut({ scope: "others" });
     setSaving(false);
-    setStatus({ message, tone: "success" });
+    setPasswordStatus({ message, tone: "success" });
     toast.show("Password saved");
   }
 
@@ -161,6 +163,7 @@ export default function SecuritySettings() {
             maxLength={6}
           />
         ) : null}
+        {passwordStatus ? <StatusNote message={passwordStatus.message} tone={passwordStatus.tone} /> : null}
         <Button title="Save password" loadingTitle="Saving…" loading={saving} disabled={!password} onPress={() => void savePassword()} />
       </Panel>
 
