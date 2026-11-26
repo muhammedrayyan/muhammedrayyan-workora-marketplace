@@ -104,16 +104,23 @@ mobile/
       (auth)/verify.tsx    6-digit code entry
       role-choice.tsx      Freelancer or Client + company invitation Join/Decline
       restricted.tsx       suspended / deactivated / locked / not active / recovery
-      finish-profile.tsx   onboarding placeholder (links to website onboarding)
+      finish-profile.tsx   native onboarding (freelancer 5 steps / client 4 steps, save & resume)
       admin-notice.tsx     admins: use the website
       freelancer/          tabs: Home, Find work, Proposals, Messages, More
       client/              tabs: Home, Jobs, Talent, Messages, More
+      (shared)/            screens both roles open above their tabs (gate: workspace only):
+                           messages/[id], notifications, profile (view/edit), settings/*, support/*
     api/                   typed Supabase calls per domain + errors + query keys
     config/env.ts          EXPO_PUBLIC_* + emulator host rewrite
     features/
       auth/                flow.ts (port of web flow.js), otpSecurity.ts, AuthProvider, useSignOut
       gate/                gate.ts (pure routing decision), restricted copy
-      profile/             review states + ReviewBanner
+      profile/             onboarding/profile wizard, regions, review states + ReviewBanner
+      messaging/           inbox, conversation, attachments, report sheet, realtime hooks
+      notifications/       notificationRoute(), Expo push registration + tap handling
+      settings/, support/  settings panels, re-verification, support threads
+      live/                member live updates (port of shared/member-live.js)
+      member/              MemberServices: push + live updates for a signed-in workspace
       workspace/           tab shell, header actions, unread badges (realtime), GoSparks
     lib/                   supabase client, secure storage, query client, platform, website links
     theme/                 Nocturne tokens (ported from styles/nocturne.css), fonts, ThemeProvider
@@ -135,6 +142,13 @@ mobile/
 6. Admin → website notice.
 7. `onboarding_completed = false` → "Finish your profile".
 8. Otherwise → the role's tab navigator.
+
+The shared screens live in the `(shared)` route group; `needsRedirect` lets a
+member stay there only while the gate decision is `workspace` (see
+`SHARED_SEGMENT`). The role navigators are singular in the root stack, so
+opening a role route (for example a notification for
+`/freelancer/proposals/<id>`) from a shared screen reuses the mounted
+workspace.
 
 The root layout redirects whenever the current route's top segment is not the
 one the gate allows, so a member can never stay on a screen their account state
@@ -269,6 +283,48 @@ GitHub Pages serves `.well-known/` only if the folder is published (it is
 ignored by Jekyll unless `.nojekyll` exists or the path is listed in
 `include:`). Check this when adding the files.
 
+## Notifications and push
+
+- In-app: `src/app/(shared)/notifications.tsx` (same query, filters and wording
+  as the website). Every link goes through `notificationRoute()` in
+  `src/features/notifications/route.ts`: a native route when a screen exists,
+  otherwise the website path (port of `pathFromLegacyHash`). Adding a native
+  screen is one line in `NATIVE_ROUTES`.
+- Other screens open a thread with `/<role>/messages?conversation=<id>`.
+- Phone push: after sign-in `usePushNotifications` asks for permission, gets an
+  Expo push token and calls `register_mobile_push_token` (table
+  `mobile_push_tokens`, migration `20261127100000_mobile_push_tokens.sql`).
+  Sign-out calls `unregister_mobile_push_token`. A tap opens
+  `notificationRoute(...)`. Settings → Notifications shows this phone's
+  status, a "Push notifications on my phones" switch
+  (`notification_preferences.push_enabled`) and "Send a test notification"
+  (a local notification, works without FCM).
+- Delivery: a trigger on `notifications` queues rows in
+  `notification_mobile_push_queue`; the existing `notification-push-worker`
+  (cron, every minute) drains it through the Expo push API (`mobile.ts`),
+  disabling tokens that return `DeviceNotRegistered`.
+- Development builds without an EAS project id or FCM config show
+  "Push notifications are not set up for this build yet" and keep working.
+
+**Release steps for push (not done yet; needs approval):**
+
+1. Apply `supabase/migrations/20261127100000_mobile_push_tokens.sql` to
+   production (`supabase db push`).
+2. Deploy the worker: `supabase functions deploy notification-push-worker`
+   (keep `verify_jwt = false` as in `config.toml`; the existing cron job calls it).
+3. Optional: `supabase secrets set EXPO_ACCESS_TOKEN=<token>` if Expo
+   "enhanced push security" is on.
+4. `eas init` so `extra.eas.projectId` exists (the token request needs it).
+5. Android: Firebase project + Android app `com.goworkora.app`; add
+   `google-services.json` (`android.googleServicesFile`, or an EAS file
+   variable) and upload the FCM V1 service-account key with
+   `eas credentials` → Android → Push Notifications.
+6. iOS: create an APNs key (.p8) and upload it with `eas credentials` → iOS →
+   Push Notifications (the `aps-environment` entitlement comes from the
+   expo-notifications plugin).
+7. Build with EAS and confirm a real phone appears in `mobile_push_tokens` and
+   receives a notification.
+
 ## Supabase Auth settings for the app
 
 No redirect URLs are needed for email-code sign-in (codes are typed in). If a
@@ -301,7 +357,7 @@ eas submit --platform android             # Play internal testing track first
 ```
 
 Store review checklist (summary): privacy policy URL
-(`/privacy`), account deletion path (Apple requires in-app initiation — link to
-the website's account deletion in Settings for now), App Privacy / Data safety
+(`/privacy`), account deletion path (in-app: Settings → Account → request
+deletion review, with re-verification), App Privacy / Data safety
 forms (email, name, profile content, messages, payments via Stripe on Android),
 demo reviewer account, and no GoSparks purchase UI on iOS.
