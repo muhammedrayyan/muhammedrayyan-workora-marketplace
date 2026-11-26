@@ -4,7 +4,10 @@
 // notifications in realtime and re-broadcasts each row (onNotificationReceived).
 // When one announces an admin decision, the queries that show that state are
 // invalidated so open screens update without pull-to-refresh: profile review,
-// company verification, support replies, account requests and GoSparks.
+// company verification, support replies, account requests and GoSparks — and
+// (app addition, QA N-5) the work itself: jobs, proposals, interviews, offers,
+// contracts, milestones and payments, so a client's proposal list or a
+// freelancer's proposal detail is never stale while it is open.
 //
 // Forms are never wiped: every editing screen seeds its local form state once
 // from the query data and does not reset it when the data refetches, so an
@@ -16,7 +19,13 @@ import { useEffect } from "react";
 import { queryKeys } from "@/api/queryKeys";
 import { onNotificationReceived } from "@/features/workspace/useUnreadCounts";
 
-export type MemberUpdateScope = "profile" | "company" | "support" | "account" | "gosparks";
+export type MemberUpdateScope = "profile" | "company" | "support" | "account" | "gosparks" | "work";
+
+/** Query domains (first key part) that show jobs, proposals, contracts and payments for either role. */
+export const WORK_QUERY_DOMAINS = ["jobs", "proposals", "contracts", "earnings", "dashboard", "client-jobs", "client-contracts", "payments", "talent"] as const;
+
+/** Never refetched by live updates: screens whose form is seeded from the query (job editor). */
+const FORM_QUERY_PARTS = new Set(["editor"]);
 
 const DEBOUNCE_MS = 600;
 
@@ -32,6 +41,24 @@ export function memberUpdateScope(type: unknown): MemberUpdateScope | null {
   return null;
 }
 
+/** App addition: notifications about the marketplace work itself (web pages reload on navigation instead). */
+export function workUpdateScope(type: unknown): "work" | null {
+  const value = String(type || "");
+  if (value.startsWith("admin_")) return null;
+  return /^(proposal_|job_|contract_|milestone_|dispute_|interview_|offer_|review_|talent_request_|new_invitation|invitation_|payment_|payout_)/.test(value)
+    ? "work"
+    : null;
+}
+
+/** True for queries a "work" update refreshes (this member's work domains, never a seeded form). */
+export function isWorkQuery(queryKey: readonly unknown[], userId: string): boolean {
+  return (
+    (WORK_QUERY_DOMAINS as readonly string[]).includes(String(queryKey[0])) &&
+    queryKey[1] === userId &&
+    !queryKey.some((part) => FORM_QUERY_PARTS.has(String(part)))
+  );
+}
+
 /** Query keys to invalidate for a set of scopes (prefix keys cover every query in that domain). */
 export function memberLiveQueryKeys(userId: string, scopes: Iterable<MemberUpdateScope>): QueryKey[] {
   const keys: QueryKey[] = [];
@@ -45,6 +72,8 @@ export function memberLiveQueryKeys(userId: string, scopes: Iterable<MemberUpdat
     } else if (scope === "company") {
       add(queryKeys.company(userId));
       add(queryKeys.profile(userId));
+      // Client company screens (src/api/company.ts companyKeys).
+      add(["company", userId]);
     } else if (scope === "support") {
       add(queryKeys.support(userId));
     } else if (scope === "account") {
@@ -66,7 +95,7 @@ export function useMemberLive(userId: string) {
     let pending = new Set<MemberUpdateScope>();
     let timer: ReturnType<typeof setTimeout> | null = null;
     const unsubscribe = onNotificationReceived((row) => {
-      const scope = memberUpdateScope(row.notification_type);
+      const scope = memberUpdateScope(row.notification_type) ?? workUpdateScope(row.notification_type);
       if (!scope) return;
       // The GoSparks balance holds no member input: refresh it at once.
       if (scope === "gosparks") void queryClient.invalidateQueries({ queryKey: queryKeys.goSparkWallet(userId) });
@@ -76,6 +105,7 @@ export function useMemberLive(userId: string) {
         const scopes = pending;
         pending = new Set();
         for (const queryKey of memberLiveQueryKeys(userId, scopes)) void queryClient.invalidateQueries({ queryKey });
+        if (scopes.has("work")) void queryClient.invalidateQueries({ predicate: (query) => isWorkQuery(query.queryKey, userId) });
       }, DEBOUNCE_MS);
     });
     return () => {

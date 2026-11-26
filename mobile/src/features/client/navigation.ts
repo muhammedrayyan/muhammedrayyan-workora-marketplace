@@ -28,9 +28,11 @@ export const clientRoutes = {
 };
 
 /**
- * Opens a conversation. The Messages tab (shared screens) reads the
- * `conversation` parameter; until it does, this still lands in the inbox.
+ * Opens a conversation on top of the current screen (the shared thread route),
+ * so Back returns to the proposal, profile or contract it was opened from.
+ * Without an id it falls back to the Messages tab.
  */
-export function openConversation(router: { navigate(href: Href): void }, conversationId: string | null) {
-  router.navigate((conversationId ? `/client/messages?conversation=${encodeURIComponent(conversationId)}` : "/client/messages") as Href);
+export function openConversation(router: { navigate(href: Href): void; push(href: Href): void }, conversationId: string | null) {
+  if (conversationId) router.push({ pathname: "/messages/[id]", params: { id: conversationId } } as Href);
+  else router.navigate("/client/messages" as Href);
 }

@@ -412,3 +412,11 @@ export const UNSAVED_JOB = {
 
 /** Jobs error wording: the shared port of safeMarketplaceError in src/api/errors.ts. */
 export const jobsMarketplaceError = safeMarketplaceError;
+
+/** Skills of the job's category first (stable order otherwise), so the first chips shown are the relevant ones. */
+export function prioritiseSkillsByCategory<T extends { category: string | null }>(skills: T[], category: string | null | undefined): T[] {
+  const wanted = String(category || "").trim().toLowerCase();
+  if (!wanted) return skills;
+  const matches = skills.filter((skill) => String(skill.category || "").trim().toLowerCase() === wanted);
+  return matches.length ? [...matches, ...skills.filter((skill) => !matches.includes(skill))] : skills;
+}

@@ -17,6 +17,7 @@ import { openWebsite } from "@/lib/website";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Button, Card, ErrorState, Icon, LoadingState, Screen, StatusChip, Text, TextField, useConfirm, useToast } from "@/ui";
 import { formatDate } from "@/utils/format";
+import { ReportSheet, type ReportSubject } from "@/features/report/ReportSheet";
 
 import { countryName, fileSize, isIsoDate, monthYear } from "../format";
 import {
@@ -84,6 +85,9 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
   const allowedCountries = (job.allowed_countries || []).map(countryName).join(", ");
   const cost = applicationCost(job, page.invited);
   const hasCredits = page.balance === null || page.balance >= cost;
+  // web canReport: signed-in active client/freelancer, not restricted, not their own job.
+  const canReport = ["client", "freelancer"].includes(String(page.profile?.role)) && !page.accountRestricted && job.client_user_id !== userId;
+  const [reporting, setReporting] = useState<ReportSubject | null>(null);
 
   return (
     <Screen edges={["left", "right"]} header={header} keyboard refreshing={refreshing} onRefresh={onRefresh}>
@@ -118,6 +122,16 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
           <Text variant="small" tone="warning">
             Demonstration opportunity — not a genuine paid job.
           </Text>
+        ) : null}
+        {canReport ? (
+          <Button
+            title="Report job"
+            icon="flag"
+            variant="ghost"
+            size="sm"
+            fullWidth={false}
+            onPress={() => setReporting({ type: "job", id: job.id, label: "this job" })}
+          />
         ) : null}
       </View>
 
@@ -185,7 +199,10 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
         </View>
       ) : null}
 
-      <ClientSummaryCard summary={page.clientSummary} />
+      <ClientSummaryCard
+        summary={page.clientSummary}
+        onReport={canReport ? () => setReporting({ type: "job_client", id: job.id, label: "this client" }) : undefined}
+      />
 
       {isFreelancer && !closedReason ? (
         <Card>
@@ -211,11 +228,12 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
       ) : page.accountRestricted ? (
         <Notice tone="warning" title="Proposals are unavailable for your account" body={ACCOUNT_RESTRICTED_MESSAGE} />
       ) : null}
+      <ReportSheet subject={reporting} onClose={() => setReporting(null)} />
     </Screen>
   );
 }
 
-function ClientSummaryCard({ summary }: { summary: JobClientSummary | null }) {
+function ClientSummaryCard({ summary, onReport }: { summary: JobClientSummary | null; onReport?: () => void }) {
   if (!summary)
     return (
       <Card>
@@ -253,6 +271,7 @@ function ClientSummaryCard({ summary }: { summary: JobClientSummary | null }) {
       <Text variant="small" tone="muted">
         Contact and billing details stay private until you work together.
       </Text>
+      {onReport ? <Button title="Report this client" icon="flag" variant="ghost" size="sm" fullWidth={false} onPress={onReport} /> : null}
     </Card>
   );
 }

@@ -33,6 +33,7 @@ import {
   fileSize,
   jobFormFromRow,
   jobPayloadFromForm,
+  prioritiseSkillsByCategory,
   validateJobDraft,
   type JobForm,
   type JobRow,
@@ -143,9 +144,12 @@ function EditorForm({
   const visibleSkills = useMemo(() => {
     const query = skillQuery.trim().toLowerCase();
     const selected = skills.filter((skill) => skillIds.includes(skill.id));
-    const others = skills.filter((skill) => !skillIds.includes(skill.id) && (!query || `${skill.name} ${skill.category ?? ""}`.toLowerCase().includes(query)));
+    const others = prioritiseSkillsByCategory(
+      skills.filter((skill) => !skillIds.includes(skill.id) && (!query || `${skill.name} ${skill.category ?? ""}`.toLowerCase().includes(query))),
+      form.category,
+    );
     return { selected, others: others.slice(0, query ? 40 : 18), more: Math.max(0, others.length - (query ? 40 : 18)) };
-  }, [skills, skillIds, skillQuery]);
+  }, [skills, skillIds, skillQuery, form.category]);
 
   async function pickFiles() {
     const result = await DocumentPicker.getDocumentAsync({
@@ -181,6 +185,18 @@ function EditorForm({
 
   async function submit(publish: boolean) {
     const validation = validateJobDraft(form, { forPublish: publish, skillIds });
+    if (publish && Object.keys(validation).length === 0) {
+      const ok = await confirm({
+        title: "Publish this job?",
+        message:
+          form.visibility === "public"
+            ? "Public jobs appear in Find Work and on freelancer dashboards straight away. You can pause or close the job at any time."
+            : "Invited freelancers can see the job and send proposals straight away. You can pause or close the job at any time.",
+        confirmLabel: "Publish job",
+        cancelLabel: "Keep editing",
+      });
+      if (!ok) return;
+    }
     const messages = Object.values(validation);
     setFieldErrors(validation as Record<string, string>);
     if (messages.length) {

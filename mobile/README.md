@@ -77,6 +77,30 @@ npm run android          # prebuild + Gradle debug build + install + Metro
 `expo run:android` generates `android/` (git-ignored; Continuous Native
 Generation — never edit it by hand, change `app.config.ts` or a config plugin).
 
+**Reusing a built debug APK with Metro on another port.** The app is a plain
+debug build (no `expo-dev-client`), so it always asks for its JavaScript at
+`localhost:8081` (`10.0.2.2:8081` on the emulator). If Metro runs elsewhere
+(`npx expo start --port 8084`), either:
+
+```bash
+# a) forward the device's 8081 to your Metro port
+adb -s emulator-5560 reverse tcp:8081 tcp:8084
+
+# b) or set the dev server host preference once (survives app restarts)
+cat > /tmp/prefs.xml <<'EOF'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><string name="debug_http_host">10.0.2.2:8084</string></map>
+EOF
+adb -s emulator-5560 push /tmp/prefs.xml /data/local/tmp/prefs.xml
+adb -s emulator-5560 shell run-as com.goworkora.app mkdir -p shared_prefs
+adb -s emulator-5560 shell run-as com.goworkora.app cp /data/local/tmp/prefs.xml shared_prefs/com.goworkora.app_preferences.xml
+adb -s emulator-5560 shell am force-stop com.goworkora.app
+```
+
+(`localhost:<port>` also works for b) when combined with `adb reverse
+tcp:<port> tcp:<port>`.) Rebuild the APK only when native modules or
+`app.config.ts` plugins change; JavaScript changes only need Metro.
+
 ### iOS simulator (macOS + Xcode)
 
 ```bash

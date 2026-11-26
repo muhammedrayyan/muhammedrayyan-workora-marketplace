@@ -14,7 +14,14 @@ export function useSignOut() {
 
   const run = useCallback(
     async (scope: "local" | "global" = "local") => {
-      if (scope === "global") {
+      if (scope === "local") {
+        const ok = await confirm({
+          title: "Sign out of GoWorkora?",
+          message: "You can sign back in on this phone with an emailed code or your password.",
+          confirmLabel: "Sign out",
+        });
+        if (!ok) return;
+      } else if (scope === "global") {
         const ok = await confirm({
           title: "Sign out of all devices?",
           message: "You’ll be signed out of GoWorkora on every phone, tablet and browser, including this one.",
