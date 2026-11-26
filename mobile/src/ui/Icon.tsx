@@ -46,6 +46,18 @@ const ICONS = {
   verified: { ios: "checkmark.seal", android: "verified" },
   location: { ios: "mappin.and.ellipse", android: "location_on" },
   payments: { ios: "banknote", android: "payments" },
+  // Client workspace
+  chevronDown: { ios: "chevron.down", android: "expand_more" },
+  add: { ios: "plus", android: "add" },
+  edit: { ios: "pencil", android: "edit" },
+  copy: { ios: "doc.on.doc", android: "content_copy" },
+  heart: { ios: "heart", android: "favorite" },
+  heartFill: { ios: "heart.fill", android: "favorite" },
+  flag: { ios: "flag", android: "flag" },
+  attach: { ios: "paperclip", android: "attach_file" },
+  trash: { ios: "trash", android: "delete" },
+  company: { ios: "building.2", android: "business" },
+  invite: { ios: "person.badge.plus", android: "person_add" },
 } as const;
 
 export type IconName = keyof typeof ICONS;

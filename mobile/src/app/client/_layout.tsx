@@ -8,6 +8,9 @@ const TABS: TabDefinition[] = [
   { name: "more", title: "More", kicker: "Account", icon: "more" },
 ];
 
+/** Contracts, payments and company: a stack opened from Home, with no tab button. */
+const HIDDEN = ["manage"];
+
 export default function ClientLayout() {
-  return <RoleTabs role="client" tabs={TABS} />;
+  return <RoleTabs role="client" tabs={TABS} hidden={HIDDEN} />;
 }

@@ -51,6 +51,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-router",
     "expo-secure-store",
     "expo-font",
+    // Client company logo upload (photo library only; no camera).
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "GoWorkora uses your photo library so you can choose a company logo.",
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+    "@react-native-community/datetimepicker",
     [
       "expo-splash-screen",
       {
