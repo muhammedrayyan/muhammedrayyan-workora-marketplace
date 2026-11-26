@@ -6,7 +6,7 @@
 // routing/site-routes.js).
 //
 // Adding a native screen later is a one-line entry in NATIVE_ROUTES, e.g.
-//   { hash: /^proposals\/([^/?]+)$/, freelancer: (m) => `/freelancer/proposals/${m[1]}` },
+//   { hash: /^contracts\/([^/?]+)$/, client: (m) => `/client/contracts/${m[1]}` },
 
 export type NotificationRole = "client" | "freelancer";
 
@@ -33,11 +33,18 @@ const NATIVE_ROUTES: NativeRoute[] = [
   { hash: /^profile$/, both: "/profile" },
   { hash: /^settings(\/|$)/, both: "/settings" },
   { hash: /^support(\/|$)/, both: (_m, ids) => (ids.support_request_id ? `/support/${ids.support_request_id}` : "/support") },
-  // Freelancer workspace (list screens that exist today; detail screens fall back to the list).
-  { hash: /^proposals(\/|$)/, freelancer: "/freelancer/proposals" },
+  // Freelancer workspace (app/freelancer/**).
+  { hash: /^proposals\/([^/?]+)$/, freelancer: (m) => `/freelancer/proposals/${m[1]}` },
+  // Proposal and contract notifications often link to the list and carry the id in data.
+  { hash: /^proposals$/, freelancer: (_m, ids) => (ids.proposal_id ? `/freelancer/proposals/${ids.proposal_id}` : "/freelancer/proposals") },
   { hash: /^interviews\//, freelancer: "/freelancer/proposals" },
+  { hash: /^contracts\/([^/?]+)$/, freelancer: (m) => `/freelancer/contracts/${m[1]}` },
+  { hash: /^contracts$/, freelancer: (_m, ids) => (ids.contract_id ? `/freelancer/contracts/${ids.contract_id}` : "/freelancer/contracts") },
+  { hash: /^invitations(\/|$)/, freelancer: "/freelancer/invitations" },
+  { hash: /^payments(\/|$)/, freelancer: "/freelancer/earnings" },
+  { hash: /^gosparks(\/|$)/, freelancer: "/freelancer/gosparks" },
   { hash: /^jobs$/, freelancer: "/freelancer/find-work", client: "/client/jobs" },
-  { hash: /^gosparks(\/|$)/, freelancer: "/freelancer/more" },
+  { hash: /^jobs\/(?!manage$|new$)([^/?]+)$/, freelancer: (m) => `/freelancer/find-work/${m[1]}` },
   // Client workspace
   { hash: /^jobs\/manage$/, client: "/client/jobs" },
   { hash: /^jobs\/([^/?]+)\/(proposals|edit|preview)$/, client: "/client/jobs" },

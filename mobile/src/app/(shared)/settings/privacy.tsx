@@ -17,6 +17,7 @@ import { ChoiceField, DetailRows, Panel, StatusNote } from "@/features/settings/
 import { useSeededForm } from "@/features/settings/useSeededForm";
 import { openWebsite } from "@/lib/website";
 import { Button, ErrorState, LoadingState, Screen, Text, useToast } from "@/ui";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 /** Profile discovery and location detail (web: privacySettingsPage). */
 export default function PrivacySettings() {
@@ -43,6 +44,7 @@ export default function PrivacySettings() {
     onError: (cause) => setStatus({ message: errorMessage(cause, "Privacy settings could not be saved."), tone: "error" }),
   });
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isError && !query.data) {
     return (
       <Screen edges={["left", "right", "bottom"]} contentStyle={{ justifyContent: "center" }}>
@@ -60,7 +62,7 @@ export default function PrivacySettings() {
     );
   }
   return (
-    <Screen edges={["left", "right", "bottom"]} refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+    <Screen edges={["left", "right", "bottom"]} refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
       <Stack.Screen options={{ title: "Privacy settings" }} />
       {status ? <StatusNote message={status.message} tone={status.tone} /> : null}
       <Panel kicker="Marketplace visibility" title="Profile discovery">

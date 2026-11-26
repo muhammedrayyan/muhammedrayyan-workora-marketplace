@@ -35,8 +35,25 @@ describe("notificationRoute", () => {
   it("uses the role's tab screens and falls back to the website", () => {
     expect(notificationRoute({ action_url: "#proposals/92b9c351-e878-4fb3-8ef1-31d34f55c854" }, "freelancer")).toEqual({
       kind: "native",
-      href: "/freelancer/proposals",
+      href: "/freelancer/proposals/92b9c351-e878-4fb3-8ef1-31d34f55c854",
     });
+    expect(notificationRoute({ action_url: "#proposals" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/proposals" });
+    expect(notificationRoute({ action_url: "#proposals", data: { proposal_id: "p-1" } }, "freelancer")).toEqual({
+      kind: "native",
+      href: "/freelancer/proposals/p-1",
+    });
+    expect(notificationRoute({ action_url: "#contracts", data: { contract_id: "c-1" } }, "freelancer")).toEqual({
+      kind: "native",
+      href: "/freelancer/contracts/c-1",
+    });
+    expect(notificationRoute({ action_url: "#contracts/c1" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/contracts/c1" });
+    expect(notificationRoute({ action_url: "#invitations" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/invitations" });
+    expect(notificationRoute({ action_url: "#gosparks" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/gosparks" });
+    expect(notificationRoute({ action_url: "#jobs/poster-series-1bbadcb0" }, "freelancer")).toEqual({
+      kind: "native",
+      href: "/freelancer/find-work/poster-series-1bbadcb0",
+    });
+    expect(notificationRoute({ action_url: "#jobs/manage" }, "freelancer")).toEqual({ kind: "website", path: "/app/jobs" });
     expect(notificationRoute({ action_url: "#jobs/timetable-poster-series-6170-1bbadcb0/proposals" }, "client")).toEqual({
       kind: "native",
       href: "/client/jobs",
@@ -46,7 +63,8 @@ describe("notificationRoute", () => {
       kind: "website",
       path: "/app/contracts/8d963f79-4e1e-45a8-9b97-27c94880d21b",
     });
-    expect(notificationRoute({ action_url: "#payments" }, "freelancer")).toEqual({ kind: "website", path: "/app/earnings" });
+    expect(notificationRoute({ action_url: "#payments" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/earnings" });
+    expect(notificationRoute({ action_url: "#payments" }, "client")).toEqual({ kind: "website", path: "/app/payments" });
     expect(notificationRoute({ action_url: "#company/members" }, "client")).toEqual({ kind: "website", path: "/app/company/members" });
   });
 

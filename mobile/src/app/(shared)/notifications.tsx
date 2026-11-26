@@ -25,6 +25,7 @@ import { openWebsite } from "@/lib/website";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Button, EmptyState, ErrorState, Icon, Screen, SkeletonCard, Text, TextField, useToast, type IconName } from "@/ui";
 import { formatRelative } from "@/utils/format";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 type Pages = InfiniteData<NotificationRow[], number>;
 
@@ -70,6 +71,7 @@ export default function NotificationsScreen() {
     staleTime: 10_000,
   });
   const unread = useQuery({ queryKey: queryKeys.unreadCounts(userId), queryFn: getUnreadCounts, enabled: Boolean(userId), staleTime: 5_000 });
+  const pull = usePullRefresh(() => Promise.all([list.refetch(), unread.refetch()]));
 
   // Realtime: new rows arrive through the unread-badge channel.
   useEffect(() => onNotificationReceived(() => void queryClient.invalidateQueries({ queryKey: listKey })), [queryClient, listKey]);
@@ -105,7 +107,7 @@ export default function NotificationsScreen() {
       }
     }
     const target = notificationRoute(item, role);
-    if (target.kind === "native") router.push(target.href as never);
+    if (target.kind === "native") router.push(target.href as never, { withAnchor: true });
     else if (target.kind === "website") void openWebsite(target.path);
   }
 
@@ -188,8 +190,8 @@ export default function NotificationsScreen() {
         contentContainerStyle={{ paddingBottom: 24 }}
         refreshControl={
           <RefreshControl
-            refreshing={list.isRefetching && !list.isFetchingNextPage}
-            onRefresh={() => void Promise.all([list.refetch(), unread.refetch()])}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.accent}
             colors={[colors.accent]}
           />

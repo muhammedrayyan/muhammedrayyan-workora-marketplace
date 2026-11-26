@@ -1,19 +1,38 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Linking } from "react-native";
 
 import { listMyPushDevices } from "@/api/push";
 import { queryKeys } from "@/api/queryKeys";
+import { loadPushEnabled, savePushEnabled } from "@/api/settings";
 import { pushStatusText, registerThisDevice, sendLocalTestNotification, usePushStatus } from "@/features/notifications/push";
 import { Button, StatusChip, Text, useToast } from "@/ui";
 import { formatRelative } from "@/utils/format";
 
-import { Panel } from "./components";
+import { Panel, ToggleRow } from "./components";
 
 /** "Push notifications on this phone" panel on the notification settings screen. */
 export function PushStatusSection({ userId }: { userId: string }) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const status = usePushStatus();
+  const pushKey = [...queryKeys.notificationPreferences(userId), "push-enabled"] as const;
+  const pushEnabled = useQuery({ queryKey: pushKey, queryFn: () => loadPushEnabled(userId), enabled: Boolean(userId) });
+  const [savingPush, setSavingPush] = useState(false);
+
+  async function togglePush(next: boolean) {
+    setSavingPush(true);
+    queryClient.setQueryData(pushKey, next);
+    try {
+      await savePushEnabled(userId, next);
+      toast.show(next ? "Push notifications turned on" : "Push notifications turned off");
+    } catch (cause) {
+      queryClient.setQueryData(pushKey, !next);
+      toast.show(cause instanceof Error ? cause.message : "Notification settings could not be saved.", "error");
+    } finally {
+      setSavingPush(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const devices = useQuery({
     queryKey: queryKeys.pushRegistration(userId),
@@ -66,6 +85,13 @@ export function PushStatusSection({ userId }: { userId: string }) {
           onPress={() => void turnOn()}
         />
       ) : null}
+      <ToggleRow
+        title="Push notifications on my phones"
+        description="New messages, proposals, contracts and account updates. Turning this off stops push on every phone signed in to this account."
+        value={pushEnabled.data !== false}
+        disabled={savingPush || pushEnabled.isPending}
+        onChange={(next) => void togglePush(next)}
+      />
       <Button title="Send a test notification" variant="ghost" size="sm" icon="notifications" fullWidth={false} onPress={() => void sendTest()} />
     </Panel>
   );

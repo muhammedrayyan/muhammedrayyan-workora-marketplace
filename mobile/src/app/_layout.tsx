@@ -106,8 +106,9 @@ function RootNavigator() {
           <Stack.Screen name="restricted" />
           <Stack.Screen name="admin-notice" />
           <Stack.Screen name="finish-profile" />
-          <Stack.Screen name="freelancer" />
-          <Stack.Screen name="client" />
+          {/* Singular: a role route opened from a shared screen reuses the mounted workspace instead of stacking a second one. */}
+          <Stack.Screen name="freelancer" dangerouslySingular />
+          <Stack.Screen name="client" dangerouslySingular />
           <Stack.Screen name="(shared)" options={{ animation: "slide_from_right" }} />
         </Stack>
       )}

@@ -10,6 +10,7 @@ import { Panel, StatusNote, ToggleRow } from "@/features/settings/components";
 import { PushStatusSection } from "@/features/settings/PushStatusSection";
 import { useSeededForm } from "@/features/settings/useSeededForm";
 import { Button, ErrorState, LoadingState, Screen, Text, useToast } from "@/ui";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 /** Email choices (notification_preferences) + this device's push status (web: notificationPage). */
 export default function NotificationSettings() {
@@ -35,8 +36,9 @@ export default function NotificationSettings() {
     onError: (cause) => setStatus({ message: errorMessage(cause, "Notification settings could not be saved."), tone: "error" }),
   });
 
+  const pull = usePullRefresh(query.refetch);
   return (
-    <Screen edges={["left", "right", "bottom"]} refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+    <Screen edges={["left", "right", "bottom"]} refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
       <Stack.Screen options={{ title: "Notification settings" }} />
       <PushStatusSection userId={userId} />
       {query.isError && !query.data ? (

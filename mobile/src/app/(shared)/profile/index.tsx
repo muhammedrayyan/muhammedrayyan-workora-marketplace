@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { ProfileOverview } from "@/features/profile/ProfileOverview";
 import { PROFILE_EDIT_ROUTE } from "@/features/profile/review";
 import { ErrorState, LoadingState, Screen } from "@/ui";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 /** Your own profile (web: /app/profile). Refreshes live when a review decision arrives. */
 export default function MyProfile() {
@@ -16,11 +17,12 @@ export default function MyProfile() {
   const userId = user?.id ?? "";
   const query = useQuery({ queryKey: queryKeys.ownProfile(userId), queryFn: () => loadProfileWizard(userId), enabled: Boolean(userId) });
 
+  const pull = usePullRefresh(() => Promise.all([query.refetch(), refreshProfile()]));
   return (
     <Screen
       edges={["left", "right", "bottom"]}
-      refreshing={query.isRefetching}
-      onRefresh={() => void Promise.all([query.refetch(), refreshProfile()])}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
     >
       <Stack.Screen options={{ title: "Profile" }} />
       {query.data ? (

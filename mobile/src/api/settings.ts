@@ -203,6 +203,22 @@ export async function saveNotificationPreferences(userId: string, role: string, 
   if (error) throw settingsApiError(error, "Notification settings could not be saved.");
 }
 
+/**
+ * notification_preferences.push_enabled (app only; migration 20261127100000):
+ * false stops phone push for every phone on the account. Browser push and
+ * emails are unaffected. Missing column (older database) reads as on.
+ */
+export async function loadPushEnabled(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("notification_preferences").select("push_enabled").eq("user_id", userId).maybeSingle();
+  if (error) return true;
+  return (data as { push_enabled?: boolean } | null)?.push_enabled !== false;
+}
+
+export async function savePushEnabled(userId: string, enabled: boolean): Promise<void> {
+  const { error } = await supabase.from("notification_preferences").upsert({ user_id: userId, push_enabled: enabled }, { onConflict: "user_id" });
+  if (error) throw settingsApiError(error, "Notification settings could not be saved.");
+}
+
 // ---------------------------------------------------------------------------
 // Privacy (profiles)
 

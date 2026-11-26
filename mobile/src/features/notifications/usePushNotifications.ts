@@ -48,7 +48,7 @@ export function usePushNotifications(userId: string) {
           .catch(() => undefined);
       }
       const target = notificationRoute({ action_url: data.action_url, notification_type: data.type, data }, roleRef.current);
-      if (target.kind === "native") router.push(target.href as never);
+      if (target.kind === "native") router.push(target.href as never, { withAnchor: true });
       else if (target.kind === "website") void openWebsite(target.path);
       else router.push("/notifications" as never);
     };

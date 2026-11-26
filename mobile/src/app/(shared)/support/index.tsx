@@ -8,14 +8,16 @@ import { useSupportRequests } from "@/features/support/useSupportRequests";
 import { openWebsite } from "@/lib/website";
 import { Button, Card, EmptyState, ErrorState, ListRow, Screen, SkeletonCard, Text } from "@/ui";
 import { formatDateTime } from "@/utils/format";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 /** Help & support: the member's requests as conversations (web: supportPage). */
 export default function SupportHome() {
   const router = useRouter();
   const requests = useSupportRequests();
   const rows = requests.data ?? [];
+  const pull = usePullRefresh(requests.refetch);
   return (
-    <Screen edges={["left", "right", "bottom"]} refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()}>
+    <Screen edges={["left", "right", "bottom"]} refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
       <Stack.Screen options={{ title: "Account support" }} />
       <View style={{ gap: 8 }}>
         <Button title="New support request" icon="plus" onPress={() => router.push("/support/new")} />

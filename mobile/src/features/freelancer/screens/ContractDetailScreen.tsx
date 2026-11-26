@@ -16,6 +16,7 @@ import {
   type DeliverableFile,
 } from "@/api/contracts";
 import { errorMessage } from "@/api/errors";
+import { startContractConversation } from "@/api/messaging";
 import { queryKeys } from "@/api/queryKeys";
 import { TabStackHeader } from "@/features/workspace/RoleTabs";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
@@ -91,6 +92,18 @@ function Workspace({ data, header, refreshing, onRefresh }: { data: ContractWork
   const progress = contractProgress(milestones);
   const planned = milestones.filter((item) => !["cancelled", "refunded"].includes(item.status)).reduce((sum, item) => sum + Number(item.amount_minor || 0), 0);
   const actions = contractActions(contract, "freelancer");
+
+  const openConversation = async () => {
+    setBusy("message");
+    try {
+      const conversationId = await startContractConversation(contract.id);
+      if (conversationId) router.push({ pathname: "/messages/[id]", params: { id: conversationId } });
+    } catch (error) {
+      toast.show(errorMessage(error), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const changeState = async (next: "paused" | "active") => {
     setBusy(next);
@@ -206,6 +219,8 @@ function Workspace({ data, header, refreshing, onRefresh }: { data: ContractWork
           />
         ) : null}
       </Card>
+
+      <Button title="Open conversation" icon="messages" variant="outline" loading={busy === "message"} onPress={() => void openConversation()} />
 
       {actions.includes("pause") || actions.includes("resume") ? (
         <View style={{ gap: 8 }}>

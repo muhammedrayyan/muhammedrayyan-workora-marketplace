@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { getUnreadCounts } from "@/api/notifications";
 import { queryKeys } from "@/api/queryKeys";
 import type { UnreadCounts } from "@/api/types";
-import { supabase } from "@/lib/supabase";
+import { supabase, uniqueChannelName } from "@/lib/supabase";
 
 // Port of public/goworkora/shared/unread-badges.js. One get_unread_counts()
 // call returns the Messages and Notifications totals. Counts refresh on
@@ -56,7 +56,7 @@ export function useUnreadCounts(userId: string | null): UnreadCounts {
     };
     announce = refresh;
     const channel = supabase
-      .channel(`goworkora-unread-${userId}`)
+      .channel(uniqueChannelName(`goworkora-unread-${userId}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload) => {
         refresh();

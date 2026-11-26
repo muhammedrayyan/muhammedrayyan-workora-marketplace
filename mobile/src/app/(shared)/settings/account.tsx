@@ -20,6 +20,7 @@ import { countryChoices, timezoneChoiceList } from "@/features/settings/regionCh
 import { ReverifyPanel } from "@/features/settings/ReverifyPanel";
 import { useSeededForm } from "@/features/settings/useSeededForm";
 import { Button, ErrorState, LoadingState, Screen, Text, TextField, useConfirm, useToast } from "@/ui";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 type Status = { message: string; tone: "info" | "success" | "error" };
 
@@ -91,6 +92,7 @@ export default function AccountSettings() {
     if (ok) await submitRequest(requestType);
   }
 
+  const pull = usePullRefresh(query.refetch);
   if (query.isError && !query.data) {
     return (
       <Screen edges={["left", "right", "bottom"]} contentStyle={{ justifyContent: "center" }}>
@@ -109,7 +111,7 @@ export default function AccountSettings() {
   }
 
   return (
-    <Screen edges={["left", "right", "bottom"]} keyboard refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+    <Screen edges={["left", "right", "bottom"]} keyboard refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
       <Stack.Screen options={{ title: "Account settings" }} />
       {status ? <StatusNote message={status.message} tone={status.tone} /> : null}
       <Panel kicker="Profile preferences">

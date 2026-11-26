@@ -63,6 +63,13 @@ export async function setConversationFavorite(conversationId: string, favorite: 
   if (error) throw messagingError(error, "That conversation could not be updated.");
 }
 
+/** start_contract_conversation — the contract's thread, created if needed (web: "Open conversation" on a contract). */
+export async function startContractConversation(contractId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("start_contract_conversation", { p_contract_id: contractId });
+  if (error) throw new ApiError(error, "We couldn’t open the conversation. Try again.");
+  return String(data ?? "");
+}
+
 /** Old links can point at a duplicate thread that was merged; returns the thread that now holds its messages. */
 export async function resolveConversationId(conversationId: string): Promise<string> {
   const { data } = await supabase.rpc("resolve_conversation_id", { p_conversation_id: conversationId });

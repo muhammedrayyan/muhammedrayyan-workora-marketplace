@@ -45,3 +45,15 @@ export function bindAuthRefreshToAppState() {
     supabase.auth.stopAutoRefresh();
   };
 }
+
+let channelCounter = 0;
+/**
+ * A realtime topic unique to this subscription. supabase.channel(name) returns
+ * the existing channel when the topic is already open, and adding listeners to
+ * a subscribed channel throws — so two mounted copies of a screen (e.g. the
+ * same conversation opened twice) must never share a name.
+ */
+export function uniqueChannelName(base: string): string {
+  channelCounter += 1;
+  return `${base}-${channelCounter}`;
+}

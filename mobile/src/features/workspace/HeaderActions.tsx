@@ -13,7 +13,6 @@ export function HeaderActions() {
   const { role, unread, goSparks } = useWorkspace();
   const { colors, radius, fonts } = useTheme();
   const router = useRouter();
-  const moreRoute = role === "client" ? "/client/more" : "/freelancer/more";
   return (
     <View style={styles.row}>
       {role === "freelancer" ? (

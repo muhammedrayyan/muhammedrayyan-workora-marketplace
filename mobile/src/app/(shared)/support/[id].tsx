@@ -14,6 +14,7 @@ import { useSupportRequests } from "@/features/support/useSupportRequests";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Button, EmptyState, ErrorState, ListRow, LoadingState, Screen, Text, TextField, useToast } from "@/ui";
 import { formatDateTime } from "@/utils/format";
+import { usePullRefresh } from "@/lib/usePullRefresh";
 
 /** One support request as a conversation (web: <details class="pages-support-request">). */
 export default function SupportRequestThread() {
@@ -48,6 +49,7 @@ export default function SupportRequestThread() {
   });
 
   const title = request?.reference_code ?? "Support request";
+  const pull = usePullRefresh(requests.refetch);
   if (!request) {
     return (
       <Screen edges={["left", "right", "bottom"]} contentStyle={{ justifyContent: "center" }}>
@@ -65,7 +67,7 @@ export default function SupportRequestThread() {
 
   const canReply = canReplyToSupportRequest(request);
   return (
-    <Screen edges={["left", "right", "bottom"]} keyboard refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()}>
+    <Screen edges={["left", "right", "bottom"]} keyboard refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
       <Stack.Screen options={{ title }} />
       <View style={{ gap: 8 }}>
         <SupportStatusChip status={request.status} />

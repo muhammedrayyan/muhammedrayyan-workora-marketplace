@@ -11,7 +11,7 @@ import {
 } from "@/api/messaging";
 import { queryKeys } from "@/api/queryKeys";
 import { announceUnreadChange } from "@/features/workspace/useUnreadCounts";
-import { supabase } from "@/lib/supabase";
+import { supabase, uniqueChannelName } from "@/lib/supabase";
 
 import type { ConversationSummary } from "./workflow";
 
@@ -77,7 +77,7 @@ export function useMessagingRealtime(userId: string, conversationId?: string | n
     if (!userId) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const channel = supabase
-      .channel(`goworkora-messaging-${userId}-${conversationId ?? "inbox"}`)
+      .channel(uniqueChannelName(`goworkora-messaging-${userId}-${conversationId ?? "inbox"}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
         const row = (payload.new ?? {}) as { conversation_id?: string };
         if (timer) clearTimeout(timer);
