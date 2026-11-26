@@ -385,3 +385,27 @@ Store review checklist (summary): privacy policy URL
 deletion review, with re-verification), App Privacy / Data safety
 forms (email, name, profile content, messages, payments via Stripe on Android),
 demo reviewer account, and no GoSparks purchase UI on iOS.
+
+## Running on the iOS simulator (Xcode 27 notes)
+
+Tested on Xcode 27.2 with the iOS 27.2 simulator (iPhone 18 Pro).
+
+- CocoaPods needs a modern Ruby; the macOS system Ruby (2.6) is too old. A user-level portable Ruby works without admin rights:
+  `GEM_HOME=~/Library/Ruby/gems PATH=~/Library/Ruby/portable-ruby/<version>/bin:~/Library/Ruby/gems/bin:$PATH gem install cocoapods`.
+- If `pod install` stalls downloading React Native's prebuilt artifacts, download the Hermes tarball yourself
+  (with `curl -C -` to resume) and set `HERMES_ENGINE_TARBALL_PATH=/path/to/hermes-ios-<version>-hermes-ios-debug.tar.gz`.
+- `npx expo run:ios` may mistake an Xcode 27 simulator for a physical device and ask for signing certificates.
+  Build with Xcode directly instead (ad-hoc signing is required, otherwise SecureStore fails with
+  "A required entitlement is not present" and the app stays on the splash screen):
+
+  ```
+  cd ios
+  xcodebuild -workspace GoWorkora.xcworkspace -scheme GoWorkora -configuration Debug -sdk iphonesimulator \
+    -destination "platform=iOS Simulator,id=<simulator-udid>" -derivedDataPath build \
+    CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+  xcrun simctl install <simulator-udid> build/Build/Products/Debug-iphonesimulator/GoWorkora.app
+  xcrun simctl launch <simulator-udid> com.goworkora.app
+  ```
+
+  Start Metro first (`npx expo start --port 8081`). In Xcode 27 the simulator window is the **DeviceHub** app
+  (`/Applications/Xcode.app/Contents/Applications/DeviceHub.app`).
