@@ -5,7 +5,7 @@
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=legal-pages-20261125';
     import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-shell-20261122';
     import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=workspace-shell-20261122';
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.6/+esm';
+    import { createClient } from './vendor/supabase-js-2.110.6.js';
     import {
       OTP_LENGTH,
       OTP_REQUEST_MESSAGE,

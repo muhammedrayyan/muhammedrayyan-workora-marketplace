@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     "scripts/video-recording/**",
     // Native app (Expo) has its own ESLint, TypeScript and test setup in mobile/.
     "mobile/**",
+    // Third-party bundles served as-is (see docs/production-readiness.md).
+    "public/goworkora/vendor/**",
+    "github-pages-dist/vendor/**",
   ]),
 ]);
 
