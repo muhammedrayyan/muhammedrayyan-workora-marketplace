@@ -56,7 +56,7 @@ export function ConfirmSheet({ options, onClose }: { options: ConfirmOptions | n
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={Boolean(options)} transparent animationType="slide" onRequestClose={() => onClose(false)} statusBarTranslucent>
+    <Modal visible={Boolean(options)} transparent animationType="slide" onRequestClose={() => onClose(false)} statusBarTranslucent navigationBarTranslucent>
       <Pressable accessibilityLabel="Cancel" style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => onClose(false)} />
       <View
         accessibilityViewIsModal
