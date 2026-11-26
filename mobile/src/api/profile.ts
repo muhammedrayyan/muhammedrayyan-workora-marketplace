@@ -180,6 +180,13 @@ async function signedUrl(bucket: string, path: string | null | undefined): Promi
   return data?.signedUrl || null;
 }
 
+/** The signed-in member's profile photo (private bucket, signed for an hour), or null. */
+export async function loadMyAvatarUrl(userId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("profiles").select("avatar_path").eq("id", userId).maybeSingle();
+  if (error) return null;
+  return signedUrl(AVATAR_BUCKET, (data as { avatar_path?: string | null } | null)?.avatar_path);
+}
+
 export function companyLogoUrl(path: string | null | undefined): string | null {
   return path ? supabase.storage.from(COMPANY_LOGO_BUCKET).getPublicUrl(path).data.publicUrl : null;
 }

@@ -3,22 +3,29 @@ import { View } from "react-native";
 
 import { errorMessage } from "@/api/errors";
 import { reverifyWithCode, reverifyWithPassword, sendSignInCode } from "@/api/settings";
-import { Button, Text, TextField } from "@/ui";
+import { Button, Sheet, Text, TextField } from "@/ui";
 
-import { Panel } from "./components";
+import { StatusNote } from "./components";
 
 /**
  * "Confirm it’s you" (web: reverifyMarkup / openReverify, N-7). Deactivation
- * and deletion requests need a recent sign-in; the member re-verifies in place
- * with their password or an emailed sign-in code and stays signed in.
+ * and deletion requests need a recent sign-in; the member re-verifies with
+ * their password or an emailed sign-in code and stays signed in. Shown as a
+ * bottom sheet so it (and its message) is always on screen, wherever the
+ * member had scrolled to.
  */
 export function ReverifyPanel({
+  visible,
+  message,
   requestType,
   email,
   onVerified,
   onCancel,
   onStatus,
 }: {
+  visible: boolean;
+  /** The latest message for this step ("Confirm it’s you…", code sent, wrong password…). */
+  message: { message: string; tone: "info" | "success" | "error" } | null;
   requestType: string;
   email: string;
   onVerified: () => Promise<void>;
@@ -36,6 +43,14 @@ export function ReverifyPanel({
     const timer = setTimeout(() => setResendLocked(false), 60_000);
     return () => clearTimeout(timer);
   }, [resendLocked]);
+
+  // Closing the sheet forgets anything typed in it.
+  function cancel() {
+    setPassword("");
+    setCode("");
+    setCodeSent(false);
+    onCancel();
+  }
 
   async function confirmPassword() {
     setBusy("password");
@@ -78,7 +93,8 @@ export function ReverifyPanel({
   }
 
   return (
-    <Panel title="Confirm it’s you">
+    <Sheet visible={visible} title="Confirm it’s you" kicker="Account security" onClose={() => (busy ? undefined : cancel())}>
+      {message ? <StatusNote message={message.message} tone={message.tone} /> : null}
       <Text tone="secondary">For your security, confirm your identity to submit the {requestType} request. You stay signed in.</Text>
       <TextField
         label="Password"
@@ -123,7 +139,7 @@ export function ReverifyPanel({
           <Button title="Confirm code" loading={busy === "code"} disabled={code.length !== 6 || Boolean(busy)} onPress={() => void confirmCode()} />
         </>
       ) : null}
-      <Button title="Cancel" variant="ghost" disabled={Boolean(busy)} onPress={onCancel} />
-    </Panel>
+      <Button title="Cancel" variant="ghost" disabled={Boolean(busy)} onPress={cancel} />
+    </Sheet>
   );
 }

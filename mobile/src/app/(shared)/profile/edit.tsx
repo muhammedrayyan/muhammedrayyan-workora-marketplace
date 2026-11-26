@@ -18,7 +18,7 @@ export default function EditProfile() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace(home));
 
   async function refreshAll() {
-    await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.ownProfile(userId) }), refreshProfile()]);
+    await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.profileDomain(userId) }), refreshProfile()]);
   }
 
   return (

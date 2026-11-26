@@ -1,5 +1,7 @@
 // Display helpers for public client facts and files (web experience.js countryName / monthYear / fileSize).
 
+import { parseDate } from "@/utils/format";
+
 export function countryName(code: string | null | undefined): string {
   if (!code) return "";
   try {
@@ -13,13 +15,13 @@ export function countryName(code: string | null | undefined): string {
 }
 
 export function monthYear(value: string | null | undefined): string {
-  if (!value) return "";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "";
+  // Date-only values are calendar days (local), see parseDate.
+  const parsed = parseDate(value);
+  if (!parsed) return "";
   try {
-    return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(parsed);
+    return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(parsed);
   } catch {
-    return String(parsed.getUTCFullYear());
+    return String(parsed.getFullYear());
   }
 }
 

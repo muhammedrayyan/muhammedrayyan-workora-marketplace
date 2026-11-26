@@ -17,11 +17,13 @@ import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Avatar, Button, Card, ErrorState, ListRow, Screen, SkeletonCard, StatusChip, Text, type IconName } from "@/ui";
 import { formatDate, formatMoney } from "@/utils/format";
+import { useMyAvatar } from "@/features/profile/useMyAvatar";
 
 /** Client dashboard (web features/client/workspace.js renderClientDashboard, trimmed for a phone). */
 export function ClientHomeScreen() {
   const { profile, refreshProfile } = useAuth();
   const { userId } = useWorkspace();
+  const avatarUrl = useMyAvatar(userId);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, radius } = useTheme();
@@ -56,7 +58,7 @@ export function ClientHomeScreen() {
   return (
     <Screen edges={["left", "right"]} refreshing={refreshing} onRefresh={() => void refresh()}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={profile?.full_name} size={48} />
+        <Avatar name={profile?.full_name} uri={avatarUrl} size={48} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="title">Welcome, {name.split(" ")[0]}</Text>
           <Text tone="secondary" numberOfLines={1}>

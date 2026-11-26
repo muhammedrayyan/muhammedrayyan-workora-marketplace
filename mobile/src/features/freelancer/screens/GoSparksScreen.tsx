@@ -16,7 +16,7 @@ import { Button, Card, ErrorState, LoadingState, Screen, Text, useConfirm, useTo
 import { formatCount, formatDateTime, formatMoney } from "@/utils/format";
 
 import { GOSPARKS_EXPLAINER, GOSPARKS_SPEND_COPY, GOSPARKS_TERMS, GOSPARKS_UNAVAILABLE, ledgerDelta, ledgerEntryTitle, paymentCopy, type GoSparkPack } from "../money";
-import { SectionHeader } from "../ui";
+import { Notice, SectionHeader } from "../ui";
 
 /**
  * GoSparks wallet and ledger (web gosparkPage). Buying is only offered where
@@ -126,11 +126,14 @@ function PackCard({ pack, copy, onDone }: { pack: GoSparkPack; copy: ReturnType<
   const toast = useToast();
   const invalidateGoSparks = useInvalidateGoSparks(userId);
   const [busy, setBusy] = useState(false);
+  // Shown under the pack until the next attempt (a toast vanishes before it can be read).
+  const [failure, setFailure] = useState("");
 
   async function buy() {
     const credits = Number(pack.credits || 0);
     if (!(await confirm({ title: `Buy ${credits} GoSparks?`, message: copy.checkoutConfirm, confirmLabel: "Continue to checkout" }))) return;
     setBusy(true);
+    setFailure("");
     try {
       const result = await startGoSparkCheckout(pack.code, copy.checkoutFailed);
       if (result.kind === "already_completed") toast.show("This GoSpark purchase has already been completed.");
@@ -139,7 +142,7 @@ function PackCard({ pack, copy, onDone }: { pack: GoSparkPack; copy: ReturnType<
         await WebBrowser.openBrowserAsync(result.url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
       }
     } catch (error) {
-      toast.show(errorMessage(error, copy.checkoutFailed), "error");
+      setFailure(errorMessage(error, copy.checkoutFailed));
     } finally {
       setBusy(false);
       void invalidateGoSparks();
@@ -160,7 +163,8 @@ function PackCard({ pack, copy, onDone }: { pack: GoSparkPack; copy: ReturnType<
           {copy.testMode || pack.testMode ? "Test checkout" : copy.checkoutLabel}
         </Text>
       </View>
-      <Button title={copy.checkoutButton} loading={busy} loadingTitle="Preparing secure checkout…" onPress={() => void buy()} />
+      {failure ? <Notice tone="danger" title="Checkout didn’t start" body={failure} /> : null}
+      <Button title={failure ? "Try again" : copy.checkoutButton} loading={busy} loadingTitle="Preparing secure checkout…" onPress={() => void buy()} />
     </Card>
   );
 }

@@ -10,6 +10,7 @@ import { Notice, SelectField } from "@/features/client/components/fields";
 import { ANCHOR, clientRoutes } from "@/features/client/navigation";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { Avatar, Button, Card, ErrorState, LoadingState, Screen, Text, TextField, useToast } from "@/ui";
+import { friendlyFileName } from "@/lib/files";
 
 import { COMPANY_COPY, COMPANY_ROLE_LABELS, COMPANY_SIZE_LABELS, COMPANY_VERIFICATION_LABELS, companyLogoProblem } from "./companyRules";
 
@@ -62,7 +63,7 @@ function CompanyForm({ data, userId, refetch, refreshing }: { data: CompanyConte
     const asset = result.assets[0];
     const mimeType = asset.mimeType || "image/jpeg";
     const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-    const file: LogoFile = { uri: asset.uri, name: asset.fileName || `logo.${extension}`, mimeType, size: asset.fileSize ?? 0 };
+    const file: LogoFile = { uri: asset.uri, name: friendlyFileName(asset.fileName, mimeType), mimeType, size: asset.fileSize ?? 0 };
     if (!/\.(jpe?g|png|webp)$/i.test(file.name)) file.name = `logo.${extension}`;
     const problem = companyLogoProblem(file);
     if (problem) return setAlert({ tone: "error", message: problem });

@@ -23,11 +23,30 @@ export function formatCount(value: number | string | null | undefined, locale?: 
   return Number.isFinite(amount) ? amount.toLocaleString(locale) : "—";
 }
 
-function toDate(value: Date | string | number | null | undefined): Date | null {
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Parses a database value into a Date. Date-only values ("2026-12-01":
+ * availability, work history, education, deadlines) are calendar days, so they
+ * are read as local midnight. `new Date("2026-12-01")` would read UTC midnight
+ * and show the previous day anywhere west of UTC.
+ */
+export function parseDate(value: Date | string | number | null | undefined): Date | null {
   if (value == null || value === "") return null;
-  const date = value instanceof Date ? value : new Date(value);
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === "string") {
+    const match = DATE_ONLY.exec(value.trim());
+    if (match) {
+      const [, y, m, d] = match.map(Number) as [number, number, number, number];
+      const local = new Date(y, m - 1, d);
+      return local.getFullYear() === y && local.getMonth() === m - 1 && local.getDate() === d ? local : null;
+    }
+  }
+  const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+const toDate = parseDate;
 
 /** "26 Nov 2026" */
 export function formatDate(value: Date | string | number | null | undefined, locale = "en"): string {

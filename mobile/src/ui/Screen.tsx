@@ -5,6 +5,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { KeyboardSafeView } from "./KeyboardSafeView";
+import { useFocusedInputVisible } from "./useFocusedInputVisible";
 
 export type ScreenProps = {
   children: ReactNode;
@@ -35,8 +36,13 @@ export function Screen({
 }: ScreenProps) {
   const { colors } = useTheme();
   const padding = padded ? styles.padded : null;
+  // Forms: keep the focused field and the button under it above the keyboard.
+  const { ref: focusRef, onScroll: onFocusScroll, scrollEventThrottle } = useFocusedInputVisible();
   const body = scroll ? (
     <ScrollView
+      ref={keyboard ? focusRef : undefined}
+      onScroll={keyboard ? onFocusScroll : undefined}
+      scrollEventThrottle={keyboard ? scrollEventThrottle : undefined}
       contentContainerStyle={[padding, styles.grow, contentStyle]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"

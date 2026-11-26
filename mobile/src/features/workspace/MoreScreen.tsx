@@ -12,6 +12,7 @@ import { openWebsite } from "@/lib/website";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Avatar, CountBadge, ListRow, Screen, StatusChip, Text } from "@/ui";
 import { formatCount } from "@/utils/format";
+import { useMyAvatar } from "@/features/profile/useMyAvatar";
 
 import { useWorkspace } from "./WorkspaceProvider";
 
@@ -36,6 +37,7 @@ const LEGAL_LINKS: [string, string][] = [
 /** Account hub: profile, notifications, GoSparks, settings, support, legal and sign out. */
 export function MoreScreen() {
   const { user, profile } = useAuth();
+  const avatarUrl = useMyAvatar(user?.id);
   const { role, unread, goSparks } = useWorkspace();
   const { signOut, signingOut } = useSignOut();
   const router = useRouter();
@@ -44,7 +46,7 @@ export function MoreScreen() {
   return (
     <Screen edges={["left", "right"]} padded={false}>
       <View style={{ padding: 20, flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <Avatar name={profile?.full_name || user?.email} size={56} />
+        <Avatar name={profile?.full_name || user?.email} uri={avatarUrl} size={56} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text variant="heading">{profile?.full_name || "Your account"}</Text>
           <Text variant="small" tone="secondary" numberOfLines={1}>

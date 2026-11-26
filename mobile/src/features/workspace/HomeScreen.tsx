@@ -6,13 +6,15 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { ReviewBanner } from "@/features/profile/ReviewBanner";
 import { Avatar, Card, CountBadge, Screen, StatusChip, Text } from "@/ui";
 import { formatCount } from "@/utils/format";
+import { useMyAvatar } from "@/features/profile/useMyAvatar";
 
 import { useWorkspace } from "./WorkspaceProvider";
 
 /** Dashboard shell. The dashboards phase fills in real cards (jobs, proposals, contracts). */
 export function HomeScreen() {
   const { profile, refreshProfile } = useAuth();
-  const { role, unread, goSparks } = useWorkspace();
+  const { role, userId, unread, goSparks } = useWorkspace();
+  const avatarUrl = useMyAvatar(userId);
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -26,7 +28,7 @@ export function HomeScreen() {
   return (
     <Screen edges={["left", "right"]} refreshing={refreshing} onRefresh={() => void refresh()}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={profile?.full_name} size={48} />
+        <Avatar name={profile?.full_name} uri={avatarUrl} size={48} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="title">Welcome, {name.split(" ")[0]}</Text>
           <Text tone="secondary" numberOfLines={1}>

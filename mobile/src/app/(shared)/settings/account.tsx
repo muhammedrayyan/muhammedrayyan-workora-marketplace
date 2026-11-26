@@ -43,6 +43,8 @@ export default function AccountSettings() {
   const [status, setStatus] = useState<Status | null>(null);
   const [reason, setReason] = useState("");
   const [reverify, setReverify] = useState<AccountRequestType | null>(null);
+  // Messages while the "Confirm it’s you" sheet is open are shown inside it.
+  const [reverifyStatus, setReverifyStatus] = useState<Status | null>(null);
   const [requesting, setRequesting] = useState<AccountRequestType | null>(null);
 
   const save = useMutation({
@@ -67,16 +69,19 @@ export default function AccountSettings() {
     try {
       const outcome = await requestAccountChange(requestType, reason);
       if (outcome.kind === "needs_verification") {
-        setStatus({ message: outcome.message, tone: "info" });
+        setReverifyStatus({ message: outcome.message, tone: "info" });
         setReverify(requestType);
         return;
       }
       setReverify(null);
+      setReverifyStatus(null);
       setStatus({ message: outcome.message, tone: "success" });
       toast.show(outcome.message);
       await queryClient.invalidateQueries({ queryKey: queryKeys.accountRequests(userId) });
     } catch (cause) {
-      setStatus({ message: errorMessage(cause, "The account request could not be submitted."), tone: "error" });
+      const failure = { message: errorMessage(cause, "The account request could not be submitted."), tone: "error" as const };
+      if (reverify) setReverifyStatus(failure);
+      else setStatus(failure);
     } finally {
       setRequesting(null);
     }
@@ -160,19 +165,19 @@ export default function AccountSettings() {
         </View>
       </Panel>
 
-      {reverify ? (
-        <ReverifyPanel
-          requestType={reverify}
-          email={email}
-          onStatus={(message, tone) => setStatus({ message, tone })}
-          onCancel={() => {
-            setReverify(null);
-            setStatus(null);
-          }}
-          // A fresh sign-in now carries a recent authentication: submit straight away.
-          onVerified={() => submitRequest(reverify)}
-        />
-      ) : null}
+      <ReverifyPanel
+        visible={Boolean(reverify)}
+        message={reverifyStatus}
+        requestType={reverify ?? "account"}
+        email={email}
+        onStatus={(message, tone) => setReverifyStatus({ message, tone })}
+        onCancel={() => {
+          setReverify(null);
+          setReverifyStatus(null);
+        }}
+        // A fresh sign-in now carries a recent authentication: submit straight away.
+        onVerified={() => (reverify ? submitRequest(reverify) : Promise.resolve())}
+      />
     </Screen>
   );
 }

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { errorMessage } from "@/api/errors";
 import { queryKeys } from "@/api/queryKeys";
@@ -12,7 +12,7 @@ import { StatusNote } from "@/features/settings/components";
 import { SupportStatusChip } from "@/features/support/SupportStatusChip";
 import { useSupportRequests } from "@/features/support/useSupportRequests";
 import { useTheme } from "@/theme/ThemeProvider";
-import { Button, EmptyState, ErrorState, ListRow, LoadingState, Screen, Text, TextField, useToast } from "@/ui";
+import { Button, EmptyState, ErrorState, Icon, LoadingState, Screen, Text, TextField, useToast } from "@/ui";
 import { formatDateTime } from "@/utils/format";
 import { usePullRefresh } from "@/lib/usePullRefresh";
 
@@ -66,6 +66,8 @@ export default function SupportRequestThread() {
   }
 
   const canReply = canReplyToSupportRequest(request);
+  // The request's attachment was sent with the member's first message: show it there.
+  const attachmentIndex = request.attachment_path ? request.messages.findIndex((message) => message.kind !== "team") : -1;
   return (
     <Screen edges={["left", "right", "bottom"]} keyboard refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
       <Stack.Screen options={{ title }} />
@@ -104,22 +106,39 @@ export default function SupportRequestThread() {
                 </Text>
               </View>
               <Text selectable>{message.body}</Text>
+              {index === attachmentIndex ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open attachment ${attachmentDisplayName(request)}`}
+                  disabled={!request.attachment_url}
+                  onPress={() => (request.attachment_url ? void WebBrowser.openBrowserAsync(request.attachment_url) : undefined)}
+                  style={({ pressed }) => ({
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 10,
+                    marginTop: 6,
+                    padding: 10,
+                    borderWidth: 1,
+                    borderColor: colors.line,
+                    borderRadius: radius.sm,
+                    backgroundColor: pressed ? colors.panelHover : colors.bgElev,
+                  })}
+                >
+                  <Icon name="document" size={18} color={colors.text2} />
+                  <View style={{ flex: 1 }}>
+                    <Text variant="label" numberOfLines={1}>
+                      {attachmentDisplayName(request)}
+                    </Text>
+                    <Text variant="small" tone="muted">
+                      {request.attachment_url ? "Attachment · tap to open" : "Could not be loaded right now"}
+                    </Text>
+                  </View>
+                </Pressable>
+              ) : null}
             </View>
           );
         })}
       </View>
-
-      {request.attachment_path ? (
-        <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, overflow: "hidden" }}>
-          <ListRow
-            icon="document"
-            title={attachmentDisplayName(request)}
-            subtitle={request.attachment_url ? "Attachment · tap to open" : `${attachmentDisplayName(request)} (could not be loaded right now)`}
-            onPress={request.attachment_url ? () => void WebBrowser.openBrowserAsync(request.attachment_url!) : undefined}
-           
-          />
-        </View>
-      ) : null}
 
       {status ? <StatusNote message={status.message} tone={status.tone} /> : null}
       {canReply ? (

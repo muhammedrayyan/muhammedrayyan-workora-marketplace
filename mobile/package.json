@@ -56,8 +56,9 @@
     "test": "jest",
     "export:android": "expo export --platform android --output-dir dist/android",
     "export:ios": "expo export --platform ios --output-dir dist/ios",
-    "check": "npm run typecheck && npm run lint && npm test",
-    "assets:brand": "node scripts/generate-brand-assets.mjs"
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:timezones",
+    "assets:brand": "node scripts/generate-brand-assets.mjs",
+    "test:timezones": "for zone in America/Toronto Pacific/Honolulu UTC Asia/Kolkata Pacific/Kiritimati; do TZ=$zone jest src/utils/dateOnly.test.ts --silent || exit 1; done"
   },
   "private": true,
   "jest": {

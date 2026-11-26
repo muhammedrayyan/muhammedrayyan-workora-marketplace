@@ -14,6 +14,7 @@ import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { canPurchaseDigitalCredits } from "@/lib/platform";
 import { Avatar, Button, Card, Screen, SkeletonCard, StatusChip, Text, TextField } from "@/ui";
 import { formatCount, formatDate, formatMoney } from "@/utils/format";
+import { useMyAvatar } from "@/features/profile/useMyAvatar";
 
 import { CONTRACTS_IN_PROGRESS, CONTRACTS_IN_PROGRESS_HINT } from "../contracts";
 import { invitationIsActive, isActiveProposal, statusText } from "../jobs";
@@ -25,6 +26,7 @@ import { ContractCard } from "./ContractsScreen";
 export function FreelancerHomeScreen() {
   const { profile, refreshProfile } = useAuth();
   const { userId, unread, goSparks } = useWorkspace();
+  const avatarUrl = useMyAvatar(userId);
   const router = useRouter();
   const queryClient = useQueryClient();
   useFreelancerLiveUpdates(userId);
@@ -64,7 +66,7 @@ export function FreelancerHomeScreen() {
   return (
     <Screen edges={["left", "right"]} refreshing={refreshing} onRefresh={() => void refresh()}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={profile?.full_name} size={48} />
+        <Avatar name={profile?.full_name} uri={avatarUrl} size={48} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="title">{`Welcome, ${name.split(" ")[0]}`}</Text>
           <Text tone="secondary" numberOfLines={1}>

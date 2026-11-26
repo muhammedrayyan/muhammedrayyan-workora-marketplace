@@ -59,6 +59,41 @@ export function formatFileSize(bytes: unknown): string {
   return `${(value / (1024 * 1024)).toFixed(value < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 }
 
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * True for names the phone made up rather than the member: Android media-store
+ * ids ("1000000021.png"), picker cache UUIDs ("3F2504E0-4F89-11D3-9A0C-0305E82C3301.jpg",
+ * "ImagePicker/…"), or camera defaults like "image.jpg".
+ */
+export function isGeneratedFileName(name: string | null | undefined): boolean {
+  const base = String(name || "").trim().replace(/^.*[\\/]/, "").replace(/\.[A-Za-z0-9]+$/, "");
+  if (!base) return true;
+  if (/^\d{6,}$/.test(base)) return true;
+  if (/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(base)) return true;
+  if (/^(image|photo|picture|img|file|document)$/i.test(base)) return true;
+  return false;
+}
+
+/**
+ * The name shown in messages, support requests and downloads: the picker's
+ * real file name when it has one, otherwise "Photo 2026-11-26 14.05.png"
+ * (QA N-7: media-store names such as 1000000021.png mean nothing to people).
+ */
+export function friendlyFileName(name: string | null | undefined, mimeType: string, kind: "Photo" | "File" = "Photo", at: Date = new Date()): string {
+  const cleaned = String(name || "").trim().replace(/^.*[\\/]/, "");
+  if (cleaned && !isGeneratedFileName(cleaned)) return cleaned;
+  const extension = fileExtension(cleaned) || EXTENSION_BY_MIME[String(mimeType || "").toLowerCase()] || (kind === "Photo" ? "jpg" : "bin");
+  const stamp = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}.${pad(at.getMinutes())}`;
+  return `${kind} ${stamp}.${extension === "jpeg" ? "jpg" : extension}`;
+}
+
+const EXTENSION_BY_MIME: Record<string, string> = Object.fromEntries(
+  Object.entries(MIME_BY_EXTENSION)
+    .filter(([extension]) => extension !== "jpeg")
+    .map(([extension, mime]) => [mime, extension]),
+);
+
 function nameFromUri(uri: string, fallback: string): string {
   const last = decodeURIComponent(String(uri).split(/[\\/]/).pop() || "").split("?")[0];
   return last || fallback;
@@ -73,8 +108,10 @@ export async function pickDocument(options: { types?: string[] } = {}): Promise<
   });
   if (result.canceled || !result.assets?.length) return null;
   const asset = result.assets[0]!;
-  const name = asset.name || nameFromUri(asset.uri, "file");
-  return { uri: asset.uri, name, type: guessMimeType(name, asset.mimeType), size: Number(asset.size || 0) };
+  const raw = asset.name || nameFromUri(asset.uri, "file");
+  const type = guessMimeType(raw, asset.mimeType);
+  const name = friendlyFileName(raw, type, type.startsWith("image/") ? "Photo" : "File");
+  return { uri: asset.uri, name, type, size: Number(asset.size || 0) };
 }
 
 /**
@@ -95,8 +132,9 @@ export async function pickImage(options: { camera?: boolean; square?: boolean } 
   });
   if (result.canceled || !result.assets?.length) return null;
   const asset = result.assets[0]!;
-  const name = asset.fileName || nameFromUri(asset.uri, "photo.jpg");
-  return { uri: asset.uri, name, type: guessMimeType(name, asset.mimeType), size: Number(asset.fileSize || 0) };
+  const raw = asset.fileName || nameFromUri(asset.uri, "photo.jpg");
+  const type = guessMimeType(raw, asset.mimeType);
+  return { uri: asset.uri, name: friendlyFileName(raw, type), type, size: Number(asset.fileSize || 0) };
 }
 
 /**

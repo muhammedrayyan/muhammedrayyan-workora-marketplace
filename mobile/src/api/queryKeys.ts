@@ -35,6 +35,8 @@ export const queryKeys = {
   // Profile and onboarding (features/profile/*)
   profileDomain: (userId: string) => ["profile", userId] as const,
   ownProfile: (userId: string) => ["profile", userId, "own"] as const,
+  /** Under the profile domain, so member-live profile updates and profile saves refresh it. */
+  myAvatar: (userId: string) => ["profile", userId, "avatar"] as const,
   onboarding: (userId: string) => ["profile", userId, "onboarding"] as const,
   company: (userId: string) => ["profile", userId, "company"] as const,
 
