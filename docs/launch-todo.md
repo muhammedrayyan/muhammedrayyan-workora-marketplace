@@ -1,6 +1,6 @@
 # GoWorkora launch to-do
 
-Status as of 2026-11-25. Tick items off as they are done.
+Status as of 2026-11-26. Tick items off as they are done.
 
 ## A. You (needs your accounts, keys or decisions)
 
@@ -44,7 +44,8 @@ Status as of 2026-11-25. Tick items off as they are done.
 ## B. Claude (can do now, no input needed)
 
 - [ ] **B1. Release preview work to production** (needs your approval; password sign-in also needs A12 and ideally A5 first). Branch `codex/launch-security-blockers`.
-  - Database: the 29 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261126260000`), with a drift check first; enable `pgrst.db_pre_request` for view-as. Replaying them in order on a separate local copy succeeded (2026-11-26).
+  - Database: the 30 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261127110000`), with a drift check first; `pgrst.db_pre_request` for view-as is set by `20261122100100`. Replaying them in order on a separate local copy succeeded (2026-11-26).
+  - First decide where production lives (new Supabase Pro project vs. upgrading the current one) and where the site is hosted; see `docs/production-readiness.md`.
   - Functions: deploy `admin-view-as`; redeploy `stripe-webhook`, `notification-email-worker` and every function using `_shared/workora.ts`.
   - Stripe dashboard (when keys exist): add webhook events `charge.succeeded`, `charge.updated`, `charge.refund.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`.
   - Push to main (publishes site + starts the 15-minute health check), then live test.
