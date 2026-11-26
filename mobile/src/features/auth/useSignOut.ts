@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 
+import { unregisterThisDevice } from "@/features/notifications/push";
 import { useConfirm, useToast } from "@/ui";
 
 import { useAuth } from "./AuthProvider";
@@ -23,6 +24,8 @@ export function useSignOut() {
         if (!ok) return;
       }
       setSigningOut(true);
+      // Stop pushes to this phone while the session can still call the RPC.
+      await unregisterThisDevice();
       const result = await signOut(scope);
       setSigningOut(false);
       if (!result.ok) {

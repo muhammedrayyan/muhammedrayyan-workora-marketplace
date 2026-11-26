@@ -354,3 +354,45 @@ export async function signInWithEmailPassword(auth: AuthApi, { email, password }
     return { ok: false, error: classifyPasswordError(error as ErrorLike, "password_sign_in") };
   }
 }
+
+/** Slice of supabase.auth used to set a password (easy to fake in tests). */
+export type PasswordAuthApi = {
+  updateUser(attributes: { password: string; nonce?: string }): Promise<{ data: { user: User | null } | null; error: ErrorLike }>;
+  reauthenticate(): Promise<{ error: ErrorLike }>;
+};
+
+export type SetPasswordResult = { ok: true; user: User | null } | { ok: false; error: AuthIssue };
+
+/**
+ * Port of setAccountPassword (features/auth/flow.js). With secure password
+ * change on, Supabase asks for an emailed code when the last sign-in is not
+ * recent; pass that code as `nonce` on the second attempt.
+ */
+export async function setAccountPassword(
+  auth: PasswordAuthApi,
+  { password, confirm, email, nonce }: { password: string; confirm: string; email?: string | null; nonce?: string | null },
+): Promise<SetPasswordResult> {
+  const check = validateNewPassword(password, { confirm, email: email ?? "" });
+  if (!check.ok) return { ok: false, error: { kind: "validation", message: check.message } };
+  const attributes: { password: string; nonce?: string } = { password: String(password) };
+  const code = normalizeOtp(nonce);
+  if (code) attributes.nonce = code;
+  try {
+    const { data, error } = await auth.updateUser(attributes);
+    if (error) return { ok: false, error: classifyPasswordError(error, "password_set") };
+    return { ok: true, user: data?.user ?? null };
+  } catch (error) {
+    return { ok: false, error: classifyPasswordError(error as ErrorLike, "password_set") };
+  }
+}
+
+/** Port of requestReauthenticationCode: emails the code that updateUser({ nonce }) needs. */
+export async function requestReauthenticationCode(auth: PasswordAuthApi): Promise<{ ok: true } | { ok: false; error: AuthIssue }> {
+  try {
+    const { error } = await auth.reauthenticate();
+    if (error) return { ok: false, error: classifyAuthError(error, "send") };
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: classifyAuthError(error as ErrorLike, "send") };
+  }
+}

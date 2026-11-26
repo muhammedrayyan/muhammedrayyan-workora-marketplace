@@ -30,7 +30,7 @@ export function HeaderActions() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={unread.notifications ? `Notifications, ${badgeDescription("notifications", unread.notifications)}` : "Notifications"}
-        onPress={() => router.navigate(moreRoute)}
+        onPress={() => router.push("/notifications")}
         hitSlop={8}
         style={styles.bell}
       >

@@ -1,15 +1,28 @@
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import type { AccountProfile } from "@/api/types";
-import { openWebsite } from "@/lib/website";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Button, Card, StatusChip, Text } from "@/ui";
 
 import { reviewBanner } from "./review";
 
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <View style={{ gap: 4 }}>
+      {items.map((item) => (
+        <Text key={item} tone="secondary">
+          • {item}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 /** Profile approval banner for dashboards (web: reviewBannerMarkup). Renders nothing when approved. */
-export function ReviewBanner({ profile }: { profile: AccountProfile | null }) {
+export function ReviewBanner({ profile, hideAction = false }: { profile: AccountProfile | null; hideAction?: boolean }) {
   const { colors } = useTheme();
+  const router = useRouter();
   const banner = reviewBanner(profile);
   if (!banner) return null;
   const tone = banner.status === "rejected" ? "danger" : banner.status === "changes_requested" ? "warning" : "accent";
@@ -20,27 +33,31 @@ export function ReviewBanner({ profile }: { profile: AccountProfile | null }) {
         {banner.title}
       </Text>
       {banner.body ? <Text tone="secondary">{banner.body}</Text> : null}
-      {banner.list?.length ? (
-        <View style={{ gap: 4 }}>
-          {banner.list.map((item) => (
-            <Text key={item} tone="secondary">
-              • {item}
-            </Text>
-          ))}
+      {banner.list?.length ? <Bullets items={banner.list} /> : null}
+      {banner.columns?.map((column) => (
+        <View key={column.title} style={{ gap: 4 }}>
+          <Text variant="bodyStrong">{column.title}</Text>
+          <Bullets items={column.items} />
         </View>
-      ) : null}
+      ))}
       {banner.reasons?.length ? (
         <View style={{ gap: 8 }}>
-          {banner.reasons.map((reason) => (
-            <View key={reason.label} style={{ gap: 2 }}>
-              <Text variant="bodyStrong">{reason.label}</Text>
-              {reason.guidance ? (
-                <Text variant="small" tone="secondary">
-                  {reason.guidance}
-                </Text>
-              ) : null}
-            </View>
-          ))}
+          {banner.status === "rejected" ? (
+            <Text tone="secondary">
+              <Text variant="bodyStrong">Reason:</Text> {banner.reasons.map((reason) => reason.label).join(", ")}
+            </Text>
+          ) : (
+            banner.reasons.map((reason) => (
+              <View key={reason.label} style={{ gap: 2 }}>
+                <Text variant="bodyStrong">{reason.label}</Text>
+                {reason.guidance ? (
+                  <Text variant="small" tone="secondary">
+                    {reason.guidance}
+                  </Text>
+                ) : null}
+              </View>
+            ))
+          )}
         </View>
       ) : null}
       {banner.note ? (
@@ -51,14 +68,15 @@ export function ReviewBanner({ profile }: { profile: AccountProfile | null }) {
           <Text tone="secondary">{banner.note}</Text>
         </View>
       ) : null}
-      <Button
-        title={banner.action.label}
-        icon="external"
-        size="sm"
-        fullWidth={false}
-        variant={banner.action.primary ? "primary" : "outline"}
-        onPress={() => void openWebsite(banner.action.path)}
-      />
+      {hideAction ? null : (
+        <Button
+          title={banner.action.label}
+          size="sm"
+          fullWidth={false}
+          variant={banner.action.primary ? "primary" : "outline"}
+          onPress={() => router.push(banner.action.route as never)}
+        />
+      )}
     </Card>
   );
 }

@@ -1,43 +1,43 @@
-import { View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 
+import { queryKeys } from "@/api/queryKeys";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useSignOut } from "@/features/auth/useSignOut";
+import { ProfileWizard } from "@/features/profile/ProfileWizard";
 import { openWebsite } from "@/lib/website";
-import { Button, Card, Screen, Text } from "@/ui";
+import { Button, Screen } from "@/ui";
 
 /**
- * Onboarding is not complete yet. Placeholder until the native onboarding
- * phase: it sends the member to the website's onboarding and lets them come
- * back and re-check (profiles.onboarding_completed is the source of truth).
+ * Native onboarding (web: /app/onboarding — features/profile/experience.js).
+ * Freelancers have 5 steps, clients 4; progress is saved after every step
+ * (set_onboarding_step) and the last step submits the profile for approval
+ * (finalize_profile_onboarding). Once profiles.onboarding_completed is true
+ * the gate moves the member into their workspace.
  */
 export default function FinishProfile() {
-  const { gate, profile, refreshProfile } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const { signOut, signingOut } = useSignOut();
-  const role = gate.screen === "finish_profile" ? gate.role : profile?.role === "client" ? "client" : "freelancer";
-  const steps =
-    role === "client"
-      ? "Tell us about your company and what you hire for. It takes about 4 minutes."
-      : "Add your title, skills, rate and a short bio. It takes about 8 minutes.";
+  const queryClient = useQueryClient();
+  const userId = user?.id ?? "";
+
+  async function submitted() {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.profileDomain(userId) });
+    await refreshProfile();
+  }
+
   return (
-    <Screen onRefresh={() => void refreshProfile()} contentStyle={{ justifyContent: "center" }}>
-      <Text variant="kicker" tone="accent">
-        {role === "client" ? "Client account" : "Freelancer account"}
-      </Text>
-      <Text variant="display" accessibilityRole="header">
-        Finish your profile
-      </Text>
-      <Text tone="secondary">{steps} Your progress is saved after every step, so you can finish later.</Text>
-      <Card>
-        <Text variant="bodyStrong">Profile setup is on the website for now</Text>
-        <Text tone="secondary">
-          Open GoWorkora in the browser, sign in with the same email and finish the steps. Then come back here and tap “I’ve finished”.
-        </Text>
-      </Card>
-      <View style={{ gap: 10 }}>
-        <Button title="Continue on the website" icon="external" onPress={() => void openWebsite("/app/onboarding")} />
-        <Button title="I’ve finished — check again" variant="outline" icon="refresh" onPress={() => void refreshProfile()} />
-        <Button title="Sign out" variant="ghost" loading={signingOut} onPress={() => void signOut()} />
-      </View>
+    <Screen scroll={false} padded={false} keyboard edges={["top", "left", "right"]}>
+      <ProfileWizard
+        userId={userId}
+        mode="onboarding"
+        onSubmitted={submitted}
+        footer={
+          <>
+            <Button title="Help Centre" variant="ghost" icon="help" onPress={() => void openWebsite("/help")} />
+            <Button title="Sign out" variant="ghost" loading={signingOut} onPress={() => void signOut()} />
+          </>
+        }
+      />
     </Screen>
   );
 }

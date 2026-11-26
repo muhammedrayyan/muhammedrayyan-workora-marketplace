@@ -1,4 +1,7 @@
+import * as Application from "expo-application";
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -11,12 +14,29 @@ import { formatCount } from "@/utils/format";
 
 import { useWorkspace } from "./WorkspaceProvider";
 
-/** Account hub: profile, notifications, GoSparks, settings and sign out. */
+/** "GoWorkora 0.1.0 (12)" — native version + build when available, else the JS config version. */
+export function appVersionLabel(): string {
+  const version = Application.nativeApplicationVersion || Constants.expoConfig?.version || "";
+  const build = Application.nativeBuildVersion;
+  return version ? `GoWorkora ${version}${build ? ` (${build})` : ""}` : "GoWorkora";
+}
+
+const LEGAL_LINKS: [string, string][] = [
+  ["Terms of Service", "/terms"],
+  ["Privacy Policy", "/privacy"],
+  ["Cookie Policy", "/cookies"],
+  ["Acceptable Use Policy", "/acceptable-use"],
+  ["Fees", "/fees"],
+  ["Refunds", "/refunds"],
+  ["Trust and safety", "/trust-and-safety"],
+  ["Accessibility", "/accessibility"],
+];
+
+/** Account hub: profile, notifications, GoSparks, settings, support, legal and sign out. */
 export function MoreScreen() {
   const { user, profile } = useAuth();
   const { role, unread, goSparks } = useWorkspace();
   const { signOut, signingOut } = useSignOut();
-  const { colors, radius } = useTheme();
   const router = useRouter();
   const review = profileReviewState(profile);
 
@@ -33,15 +53,14 @@ export function MoreScreen() {
         </View>
       </View>
 
-      <View style={{ marginHorizontal: 16, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, overflow: "hidden" }}>
+      <Group>
+        <ListRow icon="person" title="Profile" subtitle="View and edit your profile" onPress={() => router.push("/profile")} />
         <ListRow
           icon="notifications"
           title="Notifications"
-          subtitle="Coming soon in the app"
           trailing={<CountBadge count={unread.notifications} />}
-          onPress={() => void openWebsite("/app/notifications")}
+          onPress={() => router.push("/notifications")}
         />
-        <ListRow icon="person" title="Profile" subtitle="View and edit on the website for now" onPress={() => void openWebsite("/app/profile/edit")} />
         {role === "freelancer" ? (
           <>
             <ListRow
@@ -56,18 +75,56 @@ export function MoreScreen() {
             <ListRow icon="payments" title="Earnings & transactions" subtitle="Released payments and statements" onPress={() => router.push("/freelancer/earnings")} />
           </>
         ) : null}
-        <ListRow icon="settings" title="Settings" subtitle="Account, security and notifications" onPress={() => void openWebsite("/app/settings")} />
-        <ListRow icon="info" title="Help Centre" onPress={() => void openWebsite("/help")} />
-        <ListRow icon="mail" title="Contact support" onPress={() => void openWebsite("/app/support")} />
-      </View>
+        <ListRow icon="settings" title="Settings" subtitle="Account, security, notifications and privacy" onPress={() => router.push("/settings")} />
+      </Group>
 
-      <View style={{ margin: 16, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, overflow: "hidden" }}>
+      <Group>
+        <ListRow icon="help" title="Help & support" subtitle="Ask the GoWorkora team for help and track your requests" onPress={() => router.push("/support")} />
+        <ListRow
+          icon="warning"
+          title="Report a problem"
+          onPress={() => router.push({ pathname: "/support/new", params: { category: "technical", report: "1" } })}
+        />
+        <ListRow icon="info" title="Help Centre" onPress={() => void openWebsite("/help")} />
+      </Group>
+
+      <Group>
+        {LEGAL_LINKS.map(([title, path]) => (
+          <ListRow key={path} title={title} showChevron={false} onPress={() => void openWebsite(path)} />
+        ))}
+      </Group>
+
+      <Group>
         <ListRow icon="signOut" title={signingOut ? "Signing out…" : "Sign out"} onPress={() => void signOut("local")} showChevron={false} />
         <ListRow icon="lock" title="Sign out of all devices" destructive onPress={() => void signOut("global")} showChevron={false} />
+      </Group>
+      <View style={{ alignItems: "center", gap: 2, marginBottom: 24 }}>
+        <Text variant="small" tone="muted" align="center">
+          {role === "client" ? "Client account" : "Freelancer account"}
+        </Text>
+        <Text variant="mono" tone="muted" align="center">
+          {appVersionLabel()}
+        </Text>
       </View>
-      <Text variant="small" tone="muted" align="center" style={{ marginBottom: 24 }}>
-        {role === "client" ? "Client account" : "Freelancer account"}
-      </Text>
     </Screen>
+  );
+}
+
+function Group({ children }: { children: ReactNode }) {
+  const { colors, radius } = useTheme();
+  return (
+    <View
+      style={{
+        marginHorizontal: 16,
+        marginBottom: 16,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.panel,
+        overflow: "hidden",
+      }}
+    >
+      {children}
+    </View>
   );
 }

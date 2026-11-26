@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js";
 import { sendNotification } from "npm:web-push@3.6.7";
 
+import { deliverMobilePushes } from "./mobile.ts";
+
 type QueueRow = { id: string; subscription_id: string; payload: Record<string, unknown>; attempts: number };
 type PushSubscriptionRow = { endpoint: string; p256dh: string; auth: string };
 
@@ -69,6 +71,14 @@ Deno.serve(async (request) => {
     if (!authorized) {
       return response({ error: "unauthorized" }, 401);
     }
+    // Phones (Expo push) do not need the browser VAPID keys, so they are
+    // delivered even while browser push is not configured.
+    const vapidConfigured = ["WORKORA_VAPID_SUBJECT", "WORKORA_VAPID_PUBLIC_KEY", "WORKORA_VAPID_PRIVATE_KEY"]
+      .every((name) => Boolean(Deno.env.get(name)?.trim()));
+    const mobile = await deliverMobilePushes(supabase);
+    if (!vapidConfigured) {
+      return response({ processed: 0, delivered: 0, failed: 0, suppressed: 0, browser: "not_configured", mobile });
+    }
     const vapidDetails = {
       subject: requiredEnv("WORKORA_VAPID_SUBJECT"),
       publicKey: requiredEnv("WORKORA_VAPID_PUBLIC_KEY"),
@@ -77,7 +87,7 @@ Deno.serve(async (request) => {
     const { data, error } = await supabase.rpc("claim_notification_push_queue", { p_limit: 50 });
     if (error) {
       console.error("Push queue claim failed", { code: error.code });
-      return response({ error: "queue_unavailable" }, 500);
+      return response({ error: "queue_unavailable", mobile }, 500);
     }
 
     let delivered = 0;
@@ -114,7 +124,7 @@ Deno.serve(async (request) => {
         failed += 1;
       }
     }
-    return response({ processed: (data ?? []).length, delivered, failed, suppressed });
+    return response({ processed: (data ?? []).length, delivered, failed, suppressed, mobile });
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : "Push worker failed";
     console.error("Push worker configuration or request failed", message);

@@ -4,6 +4,7 @@ export { CountBadge, StatusChip, type ChipTone } from "./Badge";
 export { Wordmark } from "./Brand";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
 export { Card } from "./Card";
+export { CheckRow, ChoiceChip, ProgressBar, SelectField, type SelectOption } from "./Choice";
 export { ConfirmProvider, ConfirmSheet, useConfirm, type ConfirmOptions } from "./ConfirmSheet";
 export { Header } from "./Header";
 export { Icon, type IconName } from "./Icon";
