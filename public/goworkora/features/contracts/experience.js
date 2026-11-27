@@ -1,5 +1,8 @@
 import {
+  BOARD_HEALTH_LABELS,
+  TASK_STATUS_LABELS,
   canCompleteContract,
+  canPlanTasks,
   contractActions,
   contractProgress,
   formatContractMoney,
@@ -9,9 +12,12 @@ import {
   parseContractsRoute,
   safeContractError,
   statusLabel,
+  taskActions,
   validateMilestoneDraft,
   validateSubmission,
-} from './workflow.js?v=messaging-fixes-20261126';
+  validateTaskDraft,
+  workBoard,
+} from './workflow.js?v=board-20261127';
 import { clearPaymentIdempotencyKey, paymentFunctionError, paymentIdempotencyKey, safePaymentError } from '../payments/workflow.js?v=payments-20261127';
 import { safeLegacyAppHash, safeStripeNavigationUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
@@ -20,6 +26,9 @@ import { loadPaymentMode, paymentCopy } from '../../shared/payment-mode.js';
 
 let root = null;
 let activeContext = null;
+let boardChannel = null;
+let boardRefreshTimer = null;
+let boardContractId = null;
 let payCopy = paymentCopy(true);
 const esc = (value) => { const node = document.createElement('span'); node.textContent = value ?? ''; return node.innerHTML; };
 const MILESTONE_SUCCESS = {
@@ -47,7 +56,15 @@ function show(html) {
   root.scrollTop = 0;
 }
 
+function stopBoardLive() {
+  clearTimeout(boardRefreshTimer);
+  boardChannel?.unsubscribe();
+  boardChannel = null;
+  boardContractId = null;
+}
+
 export function unmountContractsExperience() {
+  stopBoardLive();
   root?.remove();
   root = null;
   activeContext = null;
@@ -109,6 +126,7 @@ export async function mountContractsExperience({ supabase, user, routeHash, onHo
 }
 
 async function renderList(context) {
+  stopBoardLive();
   shell(context, state('Opening contracts', 'Checking your private contract workspaces…'));
   const { data: contracts, error } = await context.supabase.from('contracts').select('*').order('updated_at', { ascending: false });
   if (error) return shell(context, state('Contracts unavailable', safeContractError(error)));
@@ -177,11 +195,12 @@ function milestoneMarkup(context, contract, milestone, index, deliverables, draf
 async function renderWorkspace(context) {
   shell(context, state('Opening contract workspace', 'Retrieving milestones, signed deliverables, and activity…'));
   const { supabase, contractId } = context;
-  const [contractResult, summaryResult, milestoneResult, eventResult] = await Promise.all([
+  const [contractResult, summaryResult, milestoneResult, eventResult, boardData] = await Promise.all([
     supabase.from('contracts').select('*').eq('id', contractId).maybeSingle(),
     supabase.rpc('contract_workspace_summary', { p_contract_id: contractId }),
     supabase.from('milestones').select('*').eq('contract_id', contractId).order('sequence'),
     supabase.from('contract_events').select('*').eq('contract_id', contractId).order('created_at', { ascending: false }),
+    loadBoardData(supabase, contractId),
   ]);
   if (contractResult.error || !contractResult.data) return shell(context, state('Contract unavailable', 'This contract is unavailable or you are not a participant.'));
   const contract = contractResult.data;
@@ -201,6 +220,7 @@ async function renderWorkspace(context) {
   const total = budget.plannedMinor;
   const canComplete = canCompleteContract(contract, context.role, milestones);
   const milestoneCards = milestones.map((item, index) => milestoneMarkup(context, contract, item, index, deliverables, drafts)).join('');
+  const board = boardMarkup(context, contract, info, milestones, boardData);
   const events = (eventResult.data || []).map((event) => `<li><i></i><div><strong>${esc(statusLabel(event.event_type))}</strong><span>${esc(dateTime(event.created_at))}</span>${event.metadata?.reason ? `<p>${esc(event.metadata.reason)}</p>` : ''}</div>${event.to_status ? `<b>${esc(statusLabel(event.to_status))}</b>` : ''}</li>`).join('');
   const editor = context.role === 'client' && ['pending_funding', 'active', 'paused'].includes(contract.status) ? `<section class="milestone-editor" id="wc-editor"><header><div><span>Delivery planning</span><h2 id="wc-editor-title">Create a draft milestone</h2></div><button class="text-button" id="wc-cancel-edit" hidden>Cancel editing</button></header><input type="hidden" id="wc-edit-id"><div class="milestone-form-grid"><label><span>Title</span><input id="wc-title"></label><label><span>Amount (${esc(contract.currency)})</span><input id="wc-amount" type="number" min="0" step="0.01"></label><label><span>Due date</span><input id="wc-due" type="datetime-local"></label><label class="wide"><span>Description</span><textarea id="wc-description" rows="4"></textarea></label></div><p class="milestone-budget" id="wc-budget" aria-live="polite"></p><button class="btn btn-dark" id="wc-save-milestone">Create draft milestone</button></section>` : '';
   const completeAction = actions.includes('complete')
@@ -211,9 +231,142 @@ async function renderWorkspace(context) {
     : '';
   const contractButtons = `${actions.includes('pause') ? '<button data-contract-state="paused">Pause contract</button>' : ''}${actions.includes('resume') ? '<button data-contract-state="active">Resume contract</button>' : ''}${completeAction}<button data-contract-action="message">Open conversation</button>`;
   const danger = `${actions.includes('dispute') ? `<a class="contract-dispute-link" href="#disputes?contract=${encodeURIComponent(contract.id)}">Open dispute</a>` : ''}${actions.includes('cancel') ? '<button data-contract-state="cancelled">Cancel contract</button>' : ''}`;
-  shell(context, `<section class="contract-workspace"><div class="contract-breadcrumb"><a href="#contracts">← Your contracts</a><span>Private workspace</span></div><section class="contract-hero"><div><div class="contract-eyebrow"><span class="contract-status ${esc(contract.status)}">${esc(statusLabel(contract.status))}</span><span>${esc(statusLabel(contract.contract_type))} contract</span></div><h1>${esc(contract.title)}</h1><p>${esc(info.company_name || info.client_name || 'GoWorkora client')} with ${esc(info.freelancer_name || 'GoWorkora freelancer')}</p></div><div class="contract-hero-value"><span>Contract value</span><strong>${esc(money(contract))}</strong><small>${esc(contract.currency)} · fee ${contract.platform_fee_rate_basis_points / 100}%</small></div></section>${contract.status === 'disputed' ? `<div class="contract-hold-banner" role="status"><strong>On hold — dispute open</strong><span>Milestone funding, submissions, approvals and releases are paused until GoWorkora resolves the dispute. You can still message each other.</span><a href="#disputes?contract=${encodeURIComponent(contract.id)}">View dispute →</a></div>` : ''}${contract.funding_status === 'test_funded' ? '<div class="test-funding-banner"><strong>Test workflow only</strong><span>No real money has been funded, charged, held, paid, or released.</span></div>' : ''}<div id="wc-alert"></div><div class="contract-layout"><div class="contract-main-column"><section class="contract-section"><header><div><span>Delivery plan</span><h2>Milestones</h2></div></header><div class="milestone-progress"><div role="progressbar" aria-label="Delivery progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><span style="width:${progress.percent}%"></span></div><p><strong>${progress.completedCount} of ${progress.totalCount} milestones approved</strong><span>${progress.inProgressCount} in progress · ${esc(formatContractMoney(total, contract.currency))} planned${budget.valueMinor ? ` of ${esc(formatContractMoney(budget.valueMinor, contract.currency))}` : ''}</span></p></div>${context.role === 'client' && contract.status === 'pending_funding' ? `<p class="contract-flow-hint">Create a milestone, request its funding, then ${esc(payCopy.fundingHint)}. The freelancer can start after funding is confirmed.</p>` : ''}${milestoneCards ? `<div class="milestone-list">${milestoneCards}</div>` : '<div class="contract-empty compact"><h3>No milestones yet</h3><p>The client has not added milestones yet.</p></div>'}</section>${editor}<section class="contract-section activity"><header><div><span>Permanent record</span><h2>Contract activity</h2></div></header>${events ? `<ol>${events}</ol>` : '<p class="empty-copy">Contract activity will appear here.</p>'}</section></div><aside class="contract-sidebar"><section><span>Participants</span><dl><div><dt>Client</dt><dd>${esc(info.client_name || 'GoWorkora client')}</dd></div><div><dt>Freelancer</dt><dd>${esc(info.freelancer_name || 'GoWorkora freelancer')}</dd></div><div><dt>Job</dt><dd>${esc(info.job_title || contract.title)}</dd></div></dl>${info.job_slug ? `<a href="#jobs/${esc(info.job_slug)}">View original job →</a>` : ''}</section><section><span>Schedule</span><dl><div><dt>Started</dt><dd>${esc(date(contract.started_at))}</dd></div><div><dt>Deadline</dt><dd>${esc(date(contract.deadline_at))}</dd></div><div><dt>Completed</dt><dd>${esc(date(contract.completed_at))}</dd></div></dl>${actions.includes('deadline') ? `<div class="deadline-editor"><input id="wc-deadline" type="datetime-local" aria-label="Contract deadline" value="${dateInput(contract.deadline_at)}"><button id="wc-save-deadline">Save deadline</button></div>` : ''}</section><section><span>Allowed actions</span><div class="contract-actions">${contractButtons}</div>${closeGuidance}${contract.status === 'completed' ? `<a class="contract-review-link" href="#reviews?contract=${encodeURIComponent(contract.id)}">${context.role === 'client' ? 'Review freelancer' : 'Review client'}</a>` : ''}${danger ? `<label class="contract-reason"><span>Reason for cancellation</span><textarea id="wc-contract-reason" rows="3"></textarea></label><div class="danger-actions">${danger}</div>` : ''}</section><section class="payment-placeholder"><span>Payments</span><strong>${esc(payCopy.sidebarTitle)}</strong><p>${esc(payCopy.sidebarBody)}</p><a href="#payments">Open payment history →</a></section></aside></div></section>`);
+  shell(context, `<section class="contract-workspace"><div class="contract-breadcrumb"><a href="#contracts">← Your contracts</a><span>Private workspace</span></div><section class="contract-hero"><div><div class="contract-eyebrow"><span class="contract-status ${esc(contract.status)}">${esc(statusLabel(contract.status))}</span><span>${esc(statusLabel(contract.contract_type))} contract</span></div><h1>${esc(contract.title)}</h1><p>${esc(info.company_name || info.client_name || 'GoWorkora client')} with ${esc(info.freelancer_name || 'GoWorkora freelancer')}</p></div><div class="contract-hero-value"><span>Contract value</span><strong>${esc(money(contract))}</strong><small>${esc(contract.currency)} · fee ${contract.platform_fee_rate_basis_points / 100}%</small></div></section>${contract.status === 'disputed' ? `<div class="contract-hold-banner" role="status"><strong>On hold — dispute open</strong><span>Milestone funding, submissions, approvals and releases are paused until GoWorkora resolves the dispute. You can still message each other.</span><a href="#disputes?contract=${encodeURIComponent(contract.id)}">View dispute →</a></div>` : ''}${contract.funding_status === 'test_funded' ? '<div class="test-funding-banner"><strong>Test workflow only</strong><span>No real money has been funded, charged, held, paid, or released.</span></div>' : ''}<div id="wc-alert"></div><div class="contract-layout"><div class="contract-main-column">${board}<section class="contract-section"><header><div><span>Delivery plan</span><h2>Milestones</h2></div></header><div class="milestone-progress"><div role="progressbar" aria-label="Delivery progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.percent}"><span style="width:${progress.percent}%"></span></div><p><strong>${progress.completedCount} of ${progress.totalCount} milestones approved</strong><span>${progress.inProgressCount} in progress · ${esc(formatContractMoney(total, contract.currency))} planned${budget.valueMinor ? ` of ${esc(formatContractMoney(budget.valueMinor, contract.currency))}` : ''}</span></p></div>${context.role === 'client' && contract.status === 'pending_funding' ? `<p class="contract-flow-hint">Create a milestone, request its funding, then ${esc(payCopy.fundingHint)}. The freelancer can start after funding is confirmed.</p>` : ''}${milestoneCards ? `<div class="milestone-list">${milestoneCards}</div>` : '<div class="contract-empty compact"><h3>No milestones yet</h3><p>The client has not added milestones yet.</p></div>'}</section>${editor}<section class="contract-section activity"><header><div><span>Permanent record</span><h2>Contract activity</h2></div></header>${events ? `<ol>${events}</ol>` : '<p class="empty-copy">Contract activity will appear here.</p>'}</section></div><aside class="contract-sidebar"><section><span>Participants</span><dl><div><dt>Client</dt><dd>${esc(info.client_name || 'GoWorkora client')}</dd></div><div><dt>Freelancer</dt><dd>${esc(info.freelancer_name || 'GoWorkora freelancer')}</dd></div><div><dt>Job</dt><dd>${esc(info.job_title || contract.title)}</dd></div></dl>${info.job_slug ? `<a href="#jobs/${esc(info.job_slug)}">View original job →</a>` : ''}</section><section><span>Schedule</span><dl><div><dt>Started</dt><dd>${esc(date(contract.started_at))}</dd></div><div><dt>Deadline</dt><dd>${esc(date(contract.deadline_at))}</dd></div><div><dt>Completed</dt><dd>${esc(date(contract.completed_at))}</dd></div></dl>${actions.includes('deadline') ? `<div class="deadline-editor"><input id="wc-deadline" type="datetime-local" aria-label="Contract deadline" value="${dateInput(contract.deadline_at)}"><button id="wc-save-deadline">Save deadline</button></div>` : ''}</section><section><span>Allowed actions</span><div class="contract-actions">${contractButtons}</div>${closeGuidance}${contract.status === 'completed' ? `<a class="contract-review-link" href="#reviews?contract=${encodeURIComponent(contract.id)}">${context.role === 'client' ? 'Review freelancer' : 'Review client'}</a>` : ''}${danger ? `<label class="contract-reason"><span>Reason for cancellation</span><textarea id="wc-contract-reason" rows="3"></textarea></label><div class="danger-actions">${danger}</div>` : ''}</section><section class="payment-placeholder"><span>Payments</span><strong>${esc(payCopy.sidebarTitle)}</strong><p>${esc(payCopy.sidebarBody)}</p><a href="#payments">Open payment history →</a></section></aside></div></section>`);
   bindWorkspace({ ...context, contract, milestones, drafts });
+  bindBoard({ ...context, contract, info });
+  startBoardLive({ ...context, contract, info });
   updateMilestoneBudget({ contract, milestones });
+}
+
+// ---- Work board ---------------------------------------------------------------
+
+async function loadBoardData(supabase, contractId) {
+  const [taskResult, diaryResult] = await Promise.all([
+    supabase.from('contract_tasks').select('*').eq('contract_id', contractId).order('sequence'),
+    supabase.from('work_diary_entries').select('minutes').eq('contract_id', contractId),
+  ]);
+  return {
+    tasks: taskResult.data || [],
+    loggedMinutes: (diaryResult.data || []).reduce((sum, entry) => sum + (Number(entry.minutes) || 0), 0),
+    error: taskResult.error,
+  };
+}
+
+const hoursText = (value) => `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+
+function taskMarkup(context, contract, milestone, task) {
+  const actions = taskActions(task, context.role, contract, milestone, context.user?.id);
+  const labels = { start: 'Start', done: 'Mark done', todo: 'Back to to-do', reopen: 'Reopen', remove: 'Remove' };
+  const next = { start: 'in_progress', done: 'done', todo: 'todo', reopen: 'in_progress' };
+  const buttons = actions.map((action) => action === 'remove'
+    ? `<button class="text-button" data-task-remove="${esc(task.id)}">${labels[action]}</button>`
+    : `<button class="${action === 'done' ? 'primary' : ''}" data-task-status="${esc(next[action])}" data-task-id="${esc(task.id)}">${labels[action]}</button>`).join('');
+  const meta = [task.estimate_hours ? hoursText(task.estimate_hours) : '', task.status === 'done' && task.completed_at ? `Done ${date(task.completed_at)}` : ''].filter(Boolean).join(' · ');
+  return `<li class="board-task" data-status="${esc(task.status)}"><span class="board-task-state">${esc(TASK_STATUS_LABELS[task.status] || task.status)}</span><div class="board-task-body"><strong>${esc(task.title)}</strong>${task.details ? `<p>${esc(task.details)}</p>` : ''}${meta ? `<small>${esc(meta)}</small>` : ''}</div>${buttons ? `<div class="board-task-actions">${buttons}</div>` : ''}</li>`;
+}
+
+function boardMarkup(context, contract, info, milestones, data) {
+  const board = workBoard({ milestones, tasks: data.tasks, loggedMinutes: data.loggedMinutes });
+  const client = info.client_name || 'the client';
+  const freelancer = info.freelancer_name || 'the freelancer';
+  const hint = context.role === 'freelancer'
+    ? `Break each milestone into tasks and move them as you work. ${esc(client)} sees every change as it happens.`
+    : `Updated live as ${esc(freelancer)} works. The freelancer moves tasks along; you approve each milestone before payment is released.`;
+  const hours = board.estimateHours
+    ? `<strong>${hoursText(board.remainingHours)} left</strong><small>of ${hoursText(board.estimateHours)} estimated${board.loggedHours ? ` · ${hoursText(board.loggedHours)} logged` : ''}</small>`
+    : `<strong>${board.loggedHours ? `${hoursText(board.loggedHours)} logged` : 'No estimates yet'}</strong><small>Add hours to tasks to see time left</small>`;
+  const summary = `<div class="board-summary">
+    <article class="board-overall"><span>Overall progress</span><strong>${board.percent}%</strong><div class="board-bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${board.percent}"><span style="width:${board.percent}%"></span></div></article>
+    <article><span>Tasks</span><strong>${board.tasksDone} of ${board.tasksTotal} done</strong><small>${board.tasksInProgress} in progress · ${board.tasksTotal - board.tasksDone} left</small></article>
+    <article><span>Time</span>${hours}</article>
+    <article><span>Money</span><strong>${esc(formatContractMoney(board.releasedMinor, contract.currency))} paid</strong><small>${esc(formatContractMoney(board.escrowMinor, contract.currency))} in escrow · ${esc(formatContractMoney(board.unfundedMinor, contract.currency))} not funded</small></article>
+    <article><span>Next due</span><strong>${board.nextDue ? esc(date(board.nextDue.due_at)) : 'No date set'}</strong><small>${board.nextDue ? esc(board.nextDue.title) : 'Add due dates to milestones'}</small></article>
+  </div>`;
+  const columns = board.milestones.map((row) => {
+    const { milestone, tasks, progress } = row;
+    const form = canPlanTasks(contract, milestone)
+      ? `<details class="board-add"><summary>Add a task</summary><form data-task-form="${esc(milestone.id)}" novalidate><label><span>Task</span><input name="title" maxlength="160" required placeholder="e.g. Draft the homepage wireframe"></label><label><span>Estimated hours</span><input name="hours" type="number" min="0.25" max="1000" step="0.25" inputmode="decimal"></label><label class="wide"><span>Details (optional)</span><textarea name="details" rows="2" maxlength="2000"></textarea></label><button class="primary" type="submit">Add task</button></form></details>`
+      : '';
+    return `<article class="board-milestone" data-health="${esc(row.health)}"><header><div><h3>${esc(milestone.title)}</h3><span>${esc(statusLabel(milestone.status))} · ${progress.total ? `${progress.done}/${progress.total} tasks` : 'No tasks yet'}${milestone.due_at ? ` · due ${esc(date(milestone.due_at))}` : ''}</span></div><b class="board-health" data-health="${esc(row.health)}">${esc(BOARD_HEALTH_LABELS[row.health])}</b></header><div class="board-bar small" role="progressbar" aria-label="${esc(milestone.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.percent}"><span style="width:${row.percent}%"></span></div>${tasks.length ? `<ol class="board-tasks">${tasks.map((task) => taskMarkup(context, contract, milestone, task)).join('')}</ol>` : `<p class="board-empty">${context.role === 'freelancer' ? 'Add the steps you will take so the client can follow along.' : 'No tasks yet. You or the freelancer can break this milestone into steps.'}</p>`}${form}</article>`;
+  }).join('');
+  return `<section class="contract-section work-board" id="wc-board"><header><div><span>Live progress</span><h2>Work board</h2></div><b class="board-health" data-health="${esc(board.health)}">${esc(BOARD_HEALTH_LABELS[board.health])}</b></header><p class="board-hint">${hint}</p>${data.error ? '<p class="board-empty">The work board could not be loaded. Refresh to try again.</p>' : `${summary}${columns ? `<div class="board-milestones">${columns}</div>` : '<p class="board-empty">Add milestones to start planning the work.</p>'}`}</section>`;
+}
+
+function boardError(error) {
+  const message = String(error?.message ?? error ?? '');
+  if (/Only the freelancer|Only the person|Completed tasks stay|while the contract is active|milestone is closed|no longer accepts task/i.test(message)) return message.replace(/^.*?(Only|Completed|Task progress|This)/, '$1') + '.';
+  return safeContractError(error, 'The task could not be saved. Please try again.');
+}
+
+function boardDirty() {
+  return [...document.querySelectorAll('#wc-board [data-task-form] input, #wc-board [data-task-form] textarea')].some((field) => field.value.trim());
+}
+
+async function refreshBoard(context) {
+  if (!document.querySelector('#wc-board') || boardContractId !== context.contractId) return;
+  if (boardDirty()) return;
+  const [milestoneResult, data] = await Promise.all([
+    context.supabase.from('milestones').select('*').eq('contract_id', context.contractId).order('sequence'),
+    loadBoardData(context.supabase, context.contractId),
+  ]);
+  const current = document.querySelector('#wc-board');
+  if (!current || boardDirty()) return;
+  const open = [...current.querySelectorAll('details.board-add[open] [data-task-form]')].map((form) => form.dataset.taskForm);
+  // The live refresh that follows a person's own action must not wipe its confirmation.
+  const notice = current.querySelector('.board-alert')?.outerHTML || '';
+  current.outerHTML = boardMarkup(context, context.contract, context.info, milestoneResult.data || [], data);
+  open.forEach((id) => document.querySelector(`[data-task-form="${id}"]`)?.closest('details')?.setAttribute('open', ''));
+  if (notice) document.querySelector('#wc-board .board-hint')?.insertAdjacentHTML('afterend', notice);
+  bindBoard(context);
+}
+
+function startBoardLive(context) {
+  stopBoardLive();
+  boardContractId = context.contractId;
+  boardChannel = context.supabase.channel(`goworkora-board-${context.contractId}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'contract_tasks', filter: `contract_id=eq.${context.contractId}` }, () => {
+      clearTimeout(boardRefreshTimer);
+      boardRefreshTimer = setTimeout(() => void refreshBoard(context), 250);
+    })
+    .subscribe();
+}
+
+function boardAlert(message, success = false) {
+  const target = document.querySelector('#wc-board .board-hint');
+  if (!target) return alert(message, success);
+  document.querySelector('#wc-board .board-alert')?.remove();
+  target.insertAdjacentHTML('afterend', `<div class="contract-alert board-alert ${success ? 'success' : 'error'}" role="${success ? 'status' : 'alert'}">${success ? '✓ ' : ''}${esc(message)}</div>`);
+}
+
+function bindBoard(context) {
+  const { supabase } = context;
+  document.querySelectorAll('#wc-board [data-task-form]').forEach((form) => form.onsubmit = async (event) => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const { errors, value } = validateTaskDraft({ title: fields.get('title'), hours: fields.get('hours') });
+    if (errors.title || errors.hours) return boardAlert(errors.title || errors.hours);
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    const result = await supabase.rpc('save_contract_task', { p_milestone_id: form.dataset.taskForm, p_title: value.title, p_details: String(fields.get('details') || ''), p_estimate_hours: value.hours });
+    if (result.error) { button.disabled = false; return boardAlert(boardError(result.error)); }
+    form.reset();
+    await refreshBoard(context);
+    boardAlert('Task added to the plan.', true);
+  });
+  document.querySelectorAll('#wc-board [data-task-status]').forEach((button) => button.onclick = async () => {
+    button.disabled = true;
+    const result = await supabase.rpc('set_contract_task_status', { p_task_id: button.dataset.taskId, p_status: button.dataset.taskStatus });
+    if (result.error) { button.disabled = false; return boardAlert(boardError(result.error)); }
+    await refreshBoard(context);
+    if (button.dataset.taskStatus === 'done') boardAlert('Task marked done. The client has been notified.', true);
+  });
+  document.querySelectorAll('#wc-board [data-task-remove]').forEach((button) => button.onclick = async () => {
+    if (!await confirmDialog({ title: 'Remove this task?', message: 'It disappears from the plan for both of you.', confirmLabel: 'Remove task', cancelLabel: 'Keep task', tone: 'danger' })) return;
+    button.disabled = true;
+    const result = await supabase.rpc('delete_contract_task', { p_task_id: button.dataset.taskRemove });
+    if (result.error) { button.disabled = false; return boardAlert(boardError(result.error)); }
+    await refreshBoard(context);
+  });
 }
 
 // Running total in the milestone editor: planned amount against the contract

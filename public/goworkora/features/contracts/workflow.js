@@ -155,3 +155,132 @@ export function safeContractError(error, fallback = "The contract action could n
   if (/network|fetch/i.test(message)) return "The connection was interrupted. Check your internet connection and try again.";
   return fallback;
 }
+
+// ---- Work board -----------------------------------------------------------
+// Tasks under each milestone show both sides what is done and what is left.
+
+export const TASK_STATUS_LABELS = { todo: "To do", in_progress: "In progress", done: "Done" };
+const CLOSED_MILESTONES = new Set(["cancelled", "refunded"]);
+const APPROVED_MILESTONES = new Set(["approved", "released"]);
+const ESCROW_MILESTONES = new Set(["funded", "in_progress", "submitted", "revision_requested", "approved", "disputed"]);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function taskHours(task) {
+  const hours = Number(task?.estimate_hours);
+  return Number.isFinite(hours) && hours > 0 ? hours : 0;
+}
+
+/** Share of a milestone's tasks that are done: by estimated hours when every task has one, otherwise by count. */
+export function taskProgress(tasks = []) {
+  const rows = Array.isArray(tasks) ? tasks : [];
+  const done = rows.filter((task) => task.status === "done");
+  const byHours = rows.length > 0 && rows.every((task) => taskHours(task) > 0);
+  const total = byHours ? rows.reduce((sum, task) => sum + taskHours(task), 0) : rows.length;
+  const complete = byHours ? done.reduce((sum, task) => sum + taskHours(task), 0) : done.length;
+  return {
+    total: rows.length,
+    done: done.length,
+    inProgress: rows.filter((task) => task.status === "in_progress").length,
+    percent: total ? Math.round(complete / total * 100) : 0,
+    estimateHours: rows.reduce((sum, task) => sum + taskHours(task), 0),
+    remainingHours: rows.filter((task) => task.status !== "done").reduce((sum, task) => sum + taskHours(task), 0),
+  };
+}
+
+function milestonePercent(milestone, progress) {
+  if (APPROVED_MILESTONES.has(milestone.status)) return 100;
+  if (progress.total) return progress.percent;
+  // A milestone without tasks only shows movement once work is delivered.
+  return milestone.status === "submitted" ? 90 : milestone.status === "in_progress" || milestone.status === "revision_requested" ? 25 : 0;
+}
+
+function milestoneHealth(milestone, percent, now) {
+  if (APPROVED_MILESTONES.has(milestone.status)) return "complete";
+  if (milestone.status === "submitted") return "awaiting_review";
+  const due = milestone.due_at ? new Date(milestone.due_at).getTime() : null;
+  if (due !== null && due < now) return "overdue";
+  if (due !== null && due - now <= 3 * DAY_MS && percent < 70) return "at_risk";
+  if (percent === 0 && !["in_progress", "revision_requested"].includes(milestone.status)) return "not_started";
+  return "on_track";
+}
+
+const HEALTH_RANK = { overdue: 5, at_risk: 4, on_track: 3, awaiting_review: 2, not_started: 1, complete: 0 };
+export const BOARD_HEALTH_LABELS = {
+  overdue: "Overdue", at_risk: "At risk", on_track: "On track", awaiting_review: "Awaiting your review",
+  not_started: "Not started", complete: "Complete",
+};
+
+/** Everything the work board shows, from the contract's milestones, tasks and logged time. */
+export function workBoard({ milestones = [], tasks = [], loggedMinutes = 0, now = Date.now() } = {}) {
+  const open = (Array.isArray(milestones) ? milestones : []).filter((milestone) => !CLOSED_MILESTONES.has(milestone.status));
+  const taskRows = Array.isArray(tasks) ? tasks : [];
+  const rows = open.map((milestone) => {
+    const own = taskRows.filter((task) => task.milestone_id === milestone.id)
+      .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+    const progress = taskProgress(own);
+    const percent = milestonePercent(milestone, progress);
+    return { milestone, tasks: own, progress, percent, health: milestoneHealth(milestone, percent, now) };
+  });
+  const weight = rows.reduce((sum, row) => sum + Math.max(Number(row.milestone.amount_minor) || 0, 0), 0);
+  const percent = rows.length
+    ? Math.round(weight
+      ? rows.reduce((sum, row) => sum + row.percent * Math.max(Number(row.milestone.amount_minor) || 0, 0), 0) / weight
+      : rows.reduce((sum, row) => sum + row.percent, 0) / rows.length)
+    : 0;
+  const all = rows.flatMap((row) => row.tasks);
+  const totals = taskProgress(all);
+  const unfinished = rows.filter((row) => row.health !== "complete");
+  const nextDue = unfinished.filter((row) => row.milestone.due_at)
+    .sort((a, b) => new Date(a.milestone.due_at) - new Date(b.milestone.due_at))[0]?.milestone || null;
+  const health = rows.length
+    ? rows.reduce((worst, row) => (HEALTH_RANK[row.health] > HEALTH_RANK[worst] ? row.health : worst), "complete")
+    : "not_started";
+  const sum = (statuses) => open.filter((milestone) => statuses(milestone))
+    .reduce((total, milestone) => total + (Number(milestone.amount_minor) || 0), 0);
+  return {
+    milestones: rows,
+    percent,
+    health: rows.length && rows.every((row) => row.health === "complete") ? "complete" : health,
+    tasksDone: totals.done,
+    tasksTotal: totals.total,
+    tasksInProgress: totals.inProgress,
+    estimateHours: totals.estimateHours,
+    remainingHours: totals.remainingHours,
+    loggedHours: Math.round((Number(loggedMinutes) || 0) / 6) / 10,
+    releasedMinor: sum((milestone) => milestone.status === "released"),
+    escrowMinor: sum((milestone) => ESCROW_MILESTONES.has(milestone.status) && milestone.funding_source === "verified"),
+    unfundedMinor: sum((milestone) => ["draft", "awaiting_funding"].includes(milestone.status)),
+    nextDue,
+  };
+}
+
+/** Task buttons for a role. Only the freelancer moves work along, while the contract is active. */
+export function taskActions(task, role, contract, milestone, userId) {
+  const actions = [];
+  const planOpen = ["pending_funding", "active", "paused"].includes(contract?.status)
+    && !["released", "refunded", "cancelled"].includes(milestone?.status);
+  if (!planOpen) return actions;
+  // Work starts once the milestone's money is in escrow.
+  const working = ["funded", "in_progress", "revision_requested", "submitted"].includes(milestone?.status);
+  if (role === "freelancer" && contract.status === "active" && working) {
+    if (task.status === "todo") actions.push("start");
+    if (task.status === "in_progress") actions.push("done", "todo");
+    if (task.status === "done") actions.push("reopen");
+  }
+  if (task.status !== "done" && task.created_by_user_id === userId) actions.push("remove");
+  return actions;
+}
+
+export function canPlanTasks(contract, milestone) {
+  return ["pending_funding", "active", "paused"].includes(contract?.status)
+    && !["released", "refunded", "cancelled"].includes(milestone?.status);
+}
+
+export function validateTaskDraft({ title, hours }) {
+  const errors = {};
+  const cleanTitle = String(title || "").trim();
+  if (cleanTitle.length < 2 || cleanTitle.length > 160) errors.title = "Give the task a short title (2–160 characters).";
+  const estimate = hours === "" || hours == null ? null : Number(hours);
+  if (estimate !== null && (!Number.isFinite(estimate) || estimate <= 0 || estimate > 1000)) errors.hours = "Estimated hours must be between 0 and 1000.";
+  return { errors, value: { title: cleanTitle, hours: estimate } };
+}

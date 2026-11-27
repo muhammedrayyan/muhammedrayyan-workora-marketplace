@@ -140,3 +140,54 @@
 .milestone-budget{color:var(--ws-text-muted);font-size:12px;line-height:1.5;margin:0 22px 14px}
 .milestone-budget.over{background:var(--nx-danger-soft);border-radius:9px;color:var(--nx-danger);font-weight:700;padding:10px 12px}
 .milestone-editor>.btn:disabled{cursor:not-allowed;opacity:.55}
+
+/* Work board: live task progress above the milestones. */
+.work-board{margin-bottom:22px}
+.board-hint{color:var(--ws-text-muted);font-size:12px;line-height:1.55;margin:16px 26px 0}
+.work-board .board-alert{margin:12px 26px 0}
+.board-health{border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.4px;padding:6px 11px;text-transform:uppercase;white-space:nowrap;background:var(--nx-panel-2);color:var(--nx-text-2)}
+.board-health[data-health=on_track],.board-health[data-health=complete]{background:var(--nx-success-soft);color:var(--nx-success)}
+.board-health[data-health=at_risk],.board-health[data-health=awaiting_review]{background:var(--nx-accent-soft);color:var(--ws-accent-text)}
+.board-health[data-health=overdue]{background:var(--nx-danger-soft);color:var(--nx-danger)}
+.board-summary{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));padding:18px 26px 4px}
+.board-summary .board-overall{align-items:center;grid-column:1/-1;grid-template-columns:auto auto minmax(120px,1fr);column-gap:18px}
+.board-overall .board-bar{height:10px}
+.board-summary article{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:14px;display:grid;gap:5px;align-content:start;padding:14px 15px}
+.board-summary span{color:var(--ws-text-muted);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.board-summary strong{color:var(--nx-text);font-size:17px;letter-spacing:-.3px;overflow-wrap:anywhere}
+.board-summary small{color:var(--ws-text-muted);font-size:11px;line-height:1.45}
+.board-overall strong{font-size:30px;letter-spacing:-1px}
+.board-bar{background:var(--nx-line);border-radius:999px;height:8px;overflow:hidden}
+.board-bar span{background:var(--nx-success);border-radius:inherit;display:block;height:100%;transition:width .3s ease}
+.board-bar.small{height:6px;margin:12px 0 4px}
+.board-milestones{display:grid;gap:14px;padding:18px 26px 26px}
+.board-milestone{border:1px solid var(--nx-line);border-left:4px solid var(--nx-line-strong);border-radius:14px;padding:16px 18px}
+.board-milestone[data-health=on_track],.board-milestone[data-health=complete]{border-left-color:var(--nx-success)}
+.board-milestone[data-health=at_risk],.board-milestone[data-health=awaiting_review]{border-left-color:var(--nx-accent)}
+.board-milestone[data-health=overdue]{border-left-color:var(--nx-danger)}
+.board-milestone>header{align-items:start;display:flex;gap:14px;justify-content:space-between}
+.board-milestone h3{font-size:17px;margin:0 0 4px;overflow-wrap:anywhere}
+.board-milestone header span{color:var(--ws-text-muted);font-size:11px}
+.board-tasks{display:grid;gap:8px;list-style:none;margin:12px 0 0;padding:0}
+.board-task{align-items:center;background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:11px;display:grid;gap:12px;grid-template-columns:92px minmax(0,1fr) auto;padding:10px 12px}
+.board-task-state{border-radius:999px;font-size:9px;font-weight:900;justify-self:start;padding:5px 8px;text-transform:uppercase;background:var(--nx-panel);color:var(--nx-text-2);border:1px solid var(--nx-line)}
+.board-task[data-status=in_progress] .board-task-state{background:var(--nx-info-soft);border-color:transparent;color:var(--nx-info)}
+.board-task[data-status=done] .board-task-state{background:var(--nx-success-soft);border-color:transparent;color:var(--nx-success)}
+.board-task[data-status=done] .board-task-body strong{color:var(--ws-text-muted);text-decoration:line-through}
+.board-task-body{display:grid;gap:3px;min-width:0}
+.board-task-body strong{font-size:13px;overflow-wrap:anywhere}
+.board-task-body p{color:var(--ws-text-muted);font-size:11px;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.board-task-body small{color:var(--ws-text-muted);font-size:10px}
+.board-task-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:end}
+.board-task-actions button{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:8px;color:var(--nx-text);font-size:11px;font-weight:800;min-height:32px;padding:0 10px}
+.board-empty{color:var(--ws-text-muted);font-size:12px;margin:12px 0 0}
+.work-board>.board-empty{margin:16px 26px 24px}
+.board-add{margin-top:12px}
+.board-add summary{color:var(--ws-accent-text);cursor:pointer;font-size:12px;font-weight:800;width:max-content}
+.board-add form{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 150px;margin-top:10px}
+.board-add label{display:grid;gap:5px}
+.board-add label span{color:var(--ws-text-muted);font-size:10px}
+.board-add .wide{grid-column:1/-1}
+.board-add input,.board-add textarea{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:9px;color:var(--nx-text);padding:10px;width:100%}
+.board-add button{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:8px;font-size:11px;font-weight:800;justify-self:start;min-height:36px;padding:0 14px}
+@media(max-width:680px){.board-summary .board-overall{grid-template-columns:1fr}.board-hint,.work-board .board-alert{margin-left:16px;margin-right:16px}.board-summary,.board-milestones{padding-left:16px;padding-right:16px}.board-summary{grid-template-columns:1fr 1fr}.board-overall{grid-column:1/-1}.board-task{grid-template-columns:1fr}.board-task-actions{justify-content:start}.board-add form{grid-template-columns:1fr}.board-milestone>header{flex-direction:column;gap:8px}}

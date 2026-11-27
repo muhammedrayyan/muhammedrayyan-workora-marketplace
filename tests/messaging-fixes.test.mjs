@@ -95,9 +95,9 @@ test("changed modules carry the messaging-fixes cache key", async () => {
   // account-pages.js was changed by several merges, so it carries the combined key.
   assert.ok(main.includes("pages/account-pages.js?v=member-live-20261126b"));
   assert.ok(index.includes(`styles/features/messaging.css?v=${VERSION}`));
-  assert.ok(index.includes(`styles/features/contracts.css?v=${VERSION}`));
+  assert.match(index, /styles\/features\/contracts\.css\?v=[a-z0-9-]+-\d{8}/);
   assert.ok(messaging.includes(`./workflow.js?v=${VERSION}`));
-  assert.ok(contracts.includes(`./workflow.js?v=${VERSION}`));
+  assert.match(contracts, /from '\.\/workflow\.js\?v=[a-z0-9-]+-\d{8}'/);
 });
 
 test("round 2: every unread counter uses get_unread_counts and stays in sync", async () => {
