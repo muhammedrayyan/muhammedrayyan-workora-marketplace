@@ -343,13 +343,15 @@ async function enable() {
 async function registerManifest(manifest) {
   for (const [property, values] of Object.entries(manifest)) {
     if (!Array.isArray(values)) continue;
+    // Registry keys and entity types must be lowercase snake case.
+    const entityType = property.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`).slice(0, 79);
     for (let index = 0; index < values.length; index += 1) {
       const row = values[index].row ?? values[index];
       const entityId = typeof row.id === "string" && /^[0-9a-f-]{36}$/.test(row.id) ? row.id : null;
       await rpc("register_demo_record", {
-        p_demo_key: keyFor(environment, "record", `${property}-${index}`),
+        p_demo_key: keyFor(environment, "record", `${entityType}-${index}`),
         p_environment: environment,
-        p_entity_type: property.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`).slice(0, 79),
+        p_entity_type: entityType,
         p_entity_id: entityId,
         p_record_identity: entityId ? { id: entityId } : row,
         p_metadata: { is_demo: true, environment },

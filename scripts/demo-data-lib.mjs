@@ -433,9 +433,11 @@ export function buildDemoManifest(environment, accountIds) {
       processed_at: iso(-4),
     },
     {
-      id: failedFundingTransactionId, contract_id: contract.disputed,
-      milestone_id: milestone["disputed-funded"], payer_user_id: user("client-owner"),
-      payee_user_id: user("freelancer-primary"), requested_by_user_id: user("client-owner"),
+      // A declined first attempt on the completed contract: the database refuses
+      // new funding records on a contract while its dispute is open.
+      id: failedFundingTransactionId, contract_id: contract.completed,
+      milestone_id: milestone["completed-released"], payer_user_id: user("client-owner"),
+      payee_user_id: user("freelancer-secondary"), requested_by_user_id: user("client-owner"),
       transaction_type: "funding", provider: "manual",
       provider_reference: `demo-failed-${environment}`,
       idempotency_key: keyFor(environment, "payment", "failed-funding"),
