@@ -692,7 +692,33 @@ body.ke-menu-open {
 
 /* Hero -------------------------------------------------------------------- */
 .ke-preview .ke-hero {
+  isolation: isolate;
+  overflow: hidden;
   position: relative;
+}
+
+/* The moving network behind the hero (pages/hero-scene.js). Strongest at the
+   top right, fading out behind the headline and toward the search bar. */
+.ke-preview .ke-hero-scene {
+  height: 100%;
+  inset: 0;
+  -webkit-mask-image: radial-gradient(120% 95% at 78% 30%, #000 30%, rgba(0, 0, 0, 0.55) 62%, transparent 92%);
+  mask-image: radial-gradient(120% 95% at 78% 30%, #000 30%, rgba(0, 0, 0, 0.55) 62%, transparent 92%);
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 1.4s ease;
+  width: 100%;
+  z-index: 0;
+}
+
+.ke-preview .ke-hero-scene.is-ready {
+  opacity: 1;
+}
+
+.ke-preview .ke-hero > .ke-shell {
+  position: relative;
+  z-index: 1;
 }
 
 .ke-preview .ke-hero-stage {

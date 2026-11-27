@@ -60,7 +60,7 @@
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126b';
     import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261127';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=usp-20261127';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=hero-scene-20261127';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
     document.documentElement.dataset.applicationName=APP_NAME;

@@ -8,6 +8,7 @@ import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/pu
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
 import { talentRequestPath } from "../shared/founding-beta.js?v=prodready-20261127";
+import { bindHeroScene } from "./hero-scene.js?v=hero-scene-20261127";
 import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, bindProductShowcase, productShowcaseMarkup, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
 
 let activeRoot = null;
@@ -143,6 +144,7 @@ function heroDecor() {
 
 function previewHero(role, authReady) {
   return `<section class="ke-hero" aria-labelledby="ke-hero-title">
+    <canvas class="ke-hero-scene" data-ke-hero-scene aria-hidden="true"></canvas>
     <div class="ke-shell ke-hero-stage">
       ${heroDecor()}
       <p class="ke-hero-tag"><span>GoWorkora</span><span>Freelance marketplace</span></p>
@@ -1017,9 +1019,11 @@ function bindPreviewActions(root, { onSignOut, onStartHiring }) {
   const cleanupSearch = bindHeroSearch(root);
   const cleanupCondense = bindHeaderCondense(root);
   const cleanupProcessReel = bindProcessReel(root);
+  const cleanupHeroScene = bindHeroScene(root);
   refreshScrollReveals(root);
   refreshInteractiveElements(root);
   menuCleanup = () => {
+    cleanupHeroScene();
     cleanupProcessReel();
     cleanupCondense();
     cleanupSearch();
