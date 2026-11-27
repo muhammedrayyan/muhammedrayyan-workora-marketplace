@@ -64,12 +64,31 @@ Resources:
       Name: !Sub goworkora-spa-routes-${AWS::Region}
       AutoPublish: true
       FunctionConfig:
-        Comment: Rewrite extensionless paths to /index.html
+        Comment: Redirect the apex to www; rewrite extensionless paths to /index.html
         Runtime: cloudfront-js-2.0
       FunctionCode: |
         function handler(event) {
           var request = event.request;
           var uri = request.uri;
+          var host = request.headers.host ? request.headers.host.value : '';
+          // Match GitHub Pages: goworkora.com permanently redirects to www.
+          if (host === 'goworkora.com') {
+            var query = [];
+            for (var key in request.querystring) {
+              var param = request.querystring[key];
+              var values = param.multiValue ? param.multiValue : [param];
+              for (var i = 0; i < values.length; i++) {
+                query.push(values[i].value === '' ? key : key + '=' + values[i].value);
+              }
+            }
+            return {
+              statusCode: 301,
+              statusDescription: 'Moved Permanently',
+              headers: {
+                location: { value: 'https://www.goworkora.com' + uri + (query.length ? '?' + query.join('&') : '') },
+              },
+            };
+          }
           var lastSlash = uri.lastIndexOf('/');
           if (uri.lastIndexOf('.') <= lastSlash) {
             request.uri = '/index.html';
