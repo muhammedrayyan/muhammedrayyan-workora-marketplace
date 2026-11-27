@@ -17,7 +17,6 @@ export const PUBLIC_NAVIGATION = Object.freeze([
   ["Find Talent", "/find-talent"],
   ["Find Work", "/find-work"],
   ["How It Works", "/how-it-works"],
-  ["Pricing", "/pricing"],
   ["Managed Services", "/managed-services"],
 ]);
 
@@ -98,7 +97,6 @@ export const SITE_FOOTER_GROUPS = Object.freeze([
     ["Find Talent", "/find-talent"],
     ["Post a Job", "/signup/client?returnTo=/app/jobs/new"],
     ["How Hiring Works", "/how-it-works?for=clients"],
-    ["Pricing", "/pricing"],
     ["Managed Services", "/managed-services"],
   ]],
   ["For Freelancers", [

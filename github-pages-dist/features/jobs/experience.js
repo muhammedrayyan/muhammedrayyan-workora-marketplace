@@ -30,7 +30,7 @@ import { safeLegacyAppHash } from '../../shared/security.js';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
 import { profileApprovalErrorMessage, profileReviewState } from '../../shared/profile-review.js';
 import { rejectProposalDialog } from './reject-dialog.js?v=jobs-fixes-20261126';
-import { featureBrandButton } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton } from '../../shared/site-chrome.js?v=hide-pricing-20261127';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
 import { FOUNDING_FEW_RESULTS, foundingCategory, foundingNoteMarkup, foundingStateMarkup } from '../../shared/founding-beta.js?v=prodready-20261127';

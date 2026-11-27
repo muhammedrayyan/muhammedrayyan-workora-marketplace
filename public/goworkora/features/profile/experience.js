@@ -19,7 +19,7 @@ import {
 } from './onboarding.js?v=signup-review-20261121';
 import { profileApprovalErrorMessage, profileReviewState, reviewReasonGuidance, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 import { MARKETPLACE_CATEGORIES, canonicalCategory } from '../../shared/categories.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=hide-pricing-20261127';
 import { openTalentContactDialog } from '../messaging/contact.js?v=client-contact-20260730';
 import { mountTalentProfileActions } from '../talent/actions.js?v=usd-20261127';
 import { openReportDialog, reportButtonMarkup } from '../../shared/report-dialog.js?v=report-20261126';

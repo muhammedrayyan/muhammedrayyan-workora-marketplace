@@ -16,7 +16,7 @@ import {
   timezoneRangeForRegion,
 } from './workflow.js?v=usd-20261127';
 import { openInviteDialog } from './actions.js?v=jobs-fixes-20261126';
-import { featureBrandButton } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton } from '../../shared/site-chrome.js?v=hide-pricing-20261127';
 import { openTalentContactDialog } from '../messaging/contact.js?v=client-contact-20260730';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
@@ -30,7 +30,7 @@ function show(html){if(!root){root=document.createElement('div');root.className=
 export function unmountTalentExperience(){root?.remove();root=null;document.body.classList.remove('workora-marketplace-active')}
 async function roleFor(supabase,user){if(!user)return null;const {data}=await supabase.from('profiles').select('role,account_status').eq('id',user.id).maybeSingle();return data?.account_status==='active'&&['client','freelancer'].includes(data.role)?data.role:null}
 function header(role){
-  if(!role)return `<header class="talent-header">${featureBrandButton('wt-home','brand talent-brand')}<nav aria-label="Marketplace navigation"><a href="#talent">Find talent</a><a href="#jobs">Find work</a><a href="/how-it-works" data-route="/how-it-works">How it works</a><a href="/pricing" data-route="/pricing">Pricing</a><a href="/managed-services" data-route="/managed-services">Managed services</a></nav><a class="btn btn-dark btn-small" href="#account">Log in</a></header>`;
+  if(!role)return `<header class="talent-header">${featureBrandButton('wt-home','brand talent-brand')}<nav aria-label="Marketplace navigation"><a href="#talent">Find talent</a><a href="#jobs">Find work</a><a href="/how-it-works" data-route="/how-it-works">How it works</a><a href="/managed-services" data-route="/managed-services">Managed services</a></nav><a class="btn btn-dark btn-small" href="#account">Log in</a></header>`;
   return `<header class="talent-header">${featureBrandButton('wt-home','brand talent-brand')}<nav aria-label="Talent workspace navigation">${role==='client'?'<a href="#dashboard/client">Dashboard</a><a href="#talent">Find talent</a><a href="#talent/saved">Saved talent</a><a href="#talent/pipeline">Hiring pipeline</a><a href="#jobs/manage">My jobs</a>':'<a href="#dashboard/freelancer">Dashboard</a><a href="#jobs">Find work</a><a href="#invitations">Invitations</a><a href="#proposals">My proposals</a>'}<a href="#contracts">Contracts</a><a href="#messages">Messages</a></nav><button class="talent-signout" id="wt-signout">Sign out</button></header>`;
 }
 function shell(role,content,onHome,onSignOut){show(`<main class="talent-app">${header(role)}${content}</main>`);document.querySelector('#wt-home').onclick=onHome;const signOut=document.querySelector('#wt-signout');if(signOut)signOut.onclick=onSignOut}

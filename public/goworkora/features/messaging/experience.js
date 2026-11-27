@@ -19,7 +19,7 @@ import {
 import { safeLegacyAppHash } from '../../shared/security.js';
 import { UNREAD_COUNTS_EVENT, announceUnreadChange, badgeText } from '../../shared/unread-badges.js?v=member-live-20261126b';
 import { notificationDisplayText } from '../../shared/notification-text.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=hide-pricing-20261127';
 
 let root = null;
 let state = null;

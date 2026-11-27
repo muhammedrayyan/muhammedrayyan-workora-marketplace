@@ -5,7 +5,7 @@ import {
 } from "../features/talent/workflow.js?v=ui-refresh-20261119";
 import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
-import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
+import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=hide-pricing-20261127";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=track-20261127";
 import { talentRequestPath } from "../shared/founding-beta.js?v=prodready-20261127";
 import { themeSwitchMarkup } from "../shared/theme-switch.js?v=theme-switch-20261127";
@@ -502,7 +502,7 @@ function protectionSection() {
   return `<section class="ke-section ke-protect-section" aria-labelledby="ke-protect-title"><div class="ke-shell">
     <div class="ke-protect" data-ke-reveal>
       <div class="ke-protect-copy"><p class="ke-kicker">Payments, protected</p><h2 id="ke-protect-title">Money moves only when the work is approved.</h2><p>Clients fund each milestone into escrow through Stripe before work begins. Approval releases it to the freelancer. If you disagree, the GoWorkora team reviews the contract before anything moves.</p>
-        <div class="ke-protect-actions">${routeLink("/how-it-works", "See how escrow works", "ke-button ke-button-coral")}${routeLink("/pricing", "View pricing", "ke-button ke-button-violet")}</div></div>
+        <div class="ke-protect-actions">${routeLink("/how-it-works", "See how escrow works", "ke-button ke-button-coral")}</div></div>
       <dl class="ke-protect-facts">${PROTECTION_FACTS.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd><span data-ke-count="${fact.value}" data-ke-prefix="${escapeHtml(fact.prefix)}" data-ke-suffix="${escapeHtml(fact.suffix)}">${escapeHtml(`${fact.prefix}${fact.value}${fact.suffix}`)}</span></dd><p>${escapeHtml(fact.copy)}</p></div>`).join("")}</dl>
     </div>
   </div></section>`;

@@ -8,7 +8,7 @@ const PUBLIC_ROUTE_DEFINITIONS = [
   ["/how-it-works", "How GoWorkora Works", true],
   ["/how-it-works/clients", "How It Works for Clients | GoWorkora", false],
   ["/how-it-works/freelancers", "How It Works for Freelancers | GoWorkora", false],
-  ["/pricing", "Pricing | GoWorkora", true],
+  ["/pricing", "Pricing | GoWorkora", false],
   ["/managed-services", "Managed Services | GoWorkora", true],
   ["/categories", "Categories | GoWorkora", true],
   ["/categories/:categorySlug", "Category | GoWorkora", true],
@@ -134,6 +134,8 @@ const PROTECTED_ROUTE_DEFINITIONS = [
 // Retired public URLs that now live on one canonical page. Each entry keeps the
 // old address working: the router replaces it with the canonical destination.
 const PUBLIC_REDIRECTS = [
+  // Pricing is hidden for now; its address opens How it works.
+  ["/pricing", () => "/how-it-works"],
   ["/how-it-works/clients", () => "/how-it-works?for=clients"],
   ["/how-it-works/freelancers", () => "/how-it-works?for=freelancers"],
   ["/careers", () => "/about?section=careers"],

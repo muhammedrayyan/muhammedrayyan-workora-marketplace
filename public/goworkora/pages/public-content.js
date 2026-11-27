@@ -283,7 +283,7 @@ export function howItWorksPage(search = "") {
         ], { openFirst: true })}
       </section>
 
-      ${ctaBand({ label: "Get started", title: "Ready when you are.", copy: "Create a free account in a minute with just your email. When you hire, GoWorkora drafts the plan and shows you every step.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"], ["See pricing", "/pricing"]] })}
+      ${ctaBand({ label: "Get started", title: "Ready when you are.", copy: "Create a free account in a minute with just your email. When you hire, GoWorkora drafts the plan and shows you every step.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"]] })}
     </div>`,
     "How GoWorkora works for clients and freelancers: post a job, compare proposals, fund milestones into escrow and release payment when the work is approved.",
   );

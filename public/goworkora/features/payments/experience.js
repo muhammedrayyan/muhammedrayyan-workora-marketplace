@@ -9,7 +9,7 @@ import {
   transactionTotalsByCurrency,
 } from './workflow.js?v=payments-20261127';
 import { safeStripeNavigationUrl } from '../../shared/security.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=hide-pricing-20261127';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
 import { loadPaymentMode, paymentCopy } from '../../shared/payment-mode.js';
 import { loadClientCompanyAccess } from '../../shared/client-access.js?v=20260823';

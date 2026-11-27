@@ -16,7 +16,7 @@ import {
   validateAdminMfaCode,
 } from '../admin-security/workflow.js';
 import { safePublicHttpsUrl } from '../../shared/security.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=hide-pricing-20261127';
 import {
   adminCanonicalPath,
   adminSectionStepUpTier,
