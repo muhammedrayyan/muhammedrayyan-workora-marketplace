@@ -30,5 +30,6 @@ test("the release function transfers in the settled currency", async () => {
   const source = await readFile(new URL("../supabase/functions/stripe-release-milestone/index.ts", import.meta.url), "utf8");
   assert.match(source, /expand: \["balance_transaction"\]/);
   assert.match(source, /currency: payout\.currency/);
-  assert.match(source, /idempotencyKey: `workora_transfer_\$\{transaction\.id\}_\$\{payout\.currency\}`/);
+  assert.match(source, /stripeIdempotencyKey\(`workora_transfer_\$\{transaction\.id\}`, stripeParams\)/);
+  assert.match(source, /currency: payout\.currency/);
 });

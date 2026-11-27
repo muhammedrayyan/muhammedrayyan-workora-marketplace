@@ -1,3 +1,4 @@
+import type Stripe from "npm:stripe@18.5.0";
 import {
   authenticatedUser,
   jsonResponse,
@@ -12,6 +13,7 @@ import {
   safeStripeFailure,
   serviceClient,
   stripeClient,
+  stripeIdempotencyKey,
 } from "../_shared/workora.ts";
 
 type RefundTransaction = {
@@ -52,7 +54,7 @@ Deno.serve(async (request) => {
     }
     const paymentIntent = transaction.provider_data?.source_payment_intent_id;
     if (!paymentIntent) throw new Error("Canonical Stripe refund reference is missing");
-    const refund = await stripeClient().refunds.create({
+    const stripeParams: Stripe.RefundCreateParams = {
       payment_intent: paymentIntent,
       amount: transaction.amount_minor,
       metadata: {
@@ -60,7 +62,8 @@ Deno.serve(async (request) => {
         workora_milestone_id: transaction.milestone_id,
         environment: "test",
       },
-    }, { idempotencyKey: `workora_refund_${transaction.id}` });
+    };
+    const refund = await stripeClient().refunds.create(stripeParams, { idempotencyKey: await stripeIdempotencyKey(`workora_refund_${transaction.id}`, stripeParams) });
     if (refund.status === "succeeded") {
       const completed = await supabase.rpc("complete_milestone_refund", {
         p_transaction_id: transaction.id,

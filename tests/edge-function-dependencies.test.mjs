@@ -31,3 +31,12 @@ test("Stripe and Supabase use one version across all functions", () => {
   }
   assert.deepEqual([...versions].sort(), ["npm:@supabase/supabase-js@2.57.4", "npm:stripe@18.5.0"]);
 });
+
+test("Stripe writes are keyed on their parameters, so a fixed request is not stuck behind an old failure", () => {
+  for (const name of ["stripe-fund-milestone", "stripe-buy-gosparks", "stripe-refund-milestone", "stripe-release-milestone"]) {
+    const source = readFileSync(join(ROOT, name, "index.ts"), "utf8");
+    assert.match(source, /idempotencyKey: await stripeIdempotencyKey\(`[a-z_]+_\$\{[a-z.]+\.id\}`, stripeParams\)/, name);
+  }
+  const shared = readFileSync(join(ROOT, "_shared", "workora.ts"), "utf8");
+  assert.match(shared, /crypto\.subtle\.digest\("SHA-256", new TextEncoder\(\)\.encode\(JSON\.stringify\(params\)\)\)/);
+});

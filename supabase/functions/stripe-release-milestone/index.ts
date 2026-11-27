@@ -1,3 +1,4 @@
+import type Stripe from "npm:stripe@18.5.0";
 import {
   authenticatedUser,
   jsonResponse,
@@ -11,6 +12,7 @@ import {
   safeStripeFailure,
   serviceClient,
   stripeClient,
+  stripeIdempotencyKey,
 } from "../_shared/workora.ts";
 import { settlementTransfer } from "../_shared/settlement.ts";
 
@@ -63,7 +65,7 @@ Deno.serve(async (request) => {
       settledCurrency: settled.currency,
       netAmountMinor: transaction.net_amount_minor,
     });
-    const transfer = await stripe.transfers.create({
+    const stripeParams: Stripe.TransferCreateParams = {
       amount: payout.amount,
       currency: payout.currency,
       destination,
@@ -79,7 +81,8 @@ Deno.serve(async (request) => {
       },
     // The currency is part of the key: an attempt in the wrong currency is a
     // different request, and Stripe keeps the result of a failed one.
-    }, { idempotencyKey: `workora_transfer_${transaction.id}_${payout.currency}` });
+    };
+    const transfer = await stripe.transfers.create(stripeParams, { idempotencyKey: await stripeIdempotencyKey(`workora_transfer_${transaction.id}`, stripeParams) });
     const completed = await supabase.rpc("complete_milestone_release", {
       p_transaction_id: transaction.id,
       p_stripe_transfer_id: transfer.id,

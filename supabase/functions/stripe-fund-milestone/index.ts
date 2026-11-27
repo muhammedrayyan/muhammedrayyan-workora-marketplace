@@ -1,3 +1,4 @@
+import type Stripe from "npm:stripe@18.5.0";
 import {
   authenticatedUser,
   jsonResponse,
@@ -12,6 +13,7 @@ import {
   safeStripeFailure,
   serviceClient,
   stripeClient,
+  stripeIdempotencyKey,
 } from "../_shared/workora.ts";
 
 type FundingTransaction = {
@@ -53,7 +55,7 @@ Deno.serve(async (request) => {
         return jsonResponse(request, { status: "checkout_ready", checkoutUrl: existing.url, transactionId: transaction.id, testMode: true });
       }
     }
-    const session = await stripe.checkout.sessions.create({
+    const stripeParams: Stripe.Checkout.SessionCreateParams = {
       mode: "payment",
       payment_method_types: ["card"],
       client_reference_id: transaction.id,
@@ -81,7 +83,8 @@ Deno.serve(async (request) => {
       },
       success_url: safeReturnUrl(`/app/contracts/${transaction.contract_id}?payment=success`),
       cancel_url: safeReturnUrl(`/app/contracts/${transaction.contract_id}?payment=cancelled`),
-    }, { idempotencyKey: `workora_checkout_${transaction.id}` });
+    };
+    const session = await stripe.checkout.sessions.create(stripeParams, { idempotencyKey: await stripeIdempotencyKey(`workora_checkout_${transaction.id}`, stripeParams) });
     const attached = await supabase.rpc("attach_stripe_checkout_session", {
       p_transaction_id: transaction.id,
       p_checkout_session_id: session.id,

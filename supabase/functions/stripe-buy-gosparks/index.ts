@@ -1,3 +1,4 @@
+import type Stripe from "npm:stripe@18.5.0";
 import {
   authenticatedUser,
   jsonResponse,
@@ -12,6 +13,7 @@ import {
   safeStripeFailure,
   serviceClient,
   stripeClient,
+  stripeIdempotencyKey,
 } from "../_shared/workora.ts";
 
 type GoSparkPurchase = {
@@ -79,7 +81,7 @@ Deno.serve(async (request) => {
       goworkora_payment_type: "gosparks",
       environment: "test",
     };
-    const session = await stripe.checkout.sessions.create({
+    const stripeParams: Stripe.Checkout.SessionCreateParams = {
       mode: "payment",
       payment_method_types: ["card"],
       client_reference_id: purchase.id,
@@ -98,7 +100,8 @@ Deno.serve(async (request) => {
       payment_intent_data: { metadata },
       success_url: safeReturnUrl("/app/gosparks?purchase=success"),
       cancel_url: safeReturnUrl("/app/gosparks?purchase=cancelled"),
-    }, { idempotencyKey: `goworkora_gosparks_${purchase.id}` });
+    };
+    const session = await stripe.checkout.sessions.create(stripeParams, { idempotencyKey: await stripeIdempotencyKey(`goworkora_gosparks_${purchase.id}`, stripeParams) });
 
     const attached = await supabase.rpc("attach_gospark_checkout_session", {
       p_purchase_id: purchase.id,

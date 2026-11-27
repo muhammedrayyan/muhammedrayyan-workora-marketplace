@@ -192,6 +192,16 @@ export function safeReturnUrl(path: string) {
   return `${workoraSiteUrl()}${path}`;
 }
 
+// Stripe keeps the result of a request under its idempotency key for 24 hours,
+// errors included. Adding a hash of the parameters keeps retries of the same
+// request deduplicated, while a corrected request is not stuck behind an
+// earlier failure.
+export async function stripeIdempotencyKey(prefix: string, params: unknown) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(params)));
+  const hash = [...new Uint8Array(digest)].slice(0, 8).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${prefix}_${hash}`;
+}
+
 export function requestIdempotencyKey(value: unknown, prefix: string) {
   const candidate = typeof value === "string" ? value.trim() : "";
   if (candidate.length >= 16 && candidate.length <= 180 && /^[A-Za-z0-9:_-]+$/.test(candidate)) return candidate;
