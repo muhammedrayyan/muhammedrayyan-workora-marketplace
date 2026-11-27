@@ -1571,3 +1571,11 @@ body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-c
 .invite-only-code[open] summary{margin-bottom:10px}
 .invite-only-code form{display:grid;gap:10px}
 .invite-only-code .invite-only-secondary{background:transparent;border:1px solid var(--nx-line-strong,rgba(255,255,255,.3));color:var(--nx-text,inherit)}
+
+/* Light/dark switch in the public header and its phone menu. */
+#global-header .header-theme-switch { min-height: 40px; width: 40px; }
+#global-header .mobile-theme-switch { display: none; }
+@media (max-width: 1050px) {
+  #global-header .header-theme-switch { display: none; }
+  #global-header .nav .mobile-theme-switch { align-self: flex-start; display: inline-flex; margin-top: 12px; }
+}

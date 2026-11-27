@@ -408,6 +408,10 @@ html body :where(a, button, input, select, textarea, summary, [tabindex]):focus-
 
 html[data-theme="light"] .nx-theme-toggle__dot { box-shadow: none; background: var(--nx-accent); }
 
+.nx-theme-toggle.is-compact { flex: none; justify-content: center; padding: 0; width: 44px; }
+
+.nx-theme-toggle.is-compact { flex: none; justify-content: center; padding: 0; width: 44px; }
+
 /* Motion ---------------------------------------------------------------- */
 /* Scroll reveals: markup is always visible. pages/public-motion.js adds
    .nx-reveal--armed only to below-the-fold elements when motion is allowed,

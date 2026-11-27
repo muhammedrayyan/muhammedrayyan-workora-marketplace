@@ -8,6 +8,7 @@ import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/pu
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=track-20261127";
 import { talentRequestPath } from "../shared/founding-beta.js?v=prodready-20261127";
+import { themeSwitchMarkup } from "../shared/theme-switch.js?v=theme-switch-20261127";
 import { bindHeroScene } from "./hero-scene.js?v=hero-scene-20261127";
 import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, bindProductShowcase, productShowcaseMarkup, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
 
@@ -58,7 +59,7 @@ async function ensurePreviewStyles() {
   const link = document.createElement("link");
   link.id = "kinetic-ember-preview-styles";
   link.rel = "stylesheet";
-  link.href = new URL("../styles/pages/homepage-preview.css?v=track-20261127", import.meta.url).href;
+  link.href = new URL("../styles/pages/homepage-preview.css?v=theme-switch-20261127", import.meta.url).href;
   document.head.append(link);
   await new Promise((resolve) => {
     link.addEventListener("load", () => {
@@ -122,7 +123,7 @@ function previewHeader({ user, role, authReady }) {
       <nav class="ke-desktop-nav" aria-label="Primary navigation">
         ${publicNavigationLinks(role, authReady)}
       </nav>
-      <div class="ke-header-actions">${accountActions}<button class="ke-menu-trigger" type="button" aria-expanded="false" aria-controls="ke-mobile-menu" aria-label="Open menu"><span class="ke-menu-word" aria-hidden="true">Menu</span>${MENU_GLYPH}</button></div>
+      <div class="ke-header-actions">${themeSwitchMarkup({ compact: true, className: "ke-theme-switch" })}${accountActions}<button class="ke-menu-trigger" type="button" aria-expanded="false" aria-controls="ke-mobile-menu" aria-label="Open menu"><span class="ke-menu-word" aria-hidden="true">Menu</span>${MENU_GLYPH}</button></div>
     </div>
     <div class="ke-mobile-backdrop" data-ke-menu-backdrop hidden></div>
     <nav class="ke-mobile-menu" id="ke-mobile-menu" aria-label="Mobile primary navigation" hidden>
@@ -130,7 +131,8 @@ function previewHeader({ user, role, authReady }) {
       <p class="ke-menu-label" aria-hidden="true">Navigate</p>
       <div class="ke-menu-links">${menuNavigationLinks(role, authReady)}</div>
       <div class="ke-mobile-account">${accountActions}</div>
-      <p class="ke-menu-foot" aria-hidden="true"><span>Hire better</span><span>Work smarter</span></p>
+      ${themeSwitchMarkup({ className: "ke-menu-theme" })}
+      <p class="ke-menu-foot" aria-hidden="true"><span>Hire with a plan</span><span>See it done</span></p>
     </nav>
   </header>`;
 }

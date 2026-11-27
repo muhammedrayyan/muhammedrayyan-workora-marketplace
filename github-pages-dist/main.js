@@ -2,6 +2,7 @@
 // forbid inline scripts). Relative imports resolve against this file, which
 // lives at the site root next to index.html.
     import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=usp-20261127';
+    import { themeSwitchMarkup } from './shared/theme-switch.js?v=theme-switch-20261127';
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=legal-pages-20261125';
     import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-shell-20261122';
     import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=usd-20261127';
@@ -60,7 +61,7 @@
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126b';
     import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261127';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=track-20261127';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=theme-switch-20261127';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
     document.documentElement.dataset.applicationName=APP_NAME;
@@ -154,6 +155,7 @@
     function resetAuthForm(){authEmail='';authCode='';authBusy=false;lastCodeSentAt=0;verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';otpSecurityStorageKey='';otpClientSecurityState=normalizeOtpSecurityState(null);clearAuthFeedback()}
 
     function updateAccountHeader(){
+      const themeSwitch=document.querySelector('#global-header .header-theme-switch');if(themeSwitch)themeSwitch.outerHTML=themeSwitchMarkup({compact:true,className:'header-theme-switch'});
       const login=document.querySelector('#login-button'),join=document.querySelector('#join-button'),signout=document.querySelector('#header-signout'),mobileAuth=document.querySelector('.mobile-auth-actions');
       document.body.classList.toggle('goworkora-freelancer-session',Boolean(authReady&&currentUser&&currentRole()==='freelancer'));
       if(!authReady){login.style.display='none';join.textContent='Checking session…';join.disabled=true;signout.hidden=true;mobileAuth.innerHTML='<button class="btn btn-outline" type="button" disabled>Checking session…</button>';return}
@@ -408,7 +410,7 @@
       if(!nav)return;
       const mobileAuth=nav.querySelector('.mobile-auth-actions')?.innerHTML||'',mobileHead=nav.querySelector('.mobile-menu-head')?.outerHTML||'';
       const navigationRole=!protectedArea&&!authReady?'freelancer':currentRole();
-      nav.innerHTML=`${mobileHead}${navigationItemsFor(navigationRole,protectedArea).map(([label,path])=>`<a href="${escapeHtml(browserDestination(path))}" data-route="${escapeHtml(path)}"${pathname===path||pathname.startsWith(`${path}/`)?' aria-current="page"':''}>${escapeHtml(label)}</a>`).join('')}<div class="mobile-auth-actions">${mobileAuth}</div>`;
+      nav.innerHTML=`${mobileHead}${navigationItemsFor(navigationRole,protectedArea).map(([label,path])=>`<a href="${escapeHtml(browserDestination(path))}" data-route="${escapeHtml(path)}"${pathname===path||pathname.startsWith(`${path}/`)?' aria-current="page"':''}>${escapeHtml(label)}</a>`).join('')}<div class="mobile-auth-actions">${mobileAuth}</div>${themeSwitchMarkup({className:'mobile-theme-switch'})}`;
       bindCanonicalLinks(nav);
       bindDynamic();
     }

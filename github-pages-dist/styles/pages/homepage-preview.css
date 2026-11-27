@@ -3160,3 +3160,10 @@ html:not([data-theme="light"]) .ke-preview .ke-final-brand .ke-kicker img {
   .ke-preview .ke-usp-steps { grid-template-columns: minmax(0, 1fr); }
   .ke-usp-heading p { font-size: 15.5px; }
 }
+
+/* Light/dark switch: an icon in the header, a labelled button in the menu. */
+.ke-preview .ke-header-actions .ke-theme-switch { min-height: 44px; }
+.ke-preview .ke-mobile-menu .ke-menu-theme { align-self: flex-start; margin-top: 4px; }
+@media (max-width: 820px) {
+  .ke-preview .ke-header-actions .ke-theme-switch { display: none; }
+}
