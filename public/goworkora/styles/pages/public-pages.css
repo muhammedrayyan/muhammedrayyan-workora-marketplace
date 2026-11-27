@@ -1377,6 +1377,7 @@ body.goworkora-public-feature :is(.pe-empty, .jobs-page-state, .talent-page-stat
 }
 
 #public-route .pp-escrow li {
+  align-content: start;
   display: grid;
   gap: 10px;
   padding-top: 4px;
@@ -1413,7 +1414,9 @@ body.goworkora-public-feature :is(.pe-empty, .jobs-page-state, .talent-page-stat
   overflow: hidden;
   pointer-events: none;
   position: absolute;
-  right: 22px;
+  /* Ends at the centre of the last step's marker (5 columns, 18px gaps), so
+     the travelling dot stops at 05 and starts again from 01. */
+  right: calc((100% - 72px) / 5 - 22px);
   top: 9px;
 }
 
