@@ -1,6 +1,6 @@
 // Client actions on a freelancer shared by Find Talent cards and the public
 // talent profile page: save to the shortlist and invite to an open job.
-import { safeTalentError } from './workflow.js?v=jobs-fixes-20261126';
+import { safeTalentError } from './workflow.js?v=usd-20261127';
 import { safePublicDisplayName } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
 

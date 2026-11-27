@@ -151,7 +151,7 @@ update public.freelancer_profiles
 set professional_title = 'Senior product designer', primary_category = 'Design & Creative',
     specialties = array['Product design'], years_experience = 8, experience_level = 'expert',
     bio = 'I design calm, accessible product experiences for marketplaces and SaaS teams, from research through to tested interface systems.',
-    hourly_rate_minor = 9000, currency = 'NZD', weekly_capacity_hours = 30,
+    hourly_rate_minor = 9000, currency = 'USD', weekly_capacity_hours = 30,
     profile_slug = 'rae-fielding-review-test'
 where user_id = 'f1000000-0000-4000-8000-000000000001';
 insert into public.freelancer_skills (freelancer_user_id, skill_id)
@@ -173,7 +173,7 @@ set first_name = 'Cal', last_name = 'Hirer', display_name = 'Cal Hirer', full_na
 where id = 'f2000000-0000-4000-8000-000000000001';
 update public.client_profiles
 set independent_client = true, hiring_categories = array['Design & Creative'], typical_project_size = '1k-5k',
-    preferred_engagement_type = 'fixed', hiring_urgency = 'within_month', billing_country = 'AU', preferred_currency = 'AUD'
+    preferred_engagement_type = 'fixed', hiring_urgency = 'within_month', billing_country = 'AU', preferred_currency = 'USD'
 where user_id = 'f2000000-0000-4000-8000-000000000001';
 
 select pg_temp.set_claims('f1000000-0000-4000-8000-000000000001', 'aal1', 'otp');

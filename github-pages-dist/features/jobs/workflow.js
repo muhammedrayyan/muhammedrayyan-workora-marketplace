@@ -5,7 +5,8 @@ export { canonicalCategory };
 // Job categories are the unified marketplace list (the skill categories).
 export const JOB_CATEGORIES = MARKETPLACE_CATEGORIES;
 
-export const JOB_CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"];
+// GoWorkora prices, charges and pays out in US dollars only.
+export const JOB_CURRENCIES = ["USD"];
 export const JOB_PAGE_SIZE = 8;
 
 export function majorToMinor(value) {

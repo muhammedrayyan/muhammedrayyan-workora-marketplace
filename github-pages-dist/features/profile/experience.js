@@ -21,7 +21,7 @@ import { profileApprovalErrorMessage, profileReviewState, reviewReasonGuidance, 
 import { MARKETPLACE_CATEGORIES, canonicalCategory } from '../../shared/categories.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { openTalentContactDialog } from '../messaging/contact.js?v=client-contact-20260730';
-import { mountTalentProfileActions } from '../talent/actions.js?v=jobs-fixes-20261126';
+import { mountTalentProfileActions } from '../talent/actions.js?v=usd-20261127';
 import { openReportDialog, reportButtonMarkup } from '../../shared/report-dialog.js?v=report-20261126';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
 import { formatDateRange, profileValueLabel } from '../../shared/profile-format.js?v=profile-fixes-20261126';
@@ -29,7 +29,7 @@ import { primaryTimezoneForCountry } from '../../shared/regions.js?v=profile-fix
 
 const countries=[['AE','United Arab Emirates'],['AU','Australia'],['BD','Bangladesh'],['BR','Brazil'],['CA','Canada'],['DE','Germany'],['EG','Egypt'],['ES','Spain'],['FR','France'],['GB','United Kingdom'],['IE','Ireland'],['IN','India'],['IT','Italy'],['JP','Japan'],['KE','Kenya'],['LK','Sri Lanka'],['MX','Mexico'],['MY','Malaysia'],['NG','Nigeria'],['NL','Netherlands'],['NZ','New Zealand'],['PH','Philippines'],['PK','Pakistan'],['SG','Singapore'],['US','United States'],['VN','Vietnam'],['ZA','South Africa']].sort((a,b)=>a[1].localeCompare(b[1]));
 const timezones=['UTC','Australia/Perth','Australia/Adelaide','Australia/Brisbane','Australia/Melbourne','Australia/Sydney','America/Chicago','America/Los_Angeles','America/New_York','America/Toronto','Asia/Dubai','Asia/Karachi','Asia/Kolkata','Asia/Manila','Asia/Singapore','Asia/Tokyo','Europe/Berlin','Europe/London','Europe/Paris','Pacific/Auckland'];
-const currencies=['AUD','CAD','EUR','GBP','INR','NZD','PKR','SGD','USD','ZAR'];
+const currencies=['USD'];
 const companySizes=['solo','2-10','11-50','51-200','201-500','501-1000','1001+'];
 const COMPANY_ROLE_NAMES={admin:'Company administrator',hiring_manager:'Hiring manager',recruiter:'Recruiter',viewer:'Viewer',billing:'Billing',member:'Member'};
 const hiringUrgencies=[['now','Right away'],['within_month','Within a month'],['within_quarter','In the next few months'],['exploring','Just exploring for now']];

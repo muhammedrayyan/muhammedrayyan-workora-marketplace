@@ -52,15 +52,15 @@ insert into public.jobs (id, client_user_id, company_id, title, slug, descriptio
   engagement_type, budget_min_minor, budget_max_minor, currency, visibility, status, published_at)
 values ('f3000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000001',
   'CCP contract job', 'ccp-contract-job', 'Local-only job used to test company contract visibility by role.',
-  'Operations', 'intermediate', 'fixed', 100000, 200000, 'AUD', 'public', 'published', now());
+  'Operations', 'intermediate', 'fixed', 100000, 200000, 'USD', 'public', 'published', now());
 insert into public.proposals (id, job_id, freelancer_user_id, cover_letter, proposed_budget_minor, currency, status)
 values ('f4000000-0000-4000-8000-000000000001', 'f3000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000005',
-  'Local-only proposal for the company contract visibility test.', 150000, 'AUD', 'submitted');
+  'Local-only proposal for the company contract visibility test.', 150000, 'USD', 'submitted');
 insert into public.contracts (id, job_id, proposal_id, client_user_id, freelancer_user_id, company_id, title,
   contract_type, currency, total_value_minor, platform_fee_rate_basis_points, status, funding_status)
 values ('f5000000-0000-4000-8000-000000000001', 'f3000000-0000-4000-8000-000000000001', 'f4000000-0000-4000-8000-000000000001',
   'f1000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000005', 'f2000000-0000-4000-8000-000000000001',
-  'CCP contract', 'fixed', 'AUD', 150000, 1000, 'pending_funding', 'not_funded');
+  'CCP contract', 'fixed', 'USD', 150000, 1000, 'pending_funding', 'not_funded');
 
 select pg_temp.set_claims('f1000000-0000-4000-8000-000000000001');
 set local role authenticated;

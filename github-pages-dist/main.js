@@ -42,11 +42,11 @@
       writeOtpSecurityState,
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
-    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=report-20261126';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=prodready-20261127';
+    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=usd-20261127';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=usd-20261127';
     import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=payments-20261127';
-    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=prodready-20261127';
-    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=payments-20261127';
+    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=usd-20261127';
+    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=usd-20261127';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=prodready-20261127';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';

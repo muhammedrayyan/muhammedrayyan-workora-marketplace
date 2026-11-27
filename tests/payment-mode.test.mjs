@@ -44,3 +44,20 @@ test("payment errors use the reason the Edge Function returned", async () => {
   const plain = new Error("offline");
   assert.equal(await paymentFunctionError(plain), plain);
 });
+
+test("a finished payout account only offers the Stripe dashboard", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../public/goworkora/features/payments/experience.js", import.meta.url), "utf8");
+  const actions = source.match(/const accountActions = payoutReady\s*\?\s*('[^']*')\s*:\s*`([^`]*)`/);
+  assert.ok(actions, "payout actions depend on payoutReady");
+  assert.match(actions[1], /wp-dashboard/);
+  assert.doesNotMatch(actions[1], /wp-connect|wp-refresh|Finish payout setup/);
+  assert.match(actions[2], /Finish payout setup/);
+});
+
+test("prices are in US dollars only", async () => {
+  const { JOB_CURRENCIES } = await import("../public/goworkora/features/jobs/workflow.js");
+  const { TALENT_CURRENCIES } = await import("../public/goworkora/features/talent/workflow.js");
+  assert.deepEqual(JOB_CURRENCIES, ["USD"]);
+  assert.deepEqual(TALENT_CURRENCIES, ["USD"]);
+});

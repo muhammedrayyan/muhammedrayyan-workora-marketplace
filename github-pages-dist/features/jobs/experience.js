@@ -20,7 +20,7 @@ import {
   toLocalDateTimeInput,
   validateJobDraft,
   validateProposalDraft,
-} from './workflow.js?v=jobs-fixes-20261126';
+} from './workflow.js?v=usd-20261127';
 import { createUnsavedGuard, disposeUnsavedGuard } from './unsaved-guard.js?v=jobs-fixes-20261126';
 import { canonicalCategory } from '../../shared/categories.js';
 import { ACCOUNT_RESTRICTED_MESSAGE } from '../../shared/account-restriction.js';

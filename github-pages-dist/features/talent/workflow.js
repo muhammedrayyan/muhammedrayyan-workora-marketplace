@@ -1,7 +1,8 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
 import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
 export const TALENT_PAGE_SIZE = 12;
-export const TALENT_CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"];
+// Rates are in US dollars only, like every GoWorkora payment.
+export const TALENT_CURRENCIES = ["USD"];
 export const TALENT_EXPERIENCE_LEVELS = ["entry", "intermediate", "expert"];
 export const TALENT_AVAILABILITY = ["available", "limited", "unavailable"];
 export const TALENT_SORTS = ["relevance", "rating", "rate_low", "contracts", "newest"];
