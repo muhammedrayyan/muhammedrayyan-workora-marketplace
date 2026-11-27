@@ -278,3 +278,12 @@ test("the local server supports background start, health status, and clean stop"
   assert.match(manager, /child\.unref\(\)/);
   assert.match(manager, /process\.kill\(pid, "SIGTERM"\)/);
 });
+
+test("an inactive account with unfinished onboarding settles on an account-state page", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../public/goworkora/main.js", import.meta.url), "utf8");
+  // Inactive accounts are sent to /app/access-denied or /app/restricted; the onboarding
+  // redirect must leave those pages alone or the two redirects loop until the stack overflows.
+  assert.match(main, /accountStateSafe=supportSafe\|\|match\.pathname==='\/app\/restricted'\|\|match\.pathname==='\/app\/access-denied'/);
+  assert.match(main, /!currentProfile\.onboarding_completed&&!accountStateSafe&&match\.pathname!=='\/app\/onboarding'\)\{navigateCanonical\('\/app\/onboarding'/);
+});

@@ -628,7 +628,8 @@
           }
         }
         if(match.pathname==='/app'){const destination=role!=='admin'&&!currentProfile?.onboarding_completed?'/app/onboarding':dashboardPath(role);navigateCanonical(destination,true);return}
-        if(role!=='admin'&&currentProfile&&!currentProfile.onboarding_completed&&!['/app/onboarding','/app/support','/app/restricted'].includes(match.pathname)){navigateCanonical('/app/onboarding',true);return}
+        // The account-state pages must not bounce back to onboarding: an inactive account is sent to them first.
+        if(role!=='admin'&&currentProfile&&!currentProfile.onboarding_completed&&!accountStateSafe&&match.pathname!=='/app/onboarding'){navigateCanonical('/app/onboarding',true);return}
         if(role!=='admin'&&currentProfile?.onboarding_completed&&match.pathname==='/app/onboarding'){navigateCanonical('/app/profile/edit',true);return}
         if(!accountStateSafe&&(!role||!match.roles.includes(role))){renderAccessDenied();return}
         const adminAlias=role==='admin'?adminCanonicalAlias(match.pathname,match.search):null;

@@ -528,8 +528,8 @@ export function buildDemoManifest(environment, accountIds) {
     messageAttachments, messageReports, disputeEvents, disputeEvidence, connectedAccounts,
     paymentTransactions, ledgerEntries, webhookEvents, auditLogs,
     clientProfiles: [
-      { user_id: user("client-owner"), company_id: company["northstar-digital-labs"], job_title: "Demo Operations Director", preferred_currency: "USD", billing_country: "AU" },
-      { user_id: user("client-member"), company_id: company["northstar-digital-labs"], job_title: "Demo Hiring Manager", preferred_currency: "USD", billing_country: "AU" },
+      { user_id: user("client-owner"), company_id: company["northstar-digital-labs"], job_title: "Demo Operations Director", preferred_currency: "USD", billing_country: "AU", hiring_categories: [canonicalCategory("Software Development"), canonicalCategory("Design and Creative")] },
+      { user_id: user("client-member"), company_id: company["northstar-digital-labs"], job_title: "Demo Hiring Manager", preferred_currency: "USD", billing_country: "AU", hiring_categories: [canonicalCategory("Software Development"), canonicalCategory("Design and Creative")] },
     ],
     companyMembers: [
       ...companies.map((item) => ({
