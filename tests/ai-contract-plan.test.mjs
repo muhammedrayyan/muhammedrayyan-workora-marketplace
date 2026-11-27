@@ -59,3 +59,10 @@ test("the prompt carries the brief inside tags and the schema matches what the s
   assert.match(fn, /stop_reason === "refusal"/);
   assert.match(fn, /contract\.data\.client_user_id !== user\.id/, "only the contract's client can draft a plan");
 });
+
+test("without an API key the planner says AI is not switched on, not a payment error", async () => {
+  const fn = await readFile(new URL("../supabase/functions/ai-contract-plan/index.ts", import.meta.url), "utf8");
+  assert.match(fn, /if \(!apiKey\) \{\n\s+throw new PublicError\("AI planning isn't switched on yet/);
+  const shared = await readFile(new URL("../supabase/functions/_shared/workora.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(shared, /secure payment service could not complete/);
+});

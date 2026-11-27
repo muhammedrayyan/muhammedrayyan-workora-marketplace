@@ -84,7 +84,7 @@ export function publicFailure(request: Request, error: unknown) {
   console.error("GoWorkora secure function failed", { requestId: responseRequestId, errorName });
   return jsonResponse(request, {
     error: "payment_service_error",
-    message: "The secure payment service could not complete this request. Please try again.",
+    message: "GoWorkora could not complete this request. Please try again.",
   }, 500, responseRequestId);
 }
 

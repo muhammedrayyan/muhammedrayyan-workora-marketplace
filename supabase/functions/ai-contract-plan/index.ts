@@ -85,7 +85,11 @@ Deno.serve(async (request) => {
       today: now.toISOString().slice(0, 10),
     });
 
-    const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 120_000, maxRetries: 1 });
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY")?.trim();
+    if (!apiKey) {
+      throw new PublicError("AI planning isn't switched on yet. You can add milestones by hand in the meantime.", 503, "ai_not_configured");
+    }
+    const client = new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
     const response = await client.beta.messages.create({
       stream: false,
       model: PLAN_MODEL,
