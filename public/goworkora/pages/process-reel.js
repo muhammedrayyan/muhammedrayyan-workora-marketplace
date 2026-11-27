@@ -2,10 +2,10 @@
 //
 // A small preview loop plays inside the hero strip; clicking or tapping it
 // opens a modal media panel that walks through the whole GoWorkora process in
-// seven illustrated steps. Everything is HTML, CSS and inline SVG: no video
+// nine illustrated steps. Everything is HTML, CSS and inline SVG: no video
 // and no third-party requests, so the strict CSP stays untouched.
 //
-// Motion: scenes auto-play (6 s each, 42 s per loop) with pause/play,
+// Motion: scenes auto-play (6 s each, 54 s per loop) with pause/play,
 // previous/next and clickable step markers. Under prefers-reduced-motion the
 // panel shows static, final-state scenes that are stepped through manually.
 
@@ -16,8 +16,10 @@ export const PROCESS_STEPS = Object.freeze([
   Object.freeze({ key: "proposals", path: "/app/jobs/forecasting-dashboard/proposals", short: "Proposals", label: "Proposals", title: "Freelancers send proposals with GoSparks", copy: "Each application spends a few GoSparks, so clients receive considered proposals instead of spam." }),
   Object.freeze({ key: "interview", path: "/app/proposals/amira-m", short: "Interview", label: "Shortlist & interview", title: "The client shortlists and interviews", copy: "Compare proposals side by side, shortlist the strongest and hold a screening call inside GoWorkora." }),
   Object.freeze({ key: "contract", path: "/app/contracts/gw-1042", short: "Contract", label: "Offer & contract", title: "An offer is accepted and the contract starts", copy: "The freelancer accepts the formal offer and GoWorkora creates the contract on the agreed terms." }),
+  Object.freeze({ key: "plan", path: "/app/contracts/gw-1042#wc-board", short: "AI plan", label: "AI plan", title: "AI turns the brief into a plan", copy: "Milestones with prices, due dates, the tasks behind them and a “done means” checklist. The client reviews every line before it is saved." }),
   Object.freeze({ key: "escrow", path: "/app/contracts/gw-1042/milestones", short: "Escrow", label: "Fund milestone", title: "The first milestone is funded into escrow", copy: "The client funds the milestone up front. The money is held safely until the work is approved." }),
-  Object.freeze({ key: "approve", path: "/app/contracts/gw-1042/work", short: "Approve", label: "Submit & approve", title: "Work is submitted and approved", copy: "The freelancer delivers against the milestone, and the client reviews and approves it." }),
+  Object.freeze({ key: "track", path: "/app/contracts/gw-1042#wc-board", short: "Track", label: "Live tracking", title: "The client watches the work move", copy: "The live work board updates as tasks are finished. When a milestone slips behind, it is flagged At risk days before the deadline, so it is sorted out early." }),
+  Object.freeze({ key: "approve", path: "/app/contracts/gw-1042/work", short: "Verify", label: "Verify & approve", title: "Work is checked against what was agreed", copy: "The delivery is reviewed against the milestone’s “done means” checklist. Every item met, the client approves it." }),
   Object.freeze({ key: "paid", path: "/app/payments", short: "Paid", label: "Paid & reviewed", title: "Payment is released and both sides leave reviews", copy: "Approval releases the escrowed payment, then client and freelancer review each other." }),
 ]);
 
@@ -96,6 +98,35 @@ function sceneContract() {
     </div>`;
 }
 
+function scenePlan() {
+  const milestone = (title, price, due, checks, delay) => `<div class="kp-plan-row kp-in" style="--d:${delay}ms">
+      <div class="kp-plan-head"><strong>${title}</strong><span class="kp-mono">${due}</span><b>${price}</b></div>
+      <ul class="kp-checks">${checks.map((check, index) => `<li class="kp-in" style="--d:${delay + 350 + index * 220}ms">${CHECK}${check}</li>`).join("")}</ul>
+    </div>`;
+  return `<div class="kp-card kp-plan kp-in" style="--d:0ms">
+      <div class="kp-card-head"><span class="kp-mono"><span class="kp-spark">${SPARK}</span>AI plan · from your brief</span>${swap("Draft", "Applied")}</div>
+      ${milestone("Dashboard MVP", "$2,100", "Due Dec 12", ["Forecast chart loads live data", "Filters by region and month"], 500)}
+      ${milestone("Polish &amp; handover", "$2,100", "Due Dec 24", ["Deployed to your server", "Setup guide included"], 1700)}
+      <span class="kp-btn kp-press" style="--d:3300ms">Apply plan</span>
+    </div>
+    <div class="kp-float kp-float-a kp-in" style="--d:3900ms"><span class="kp-spark kp-spark-lg">${SPARK}</span><span><strong>You approve every line</strong><small>Nothing is saved until you apply it</small></span></div>`;
+}
+
+function sceneTrack() {
+  const task = (title, before, after, delay, tone = "ok") => `<div class="kp-task kp-in" style="--d:${delay}ms"><span>${title}</span>${swap(before, after, tone)}</div>`;
+  return `<div class="kp-card kp-board kp-in" style="--d:0ms">
+      <div class="kp-card-head"><span class="kp-mono">Work board · live</span><b class="kp-chip kp-ok"><span class="kp-dot-live"></span>Updating</b></div>
+      <div class="kp-progress"><small>Overall progress</small><strong class="kp-progress-num"></strong><span class="kp-bar kp-bar-track"><i></i></span></div>
+      ${task("Forecast chart with live data", "To do", "Done", 300)}
+      ${task("Region and month filters", "To do", "Done", 450)}
+      ${task("Deploy to staging", "To do", "In progress", 600, "accent")}
+    </div>
+    <div class="kp-card kp-health kp-in" style="--d:1800ms">
+      <div class="kp-card-head"><span class="kp-mono">Milestone 2 · due in 2 days</span>${swap("At risk", "On track")}</div>
+      <p class="kp-note">Flagged early, sorted in one message: “Staging is up tonight.”</p>
+    </div>`;
+}
+
 function sceneEscrow() {
   return `<div class="kp-card kp-in" style="--d:0ms">
       <div class="kp-card-head"><span class="kp-mono">Milestone 1 · Dashboard MVP</span>${swap("Awaiting funding", "Funded")}</div>
@@ -115,8 +146,8 @@ function sceneApprove() {
       <span class="kp-bar"><i></i></span>
     </div>
     <div class="kp-card kp-in" style="--d:2300ms">
-      <div class="kp-card-head"><span class="kp-mono">Client review</span>${swap("In review", "Approved")}</div>
-      <p class="kp-note">“Looks great. Forecast accuracy chart is exactly what we needed.”</p>
+      <div class="kp-card-head"><span class="kp-mono">Done means · checked</span>${swap("In review", "Approved")}</div>
+      <ul class="kp-checks kp-checks-done"><li class="kp-in" style="--d:2600ms">${CHECK}Forecast chart loads live data</li><li class="kp-in" style="--d:2900ms">${CHECK}Filters by region and month</li></ul>
       <span class="kp-btn kp-press" style="--d:3600ms">${CHECK}Approve work</span>
     </div>`;
 }
@@ -132,15 +163,17 @@ function scenePaid() {
     </div>`;
 }
 
-const SCENES = [scenePost, sceneProposals, sceneInterview, sceneContract, sceneEscrow, sceneApprove, scenePaid];
+const SCENES = [scenePost, sceneProposals, sceneInterview, sceneContract, scenePlan, sceneEscrow, sceneTrack, sceneApprove, scenePaid];
 
 const MINI_ITEMS = [
   ["Job posted", "Development & IT"],
   ["3 proposals", "4 GoSparks each"],
   ["Interview", "Tue 10:00 · 30 min"],
   ["Contract active", "GW-1042"],
+  ["AI plan applied", "2 milestones · 4 checks"],
   ["$2,100 in escrow", "Milestone funded"],
-  ["Work approved", "dashboard-v1.zip"],
+  ["68% done · On track", "Live work board"],
+  ["Checks met · Approved", "dashboard-v1.zip"],
   ["Payment released", "★★★★★ both ways"],
 ];
 
@@ -154,7 +187,7 @@ export function processStripMarkup() {
         <span class="kp-mini-label" aria-hidden="true" data-kp-mini-label>${stepTag(0)}</span>
         <span class="kp-mini-rule" aria-hidden="true">${PROCESS_STEPS.map((_, index) => `<i data-kp-mini-dot${index === 0 ? ' class="is-on"' : ""}></i>`).join("")}</span>
         <span class="ke-hero-strip-pill"><i aria-hidden="true"></i>How it works</span>
-        <span class="ke-visually-hidden">: watch the GoWorkora process in seven steps</span>
+        <span class="ke-visually-hidden">: watch the GoWorkora process in nine steps</span>
       </button>`;
 }
 

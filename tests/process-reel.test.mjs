@@ -13,11 +13,12 @@ import {
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("the reel walks the whole GoWorkora process in seven steps", () => {
-  assert.deepEqual(PROCESS_STEPS.map((step) => step.key), ["post", "proposals", "interview", "contract", "escrow", "approve", "paid"]);
+test("the reel walks the whole GoWorkora process in nine steps, including the AI plan and live tracking", () => {
+  assert.deepEqual(PROCESS_STEPS.map((step) => step.key), ["post", "proposals", "interview", "contract", "plan", "escrow", "track", "approve", "paid"]);
   assert.equal(stepTag(0), "01 · POST A JOB");
-  assert.equal(stepTag(6), "07 · PAID & REVIEWED");
-  assert.equal(formatReelTime(PROCESS_STEP_MS * PROCESS_STEPS.length), "00:42");
+  assert.equal(stepTag(8), "09 · PAID & REVIEWED");
+  assert.equal(stepTag(6), "07 · LIVE TRACKING");
+  assert.equal(formatReelTime(PROCESS_STEP_MS * PROCESS_STEPS.length), "00:54");
   assert.equal(formatReelTime(12_400), "00:12");
 });
 
@@ -32,10 +33,10 @@ test("the media panel is an accessible dialog with step markers and transport co
   const dialog = processDialogMarkup();
   assert.match(dialog, /<dialog class="ke-process" id="ke-process-dialog" aria-labelledby="ke-process-title"/);
   assert.match(dialog, /data-kp-live aria-live="off" aria-atomic="true"/);
-  assert.equal((dialog.match(/data-kp-dot="\d"/g) || []).length, 7);
-  assert.equal((dialog.match(/data-kp-scene="/g) || []).length, 7);
+  assert.equal((dialog.match(/data-kp-dot="\d"/g) || []).length, 9);
+  assert.equal((dialog.match(/data-kp-scene="/g) || []).length, 9);
   for (const control of ["data-kp-prev", "data-kp-toggle", "data-kp-next", "data-kp-close"]) assert.match(dialog, new RegExp(control));
-  assert.match(dialog, /\/ 00:42 SEC/);
+  assert.match(dialog, /\/ 00:54 SEC/);
   assert.doesNotMatch(dialog, /<video|<script|https?:\/\/(?!www\.w3)/);
   assert.doesNotMatch(dialog, /\son[a-z]+=/i);
 });

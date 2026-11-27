@@ -39,7 +39,7 @@
 }
 
 .ke-preview .kp-mini-track {
-  animation: kp-marquee 42s linear infinite;
+  animation: kp-marquee 54s linear infinite;
   display: flex;
   width: max-content;
 }
@@ -1058,12 +1058,18 @@ html[data-theme="light"] .ke-preview .kp-step-tag {
 .ke-preview [data-kp-scene="interview"] .kp-call .kp-swap { --swap: 3300ms; }
 .ke-preview [data-kp-scene="contract"] .kp-swap { --swap: 1750ms; }
 .ke-preview [data-kp-scene="escrow"] .kp-swap { --swap: 1550ms; }
+.ke-preview [data-kp-scene="plan"] .kp-plan > .kp-card-head .kp-swap { --swap: 3550ms; }
+.ke-preview [data-kp-scene="track"] .kp-task:nth-of-type(3) .kp-swap { --swap: 1300ms; }
+.ke-preview [data-kp-scene="track"] .kp-task:nth-of-type(4) .kp-swap { --swap: 2300ms; }
+.ke-preview [data-kp-scene="track"] .kp-task:nth-of-type(5) .kp-swap { --swap: 3300ms; }
+.ke-preview [data-kp-scene="track"] .kp-health .kp-swap { --swap: 4200ms; }
 .ke-preview [data-kp-scene="approve"] .kp-card:first-of-type .kp-swap { --swap: 2100ms; }
 .ke-preview [data-kp-scene="approve"] .kp-card:last-child .kp-swap { --swap: 3850ms; }
 
+/* Paused: show the step's finished state rather than freezing mid-entrance. */
 .ke-preview .ke-process.is-paused .kp-scene *,
 .ke-preview .ke-process.is-paused .kp-scene *::after {
-  animation-play-state: paused !important;
+  animation: none !important;
 }
 
 .ke-preview .kp-scene.is-static *,
@@ -1214,7 +1220,7 @@ html[data-theme="light"] .ke-preview .kp-step-tag {
   gap: 9px;
   height: 58px;
   justify-items: center;
-  left: calc(var(--i) / 7 * 100%);
+  left: calc(var(--i) / 9 * 100%);
   padding: 15px 0 0;
   position: absolute;
   top: 0;
@@ -1381,3 +1387,30 @@ html[data-theme="light"] .ke-preview .kp-step-tag {
     transform: none;
   }
 }
+
+/* AI plan, live tracking and checklist scenes. */
+.ke-preview .kp-plan { gap: 10px; }
+.ke-preview .kp-plan-row { border-top: 1px solid var(--nx-line); display: grid; gap: 6px; padding-top: 10px; }
+.ke-preview .kp-plan-head { align-items: baseline; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto auto; }
+.ke-preview .kp-plan-head strong { font-size: 14px; font-weight: 600; }
+.ke-preview .kp-plan-head b { font-size: 14px; }
+.ke-preview .kp-card-head .kp-mono .kp-spark { display: inline-flex; margin-right: 6px; vertical-align: -2px; }
+.ke-preview .kp-checks { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.ke-preview .kp-checks li { align-items: center; color: var(--nx-text-2); display: flex; font-size: 12.5px; gap: 8px; }
+.ke-preview .kp-checks svg { border: 1.5px solid var(--nx-line-strong); border-radius: 4px; fill: none; flex: none; height: 14px; padding: 1px; stroke: transparent; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; width: 14px; }
+.ke-preview .kp-checks-done svg { background: var(--nx-success); border-color: var(--nx-success); stroke: var(--nx-accent-ink, #141416); }
+.ke-preview .kp-board { gap: 10px; }
+.ke-preview .kp-progress { align-items: end; display: grid; gap: 6px 10px; grid-template-columns: minmax(0, 1fr) auto; }
+.ke-preview .kp-progress small { color: var(--nx-text-3); font-family: var(--nx-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.ke-preview .kp-progress .kp-bar { grid-column: 1 / -1; }
+.ke-preview .kp-progress .kp-bar i { background: var(--nx-success); width: 68%; }
+.ke-preview .kp-progress-num { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+.ke-preview .kp-progress-num::after { content: "68%"; }
+.ke-preview .kp-scene.is-playing .kp-progress-num::after { animation: kp-percent 3400ms steps(1, end) 300ms both; }
+@keyframes kp-percent { 0% { content: "35%"; } 30% { content: "48%"; } 60% { content: "57%"; } 90%, 100% { content: "68%"; } }
+.ke-preview .kp-scene.is-playing .kp-progress .kp-bar i { animation: kp-board-grow 3400ms var(--nx-ease) 300ms both; }
+@keyframes kp-board-grow { from { width: 35%; } to { width: 68%; } }
+.ke-preview .kp-task { align-items: center; border-top: 1px solid var(--nx-line); display: flex; font-size: 13px; gap: 10px; justify-content: space-between; padding-top: 8px; }
+.ke-preview .kp-task > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ke-preview .kp-health .kp-before { background: color-mix(in srgb, var(--nx-accent) 16%, transparent); border-color: transparent; color: var(--nx-accent); }
+.ke-preview .kp-chip .kp-dot-live { display: inline-block; height: 6px; margin-right: 6px; vertical-align: 1px; width: 6px; }

@@ -6,7 +6,7 @@ import {
 import { formatMoney } from "../features/jobs/workflow.js";
 import { safePublicDisplayName, safePublicProfessionalTitle } from "../shared/public-privacy.js?v=20260811";
 import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=legal-pages-20261125";
-import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=process-reel-20261120";
+import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=track-20261127";
 import { talentRequestPath } from "../shared/founding-beta.js?v=prodready-20261127";
 import { bindHeroScene } from "./hero-scene.js?v=hero-scene-20261127";
 import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, bindProductShowcase, productShowcaseMarkup, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
@@ -58,7 +58,7 @@ async function ensurePreviewStyles() {
   const link = document.createElement("link");
   link.id = "kinetic-ember-preview-styles";
   link.rel = "stylesheet";
-  link.href = new URL("../styles/pages/homepage-preview.css?v=usp-20261127b", import.meta.url).href;
+  link.href = new URL("../styles/pages/homepage-preview.css?v=track-20261127", import.meta.url).href;
   document.head.append(link);
   await new Promise((resolve) => {
     link.addEventListener("load", () => {
@@ -201,9 +201,9 @@ const USP_STEPS = [
     mock: `<div class="ke-usp-mock-card"><small>Milestone 1 · due 11 Dec</small><strong>Wireframes for the main screens</strong><b>$600</b></div><ul class="ke-usp-checks"><li>Figma link opens with one frame per screen</li><li>Each frame is named after its screen</li><li>Flow diagram links the screens in order</li></ul>`,
   },
   {
-    key: "track", label: "02 · Track", title: "Watch the work move",
-    copy: "A live work board shows what is done, what is in progress and what is left, the hours remaining and whether each milestone is on track. It updates as the freelancer works.",
-    mock: `<div class="ke-usp-progress"><span>Overall progress</span><strong>62%</strong><i><b style="width:62%"></b></i></div><ul class="ke-usp-tasks"><li data-state="done">Gather timetables</li><li data-state="done">Draft three layouts</li><li data-state="doing">Accessibility check</li></ul><p class="ke-usp-health">On track · 6 h left</p>`,
+    key: "track", label: "02 · Track", title: "Spot problems before the deadline",
+    copy: "A live work board shows what is done, in progress and left, with the hours remaining. If a milestone falls behind with three days to go, it is flagged At risk, so you can sort it out early instead of finding out on the due date.",
+    mock: `<div class="ke-usp-progress"><span>Overall progress</span><strong>62%</strong><i><b style="width:62%"></b></i></div><ul class="ke-usp-tasks"><li data-state="done">Gather timetables</li><li data-state="done">Draft three layouts</li><li data-state="doing">Accessibility check</li></ul><div class="ke-usp-alert"><b>At risk · Milestone 2</b><span>40% done, due in 2 days. Message the freelancer now.</span></div>`,
   },
   {
     key: "verify", label: "03 · Verify", title: "Check it against what you agreed",
