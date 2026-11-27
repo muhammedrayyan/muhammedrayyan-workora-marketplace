@@ -4,7 +4,8 @@
     import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=goworkora-rebrand-20260728';
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=legal-pages-20261125';
     import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-shell-20261122';
-    import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=workspace-shell-20261122';
+    import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=usd-20261127';
+    import { safeLegacyAppHash } from './shared/security.js';
     import { createClient } from './vendor/supabase-js-2.110.6.js';
     import {
       OTP_LENGTH,
@@ -348,6 +349,10 @@
         return restored
       }
       const base=browserBasePath(),pathname=base!=='/'&&url.pathname.startsWith(base)?`/${url.pathname.slice(base.length).replace(/^\/+/, '')}`:url.pathname;
+      // Emails, push notifications and old bookmarks open /#route. Route them to the
+      // canonical page; otherwise "/" sends signed-in people to their dashboard.
+      const legacy=pathname==='/'&&url.hash!=='#top'?safeLegacyAppHash(url.hash,''):'';
+      if(legacy){const restored=normalizePath(pathFromLegacyHash(legacy,currentRole()||'client'));history.replaceState({},'',browserDestination(restored));return restored}
       return normalizePath(`${pathname}${url.search}`);
     }
     function browserDestination(path){

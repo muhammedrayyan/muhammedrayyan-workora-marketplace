@@ -143,3 +143,22 @@ test("an administrator view-as session renders the viewed member's workspace bel
   assert.match(css, /--ws-fixed-top: calc\(var\(--ws-top-offset\) \+ var\(--ws-viewas-h\)\)/);
   assert.match(messaging, /:not\(\.workspace-topbar\):not\(\[data-view-as-bar\]\)/, "messaging must not hide the top bar or the view-as bar");
 });
+
+test("old #payments links land on each role's own money page", async () => {
+  const { workspaceRedirectFor } = await import("../public/goworkora/shared/workspace-shell.js");
+  assert.equal(workspaceRedirectFor("/app/payments", "freelancer"), "/app/earnings");
+  assert.equal(workspaceRedirectFor("/app/earnings", "client"), "/app/payments");
+  assert.equal(workspaceRedirectFor("/app/payments", "client"), "");
+});
+
+test("emails and push links that open /#route reach the canonical page", async () => {
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("../public/goworkora/main.js", import.meta.url), "utf8");
+  const locationRoute = main.slice(main.indexOf("function locationRoute(){"), main.indexOf("function browserDestination("));
+  assert.match(locationRoute, /safeLegacyAppHash\(url\.hash,''\)/);
+  assert.match(locationRoute, /pathFromLegacyHash\(legacy/);
+  const { safeLegacyAppHash } = await import("../public/goworkora/shared/security.js");
+  assert.equal(safeLegacyAppHash("#contracts/abc", ""), "#contracts/abc");
+  assert.equal(safeLegacyAppHash("#access_token=x&type=magiclink", ""), "");
+  assert.equal(safeLegacyAppHash("#how-it-works", ""), "");
+});

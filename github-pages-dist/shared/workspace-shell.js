@@ -81,6 +81,9 @@ export function workspaceRedirectFor(value, role) {
   const pathname = normalizedPathname(raw);
   if (role !== "client" && role !== "freelancer") return "";
   if (pathname === "/" || pathname === "/homepage-preview") return role === "client" ? "/app/client" : "/app/freelancer";
+  // Old #payments links do not say whose page they mean.
+  if (role === "freelancer" && pathname === "/app/payments") return "/app/earnings";
+  if (role === "client" && pathname === "/app/earnings") return "/app/payments";
   // Clients search for people, not jobs; keep any search words they typed.
   if (role === "client" && pathname === "/find-work") {
     const query = new URLSearchParams(raw.includes("?") ? raw.slice(raw.indexOf("?")) : "").get("q");
