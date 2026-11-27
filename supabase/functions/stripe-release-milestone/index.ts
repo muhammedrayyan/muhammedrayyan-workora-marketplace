@@ -12,6 +12,7 @@ import {
   serviceClient,
   stripeClient,
 } from "../_shared/workora.ts";
+import { settlementTransfer } from "../_shared/settlement.ts";
 
 type ReleaseTransaction = {
   id: string;
@@ -51,9 +52,20 @@ Deno.serve(async (request) => {
     const sourceCharge = transaction.provider_data?.source_charge_id;
     const destination = transaction.provider_data?.destination_account_id;
     if (!sourceCharge || !destination) throw new Error("Canonical Stripe release references are missing");
-    const transfer = await stripeClient().transfers.create({
-      amount: transaction.net_amount_minor,
-      currency: transaction.currency.toLowerCase(),
+    const stripe = stripeClient();
+    const charge = await stripe.charges.retrieve(sourceCharge, { expand: ["balance_transaction"] });
+    const settled = charge.balance_transaction;
+    if (!settled || typeof settled === "string") throw new Error("The funding charge has not settled yet");
+    const payout = settlementTransfer({
+      chargeAmountMinor: charge.amount,
+      chargeCurrency: charge.currency,
+      settledAmountMinor: settled.amount,
+      settledCurrency: settled.currency,
+      netAmountMinor: transaction.net_amount_minor,
+    });
+    const transfer = await stripe.transfers.create({
+      amount: payout.amount,
+      currency: payout.currency,
       destination,
       source_transaction: sourceCharge,
       transfer_group: `workora_contract_${transaction.contract_id}`,
@@ -61,9 +73,13 @@ Deno.serve(async (request) => {
         workora_transaction_id: transaction.id,
         workora_contract_id: transaction.contract_id,
         workora_milestone_id: transaction.milestone_id,
+        workora_net_amount_minor: String(transaction.net_amount_minor),
+        workora_currency: transaction.currency,
         environment: "test",
       },
-    }, { idempotencyKey: `workora_transfer_${transaction.id}` });
+    // The currency is part of the key: an attempt in the wrong currency is a
+    // different request, and Stripe keeps the result of a failed one.
+    }, { idempotencyKey: `workora_transfer_${transaction.id}_${payout.currency}` });
     const completed = await supabase.rpc("complete_milestone_release", {
       p_transaction_id: transaction.id,
       p_stripe_transfer_id: transfer.id,

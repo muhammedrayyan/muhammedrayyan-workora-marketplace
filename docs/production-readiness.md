@@ -26,8 +26,8 @@ NODE_PATH=$PWD/node_modules <repo>/node_modules/.bin/esbuild entry.mjs --bundle 
 
 Keep the licence header line, update the import in `public/goworkora/main.js`, bump its `?v=` key in `index.html`, then `npm run static:sync`.
 
-## Stripe account requirement
-Payouts use separate charges and transfers: each release is a transfer funded by the original charge, and Stripe requires the transfer currency to match the currency that charge settled in. A Stripe account that settles in another currency (the current test account is registered in the UAE and settles USD charges in AED) cannot release USD milestones. Production needs a Stripe platform account that settles in USD — a US account is the simplest fit for cross-border payouts to freelancers.
+## Stripe settlement currency
+Payouts use separate charges and transfers: each release is a transfer funded by the milestone's original charge, and Stripe requires the transfer currency to match the currency that charge settled in. `stripe-release-milestone` reads the charge's balance transaction and sends the freelancer the same share of the settled amount, in the settled currency (`supabase/functions/_shared/settlement.ts`, tested in `tests/stripe-settlement.test.mjs`). On a USD-settling account that is simply the USD net. The test account is registered in the UAE and settles in AED, so test freelancers receive AED (US$1,200 settled as AED 4,407.30; the 90% release was AED 3,966.57). The ledger keeps the USD amounts. For production, a Stripe account that settles in USD avoids the conversion and its fees, and a US account supports cross-border payouts to freelancers.
 
 ## AI features
 - Model `claude-opus-5-5` through the official TypeScript SDK (`npm:@anthropic-ai/sdk@1.8.0`) with structured JSON output and server-side refusal fallbacks (`fallbacks: "default"`).
