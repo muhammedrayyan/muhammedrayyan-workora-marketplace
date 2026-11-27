@@ -159,7 +159,12 @@ Deno.serve(async (request) => {
         verificationError = error;
       }
     }
-    if (!event) throw verificationError || new Error("Stripe webhook signature verification failed");
+    // A bad signature is the sender's fault, not an outage: answer 400 so it
+    // is not retried or reported as a server error.
+    if (!event) {
+      console.warn("stripe-webhook: signature verification failed", { errorName: verificationError instanceof Error ? verificationError.name : "unknown" });
+      return jsonResponse(request, { error: "invalid_signature" }, 400);
+    }
     const payload = sanitizedPayload(event);
     const isGoSparkEvent = Boolean(payload.goworkora_gospark_purchase_id);
     const supabase = serviceClient();
