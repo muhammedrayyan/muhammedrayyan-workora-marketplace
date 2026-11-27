@@ -10,17 +10,17 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
   <script src="./boot/route-base.js?v=csp-20261120"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="The freelance marketplace that shows you the work. AI turns your brief into milestones with clear “done means” checks, a live work board shows progress, and escrow pays only for work you approve.">
+  <meta name="description" content="The freelance marketplace where AI plans the work. Hire a freelancer and AI turns your job post into priced, dated milestones; a live work board shows progress, and escrow pays only for work you approve.">
   <meta name="application-name" content="GoWorkora">
   <meta property="og:title" content="GoWorkora — Hire with a plan. See it done.">
-  <meta property="og:description" content="The freelance marketplace that shows you the work. AI turns your brief into milestones with clear “done means” checks, a live work board shows progress, and escrow pays only for work you approve.">
+  <meta property="og:description" content="The freelance marketplace where AI plans the work. Hire a freelancer and AI turns your job post into priced, dated milestones; a live work board shows progress, and escrow pays only for work you approve.">
   <meta property="og:site_name" content="GoWorkora">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://www.goworkora.com/og.png">
   <meta property="og:image:alt" content="GoWorkora — Hire with a plan. See it done.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="GoWorkora — Hire with a plan. See it done.">
-  <meta name="twitter:description" content="The freelance marketplace that shows you the work. AI turns your brief into milestones with clear “done means” checks, a live work board shows progress, and escrow pays only for work you approve.">
+  <meta name="twitter:description" content="The freelance marketplace where AI plans the work. Hire a freelancer and AI turns your job post into priced, dated milestones; a live work board shows progress, and escrow pays only for work you approve.">
   <meta name="twitter:image" content="https://www.goworkora.com/og.png">
   <meta name="theme-color" content="#111318">
   <meta name="referrer" content="no-referrer">
@@ -145,7 +145,7 @@
   <link rel="stylesheet" href="./styles/nocturne.css?v=theme-switch-20261127">
   <link rel="stylesheet" href="./styles/features/profile-review.css?v=profile-fixes-20261126b">
   <link rel="stylesheet" href="./styles/workspace-shell.css?v=workspace-shell-20261122b">
-  <link rel="modulepreload" href="./pages/homepage-preview.js?v=hide-pricing-20261127">
+  <link rel="modulepreload" href="./pages/homepage-preview.js?v=ai-launch-20261127">
   <style>
     .gw-app-loading{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--nx-bg,#0e0e10);color:var(--nx-text,#f2f2ef);transition:opacity .18s ease,visibility .18s ease}
     .gw-app-loading img{display:block;width:min(320px,70vw);height:auto;filter:invert(1) hue-rotate(180deg)}
@@ -170,7 +170,7 @@
   <template id="retired-homepage" aria-hidden="true">
   <main id="retired-home-route">
     <section class="hero" id="top">
-      <div><div class="eyebrow"><i></i>Plan · Track · Verify · Pay</div><h1>Hire with a plan. <em>See it done.</em></h1><p class="lede">The freelance marketplace that shows you the work. AI turns your brief into milestones with clear “done means” checks, a live work board shows progress, and escrow pays only for work you approve.</p>
+      <div><div class="eyebrow"><i></i>Plan · Track · Verify · Pay</div><h1>Hire with a plan. <em>See it done.</em></h1><p class="lede">The freelance marketplace where AI plans the work. Hire a freelancer and AI turns your job post into priced, dated milestones; a live work board shows progress, and escrow pays only for work you approve.</p>
         <div class="popular"><a class="btn btn-lime" href="./find-talent" data-route="/find-talent">Hire Talent</a><a class="btn btn-outline" href="./find-work" data-route="/find-work">Find Work</a><button class="btn btn-dark" type="button" id="post-job">Post a Job</button></div>
         <form class="search-box" id="hero-search"><div class="switcher"><button type="button" class="active" data-switch="talent">Find talent</button><button type="button" data-switch="jobs">Browse jobs</button></div><div class="search-row"><b>⌕</b><input id="hero-query" placeholder="Try “AI product designer”" aria-label="Search"><button class="btn btn-lime" type="submit">Search</button></div></form>
         <div class="popular"><span>Explore:</span><a href="./categories" data-route="/categories">Active categories</a><a href="./industries" data-route="/industries">Industry solutions</a><a href="./managed-services" data-route="/managed-services">Managed services</a></div>
@@ -192,6 +192,6 @@
   <main id="public-route" class="route-page" hidden></main>
   <footer id="global-footer" hidden><div class="footer-main"><div class="footer-brand"><a class="gw-brand-home" href="./" data-route="/" data-logo-surface="dark" aria-label="GoWorkora home"><img class="gw-brand-wordmark" src="./assets/brand/goworkora-wordmark-transparent.png" width="2172" height="724" alt="GoWorkora" loading="lazy" decoding="async"></a><p>Hire with a plan.<br>See it done.</p></div><nav class="footer-links" aria-label="Footer"><div><h2>For Clients</h2><a href="./find-talent" data-route="/find-talent">Find Talent</a><a href="./signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">Post a Job</a><a href="./how-it-works?for=clients" data-route="/how-it-works?for=clients">How Hiring Works</a><a href="./managed-services" data-route="/managed-services">Managed Services</a></div><div><h2>For Freelancers</h2><a href="./find-work" data-route="/find-work">Find Work</a><a href="./signup/freelancer" data-route="/signup/freelancer">Create Profile</a><a href="./how-it-works?for=freelancers" data-route="/how-it-works?for=freelancers">How Freelancing Works</a><a href="./help/gosparks-and-fees" data-route="/help/gosparks-and-fees">GoSparks &amp; Fees</a><a href="./help/earnings-and-payments" data-route="/help/earnings-and-payments">Getting Paid</a></div><div><h2>GoWorkora</h2><a href="./about" data-route="/about">About</a><a href="./blog" data-route="/blog">Guides</a><a href="./trust-and-safety" data-route="/trust-and-safety">Trust &amp; Safety</a><a href="./contact" data-route="/contact">Contact</a></div><div><h2>Support</h2><a href="./help" data-route="/help">Help Centre</a><a href="./accessibility" data-route="/accessibility">Accessibility</a><a href="./contact?subject=safety-report" data-route="/contact?subject=safety-report">Report a Concern</a><a href="./contact?subject=support" data-route="/contact?subject=support">Contact Support</a></div><div><h2>Legal</h2><a href="./terms" data-route="/terms">Terms</a><a href="./privacy" data-route="/privacy">Privacy</a><a href="./cookies" data-route="/cookies">Cookie Policy</a><a href="./fees" data-route="/fees">Fees &amp; Payment Protection</a><a href="./refunds" data-route="/refunds">Refunds &amp; Disputes</a><a href="./acceptable-use" data-route="/acceptable-use">Acceptable Use</a></div></nav></div><div class="copyright"><span>© 2026 GoWorkora.</span><span>Hire with a plan. See it done.</span></div></footer>
   <div class="modal-wrap" id="modal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><a class="brand gw-brand-home" href="./" data-route="/" data-logo-surface="adaptive" aria-label="GoWorkora home"><img class="gw-brand-wordmark" src="./assets/brand/goworkora-wordmark-transparent.png" width="2172" height="724" alt="GoWorkora" decoding="async"></a><button class="close" aria-label="Close">×</button><div class="auth-brand-copy" aria-hidden="true"><strong>Work with the money already committed.</strong>Sign in with a one-time email code. Every milestone is funded into escrow before work starts and released on approval.</div><div id="auth-content"></div></section></div><div class="toast" id="toast" role="status"></div>
-  <script type="module" src="./main.js?v=hide-pricing-20261127"></script>
+  <script type="module" src="./main.js?v=ai-launch-20261127"></script>
 </body>
 </html>

@@ -11,8 +11,8 @@ import {
   howItWorksPage,
   pricingPage,
   trustPage,
-} from "./public-content.js?v=hide-pricing-20261127";
-import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=report-20261126";
+} from "./public-content.js?v=ai-launch-20261127";
+import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=ai-launch-20261127";
 import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos } from "../shared/ambient-video.js?v=site-video-20261125";
 import { bindReveals, playPageEnter } from "./public-motion.js";
 import {

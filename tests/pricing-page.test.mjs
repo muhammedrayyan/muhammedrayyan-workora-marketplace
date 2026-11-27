@@ -26,6 +26,8 @@ test("pricing states the real marketplace charges for both sides", async () => {
   assert.match(page.body, /<strong>10%<\/strong><span>of each released milestone, US\$1 minimum/);
   assert.match(page.body, /never on top of it/);
   assert.match(page.body, /Managed engagements are quoted in writing/);
+  assert.match(page.body, /AI delivery plans on fixed-price contracts, up to 20 drafts a day/);
+  assert.match(page.body, /Does AI planning cost extra\?/);
 });
 
 test("GoSpark packs match the configured catalogue", async () => {
@@ -61,7 +63,7 @@ test("pricing makes no social-proof or popularity claims and never queries data"
 
   assert.doesNotMatch(page.body, /Most popular|trusted by|customers love|★|rated \d/i);
   assert.doesNotMatch(page.body, /platform_settings|stripe_test_mode|minimum_milestone/i);
-  assert.equal((page.body.match(/<details/g) || []).length, 5);
+  assert.equal((page.body.match(/<details/g) || []).length, 6);
   for (const [, destination] of page.body.matchAll(/data-route="([^"]+)"/g)) {
     assert.ok(matchRoute(destination), `Missing route for ${destination}`);
   }

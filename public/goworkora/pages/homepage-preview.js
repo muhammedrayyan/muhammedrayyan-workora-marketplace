@@ -149,9 +149,9 @@ function previewHero(role, authReady) {
     <canvas class="ke-hero-scene" data-ke-hero-scene aria-hidden="true"></canvas>
     <div class="ke-shell ke-hero-stage">
       ${heroDecor()}
-      <p class="ke-hero-tag"><span>GoWorkora</span><span>Freelance marketplace</span></p>
+      <p class="ke-hero-tag"><span>GoWorkora</span><span>AI-planned freelance work</span></p>
       <div class="ke-hero-aside">
-        <p class="ke-eyebrow">The freelance marketplace<br>that shows you the work</p>
+        <p class="ke-eyebrow">The freelance marketplace<br>where AI plans the work</p>
         <p class="ke-hero-word" aria-hidden="true">plan · track · verify · pay</p>
         ${routeLink("/signup/freelancer", "Start freelancing", "ke-button ke-button-violet")}
       </div>
@@ -165,7 +165,7 @@ function previewHero(role, authReady) {
         <h1 id="ke-hero-title" class="ke-hero-promise"><span class="ke-hero-small">Hire with a plan.</span><span class="ke-hero-big">See it done.</span></h1>
       </div>
       <div class="ke-hero-closing">
-        <p class="ke-hero-lede">AI turns your brief into milestones with a clear “done means” checklist. A live work board shows every task as it moves, and escrow pays only for work you approve.</p>
+        <p class="ke-hero-lede">Hire a freelancer and AI turns your job post into a priced, dated plan in about a minute. Then you watch that plan get done, task by task.</p>
         <div class="ke-hero-actions">
           ${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}
           <button class="ke-button ke-button-violet" type="button" data-ke-usp-jump>See how it works</button>
@@ -199,31 +199,31 @@ function previewHero(role, authReady) {
 const USP_STEPS = [
   {
     key: "plan", label: "01 · Plan", title: "Your brief becomes a plan",
-    copy: "When you hire, AI turns your job post into milestones with a price, a due date, the tasks behind them and a “done means” checklist. You review it before anything is saved.",
+    copy: "The moment you hire, AI reads your job post and drafts the milestones: what gets delivered, for how much and by when. You read the draft and decide whether to use it.",
     mock: `<div class="ke-usp-mock-card"><small>Milestone 1 · due 11 Dec</small><strong>Wireframes for the main screens</strong><b>$600</b></div><ul class="ke-usp-checks"><li>Figma link opens with one frame per screen</li><li>Each frame is named after its screen</li><li>Flow diagram links the screens in order</li></ul>`,
   },
   {
     key: "track", label: "02 · Track", title: "Spot problems before the deadline",
-    copy: "A live work board shows what is done, in progress and left, with the hours remaining. If a milestone falls behind with three days to go, it is flagged At risk, so you can sort it out early instead of finding out on the due date.",
+    copy: "The plan becomes a live work board. As the freelancer moves tasks, you see what's left. A milestone that falls behind is flagged At risk days before it's due, not on the day.",
     mock: `<div class="ke-usp-progress"><span>Overall progress</span><strong>62%</strong><i><b style="width:62%"></b></i></div><ul class="ke-usp-tasks"><li data-state="done">Gather timetables</li><li data-state="done">Draft three layouts</li><li data-state="doing">Accessibility check</li></ul><div class="ke-usp-alert"><b>At risk · Milestone 2</b><span>40% done, due in 2 days. Message the freelancer now.</span></div>`,
   },
   {
     key: "verify", label: "03 · Verify", title: "Check it against what you agreed",
-    copy: "Each delivery is reviewed against its milestone's checklist, agreed before work started. Not there yet? Ask for a revision with specific notes.",
+    copy: "Every milestone in the plan comes with a “done means” checklist, agreed before work starts. When work arrives, you tick it off against that list instead of a hunch.",
     mock: `<ul class="ke-usp-checks ke-usp-verified"><li data-ok>Every screen has a full-colour version</li><li data-ok>Prototype opens in the browser</li><li data-ok>Three dispatcher tasks work end to end</li></ul><div class="ke-usp-mock-row"><span>Delivery v2</span><b>Ready to approve</b></div>`,
   },
   {
     key: "pay", label: "04 · Pay", title: "Pay only for approved work",
-    copy: "You fund each milestone into escrow before work starts, so the freelancer can begin with confidence. The money is released only when you approve.",
-    mock: `<div class="ke-usp-escrow"><div><small>In escrow</small><strong>$1,200</strong></div><i aria-hidden="true">→</i><div><small>Released on approval</small><strong>$1,080 <span>to freelancer</span></strong></div></div><p class="ke-usp-health">10% fee, only when a milestone is released</p>`,
+    copy: "Each milestone is paid into escrow before work starts and released only when you approve. The money follows the plan, one milestone at a time.",
+    mock: `<div class="ke-usp-escrow"><div><small>In escrow</small><strong>$1,200</strong></div><i aria-hidden="true">→</i><div><small>Released on approval</small><strong>$1,080 <span>to freelancer</span></strong></div></div><p class="ke-usp-health">Milestone 1 of 4 · approved</p>`,
   },
 ];
 
 function uspSection() {
   return `<section class="ke-section ke-usp-section" aria-labelledby="ke-usp-title"><div class="ke-shell">
-    <div class="ke-usp-heading" data-ke-reveal><p class="ke-kicker">Why clients choose GoWorkora</p><h2 id="ke-usp-title" tabindex="-1">Never wonder where your project is.</h2><p>Most freelance work is a black box until the deadline. GoWorkora plans it with you, shows it to you as it happens and ties every payment to work you have checked.</p></div>
+    <div class="ke-usp-heading" data-ke-reveal><p class="ke-kicker">Plan · Track · Verify · Pay</p><h2 id="ke-usp-title" tabindex="-1">One AI plan runs the whole project.</h2><p>Most freelance work stays a black box until the deadline. On GoWorkora the plan the AI drafts becomes the work board, the approval checklist and the payment schedule.</p></div>
     <ol class="ke-usp-steps">${USP_STEPS.map((step, index) => `<li class="ke-usp-step" data-usp="${step.key}" data-ke-reveal style="--ke-delay:${index * 90}ms"><span class="ke-usp-label">${step.label}</span><h3>${escapeHtml(step.title)}</h3><p>${escapeHtml(step.copy)}</p><div class="ke-usp-mock" aria-hidden="true">${step.mock}</div></li>`).join("")}</ol>
-    <div class="ke-usp-actions" data-ke-reveal>${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}${routeLink("/how-it-works?for=clients", "See the client journey", "ke-text-link")}<small>Posting a job is free. GoWorkora takes 10% only when a milestone is released.</small></div>
+    <div class="ke-usp-actions" data-ke-reveal>${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}${routeLink("/how-it-works?for=clients", "See the client journey", "ke-text-link")}<small>Works on every fixed-price contract.</small></div>
   </div></section>`;
 }
 
@@ -261,10 +261,10 @@ function reelSection() {
               <strong>Healthcare Operations Specialist</strong>
               <span>Scheduling · Insurance · Available</span>
             </button>
-            <button class="ke-story-card ke-story-success" type="button" data-ke-story-card data-step="3" data-title="Progress stays visible" data-copy="Clear milestones and thoughtful communication help both sides understand what has moved forward." aria-pressed="false">
-              <small>Collaboration and success</small>
-              <strong>Milestone approved</strong>
-              <span>Reviewed and ready for the next outcome</span>
+            <button class="ke-story-card ke-story-success" type="button" data-ke-story-card data-step="3" data-title="Hire, and the plan writes itself" data-copy="Accept a proposal and AI drafts the milestones from your brief, so the work starts with a plan instead of a blank page." aria-pressed="false">
+              <small>Hired with a plan</small>
+              <strong>AI plan ready</strong>
+              <span>4 milestones · checklist for each</span>
             </button>
           </div>
           <div class="ke-story-live" aria-live="polite">
@@ -273,36 +273,36 @@ function reelSection() {
             <span class="ke-story-progress" aria-hidden="true"><i data-ke-story-progress></i></span>
           </div>
         </div>
-        <figcaption class="ke-caption"><span><strong>From brief to approved work</strong><small>Illustrative marketplace workflow</small></span><i class="ke-dots" aria-hidden="true"><b></b><b></b><b></b></i></figcaption>
+        <figcaption class="ke-caption"><span><strong>From brief to an AI plan</strong><small>Illustrative marketplace workflow</small></span><i class="ke-dots" aria-hidden="true"><b></b><b></b><b></b></i></figcaption>
       </figure>
     </div>
   </section>`;
 }
 
 const VALUE_ITEMS = [
-  ["01", "Escrow on every milestone", "Clients fund each milestone before work starts. Freelancers are paid the moment it is approved."],
-  ["02", "Proposals that mean something", "GoSparks keep applications considered, so clients compare a shortlist rather than a flood."],
-  ["03", "One fee, only on payment", "Posting jobs and building a profile are free. GoWorkora takes 10% only when a milestone is released."],
-  ["04", "Private by default", "Proposals, contract messages and files are visible only to the people working together."],
+  ["01", "AI drafts, you decide", "Nothing the AI writes is saved until you choose “Use this plan”. Don't like it? Draft again or plan by hand."],
+  ["02", "One plan, both sides", "The milestones you approve become the freelancer's to-do list, so you are never working from different versions."],
+  ["03", "Plan the rest any time", "Scope changed or a milestone was cancelled? Ask the AI to plan whatever money is still unplanned."],
+  ["04", "Proposals that mean something", "Applying costs freelancers GoSparks, so you compare a considered shortlist instead of a flood."],
 ];
 
 function valueSection() {
   return `<section class="ke-section ke-value-section" aria-labelledby="ke-value-title">
     <div class="ke-shell">
       <p class="ke-kicker ke-center">Why GoWorkora</p>
-      <h2 id="ke-value-title" class="ke-statement" data-ke-reveal><span>Everything you need</span><span>to move from idea to done.</span><span>One marketplace,</span><span>every next step clear.</span></h2>
+      <h2 id="ke-value-title" class="ke-statement" data-ke-reveal><span>The AI does the planning.</span><span>You make the calls.</span><span>The freelancer does the work.</span><span>Everyone sees the progress.</span></h2>
       <div class="ke-value-grid">${VALUE_ITEMS.map(([number, title, copy], index) => `<article class="ke-value-card" data-ke-reveal style="--ke-delay:${index * 80}ms"><span>${number}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(copy)}</p></article>`).join("")}</div>
     </div>
   </section>`;
 }
 
-const WORKFLOW_STEPS = ["Brief", "AI plan", "Live work board", "Done-means checklist", "Escrow", "Release on approval"];
+const WORKFLOW_STEPS = ["Questions to settle first", "Milestones", "Prices that add up", "Due dates inside your deadline", "“Done means” checklists", "Tasks with hour estimates"];
 
 function trustStrip() {
   return `<section class="ke-section ke-trust-section" aria-labelledby="ke-trust-title">
     <div class="ke-shell">
       <div class="ke-trust" data-ke-reveal>
-        <h2 id="ke-trust-title" class="ke-kicker"><span aria-hidden="true"></span>Every contract, the same clear path</h2>
+        <h2 id="ke-trust-title" class="ke-kicker"><span aria-hidden="true"></span>What's inside every AI plan</h2>
         <ul>${WORKFLOW_STEPS.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ul>
       </div>
     </div>
@@ -315,12 +315,12 @@ function humanSection() {
       <div class="ke-human-frame" data-ke-reveal>
         <figure class="ke-human-photo">
           <div class="ke-human-image">${ambientVideoMarkup("remote-video-call", { className: "ke-human-video", label: "A professional on a video call with a remote team" })}</div>
-          <figcaption class="ke-caption"><span><strong>Better work happens together.</strong><small>People first, process second</small></span><a href="${escapeHtml(FOOTAGE["remote-video-call"].source)}" target="_blank" rel="noopener noreferrer">Video · ${escapeHtml(FOOTAGE["remote-video-call"].credit)}</a></figcaption>
+          <figcaption class="ke-caption"><span><strong>Real people, doing real work.</strong><small>AI plans, people deliver</small></span><a href="${escapeHtml(FOOTAGE["remote-video-call"].source)}" target="_blank" rel="noopener noreferrer">Video · ${escapeHtml(FOOTAGE["remote-video-call"].credit)}</a></figcaption>
         </figure>
         <div class="ke-human-copy">
-          <p class="ke-kicker">The human side of work</p>
-          <h2 id="ke-human-title">Good work starts with a real conversation.</h2>
-          <p class="ke-human-lede">Behind every brief is a person trying to move something forward. Behind every profile is a professional building a career. GoWorkora helps them meet with clarity.</p>
+          <p class="ke-kicker">Where the AI stops</p>
+          <h2 id="ke-human-title">AI writes the plan. People do everything else.</h2>
+          <p class="ke-human-lede">The AI never messages your freelancer, never approves work and never moves money. Choosing who to hire, talking it through and deciding when it's done stay between two people.</p>
           <div class="ke-human-perspectives" role="group" aria-label="Choose your GoWorkora perspective">
             <button class="is-active" type="button" aria-pressed="true" data-ke-human-perspective="business" data-prompt="What outcome would make this project meaningful?"><span>For businesses</span><strong>Bring the ambition.</strong><p>Share the outcome, the context and what a great working relationship looks like.</p></button>
             <button type="button" aria-pressed="false" data-ke-human-perspective="professional" data-prompt="What kind of work brings out your best thinking?"><span>For professionals</span><strong>Bring the craft.</strong><p>Show how you think, what you do well and the kind of work where you can thrive.</p></button>
@@ -386,7 +386,7 @@ function categoriesSection(data) {
       <div class="ke-category-intro" data-ke-reveal>
         <p class="ke-kicker">Explore the marketplace</p>
         <h2 id="ke-categories-title">Find talent for every kind of work.</h2>
-        <p>Start with the outcome you need. Explore professional disciplines, compare relevant skills and move directly into talent discovery.</p>
+        <p>Design, code, support or bookkeeping: whatever the work, the AI plans it the same way. Start with the field you need.</p>
         ${routeLink("/categories", "Open the talent directory", "ke-category-directory-action ke-button ke-button-violet")}
       </div>
       <figure class="ke-category-media" data-ke-reveal style="--ke-delay:120ms">
@@ -430,7 +430,7 @@ function launchSection(role) {
   const clientCard = role === "freelancer" ? "" : `<article class="ke-launch-card ke-launch-card-light">
       <span class="ke-launch-label">For clients</span>
       <h3>Tell us what you need</h3>
-      <p>Describe the work and the GoWorkora team will reply by email, or post a job for free and pay only for milestones you approve.</p>
+      <p>Describe the work and the GoWorkora team will reply by email, or post a job now and get your AI plan the moment you hire.</p>
       ${routeLink(talentRequestPath({ source: "homepage" }), "Tell us what you need", "ke-button ke-button-violet")}
       ${routeLink(role === "client" ? "/app/jobs/new" : "/signup/client?returnTo=/app/jobs/new", "Post a job", "ke-launch-secondary")}
     </article>`;
@@ -469,8 +469,8 @@ function talentSection(data) {
   </div></section>`;
 }
 
-const CLIENT_STEPS = ["Post a job for free", "Hire, and get an AI plan", "Watch progress live", "Check, then release"];
-const FREELANCER_STEPS = ["Build your profile", "Apply with GoSparks", "Deliver the milestone", "Get paid on approval"];
+const CLIENT_STEPS = ["Post a job for free", "Compare proposals", "Hire and use the AI plan", "Approve to release"];
+const FREELANCER_STEPS = ["Build your profile", "Apply with GoSparks", "Work through the plan", "Get paid on approval"];
 
 function processPath(title, intro, steps, path, accent) {
   return `<article class="ke-process-path ke-process-${accent}" data-ke-reveal><header><span>${escapeHtml(title)}</span><p>${escapeHtml(intro)}</p></header><ol>${steps.map((step, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><strong>${escapeHtml(step)}</strong><i aria-hidden="true">→</i></li>`).join("")}</ol>${routeLink(path, `Explore the ${title.toLowerCase()} path`, `ke-process-action ke-process-action-${accent}`)}</article>`;
@@ -478,22 +478,22 @@ function processPath(title, intro, steps, path, accent) {
 
 function processSection() {
   return `<section class="ke-section ke-process-section" aria-labelledby="ke-process-title"><div class="ke-shell">
-    <div class="ke-process-heading" data-ke-reveal><p class="ke-kicker">How GoWorkora works</p><h2 id="ke-process-title">A clear path from first search to finished work.</h2><p>Two sides of one professional marketplace, connected by a shared rhythm: define the goal, find the right fit, collaborate and move forward.</p></div>
+    <div class="ke-process-heading" data-ke-reveal><p class="ke-kicker">Two sides, one plan</p><h2 id="ke-process-title">Whichever side you're on, you work from the same plan.</h2><p>Clients get a plan they can check work against. Freelancers get a scope that's written down before they start.</p></div>
     <div class="ke-process-journey" aria-label="A connected marketplace journey" data-ke-reveal style="--ke-delay:100ms"><span>Need</span><i aria-hidden="true"></i><span>Match</span><i aria-hidden="true"></i><span>Work</span><i aria-hidden="true"></i><span>Outcome</span></div>
-    <div class="ke-process-grid">${processPath("Clients", "From a focused brief to reviewed work.", CLIENT_STEPS, "/how-it-works?for=clients", "coral")}${processPath("Freelancers", "From a credible profile to professional growth.", FREELANCER_STEPS, "/how-it-works?for=freelancers", "violet")}</div>
+    <div class="ke-process-grid">${processPath("Clients", "From a job post to work you've checked.", CLIENT_STEPS, "/how-it-works?for=clients", "coral")}${processPath("Freelancers", "From a profile to a clear, paid scope.", FREELANCER_STEPS, "/how-it-works?for=freelancers", "violet")}</div>
   </div></section>`;
 }
 
 const PROTECTION_FACTS = [
   { value: 0, prefix: "$", suffix: "", label: "To post a job", copy: "Posting, inviting and messaging are free for clients." },
+  { value: 0, prefix: "$", suffix: "", label: "For AI planning", copy: "Included with every fixed-price contract. No AI add-on or subscription." },
   { value: 10, prefix: "", suffix: "%", label: "Fee on released milestones", copy: "Deducted from the release, never added on top. US$1 minimum." },
   { value: 20, prefix: "", suffix: "", label: "Free GoSparks", copy: "Every new freelancer starts with enough for five proposals." },
-  { value: 5, prefix: "", suffix: "", label: "Steps per milestone", copy: "Agree, fund, deliver, approve, release. Every time." },
 ];
 
 function showcaseSection() {
   return `<section class="ke-section ke-showcase-section" aria-labelledby="ke-showcase-title"><div class="ke-shell">
-    <div class="ke-process-heading" data-ke-reveal><p class="ke-kicker">See it in action</p><h2 id="ke-showcase-title">The real product, start to finish.</h2><p>Short recordings of GoWorkora itself: posting a job, comparing proposals, approving milestones and keeping the conversation in one place.</p></div>
+    <div class="ke-process-heading" data-ke-reveal><p class="ke-kicker">See it in action</p><h2 id="ke-showcase-title">The real product, not a mock-up.</h2><p>Short screen recordings of GoWorkora itself. Pick a step to watch it.</p></div>
     <div data-ke-reveal style="--ke-delay:100ms">${productShowcaseMarkup(["post-a-job", "find-talent", "compare-proposals", "milestones", "messages", "send-proposal"], { label: "Choose a GoWorkora workflow" })}</div>
   </div></section>`;
 }
@@ -501,8 +501,8 @@ function showcaseSection() {
 function protectionSection() {
   return `<section class="ke-section ke-protect-section" aria-labelledby="ke-protect-title"><div class="ke-shell">
     <div class="ke-protect" data-ke-reveal>
-      <div class="ke-protect-copy"><p class="ke-kicker">Payments, protected</p><h2 id="ke-protect-title">Money moves only when the work is approved.</h2><p>Clients fund each milestone into escrow through Stripe before work begins. Approval releases it to the freelancer. If you disagree, the GoWorkora team reviews the contract before anything moves.</p>
-        <div class="ke-protect-actions">${routeLink("/how-it-works", "See how escrow works", "ke-button ke-button-coral")}</div></div>
+      <div class="ke-protect-copy"><p class="ke-kicker">The numbers</p><h2 id="ke-protect-title">Four numbers. No small print.</h2><p>No subscriptions and no posting fees. GoWorkora earns only when a milestone you approved is paid out.</p>
+        <div class="ke-protect-actions">${routeLink("/trust-and-safety", "How payments are protected", "ke-button ke-button-violet")}</div></div>
       <dl class="ke-protect-facts">${PROTECTION_FACTS.map((fact) => `<div><dt>${escapeHtml(fact.label)}</dt><dd><span data-ke-count="${fact.value}" data-ke-prefix="${escapeHtml(fact.prefix)}" data-ke-suffix="${escapeHtml(fact.suffix)}">${escapeHtml(`${fact.prefix}${fact.value}${fact.suffix}`)}</span></dd><p>${escapeHtml(fact.copy)}</p></div>`).join("")}</dl>
     </div>
   </div></section>`;
@@ -595,7 +595,7 @@ function managedSection() {
 function finalCta() {
   return `<section class="ke-final-cta" aria-labelledby="ke-final-title"><div class="ke-shell ke-final-inner">
     <span class="ke-arc ke-final-arc" aria-hidden="true"><i></i><i></i></span>
-    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire with a plan.</span><span>See it done.</span></h2><p>Post a job for free. When you hire, GoWorkora drafts the plan, shows you every step of the work and holds the money until you approve it.</p></div>
+    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire with a plan.</span><span>See it done.</span></h2><p>Post your job free today. Once you hire, your AI plan is a single click away.</p></div>
     <div class="ke-final-actions"><button class="ke-button ke-button-coral" type="button" data-ke-start-hiring>Start Hiring</button>${routeLink("/signup/freelancer", "Start Freelancing", "ke-button ke-button-violet")}</div>
     <div class="ke-final-rule" aria-hidden="true"><span>Talent</span><span>Jobs</span><span>Work</span></div>
   </div></section>`;

@@ -66,8 +66,8 @@ test("hero combines marketplace search with an explicitly fictional workflow", a
   assert.match(source, /Business need/);
   assert.match(source, /Talent discovery/);
   assert.match(source, /Professional profile/);
-  assert.match(source, /Collaboration and success/);
-  assert.match(source, /Milestone approved/);
+  assert.match(source, /Hired with a plan/);
+  assert.match(source, /AI plan ready/);
   assert.match(source, /data-preview-content="fictional"/);
   assert.doesNotMatch(source, /aria-valuenow|Delivery progress|Project workspace/);
   assert.doesNotMatch(source, /Sarah Ahmed|BrightCart|Northstar|Harbor Health/);
@@ -129,10 +129,10 @@ test("trust, talent, job, managed-service, and conversion sections expose meanin
   const source = await read("../public/goworkora/pages/homepage-preview.js");
 
   for (const trustItem of [
-    "Escrow on every milestone",
+    "AI drafts, you decide",
+    "One plan, both sides",
+    "Plan the rest any time",
     "Proposals that mean something",
-    "One fee, only on payment",
-    "Private by default",
   ]) {
     assert.match(source, new RegExp(trustItem));
   }
@@ -151,7 +151,7 @@ test("refined marketplace sections use media, distinct actions, and scroll-safe 
   assert.match(source, /goworkora-hero-marketplace\.jpg/);
   assert.match(source, /ambientVideoMarkup\("remote-video-call"/);
   assert.match(source, /class="ke-human-frame"/);
-  assert.match(source, /Good work starts with a real conversation/);
+  assert.match(source, /AI writes the plan\. People do everything else\./);
   assert.match(source, /avatar_url/);
   assert.match(source, /profile-avatars/);
   assert.match(source, /class="ke-category-media"/);

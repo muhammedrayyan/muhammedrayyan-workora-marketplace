@@ -141,6 +141,8 @@ const PUBLIC_REDIRECTS = [
   ["/careers", () => "/about?section=careers"],
   ["/industries", () => "/categories"],
   ["/industries/:industrySlug", () => "/categories"],
+  ["/blog/how-milestone-escrow-protects-you", () => "/help/contracts-and-milestones"],
+  ["/blog/deliver-remote-work-with-milestones", () => "/blog/review-an-ai-plan"],
   ["/forgot-password", (search) => `/login${search}`],
   ["/reset-password", (search) => `/login${search}`],
 ];

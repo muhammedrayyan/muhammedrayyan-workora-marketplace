@@ -53,7 +53,8 @@ test("product recordings appear on the homepage, How it works and Pricing", asyn
   assert.match(home, /\$\{processSection\(\)\}\$\{showcaseSection\(\)\}\$\{protectionSection\(\)\}/);
   const content = await read("pages/public-content.js");
   assert.match(content, /clients: \["post-a-job", "compare-proposals"\], freelancers: \["send-proposal", "messages"\]/);
-  assert.equal((content.match(/productClip\("milestones"\)/g) || []).length, 2);
+  // The milestones clip lives on How it works only; Pricing keeps the proposal clip.
+  assert.equal((content.match(/productClip\("milestones"\)/g) || []).length, 1);
   assert.match(content, /productClip\("send-proposal"\)/);
   const helper = await read("shared/ambient-video.js");
   assert.match(helper, /role="tablist"/);

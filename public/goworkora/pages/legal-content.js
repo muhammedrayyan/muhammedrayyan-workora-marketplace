@@ -146,12 +146,12 @@ export const LEGAL_DOCUMENTS = Object.freeze({
       ["How we use it and our lawful bases", [
         "Under the GDPR we must tell you the lawful basis for each use. Under the New Zealand and Australian privacy laws we use information only for the purposes we collected it for, or related purposes you would reasonably expect.",
         [
-          "To run the marketplace you signed up for (contract): create and secure your account, show your profile, deliver messages and notifications, run contracts and milestones, process payments and payouts, and provide support.",
+          "To run the marketplace you signed up for (contract): create and secure your account, show your profile, deliver messages and notifications, run contracts and milestones, draft contract plans with AI when a client asks for one, process payments and payouts, and provide support.",
           "To keep GoWorkora safe and improve it (legitimate interests): review profiles, moderate content, prevent fraud and abuse, investigate reports and disputes, protect accounts, keep audit records and understand anonymous usage. We balance these interests against your rights and you can object (see Your rights).",
           "To meet legal obligations: keep financial and tax records, respond to lawful requests and enforce our terms.",
           "With your consent: optional emails such as new-job alerts and product announcements, browser push notifications, and camera and microphone access for video interviews. You can withdraw consent at any time in Settings → Notifications or your browser settings.",
         ],
-        "Profile approvals, moderation and dispute outcomes are decided by people on the GoWorkora team. We do not make decisions with legal or similarly significant effects about you by automated means alone.",
+        "Profile approvals, moderation and dispute outcomes are decided by people on the GoWorkora team. We do not make decisions with legal or similarly significant effects about you by automated means alone. AI contract plans are drafts: nothing in one is saved or acted on unless the client chooses to use it.",
       ]],
       ["Who can see your information", [
         [
@@ -167,7 +167,8 @@ export const LEGAL_DOCUMENTS = Object.freeze({
           "Supabase: our database, authentication, file storage, server functions and real-time messaging. Supabase runs on Amazon Web Services infrastructure. Our project is hosted in [[DATA HOSTING REGION]].",
           "Stripe: milestone payments, GoSpark purchases, refunds and freelancer payouts through Stripe Connect.",
           "Resend: delivery of notification emails and contact-form replies.",
-          "GitHub Pages: hosting of the website files. Like any web host, it receives your network address when your browser loads the site.",
+          "Anthropic: drafts contract plans with its Claude AI model when a client asks for one. Anthropic receives the job post and contract terms (title, description, category, skills, value and deadline), never messages, files, names, email addresses or payment details, and does not use them to train its models.",
+          "Amazon Web Services (S3 and CloudFront): hosting of the website files. Like any web host, it receives your network address when your browser loads the site.",
           "Google Fonts and jsDelivr: deliver the site’s fonts and a code library, and receive your network address when your browser downloads them. Photos and video on the site are served from GoWorkora’s own website. Google and Cloudflare STUN servers help video interviews connect and see your network address while a call starts.",
           "Your browser’s push service (for example Google, Mozilla or Apple), if you turn on push notifications.",
           "Cloudflare Turnstile, if we add it to protect sign-in from bots. We will update this policy when it is in use.",

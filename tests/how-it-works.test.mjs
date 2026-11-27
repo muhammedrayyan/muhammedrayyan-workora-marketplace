@@ -14,7 +14,7 @@ const howItWorksMatch = (search = "") => ({
 test("how it works is the single marketplace explainer for both audiences", async () => {
   const page = await publicPageContent(howItWorksMatch());
 
-  assert.equal(page.title, "Agree the work. Fund it safely. Release it when it’s right.");
+  assert.equal(page.title, "Post a job. Get an AI plan. Watch it get done.");
   assert.equal((page.body.match(/role="tab"/g) || []).length, 2);
   assert.equal((page.body.match(/role="tabpanel"/g) || []).length, 2);
   assert.match(page.body, /data-pp-tab="clients"[^>]*>I want to hire/);
@@ -31,17 +31,22 @@ test("the for= query opens the requested audience", async () => {
   assert.match(page.body, /data-pp-panel="clients" hidden/);
 });
 
-test("how it works explains escrow, GoSparks and fees with the enforced numbers", async () => {
+test("how it works explains the AI planner, the work board and escrow, and keeps fee detail off the page", async () => {
   const page = await publicPageContent(howItWorksMatch());
 
   for (const stage of ["Agree", "Fund", "Deliver", "Approve", "Release"]) {
     assert.match(page.body, new RegExp(`<h3>${stage}</h3>`));
   }
-  assert.match(page.body, /starts with 20 GoSparks/);
-  assert.match(page.body, /Applying to a public job uses 4 GoSparks/);
-  assert.match(page.body, /US\$4, US\$8 or US\$13/);
-  assert.match(page.body, /10% of each milestone when it is released, with a US\$1 minimum/);
-  assert.match(page.body, /data-pp-fee-calculator/);
+  for (const label of ["On track", "At risk", "Overdue", "Awaiting your review", "Not started", "Complete"]) {
+    assert.match(page.body, new RegExp(`<h3>${label}</h3>`));
+  }
+  assert.match(page.body, /<h3>What it reads<\/h3>/);
+  assert.match(page.body, /add up exactly to the money left on the contract/);
+  assert.match(page.body, /Under 70% done with three days or less to go/);
+  // Fees, GoSpark packs and the protections list each live on one other page.
+  assert.doesNotMatch(page.body, /data-pp-fee-calculator|US\$4, US\$8 or US\$13|Moderated marketplace/);
+  // Pricing is hidden for now, so nothing links to it.
+  assert.doesNotMatch(page.body, /data-route="\/pricing"/);
   assert.equal((page.body.match(/<details/g) || []).length, 6);
 });
 
