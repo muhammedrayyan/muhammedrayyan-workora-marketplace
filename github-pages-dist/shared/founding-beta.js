@@ -188,16 +188,35 @@ export function inviteIsUsable(invite) {
 }
 
 /** The sign-up step while new accounts are by invitation only. */
-export function inviteOnlyMarkup({ message, invite, busy = false, error = '' }) {
+export function inviteOnlyMarkup({ message, invite, busy = false, error = '', waitlist = {} }) {
+  const waitlistBlock = waitlist.joined === true
+    ? `<div class="invite-only-joined" role="status"><strong>You’re on the list</strong><p>Thanks — we’ll email ${html(waitlist.email || 'you')} as soon as a spot opens.</p></div>`
+    : `<form id="waitlist-form" class="invite-only-waitlist" novalidate>
+      <span class="invite-only-label">Join the waitlist</span>
+      <label class="invite-only-sr" for="waitlist-email">Email address</label>
+      <input id="waitlist-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="${html(waitlist.email || '')}" required>
+      <fieldset class="invite-only-roles"><legend class="invite-only-sr">I want to</legend>
+        <label><input type="radio" name="role" value="client" ${waitlist.role === 'freelancer' ? '' : 'checked'}> Hire talent</label>
+        <label><input type="radio" name="role" value="freelancer" ${waitlist.role === 'freelancer' ? 'checked' : ''}> Find work</label>
+      </fieldset>
+      <div class="invite-only-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      ${waitlist.error ? `<p class="auth-error" role="alert">${html(waitlist.error)}</p>` : ''}
+      <button class="btn btn-dark" type="submit" ${waitlist.busy ? 'disabled' : ''}>${waitlist.busy ? 'Joining…' : 'Join the waitlist'}</button>
+    </form>`;
   return `<span class="modal-kicker">Invitation only</span><div class="invite-only" id="invite-only">
     <h2 id="modal-title">We’re welcoming new members by invitation</h2>
     <p class="auth-intro">${html(message)}</p>
-    ${invite?.code ? inviteBannerMarkup(invite, { inviteOnly: true }) : ''}
-    <form id="invite-code-form" novalidate>
-      <label>Have an invite or referral code?<input id="invite-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" value="${html(invite?.status && invite.status !== 'valid' ? '' : invite?.code || '')}" placeholder="e.g. 6MYVNCPM8X"></label>
-      ${error ? `<p class="auth-error" role="alert">${html(error)}</p>` : ''}
-      <button class="btn btn-dark" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Use invite code'}</button>
-    </form>
+    ${waitlistBlock}
+    <details class="invite-only-code" ${invite?.code || error ? 'open' : ''}>
+      <summary>Have an invite or referral code?</summary>
+      ${invite?.code ? inviteBannerMarkup(invite, { inviteOnly: true }) : ''}
+      <form id="invite-code-form" novalidate>
+        <label class="invite-only-sr" for="invite-code">Invite or referral code</label>
+        <input id="invite-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" value="${html(invite?.status && invite.status !== 'valid' ? '' : invite?.code || '')}" placeholder="e.g. 6MYVNCPM8X">
+        ${error ? `<p class="auth-error" role="alert">${html(error)}</p>` : ''}
+        <button class="btn btn-dark invite-only-secondary" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Use invite code'}</button>
+      </form>
+    </details>
     <button class="auth-alt" type="button" id="invite-only-login">Already a member? Log in</button>
   </div>`;
 }

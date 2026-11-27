@@ -19,6 +19,7 @@ export const ADMIN_SECTIONS = [
   { key: 'view-as', label: 'View as user', group: 'people', permission: 'users.view_as', icon: '◐' },
   { key: 'companies', label: 'Companies', group: 'people', permission: 'companies.read', icon: '▦' },
   { key: 'talent-requests', label: 'Talent requests', group: 'founding', permission: 'founding.read', icon: '✚' },
+  { key: 'waitlist', label: 'Waitlist', group: 'founding', permission: 'founding.read', icon: '☰' },
   { key: 'beta-invites', label: 'Beta invites', group: 'founding', permission: 'founding.read', icon: '✧' },
   { key: 'jobs', label: 'Jobs', group: 'marketplace', permission: 'marketplace.read', icon: '▤' },
   { key: 'proposals', label: 'Proposals', group: 'marketplace', permission: 'marketplace.read', icon: '◧' },

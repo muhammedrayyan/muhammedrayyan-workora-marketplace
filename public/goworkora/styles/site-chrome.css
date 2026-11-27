@@ -1553,3 +1553,21 @@ body:is(.goworkora-client-workspace-collapsed, .goworkora-freelancer-workspace-c
   line-height: 1.5;
   margin: 12px 0 0;
 }
+
+/* Invite-only sign-up: waitlist first, invite code second. */
+.invite-only{display:grid;gap:16px}
+.invite-only .invite-only-sr{border:0;clip:rect(0 0 0 0);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;white-space:nowrap;width:1px}
+.invite-only-waitlist{background:var(--nx-panel-2,rgba(255,255,255,.04));border:1px solid var(--nx-line,rgba(255,255,255,.12));border-radius:16px;display:grid;gap:12px;padding:16px}
+.invite-only-label{font-family:var(--nx-mono,inherit);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--nx-text-2,inherit)}
+.invite-only-roles{border:0;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+#modal .modal .invite-only .invite-only-roles label{align-items:center;border:1px solid var(--nx-line-strong,rgba(255,255,255,.2));border-radius:999px;cursor:pointer;display:inline-flex;flex-direction:row;font-family:inherit;font-size:14px;font-weight:600;gap:10px;grid-template-columns:none;letter-spacing:0;line-height:1.2;margin:0;padding:10px 16px;text-transform:none}
+#modal .modal .invite-only .invite-only-roles label:has(input:checked){border-color:var(--nx-accent,#ffb300);color:var(--nx-text,inherit)}
+#modal .modal .invite-only .invite-only-roles input{accent-color:var(--nx-accent,#ffb300);height:16px;margin:0;min-height:0;padding:0;width:16px}
+.invite-only-trap{height:1px;left:-9999px;overflow:hidden;position:absolute;width:1px}
+.invite-only-joined{background:var(--nx-success-soft,rgba(46,204,113,.12));border-radius:16px;padding:16px}
+.invite-only-joined strong{color:var(--nx-success,#2ecc71);display:block;font-size:15px;margin-bottom:4px}
+.invite-only-joined p{margin:0;color:var(--nx-text-2,inherit);font-size:14px;line-height:1.5}
+.invite-only-code summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--nx-text-2,inherit);padding:4px 0}
+.invite-only-code[open] summary{margin-bottom:10px}
+.invite-only-code form{display:grid;gap:10px}
+.invite-only-code .invite-only-secondary{background:transparent;border:1px solid var(--nx-line-strong,rgba(255,255,255,.3));color:var(--nx-text,inherit)}

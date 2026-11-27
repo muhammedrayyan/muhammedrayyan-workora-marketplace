@@ -44,7 +44,7 @@ import {
 import { requestActionReason } from './reason-dialog.js';
 import { bindFinancials, loadFinanceView, renderFinancials } from '../admin-finance/experience.js';
 import { ACCESS_SECTIONS, bindAdminAccessSection, loadAdminAccessPayload, renderAdminAccessSection } from './access.js';
-import { FOUNDING_SECTIONS, bindFoundingSection, loadFoundingPayload, renderFoundingSection } from './founding.js';
+import { FOUNDING_SECTIONS, bindFoundingSection, loadFoundingPayload, renderFoundingSection } from './founding.js?v=waitlist-20261127';
 import { REVIEW_CHANGE_REASONS, REVIEW_REJECT_REASONS, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
 
 const PAGE_SIZE = 30;
@@ -61,6 +61,7 @@ const SECTION_INTROS = {
   approvals: 'New client and freelancer profiles waiting for review, oldest first. Approve, ask for changes or decline each one.',
   companies: 'Client companies, verification status and size.',
   'talent-requests': 'What visitors asked for through “Tell us what you need”. Reply by email, then mark each request contacted or closed.',
+  waitlist: 'People who asked to join while sign-ups are invite-only. Send them an invite link from Beta invites, then mark them invited.',
   'beta-invites': 'Founding-beta invite links. Each one welcomes new members at sign-up; it never skips profile approval.',
   jobs: 'Every job post with its publication and moderation status. Hide or restore listings here.',
   proposals: 'Proposals freelancers have submitted, with their current status.',

@@ -30,7 +30,7 @@
       signInWithEmailPassword,
     } from './features/auth/flow.js?v=invite-20261127';
     import { bindRoleChoice, joinInvitedCompany, roleChoiceMarkup } from './features/profile/role-choice.js?v=profile-fixes-20261126b';
-    import { inviteBannerMarkup, inviteCodeFromSearch, inviteIsUsable, inviteOnlyMarkup, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=invite-20261127';
+    import { inviteBannerMarkup, inviteCodeFromSearch, inviteIsUsable, inviteOnlyMarkup, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=waitlist-20261127';
     import { loadClientFeatureFlags } from './shared/payment-mode.js';
     import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=ops-console-20261126b';
     import {
@@ -51,9 +51,9 @@
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=usd-20261127';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=usd-20261127';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=prodready-20261127';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=waitlist-20261127';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=usp-20261127';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=waitlist-20261127';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=usp-20261127';
     import { renderAccountPage } from './pages/account-pages.js?v=member-live-20261126b';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
@@ -88,7 +88,7 @@
     // open without one and the database never lets an invite skip approval.
     const inviteStorage=()=>{try{return globalThis.sessionStorage}catch{return null}};
     // Invite-only sign-ups (feature flag): sign-up asks for an invite code first; logging in never creates accounts.
-    let inviteOnly=false,inviteCheckBusy=false,inviteCheckError='';
+    let inviteOnly=false,inviteCheckBusy=false,inviteCheckError='',waitlistState={};
     const currentInvite=()=>readStoredInvite(inviteStorage());
     async function captureInvite(search){
       const code=inviteCodeFromSearch(search);if(!code)return;
@@ -169,7 +169,7 @@
     function renderAuth(){
       const resendSeconds=Math.max(cooldownRemaining(lastCodeSentAt),otpRequestGate(otpClientSecurityState).retryAfterSeconds);
       if(authStep==='email'&&inviteOnly&&authMode==='signup'&&!inviteIsUsable(currentInvite())){
-        authContent.innerHTML=inviteOnlyMarkup({message:INVITE_ONLY_MESSAGE,invite:currentInvite(),busy:inviteCheckBusy,error:inviteCheckError});
+        authContent.innerHTML=inviteOnlyMarkup({message:INVITE_ONLY_MESSAGE,invite:currentInvite(),busy:inviteCheckBusy,error:inviteCheckError,waitlist:waitlistState});
         bindAuthControls();
         return;
       }
@@ -287,6 +287,18 @@
       authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);window.goworkoraAnalytics?.track('auth_code_requested');
     }
 
+    async function joinWaitlist(event){
+      event?.preventDefault();if(waitlistState.busy)return;
+      const form=new FormData(event.currentTarget);
+      const email=String(form.get('email')||'').trim(),role=String(form.get('role')||'client');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){waitlistState={email,role,error:'Enter a valid email address.'};renderAuth();document.querySelector('#waitlist-email')?.focus();return}
+      waitlistState={email,role,busy:true};renderAuth();
+      const {error}=await supabase.rpc('join_waitlist',{p_email:email,p_role_interest:role,p_website:String(form.get('website')||'')});
+      const reason=String(error?.message||'');
+      waitlistState=error?{email,role,error:/valid email/i.test(reason)?'Enter a valid email address.':/a lot of interest/i.test(reason)?reason:'We couldn’t add you just now. Please try again in a moment.'}:{email,role,joined:true};
+      renderAuth();
+    }
+
     async function checkInviteCode(event){
       event?.preventDefault();if(inviteCheckBusy)return;
       const code=String(document.querySelector('#invite-code')?.value||'').trim();
@@ -338,6 +350,7 @@
 
     function bindAuthControls(){
       document.querySelector('#invite-code-form')?.addEventListener('submit',checkInviteCode);
+      document.querySelector('#waitlist-form')?.addEventListener('submit',joinWaitlist);
       document.querySelector('#invite-only-login')?.addEventListener('click',()=>{clearAuthFeedback();inviteCheckError='';authMode='login';authStep='email';renderAuth()});
       document.querySelector('#email-form')?.addEventListener('submit',sendVerificationCode);
       document.querySelector('#verify-form')?.addEventListener('submit',verifyEmailCode);

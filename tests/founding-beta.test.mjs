@@ -131,10 +131,10 @@ test("sign-up records the invite after the profile exists and never requires one
 });
 
 test("the Control Centre lists talent requests and invites for founding permissions only", () => {
-  assert.deepEqual([...FOUNDING_SECTIONS].sort(), ["beta-invites", "talent-requests"]);
+  assert.deepEqual([...FOUNDING_SECTIONS].sort(), ["beta-invites", "talent-requests", "waitlist"]);
   assert.equal(canOpenAdminSection("talent-requests", ["founding.read"]), true);
   assert.equal(canOpenAdminSection("beta-invites", ["users.read"]), false);
-  assert.deepEqual(permittedAdminSections(["founding.read"]).map((item) => item.key), ["talent-requests", "beta-invites"]);
+  assert.deepEqual(permittedAdminSections(["founding.read"]).map((item) => item.key), ["talent-requests", "waitlist", "beta-invites"]);
   assert.equal(parseAdminControlRoute("#admin/talent-requests?status=contacted").status, "contacted");
   assert.equal(matchRoute("/app/admin/talent-requests").access, "protected");
   assert.equal(pathFromLegacyHash("#admin/beta-invites", "admin"), "/app/admin/beta-invites");

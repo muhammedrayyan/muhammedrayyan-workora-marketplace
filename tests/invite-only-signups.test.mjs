@@ -49,3 +49,30 @@ test("the app reads the flag and gates sign-up before any code is requested", as
   assert.match(main, /if\(authStep==='email'&&inviteOnly&&authMode==='signup'&&!inviteIsUsable\(currentInvite\(\)\)\)/);
   assert.match(main, /createUser:!inviteOnly\|\|usableInvite/);
 });
+
+test("the invitation step offers the waitlist first and confirms once joined", () => {
+  const form = inviteOnlyMarkup({ message: INVITE_ONLY_MESSAGE, invite: null, waitlist: { email: '"><script>', error: "<b>oops</b>" } });
+  assert.match(form, /id="waitlist-form"/);
+  assert.match(form, /name="website" tabindex="-1"/, "a hidden honeypot field catches bots");
+  assert.ok(form.indexOf("waitlist-form") < form.indexOf("invite-code-form"), "the waitlist comes before the invite code");
+  assert.doesNotMatch(form, /<script>|<b>oops/);
+  const joined = inviteOnlyMarkup({ message: INVITE_ONLY_MESSAGE, invite: null, waitlist: { joined: true, email: "a@b.co" } });
+  assert.match(joined, /You’re on the list/);
+  assert.doesNotMatch(joined, /id="waitlist-form"/);
+});
+
+test("administrators get a Waitlist page with status actions", async () => {
+  const founding = await import("../public/goworkora/features/admin-control/founding.js");
+  assert.ok(founding.FOUNDING_SECTIONS.has("waitlist"));
+  assert.deepEqual(founding.waitlistActions("waiting").map(([status]) => status), ["invited", "closed"]);
+  const html = founding.renderFoundingSection({ section: "waitlist", status: "", query: "", page: 1 },
+    { rows: [{ id: "1", email: "x@y.co", role_interest: "client", status: "waiting", created_at: "2026-11-27T00:00:00Z" }], total: 1, counts: { waiting: 1, client: 1 }, can_manage: true },
+    (value) => String(value).replaceAll("<", "&lt;"));
+  assert.match(html, /Hire talent/);
+  assert.match(html, /data-waitlist-status="invited"/);
+  const { ADMIN_NAV_ITEMS, ADMIN_NAVIGATION } = await import("../public/goworkora/features/admin-control/workflow.js");
+  const nav = ADMIN_NAV_ITEMS || ADMIN_NAVIGATION || [];
+  if (nav.length) assert.ok(nav.some((item) => item.key === "waitlist"));
+  const { matchRoute } = await import("../public/goworkora/routing/site-routes.js");
+  assert.ok(matchRoute("/app/admin/waitlist"));
+});

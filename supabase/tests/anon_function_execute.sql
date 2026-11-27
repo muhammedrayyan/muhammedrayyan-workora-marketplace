@@ -18,7 +18,8 @@ select is(
         'is_public_profile', 'is_public_profile_asset', 'viewer_sees_demo',
         'can_manage_job', 'has_active_job_invitation', 'workora_pre_request',
         'founding_invite_preview', 'get_client_feature_flags', 'get_job_availability',
-        'get_job_client_summary', 'record_analytics_event', 'submit_talent_request'
+        'get_job_client_summary', 'record_analytics_event', 'submit_talent_request',
+        'join_waitlist'
       ])
     order by 1
   ),

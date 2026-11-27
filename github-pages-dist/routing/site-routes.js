@@ -59,6 +59,7 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/admin/account-requests", "Account Requests", ["admin"]],
   ["/app/admin/enquiries", "Enquiries", ["admin"]],
   ["/app/admin/talent-requests", "Talent Requests", ["admin"]],
+  ["/app/admin/waitlist", "Waitlist", ["admin"]],
   ["/app/admin/beta-invites", "Beta Invites", ["admin"]],
   ["/app/admin/jobs", "Job Administration", ["admin"]],
   ["/app/admin/proposals", "Proposal Administration", ["admin"]],

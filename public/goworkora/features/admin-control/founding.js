@@ -9,7 +9,7 @@
 import { adminCanonicalPath, compactAdminValue } from './workflow.js';
 import { TALENT_REQUEST_BUDGETS, TALENT_REQUEST_TIMEFRAMES } from '../../shared/founding-beta.js?v=prodready-20261127';
 
-export const FOUNDING_SECTIONS = new Set(['talent-requests', 'beta-invites']);
+export const FOUNDING_SECTIONS = new Set(['talent-requests', 'waitlist', 'beta-invites']);
 const PAGE_SIZE = 30;
 
 export const TALENT_REQUEST_STATUSES = Object.freeze([
@@ -17,6 +17,22 @@ export const TALENT_REQUEST_STATUSES = Object.freeze([
   ['contacted', 'Contacted'],
   ['closed', 'Closed'],
 ]);
+
+export const WAITLIST_STATUSES = Object.freeze([
+  ['waiting', 'Waiting'],
+  ['invited', 'Invited'],
+  ['closed', 'Closed'],
+]);
+
+const ROLE_INTEREST = { client: 'Hire talent', freelancer: 'Find work', not_sure: 'Not sure' };
+
+/** Status buttons offered for a waitlist entry in its current status. */
+export function waitlistActions(status) {
+  if (status === 'waiting') return [['invited', 'Mark invited'], ['closed', 'Close']];
+  if (status === 'invited') return [['closed', 'Close'], ['waiting', 'Move back to waiting']];
+  if (status === 'closed') return [['waiting', 'Reopen']];
+  return [];
+}
 
 const INVITE_STATES = Object.freeze({
   active: ['Active', 'positive'],
@@ -47,6 +63,14 @@ export async function loadFoundingPayload({ supabase, route }) {
   if (route.section === 'talent-requests') {
     return data(await supabase.rpc('admin_talent_requests', {
       p_status: TALENT_REQUEST_STATUSES.some(([key]) => key === route.status) ? route.status : null,
+      p_query: route.query,
+      p_limit: PAGE_SIZE,
+      p_offset: (route.page - 1) * PAGE_SIZE,
+    })) || { rows: [], total: 0, counts: {} };
+  }
+  if (route.section === 'waitlist') {
+    return data(await supabase.rpc('admin_waitlist', {
+      p_status: WAITLIST_STATUSES.some(([key]) => key === route.status) ? route.status : null,
       p_query: route.query,
       p_limit: PAGE_SIZE,
       p_offset: (route.page - 1) * PAGE_SIZE,
@@ -89,11 +113,35 @@ function renderTalentRequests(route, payload, esc) {
   return `<section class="admin-detail-stack"><nav class="admin-approval-tabs" aria-label="Request status">${tabs}</nav>${list}${pager(route, Number(payload.total || 0), esc)}</section>`;
 }
 
+function renderWaitlist(route, payload, esc) {
+  const rows = payload.rows || [];
+  const counts = payload.counts || {};
+  const canManage = Boolean(payload.can_manage);
+  const tabs = [['', 'All', Number(counts.waiting || 0) + Number(counts.invited || 0) + Number(counts.closed || 0)], ...WAITLIST_STATUSES.map(([key, name]) => [key, name, Number(counts[key] || 0)])]
+    .map(([key, name, count]) => {
+      const href = adminCanonicalPath('waitlist', null, { status: key, q: route.query });
+      return `<a href="${esc(href)}" data-admin-route="${esc(href)}" class="${(route.status || '') === key ? 'active' : ''}">${esc(name)} <strong>${esc(String(count))}</strong></a>`;
+    }).join('');
+  const summary = `<p class="access-hint">${esc(String(Number(counts.client || 0)))} want to hire · ${esc(String(Number(counts.freelancer || 0)))} want to work. Create invite links under Beta invites.</p>`;
+  const list = rows.length ? `<section class="admin-resource-list">${rows.map((row) => `<article class="admin-resource-row" data-waitlist-entry="${esc(row.id)}">
+      <div class="admin-resource-id"><span>Waitlist</span><code>${esc(row.email)}</code></div>
+      <dl>
+        <div><dt>Status</dt><dd class="admin-status ${row.status === 'waiting' ? 'warning' : row.status === 'invited' ? 'positive' : 'neutral'}">${esc(label(WAITLIST_STATUSES, row.status))}</dd></div>
+        <div><dt>Wants to</dt><dd>${esc(ROLE_INTEREST[row.role_interest] || 'Not sure')}</dd></div>
+        <div><dt>Email</dt><dd><a href="mailto:${esc(row.email)}">${esc(row.email)}</a></dd></div>
+        <div><dt>Joined</dt><dd>${esc(compactAdminValue(row.created_at))}</dd></div>
+      </dl>
+      ${row.admin_note ? `<p class="access-hint">Team note: ${esc(row.admin_note)}</p>` : ''}
+      ${canManage ? `<div class="admin-row-actions"><label class="sr-only" for="waitlist-note-${esc(row.id)}">Team note</label><input id="waitlist-note-${esc(row.id)}" data-waitlist-note="${esc(row.id)}" maxlength="2000" placeholder="Optional team note">${waitlistActions(row.status).map(([status, name]) => `<button type="button" data-waitlist-status="${esc(status)}" data-entry-id="${esc(row.id)}">${esc(name)}</button>`).join('')}</div>` : ''}
+    </article>`).join('')}</section>` : `<div class="admin-empty"><span aria-hidden="true">◇</span><h2>No one ${route.status ? `marked ${esc(label(WAITLIST_STATUSES, route.status).toLowerCase())}` : 'on the waitlist yet'}</h2><p>People who join from the invitation-only sign-up screen appear here, newest first.</p></div>`;
+  return `<section class="admin-detail-stack"><nav class="admin-approval-tabs" aria-label="Waitlist status">${tabs}</nav>${summary}${list}${pager(route, Number(payload.total || 0), esc)}</section>`;
+}
+
 function renderInvites(route, payload, esc, base) {
   const rows = payload.rows || [];
   const canManage = Boolean(payload.can_manage);
   const form = canManage ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Founding beta</span><h2>Create an invite link</h2></div><strong>Recent MFA required</strong></div>
-    <p>Invites add a welcome to sign-up and show you who joined through each link. Sign-up stays open without one, and invited profiles are still reviewed before they go live.</p>
+    <p>Invites let new members join while sign-ups are invite-only, add a welcome to sign-up, and show you who joined through each link. Invited profiles are still reviewed before they go live.</p>
     <form id="founding-invite-create" class="admin-form"><label>Account type<select name="role" required><option value="freelancer">Freelancer</option><option value="client">Client</option></select></label><label>Maximum uses<input name="max_uses" type="number" min="1" max="500" value="10" required></label><label>Expires after (days)<input name="expires_in_days" type="number" min="1" max="180" value="30" required></label><label>Label (optional)<input name="label" maxlength="120" placeholder="e.g. Design meetup, November"></label><button type="submit">Create invite</button></form></article>` : '';
   const list = rows.length ? `<section class="admin-resource-list">${rows.map((row) => {
     const [stateName, stateClass] = INVITE_STATES[row.state] || ['Unknown', 'neutral'];
@@ -118,9 +166,9 @@ function renderInvites(route, payload, esc, base) {
 }
 
 export function renderFoundingSection(route, payload, esc, base = globalThis.document?.baseURI) {
-  return route.section === 'talent-requests'
-    ? renderTalentRequests(route, payload || {}, esc)
-    : renderInvites(route, payload || {}, esc, base || 'https://www.goworkora.com/');
+  if (route.section === 'talent-requests') return renderTalentRequests(route, payload || {}, esc);
+  if (route.section === 'waitlist') return renderWaitlist(route, payload || {}, esc);
+  return renderInvites(route, payload || {}, esc, base || 'https://www.goworkora.com/');
 }
 
 export function bindFoundingSection({ supabase, onReload, onHighRisk, onError, onNotice }) {
@@ -132,6 +180,16 @@ export function bindFoundingSection({ supabase, onReload, onHighRisk, onError, o
     void onHighRisk(async () => {
       await rpc('admin_set_talent_request_status', { p_request_id: id, p_status: status, p_note: note });
       onNotice(`Request marked ${status}. The change is recorded in the audit history.`);
+      await onReload();
+    });
+  }));
+  document.querySelectorAll('[data-waitlist-status]').forEach((button) => button.addEventListener('click', () => {
+    const id = button.dataset.entryId;
+    const status = button.dataset.waitlistStatus;
+    const note = document.querySelector(`[data-waitlist-note="${CSS.escape(id)}"]`)?.value.trim() || null;
+    void onHighRisk(async () => {
+      await rpc('admin_set_waitlist_status', { p_entry_id: id, p_status: status, p_note: note });
+      onNotice(`Waitlist entry marked ${status}. The change is recorded in the audit history.`);
       await onReload();
     });
   }));
