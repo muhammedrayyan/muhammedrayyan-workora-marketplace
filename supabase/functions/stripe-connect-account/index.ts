@@ -48,8 +48,8 @@ Deno.serve(async (request) => {
 
     const link = await stripe.accountLinks.create({
       account: account.id,
-      refresh_url: safeReturnUrl("payments?connect=refresh"),
-      return_url: safeReturnUrl("payments?connect=return"),
+      refresh_url: safeReturnUrl("/app/earnings?connect=refresh"),
+      return_url: safeReturnUrl("/app/earnings?connect=return"),
       type: "account_onboarding",
     });
     return jsonResponse(request, { account: publicAccountStatus(record), onboardingUrl: link.url });

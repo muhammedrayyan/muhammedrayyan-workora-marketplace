@@ -96,8 +96,8 @@ Deno.serve(async (request) => {
       }],
       metadata,
       payment_intent_data: { metadata },
-      success_url: safeReturnUrl("gosparks?purchase=success"),
-      cancel_url: safeReturnUrl("gosparks?purchase=cancelled"),
+      success_url: safeReturnUrl("/app/gosparks?purchase=success"),
+      cancel_url: safeReturnUrl("/app/gosparks?purchase=cancelled"),
     }, { idempotencyKey: `goworkora_gosparks_${purchase.id}` });
 
     const attached = await supabase.rpc("attach_gospark_checkout_session", {

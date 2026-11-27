@@ -40,6 +40,9 @@ Deno.serve(async (request) => {
       p_milestone_id: body.milestoneId,
       p_idempotency_key: requestIdempotencyKey(body.idempotencyKey, `release:${user.id}:${body.milestoneId}`),
     });
+    if (prepared.error && /not ready for transfers/i.test(prepared.error.message || "")) {
+      throw new PublicError("The freelancer must finish payout setup with Stripe before this payment can be released.", 409, "freelancer_payouts_not_ready");
+    }
     if (prepared.error || !prepared.data) throw prepared.error || new Error("Release transaction was not created");
     transaction = prepared.data as ReleaseTransaction;
     if (transaction.status === "succeeded") {

@@ -184,9 +184,12 @@ export function workoraSiteUrl() {
   return value;
 }
 
-export function safeReturnUrl(hash: string) {
-  const cleanHash = hash.startsWith("#") ? hash : `#${hash}`;
-  return `${workoraSiteUrl()}/${cleanHash}`;
+// Stripe sends people back to a canonical app path. The app redirects
+// signed-in visitors on "/" to their dashboard, so "/#route" links would lose
+// the destination.
+export function safeReturnUrl(path: string) {
+  if (!/^\/app\/[A-Za-z0-9/_-]+(\?[A-Za-z0-9=&_-]*)?$/.test(path)) throw new Error("Return paths must be internal /app routes");
+  return `${workoraSiteUrl()}${path}`;
 }
 
 export function requestIdempotencyKey(value: unknown, prefix: string) {

@@ -24,6 +24,18 @@ export function safePaymentError(error, fallback = "The payment action could not
   return fallback;
 }
 
+// supabase-js reports every non-2xx Edge Function reply as a generic
+// FunctionsHttpError; the reason the function gave is in the JSON body.
+export async function paymentFunctionError(error) {
+  try {
+    const body = await error?.context?.clone?.().json();
+    if (body?.message || body?.error) return `${body.error || ""} ${body.message || ""}`.trim();
+  } catch {
+    // Not a JSON reply; fall back to the error itself.
+  }
+  return error;
+}
+
 export function milestonePaymentActions(milestone, role) {
   if (role !== "client") return [];
   const actions = [];

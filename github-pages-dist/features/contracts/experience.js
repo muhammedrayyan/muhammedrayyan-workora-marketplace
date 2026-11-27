@@ -12,7 +12,7 @@ import {
   validateMilestoneDraft,
   validateSubmission,
 } from './workflow.js?v=messaging-fixes-20261126';
-import { clearPaymentIdempotencyKey, paymentIdempotencyKey, safePaymentError } from '../payments/workflow.js';
+import { clearPaymentIdempotencyKey, paymentFunctionError, paymentIdempotencyKey, safePaymentError } from '../payments/workflow.js?v=payments-20261127';
 import { safeLegacyAppHash, safeStripeNavigationUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
@@ -298,7 +298,7 @@ function bindWorkspace(context) {
     button.disabled = true;
     const name = action === 'fund' ? 'stripe-fund-milestone' : 'stripe-release-milestone';
     const result = await supabase.functions.invoke(name, { body: { milestoneId, idempotencyKey: paymentIdempotencyKey(action, milestoneId) } });
-    if (result.error) { alert(safePaymentError(result.error)); button.disabled = false; return; }
+    if (result.error) { alert(safePaymentError(await paymentFunctionError(result.error))); button.disabled = false; return; }
     const checkoutUrl = safeStripeNavigationUrl(result.data?.checkoutUrl);
     if (checkoutUrl) location.assign(checkoutUrl);
     else if (result.data?.checkoutUrl) alert('Stripe returned an unsafe checkout destination. Please try again.');

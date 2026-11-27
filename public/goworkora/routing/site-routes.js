@@ -305,12 +305,12 @@ export function pathFromLegacyHash(value, role = "client") {
   if (hash.startsWith("company/members")) return "/app/company/members";
   if (hash === "company") return "/app/company";
   if (hash.startsWith("invitations")) return "/app/invitations";
-  if (hash.startsWith("contracts/")) return `/app/contracts/${hash.split("/")[1]}`;
+  if ((match = hashPath.match(/^contracts\/([^/]+)/))) return `/app/contracts/${match[1]}`;
   if (hash === "contracts") return "/app/contracts";
   if (hashPath === "reviews") return `/app/reviews${suffix}`;
-  if (hash.startsWith("disputes/")) return `/app/disputes/${hash.split("/")[1]}`;
+  if ((match = hashPath.match(/^disputes\/([^/]+)/))) return `/app/disputes/${match[1]}`;
   if (hashPath === "disputes") return `/app/disputes${suffix}`;
-  if (hash.startsWith("messages/")) return `/app/messages/${hash.split("/")[1]}`;
+  if ((match = hashPath.match(/^messages\/([^/]+)/))) return `/app/messages/${match[1]}`;
   if (hash === "messages") return "/app/messages";
   if (hash.startsWith("notifications")) return "/app/notifications";
   if (hash.startsWith("payments")) return role === "freelancer" ? "/app/earnings" : "/app/payments";

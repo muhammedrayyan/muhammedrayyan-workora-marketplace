@@ -44,13 +44,13 @@
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
     import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=report-20261126';
     import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=prodready-20261127';
-    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=messaging-fixes-20261126';
+    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=payments-20261127';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=prodready-20261127';
-    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=jobs-fixes-20261126b';
+    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=payments-20261127';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=prodready-20261127';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=admin-live-20261126b';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=payments-20261127';
     import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=prodready-20261127';
     import { renderAccountPage } from './pages/account-pages.js?v=member-live-20261126b';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';

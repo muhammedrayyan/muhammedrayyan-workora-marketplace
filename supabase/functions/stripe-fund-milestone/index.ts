@@ -79,8 +79,8 @@ Deno.serve(async (request) => {
           environment: "test",
         },
       },
-      success_url: safeReturnUrl(`contracts/${transaction.contract_id}?payment=success`),
-      cancel_url: safeReturnUrl(`contracts/${transaction.contract_id}?payment=cancelled`),
+      success_url: safeReturnUrl(`/app/contracts/${transaction.contract_id}?payment=success`),
+      cancel_url: safeReturnUrl(`/app/contracts/${transaction.contract_id}?payment=cancelled`),
     }, { idempotencyKey: `workora_checkout_${transaction.id}` });
     const attached = await supabase.rpc("attach_stripe_checkout_session", {
       p_transaction_id: transaction.id,

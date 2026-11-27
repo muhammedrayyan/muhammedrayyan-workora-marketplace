@@ -131,6 +131,10 @@ test("role dashboards and legacy compatibility resolve to known routes", () => {
   assert.equal(legacyHashFromPath("/app/settings/privacy", "freelancer"), "#settings/privacy");
   assert.equal(legacyHashFromPath("/app/work-diary?page=2", "freelancer"), "#work-diary?page=2");
   assert.ok(matchRoute(pathFromLegacyHash("#contracts/demo-contract", "freelancer")));
+  // Stripe Checkout returns to #contracts/<id>?payment=success; the query must not break the route.
+  assert.equal(pathFromLegacyHash("#contracts/demo-contract?payment=success", "client"), "/app/contracts/demo-contract");
+  assert.equal(pathFromLegacyHash("#disputes/demo-dispute?from=notice", "client"), "/app/disputes/demo-dispute");
+  assert.equal(pathFromLegacyHash("#messages/demo-conversation?from=notice", "client"), "/app/messages/demo-conversation");
 });
 
 test("database-provided legacy links are constrained to internal destinations", () => {

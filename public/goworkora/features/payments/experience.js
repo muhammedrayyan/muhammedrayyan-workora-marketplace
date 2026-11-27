@@ -2,11 +2,12 @@ import {
   clearPaymentIdempotencyKey,
   formatPaymentMoney,
   milestonePaymentActions,
+  paymentFunctionError,
   paymentIdempotencyKey,
   paymentStatusLabel,
   safePaymentError,
   transactionTotalsByCurrency,
-} from './workflow.js?v=jobs-fixes-20261126b';
+} from './workflow.js?v=payments-20261127';
 import { safeStripeNavigationUrl } from '../../shared/security.js';
 import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
 import { confirmDialog } from '../../shared/confirm-dialog.js';
@@ -148,7 +149,7 @@ function transactionAmountMarkup(item, role) {
 
 async function invoke(name, body) {
   const result = await context.supabase.functions.invoke(name, { body });
-  if (result.error) { await renderPayments('', safePaymentError(result.error)); return null; }
+  if (result.error) { await renderPayments('', safePaymentError(await paymentFunctionError(result.error))); return null; }
   return result.data;
 }
 
