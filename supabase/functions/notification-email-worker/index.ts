@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.57.4";
 import { emailMarkup } from "./email-template.ts";
 
 type QueueRow = {

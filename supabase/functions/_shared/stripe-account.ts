@@ -1,4 +1,4 @@
-import type Stripe from "npm:stripe";
+import type Stripe from "npm:stripe@18.5.0";
 
 export function accountRecord(userId: string, account: Stripe.Account) {
   const transfers = account.capabilities?.transfers;

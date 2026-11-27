@@ -4,7 +4,7 @@
 //
 // This module has no runtime imports (types only), so node --test can load it
 // directly and the Stripe client is injected (tests pass a fake).
-import type Stripe from "npm:stripe";
+import type Stripe from "npm:stripe@18.5.0";
 
 export type FeeSource = "charge" | "refund" | "dispute";
 

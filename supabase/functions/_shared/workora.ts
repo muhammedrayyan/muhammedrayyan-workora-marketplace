@@ -1,5 +1,5 @@
-import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js";
-import Stripe from "npm:stripe";
+import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2.57.4";
+import Stripe from "npm:stripe@18.5.0";
 
 export type ServiceClient = SupabaseClient;
 

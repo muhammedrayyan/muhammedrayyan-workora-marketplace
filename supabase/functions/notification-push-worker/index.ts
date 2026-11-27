@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { sendNotification } from "npm:web-push@3.6.7";
 
 import { deliverMobilePushes } from "./mobile.ts";

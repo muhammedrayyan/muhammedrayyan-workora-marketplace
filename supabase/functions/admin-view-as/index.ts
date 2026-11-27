@@ -11,7 +11,7 @@
 //
 // Read-only is enforced by the database triggers and the pre-request hook,
 // not by this function. See supabase/migrations/*_admin_view_as.sql.
-import { createClient } from "npm:@supabase/supabase-js";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import {
   jsonResponse,
   parseJson,
