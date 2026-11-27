@@ -3071,3 +3071,58 @@ html:not([data-theme="light"]) .ke-preview .ke-final-brand .ke-kicker img {
 .ke-preview .ke-human-video .gw-video-media {
   object-position: 22% 50%;
 }
+
+/* The client promise: Plan → Track → Verify → Pay. */
+.ke-hero-promise .ke-hero-small { display: block; }
+.ke-hero-promise .ke-hero-big { display: block; font-size: clamp(56px, 7.2vw, 112px); letter-spacing: -0.045em; line-height: 0.95; white-space: nowrap; }
+.ke-preview .ke-hero-closing .ke-hero-lede { max-width: 420px; }
+
+.ke-usp-section { position: relative; }
+.ke-usp-heading { margin: 0 auto; max-width: 760px; text-align: center; }
+.ke-usp-heading h2 { font-size: clamp(36px, 5vw, 64px); letter-spacing: -0.04em; line-height: 1.02; margin: 14px 0 16px; }
+.ke-usp-heading h2:focus { outline: none; }
+.ke-usp-heading p { color: var(--nx-text-2); font-size: 17px; line-height: 1.65; margin: 0 auto; max-width: 620px; }
+.ke-usp-steps { counter-reset: none; display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: clamp(44px, 6vw, 72px) 0 0; padding: 0; }
+.ke-usp-step { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-lg, 22px); display: flex; flex-direction: column; gap: 10px; padding: 24px 22px 22px; position: relative; }
+.ke-usp-step::after { color: var(--nx-text-3); content: "→"; font-size: 20px; position: absolute; right: -16px; top: 30px; }
+.ke-usp-step:last-child::after { content: none; }
+.ke-usp-label { color: var(--ke-accent-text); font-family: var(--nx-mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.ke-usp-step h3 { font-size: 21px; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+.ke-preview .ke-usp-step > p { color: var(--nx-text-2); font-size: 14.5px; line-height: 1.6; margin: 0; max-width: none; }
+.ke-usp-mock { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: 14px; display: grid; font-size: 12px; gap: 10px; margin-top: auto; padding: 14px; }
+.ke-usp-mock-card { display: grid; gap: 3px; grid-template-columns: 1fr auto; }
+.ke-usp-mock-card small, .ke-usp-progress span, .ke-usp-escrow small { color: var(--nx-text-3); font-family: var(--nx-mono); font-size: 10px; grid-column: 1 / -1; letter-spacing: 0.08em; text-transform: uppercase; }
+.ke-usp-mock-card strong { font-size: 13px; }
+.ke-usp-mock-card b { color: var(--nx-text); font-size: 13px; }
+.ke-usp-checks, .ke-usp-tasks { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ke-usp-checks li, .ke-usp-tasks li { align-items: start; color: var(--nx-text-2); display: grid; gap: 8px; grid-template-columns: 14px 1fr; line-height: 1.4; }
+.ke-usp-checks li::before { border: 1.5px solid var(--nx-line-strong); border-radius: 4px; content: ""; height: 12px; margin-top: 2px; width: 12px; }
+.ke-usp-verified li::before { background: var(--nx-success); border-color: var(--nx-success); }
+.ke-usp-tasks li::before { border: 1.5px solid var(--nx-line-strong); border-radius: 50%; content: ""; height: 12px; margin-top: 2px; width: 12px; }
+.ke-usp-tasks li[data-state="done"] { color: var(--nx-text-3); text-decoration: line-through; }
+.ke-usp-tasks li[data-state="done"]::before { background: var(--nx-success); border-color: var(--nx-success); }
+.ke-usp-tasks li[data-state="doing"]::before { border-color: var(--nx-accent); box-shadow: inset 0 0 0 3px var(--nx-panel-2); background: var(--nx-accent); }
+.ke-usp-progress { display: grid; gap: 4px; grid-template-columns: 1fr auto; }
+.ke-usp-progress strong { font-size: 22px; grid-column: 2; grid-row: 1 / span 2; letter-spacing: -0.03em; }
+.ke-usp-progress i { background: var(--nx-line); border-radius: 999px; display: block; height: 7px; overflow: hidden; }
+.ke-usp-progress i b { background: var(--nx-success); display: block; height: 100%; }
+.ke-preview .ke-usp-mock .ke-usp-health { color: var(--nx-success); font-family: var(--nx-mono); font-size: 10.5px; letter-spacing: 0.06em; line-height: 1.4; margin: 0; max-width: none; text-transform: uppercase; }
+.ke-usp-mock-row { align-items: center; border-top: 1px solid var(--nx-line); display: flex; justify-content: space-between; padding-top: 8px; }
+.ke-usp-mock-row span { color: var(--nx-text-3); }
+.ke-usp-mock-row b { color: var(--nx-success); }
+.ke-usp-escrow { align-items: center; display: grid; gap: 8px; grid-template-columns: 1fr auto 1fr; }
+.ke-usp-escrow div { display: grid; gap: 3px; }
+.ke-usp-escrow strong { font-size: 18px; letter-spacing: -0.02em; }
+.ke-usp-escrow strong span { color: var(--nx-text-3); display: block; font-size: 10px; font-weight: 500; letter-spacing: 0; }
+.ke-usp-escrow i { color: var(--nx-text-3); font-style: normal; }
+.ke-usp-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 14px 22px; justify-content: center; margin-top: clamp(36px, 5vw, 56px); }
+.ke-usp-actions small { color: var(--nx-text-3); flex-basis: 100%; font-size: 13px; text-align: center; }
+@media (max-width: 1100px) {
+  .ke-usp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ke-usp-step::after { content: none; }
+}
+@media (max-width: 640px) {
+  .ke-hero-promise .ke-hero-big { font-size: clamp(44px, 14vw, 72px); }
+  .ke-usp-steps { grid-template-columns: minmax(0, 1fr); }
+  .ke-usp-heading p { font-size: 15.5px; }
+}

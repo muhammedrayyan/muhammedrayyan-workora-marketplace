@@ -1,5 +1,5 @@
 const PUBLIC_ROUTE_DEFINITIONS = [
-  ["/", "GoWorkora — Hire Better. Work Smarter.", true],
+  ["/", "GoWorkora — Hire with a plan. See it done.", true],
   ["/homepage-preview", "Kinetic Ember Homepage Preview | GoWorkora", false],
   ["/find-talent", "Find Talent | GoWorkora", true],
   ["/find-talent/:profileSlug", "Freelancer Profile | GoWorkora", true],

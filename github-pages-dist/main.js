@@ -1,7 +1,7 @@
 // GoWorkora application entry module (moved out of index.html so the CSP can
 // forbid inline scripts). Relative imports resolve against this file, which
 // lives at the site root next to index.html.
-    import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=goworkora-rebrand-20260728';
+    import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=usp-20261127';
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=legal-pages-20261125';
     import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-shell-20261122';
     import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=usd-20261127';
@@ -51,14 +51,14 @@
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';
     import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=prodready-20261127';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=payments-20261127';
-    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=prodready-20261127';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=usp-20261127';
+    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=usp-20261127';
     import { renderAccountPage } from './pages/account-pages.js?v=member-live-20261126b';
     import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126b';
     import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261127';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=prodready-20261127';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=usp-20261127';
     import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
 
     document.documentElement.dataset.applicationName=APP_NAME;

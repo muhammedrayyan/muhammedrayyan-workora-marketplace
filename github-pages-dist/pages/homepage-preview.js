@@ -57,7 +57,7 @@ async function ensurePreviewStyles() {
   const link = document.createElement("link");
   link.id = "kinetic-ember-preview-styles";
   link.rel = "stylesheet";
-  link.href = new URL("../styles/pages/homepage-preview.css?v=public-polish-20261120", import.meta.url).href;
+  link.href = new URL("../styles/pages/homepage-preview.css?v=usp-20261127b", import.meta.url).href;
   document.head.append(link);
   await new Promise((resolve) => {
     link.addEventListener("load", () => {
@@ -147,8 +147,8 @@ function previewHero(role, authReady) {
       ${heroDecor()}
       <p class="ke-hero-tag"><span>GoWorkora</span><span>Freelance marketplace</span></p>
       <div class="ke-hero-aside">
-        <p class="ke-eyebrow">The professional marketplace<br>for modern work</p>
-        <p class="ke-hero-word" aria-hidden="true">work smarter</p>
+        <p class="ke-eyebrow">The freelance marketplace<br>that shows you the work</p>
+        <p class="ke-hero-word" aria-hidden="true">plan · track · verify · pay</p>
         ${routeLink("/signup/freelancer", "Start freelancing", "ke-button ke-button-violet")}
       </div>
       <div class="ke-hero-rule" aria-hidden="true">
@@ -158,13 +158,13 @@ function previewHero(role, authReady) {
       </div>
       ${processStripMarkup()}
       <div class="ke-hero-main">
-        <h1 id="ke-hero-title"><span class="ke-hero-small">Hire</span><span class="ke-hero-big">better</span><span class="ke-visually-hidden">, work smarter.</span></h1>
+        <h1 id="ke-hero-title" class="ke-hero-promise"><span class="ke-hero-small">Hire with a plan.</span><span class="ke-hero-big">See it done.</span></h1>
       </div>
       <div class="ke-hero-closing">
-        <p class="ke-hero-lede">Hire skilled freelancers or find your next project. Every milestone is funded into escrow before work starts and released only when the work is approved.</p>
+        <p class="ke-hero-lede">AI turns your brief into milestones with a clear “done means” checklist. A live work board shows every task as it moves, and escrow pays only for work you approve.</p>
         <div class="ke-hero-actions">
-          ${routeLink("/find-talent", "Start hiring", "ke-button ke-button-coral")}
-          ${routeLink("/find-work", "Browse Jobs", "ke-button ke-button-violet")}
+          ${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}
+          <button class="ke-button ke-button-violet" type="button" data-ke-usp-jump>See how it works</button>
           ${authReady && role !== "freelancer" ? routeLink("/managed-services", "Explore Managed Services", "ke-text-link") : ""}
         </div>
       </div>
@@ -190,6 +190,37 @@ function previewHero(role, authReady) {
       </div>
     </div>
   </section>`;
+}
+
+const USP_STEPS = [
+  {
+    key: "plan", label: "01 · Plan", title: "Your brief becomes a plan",
+    copy: "When you hire, AI turns your job post into milestones with a price, a due date, the tasks behind them and a “done means” checklist. You review it before anything is saved.",
+    mock: `<div class="ke-usp-mock-card"><small>Milestone 1 · due 11 Dec</small><strong>Wireframes for the main screens</strong><b>$600</b></div><ul class="ke-usp-checks"><li>Figma link opens with one frame per screen</li><li>Each frame is named after its screen</li><li>Flow diagram links the screens in order</li></ul>`,
+  },
+  {
+    key: "track", label: "02 · Track", title: "Watch the work move",
+    copy: "A live work board shows what is done, what is in progress and what is left, the hours remaining and whether each milestone is on track. It updates as the freelancer works.",
+    mock: `<div class="ke-usp-progress"><span>Overall progress</span><strong>62%</strong><i><b style="width:62%"></b></i></div><ul class="ke-usp-tasks"><li data-state="done">Gather timetables</li><li data-state="done">Draft three layouts</li><li data-state="doing">Accessibility check</li></ul><p class="ke-usp-health">On track · 6 h left</p>`,
+  },
+  {
+    key: "verify", label: "03 · Verify", title: "Check it against what you agreed",
+    copy: "Each delivery is reviewed against its milestone's checklist, agreed before work started. Not there yet? Ask for a revision with specific notes.",
+    mock: `<ul class="ke-usp-checks ke-usp-verified"><li data-ok>Every screen has a full-colour version</li><li data-ok>Prototype opens in the browser</li><li data-ok>Three dispatcher tasks work end to end</li></ul><div class="ke-usp-mock-row"><span>Delivery v2</span><b>Ready to approve</b></div>`,
+  },
+  {
+    key: "pay", label: "04 · Pay", title: "Pay only for approved work",
+    copy: "You fund each milestone into escrow before work starts, so the freelancer can begin with confidence. The money is released only when you approve.",
+    mock: `<div class="ke-usp-escrow"><div><small>In escrow</small><strong>$1,200</strong></div><i aria-hidden="true">→</i><div><small>Released on approval</small><strong>$1,080 <span>to freelancer</span></strong></div></div><p class="ke-usp-health">10% fee, only when a milestone is released</p>`,
+  },
+];
+
+function uspSection() {
+  return `<section class="ke-section ke-usp-section" aria-labelledby="ke-usp-title"><div class="ke-shell">
+    <div class="ke-usp-heading" data-ke-reveal><p class="ke-kicker">Why clients choose GoWorkora</p><h2 id="ke-usp-title" tabindex="-1">Never wonder where your project is.</h2><p>Most freelance work is a black box until the deadline. GoWorkora plans it with you, shows it to you as it happens and ties every payment to work you have checked.</p></div>
+    <ol class="ke-usp-steps">${USP_STEPS.map((step, index) => `<li class="ke-usp-step" data-usp="${step.key}" data-ke-reveal style="--ke-delay:${index * 90}ms"><span class="ke-usp-label">${step.label}</span><h3>${escapeHtml(step.title)}</h3><p>${escapeHtml(step.copy)}</p><div class="ke-usp-mock" aria-hidden="true">${step.mock}</div></li>`).join("")}</ol>
+    <div class="ke-usp-actions" data-ke-reveal>${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}${routeLink("/how-it-works?for=clients", "See the client journey", "ke-text-link")}<small>Posting a job is free. GoWorkora takes 10% only when a milestone is released.</small></div>
+  </div></section>`;
 }
 
 function reelSection() {
@@ -261,13 +292,13 @@ function valueSection() {
   </section>`;
 }
 
-const WORKFLOW_STEPS = ["Profiles", "Jobs", "Proposals", "Contracts", "Milestones", "Payments", "Messages"];
+const WORKFLOW_STEPS = ["Brief", "AI plan", "Live work board", "Done-means checklist", "Escrow", "Release on approval"];
 
 function trustStrip() {
   return `<section class="ke-section ke-trust-section" aria-labelledby="ke-trust-title">
     <div class="ke-shell">
       <div class="ke-trust" data-ke-reveal>
-        <h2 id="ke-trust-title" class="ke-kicker"><span aria-hidden="true"></span>One controlled workflow</h2>
+        <h2 id="ke-trust-title" class="ke-kicker"><span aria-hidden="true"></span>Every contract, the same clear path</h2>
         <ul>${WORKFLOW_STEPS.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ul>
       </div>
     </div>
@@ -434,7 +465,7 @@ function talentSection(data) {
   </div></section>`;
 }
 
-const CLIENT_STEPS = ["Post a job for free", "Compare proposals", "Fund a milestone", "Approve and release"];
+const CLIENT_STEPS = ["Post a job for free", "Hire, and get an AI plan", "Watch progress live", "Check, then release"];
 const FREELANCER_STEPS = ["Build your profile", "Apply with GoSparks", "Deliver the milestone", "Get paid on approval"];
 
 function processPath(title, intro, steps, path, accent) {
@@ -560,7 +591,7 @@ function managedSection() {
 function finalCta() {
   return `<section class="ke-final-cta" aria-labelledby="ke-final-title"><div class="ke-shell ke-final-inner">
     <span class="ke-arc ke-final-arc" aria-hidden="true"><i></i><i></i></span>
-    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Your next project</span><span>starts here.</span></h2><p>Post a job for free or build your freelancer profile in minutes. Sign in with a one-time email code; there is no password to remember.</p></div>
+    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire with a plan.</span><span>See it done.</span></h2><p>Post a job for free. When you hire, GoWorkora drafts the plan, shows you every step of the work and holds the money until you approve it.</p></div>
     <div class="ke-final-actions"><button class="ke-button ke-button-coral" type="button" data-ke-start-hiring>Start Hiring</button>${routeLink("/signup/freelancer", "Start Freelancing", "ke-button ke-button-violet")}</div>
     <div class="ke-final-rule" aria-hidden="true"><span>Talent</span><span>Jobs</span><span>Work</span></div>
   </div></section>`;
@@ -568,16 +599,16 @@ function finalCta() {
 
 function previewFooter(role, authReady) {
   const group = (title, links) => `<div><h2>${escapeHtml(title)}</h2>${links.map(([label, path]) => routeLink(path, label)).join("")}</div>`;
-  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire better.<br>Work smarter.</p></div><nav class="ke-footer-links" aria-label="Footer">
+  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire with a plan.<br>See it done.</p></div><nav class="ke-footer-links" aria-label="Footer">
     ${footerGroupsFor(role, authReady).map(([title, links]) => group(title, links)).join("")}
-  </nav></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire Better. Work Smarter.</span></div></div></footer>`;
+  </nav></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire with a plan. See it done.</span></div></div></footer>`;
 }
 
 function initialMarkup(context) {
   return `<div class="ke-preview">
     <div class="ke-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
     ${previewHeader(context)}
-    <main>${previewHero(context.role, context.authReady)}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${showcaseSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
+    <main>${previewHero(context.role, context.authReady)}${uspSection()}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${showcaseSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
     ${previewFooter(context.role, context.authReady)}
     ${processDialogMarkup()}
   </div>`;
@@ -977,6 +1008,11 @@ function refreshInteractiveElements(root) {
 function bindPreviewActions(root, { onSignOut, onStartHiring }) {
   root.querySelectorAll("[data-ke-signout]").forEach((button) => button.addEventListener("click", () => void onSignOut()));
   root.querySelector("[data-ke-start-hiring]")?.addEventListener("click", onStartHiring);
+  root.querySelector("[data-ke-usp-jump]")?.addEventListener("click", () => {
+    const heading = root.querySelector("#ke-usp-title");
+    heading?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    heading?.focus({ preventScroll: true });
+  });
   const cleanupMenu = bindMenu(root);
   const cleanupSearch = bindHeroSearch(root);
   const cleanupCondense = bindHeaderCondense(root);

@@ -185,9 +185,9 @@ function gosparkPacks() {
 const CLIENT_STEPS = [
   { title: "Post a job for free", copy: "Describe the outcome, the skills you need, a budget or hourly range and when you need it. Drafts stay private until you publish.", detail: "Or browse public profiles and invite someone directly." },
   { title: "Compare proposals", copy: "Freelancers send private proposals with their approach, price and timing. Compare them side by side and message the people on your shortlist.", detail: "Only you and the freelancer can see a proposal." },
-  { title: "Agree milestones", copy: "Hire through a contract that breaks the work into milestones, each with its own deliverable and amount.", detail: "Small, reviewable milestones make progress easy to judge." },
-  { title: "Fund the first milestone", copy: "Pay the milestone amount through Stripe. It is held in escrow, so the freelancer can start knowing the money is there.", detail: "The amount you fund is the amount you agreed." },
-  { title: "Approve and release", copy: "Review each submission. Approve it to release payment, or request changes with specific feedback. Then leave an honest review.", detail: "Nothing is released without your approval." },
+  { title: "Get a plan drafted for you", copy: "When you hire, GoWorkora's AI turns your job post into milestones, each with an amount, a due date, the tasks behind it and a “done means” checklist you can check the work against. Review it, adjust it, then save it.", detail: "Nothing is saved until you choose to use the plan." },
+  { title: "Fund, then watch it move", copy: "Pay the milestone into escrow through Stripe so the freelancer can start. A live work board shows every task as it moves, how much is left and whether the milestone is on track.", detail: "You see progress as it happens, not at the deadline." },
+  { title: "Check it, then release", copy: "Review each delivery against the milestone's “done means” checklist. Approve it to release payment, or request changes with specific feedback. Then leave an honest review.", detail: "Nothing is released without your approval." },
 ];
 
 const FREELANCER_STEPS = [
@@ -201,7 +201,7 @@ const FREELANCER_STEPS = [
 const PROTECTIONS = [
   { title: "Milestone escrow", copy: "Clients fund each milestone before work starts. Money moves to the freelancer only after the client approves the work." },
   { title: "Private by default", copy: "Proposals, contract messages and files are visible only to the people on that job or contract." },
-  { title: "Password-free sign-in", copy: "Accounts use one-time email codes, so there is no reusable password to leak. Administrators also use two-step verification." },
+  { title: "Secure sign-in", copy: "Sign in with a one-time email code, or add a password in Security settings. Passwords found in known data breaches are refused, and administrators also use two-step verification." },
   { title: "Disputes with a human review", copy: "If a milestone cannot be resolved between you, open a dispute and the GoWorkora team reviews the contract record." },
   { title: "Moderated marketplace", copy: "Unsafe messages, jobs and profiles can be reported, and GoWorkora moderators can hide content and restrict accounts that break the rules." },
   { title: "Reviews from real contracts", copy: "Ratings come only from completed contracts, so a profile's reputation reflects work actually done on GoWorkora." },
@@ -283,7 +283,7 @@ export function howItWorksPage(search = "") {
         ], { openFirst: true })}
       </section>
 
-      ${ctaBand({ label: "Get started", title: "Ready when you are.", copy: "Create a free account in a minute with just your email. No password to remember.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"], ["See pricing", "/pricing"]] })}
+      ${ctaBand({ label: "Get started", title: "Ready when you are.", copy: "Create a free account in a minute with just your email. When you hire, GoWorkora drafts the plan and shows you every step.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"], ["See pricing", "/pricing"]] })}
     </div>`,
     "How GoWorkora works for clients and freelancers: post a job, compare proposals, fund milestones into escrow and release payment when the work is approved.",
   );
@@ -518,7 +518,7 @@ export function trustPage() {
 
       ${ctaBand({ label: "Report a concern", title: "Seen something that doesn’t look right?", copy: "Tell us what happened and include any links or reference numbers so the team can act quickly.", actions: [["Report a concern", "/contact?subject=safety-report"], ["Safety help", "/help/trust-and-safety"]] })}
     </div>`,
-    "How GoWorkora keeps clients and freelancers safe: milestone escrow, private messaging, password-free sign-in, moderation and dispute review.",
+    "How GoWorkora keeps clients and freelancers safe: milestone escrow, private messaging, secure sign-in, moderation and dispute review.",
   );
 }
 
@@ -563,7 +563,7 @@ export const HELP_ARTICLES = [
     slug: "client-getting-started", category: "Getting started", title: "Start hiring on GoWorkora",
     description: "Create a client account, post your first job and hire with milestone escrow.",
     steps: [
-      ["Create your account", "Sign up as a client with your work email. We send a one-time code instead of asking for a password."],
+      ["Create your account", "Sign up as a client with your work email. We send a one-time code to sign you in; you can add a password later in Security settings."],
       ["Complete your company profile", "Add your company name, what you do and where you are. Freelancers use this to judge whether the work is a good fit."],
       ["Post a job or invite talent", "Describe the outcome, skills, budget and timing, then publish. You can also invite freelancers from Find Talent."],
       ["Hire and fund the first milestone", "Accept a proposal, agree the milestones and fund the first one. Work starts once it is funded."],
@@ -632,15 +632,16 @@ export const HELP_ARTICLES = [
     related: ["gosparks-and-fees", "contracts-and-milestones"],
   },
   {
-    slug: "account-access", category: "Account and security", title: "Sign in with a one-time code",
-    description: "GoWorkora uses email codes instead of passwords. Here is how it works.",
+    slug: "account-access", category: "Account and security", title: "Sign in with a code or a password",
+    description: "Sign in with a one-time email code, or with a password once you have set one.",
     steps: [
       ["Enter your email", "Choose Log In and enter the email address on your account."],
       ["Use the newest code", "We email a one-time code. Enter it soon after it arrives, and if you request another, use only the newest one."],
       ["Didn’t get it?", "Check spam and promotions folders, wait a minute and request a fresh code."],
+      ["Prefer a password?", "After signing in, add one in Settings → Security. You can then sign in with either your password or an emailed code."],
       ["Lost access to your email?", "Contact support from another address with your account name. We will verify ownership before changing anything."],
     ],
-    tips: ["GoWorkora staff will never ask for your code.", "Sign out on shared devices when you are done."],
+    tips: ["GoWorkora staff will never ask for your code or password.", "Sign out on shared devices when you are done."],
     related: ["account-security", "trust-and-safety"],
   },
   {
