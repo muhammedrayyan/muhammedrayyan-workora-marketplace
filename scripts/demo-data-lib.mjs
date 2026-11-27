@@ -129,7 +129,7 @@ export function buildDemoManifest(environment, accountIds) {
     row: {
       user_id: user(account), professional_title: title,
       bio: `Fictional demonstration profile for a ${title.toLowerCase()}. This profile exists only to validate GoWorkora workflows and privacy controls.`,
-      hourly_rate_minor: rate, currency: "AUD", experience_level: index < 2 ? "expert" : "intermediate",
+      hourly_rate_minor: rate, currency: "USD", experience_level: index < 2 ? "expert" : "intermediate",
       primary_category: canonicalCategory(skillCategory[skills[0]]), years_experience: 5,
       availability_status: index === 7 ? "limited" : "available", weekly_capacity_hours: 30,
       minimum_project_minor: 50000, country_code: "AU", timezone: "Australia/Perth",
@@ -139,7 +139,7 @@ export function buildDemoManifest(environment, accountIds) {
   const roleFreelancerProfiles = [
     {
       user_id: user("suspended"), professional_title: "Restricted Demo Specialist",
-      bio: "Fictional suspended profile for restriction testing.", hourly_rate_minor: 5000, currency: "AUD",
+      bio: "Fictional suspended profile for restriction testing.", hourly_rate_minor: 5000, currency: "USD",
       experience_level: "intermediate", availability_status: "unavailable",
       primary_category: canonicalCategory("IT Support"), years_experience: 5,
       weekly_capacity_hours: 0, minimum_project_minor: 50000, country_code: "AU",
@@ -147,7 +147,7 @@ export function buildDemoManifest(environment, accountIds) {
       verification_status: "unverified",
     },
     {
-      user_id: user("incomplete"), professional_title: "", bio: "", hourly_rate_minor: null, currency: "AUD",
+      user_id: user("incomplete"), professional_title: "", bio: "", hourly_rate_minor: null, currency: "USD",
       experience_level: "entry", availability_status: "available",
       weekly_capacity_hours: null, minimum_project_minor: null, country_code: "AU",
       timezone: "Australia/Perth", profile_slug: "demo-incomplete-onboarding",
@@ -170,7 +170,7 @@ export function buildDemoManifest(environment, accountIds) {
     category: canonicalCategory(category), experience_level: index % 3 === 0 ? "expert" : "intermediate", engagement_type: type,
     budget_min_minor: type === "hourly" ? null : min, budget_max_minor: type === "hourly" ? null : max,
     hourly_min_minor: type === "hourly" ? min : null, hourly_max_minor: type === "hourly" ? max : null,
-    currency: "AUD", estimated_duration: "1–3 months", weekly_hours: 20, location_type: "remote",
+    currency: "USD", estimated_duration: "1–3 months", weekly_hours: 20, location_type: "remote",
     allowed_countries: ["AU", "NZ"], visibility, status,
     published_at: status === "published" || status === "paused" || status === "closed" || status === "filled" ? iso(-14 + index) : null,
     application_deadline: slug === "insurance-verification" ? iso(-2) : iso(30 + index),
@@ -193,7 +193,7 @@ export function buildDemoManifest(environment, accountIds) {
     cover_letter: status === "draft" ? null : "Fictional demonstration proposal used to validate confidential proposal access and status workflows.",
     proposed_rate_minor: JOB_SPECS.find(([slug]) => slug === jobSlug)?.[5] === "hourly" ? 6200 : null,
     proposed_budget_minor: JOB_SPECS.find(([slug]) => slug === jobSlug)?.[5] === "hourly" ? null : 220000,
-    currency: "AUD", estimated_duration: "6 weeks", availability_date: new Date(now + 7 * 86400000).toISOString().slice(0, 10),
+    currency: "USD", estimated_duration: "6 weeks", availability_date: new Date(now + 7 * 86400000).toISOString().slice(0, 10),
     answers: { "demo-experience": "Fictional screening answer." }, status,
     submitted_at: status === "draft" ? null : iso(-8 + index), updated_at: iso(-2),
   }));
@@ -208,7 +208,7 @@ export function buildDemoManifest(environment, accountIds) {
     proposal_id: slug === "completed" ? proposal[jobSlug] ?? null : null,
     client_user_id: user("client-owner"), freelancer_user_id: user(freelancer),
     company_id: company["northstar-digital-labs"], title: `Demo ${slug} contract`,
-    contract_type: slug === "active" ? "hourly" : "fixed", currency: "AUD",
+    contract_type: slug === "active" ? "hourly" : "fixed", currency: "USD",
     hourly_rate_minor: slug === "active" ? 8000 : null,
     total_value_minor: slug === "active" ? null : 300000,
     platform_fee_rate_basis_points: 1000, status, started_at: iso(-30),
@@ -224,7 +224,7 @@ export function buildDemoManifest(environment, accountIds) {
   ];
   const milestones = milestoneSpecs.map(([slug, contractSlug, sequence, status]) => ({
     id: id("milestone", slug), contract_id: contract[contractSlug], title: `Demo ${slug.replaceAll("-", " ")}`,
-    description: "Fictional milestone; no real money is moved.", amount_minor: 100000, currency: "AUD",
+    description: "Fictional milestone; no real money is moved.", amount_minor: 100000, currency: "USD",
     due_at: iso(14 + sequence), sequence, status,
     funded_at: ["funded", "in_progress", "submitted", "revision_requested", "approved", "released", "disputed"].includes(status) ? iso(-15) : null,
     submitted_at: ["submitted", "revision_requested", "approved", "released"].includes(status) ? iso(-7) : null,
@@ -404,7 +404,7 @@ export function buildDemoManifest(environment, accountIds) {
     user_id: user("freelancer-secondary"),
     stripe_account_id: `acct_demo_${id("stripe-account", "freelancer-secondary").replaceAll("-", "").slice(0, 16)}`,
     account_status: "enabled", charges_enabled: true, payouts_enabled: true, details_submitted: true,
-    country_code: "AU", default_currency: "AUD", transfers_capability: "active",
+    country_code: "AU", default_currency: "USD", transfers_capability: "active",
     onboarding_completed_at: iso(-20), last_synced_at: iso(-1),
   }];
   const paymentTransactions = [
@@ -416,7 +416,7 @@ export function buildDemoManifest(environment, accountIds) {
       provider_reference: `demo-funding-${environment}`,
       idempotency_key: keyFor(environment, "payment", "completed-funding"),
       amount_minor: 100000, platform_fee_minor: 0, net_amount_minor: 100000,
-      currency: "AUD", status: "succeeded", provider_status: "demo_only",
+      currency: "USD", status: "succeeded", provider_status: "demo_only",
       provider_data: { is_demo: true, environment, livemode: false, external_movement: false },
       processed_at: iso(-10),
     },
@@ -428,7 +428,7 @@ export function buildDemoManifest(environment, accountIds) {
       provider_reference: `demo-release-${environment}`,
       idempotency_key: keyFor(environment, "payment", "completed-release"),
       amount_minor: 100000, platform_fee_minor: 10000, net_amount_minor: 90000,
-      currency: "AUD", status: "succeeded", provider_status: "demo_only",
+      currency: "USD", status: "succeeded", provider_status: "demo_only",
       provider_data: { is_demo: true, environment, livemode: false, external_movement: false },
       processed_at: iso(-4),
     },
@@ -440,7 +440,7 @@ export function buildDemoManifest(environment, accountIds) {
       provider_reference: `demo-failed-${environment}`,
       idempotency_key: keyFor(environment, "payment", "failed-funding"),
       amount_minor: 100000, platform_fee_minor: 0, net_amount_minor: 100000,
-      currency: "AUD", status: "failed", failure_code: "demo_decline",
+      currency: "USD", status: "failed", failure_code: "demo_decline",
       failure_message: "Fictional failure; no payment provider was contacted.",
       provider_status: "demo_only",
       provider_data: { is_demo: true, environment, livemode: false, external_movement: false },
@@ -453,7 +453,7 @@ export function buildDemoManifest(environment, accountIds) {
       provider_reference: `demo-${item.slug}-${environment}`,
       idempotency_key: keyFor(environment, "payment", item.slug),
       amount_minor: item.amount, platform_fee_minor: item.fee, net_amount_minor: item.amount - item.fee,
-      currency: "AUD", status: item.status,
+      currency: "USD", status: item.status,
       failure_code: item.status === "failed" ? "demo_decline" : null,
       failure_message: item.status === "failed" ? "Fictional failure; no payment provider was contacted." : null,
       provider_status: "demo_only",
@@ -471,7 +471,7 @@ export function buildDemoManifest(environment, accountIds) {
   ].map(([slug, transactionId, accountUserId, accountType, direction, entryType, amount]) => ({
     id: id("ledger", slug), transaction_id: transactionId, account_user_id: accountUserId,
     account_type: accountType, direction, entry_type: entryType, amount_minor: amount,
-    currency: "AUD", description: "Fictional balanced demo ledger entry; excluded from genuine analytics.",
+    currency: "USD", description: "Fictional balanced demo ledger entry; excluded from genuine analytics.",
     contract_id: contract.completed, milestone_id: milestone["completed-released"],
     external_reference: `demo-${environment}-${slug}`,
     idempotency_key: keyFor(environment, "ledger", slug),
@@ -479,7 +479,7 @@ export function buildDemoManifest(environment, accountIds) {
     {
       id: id("ledger", `${item.slug}-client`), transaction_id: item.id,
       account_user_id: user("client-owner"), account_type: "client", direction: "debit", entry_type: "release",
-      amount_minor: item.amount, currency: "AUD",
+      amount_minor: item.amount, currency: "USD",
       description: "Fictional hourly release debit; excluded from genuine analytics.",
       contract_id: contract.active, milestone_id: null,
       external_reference: `demo-${environment}-${item.slug}-client`,
@@ -488,7 +488,7 @@ export function buildDemoManifest(environment, accountIds) {
     {
       id: id("ledger", `${item.slug}-freelancer`), transaction_id: item.id,
       account_user_id: user("freelancer-primary"), account_type: "freelancer", direction: "credit", entry_type: "release",
-      amount_minor: item.amount - item.fee, currency: "AUD",
+      amount_minor: item.amount - item.fee, currency: "USD",
       description: "Fictional hourly freelancer credit; excluded from genuine analytics.",
       contract_id: contract.active, milestone_id: null,
       external_reference: `demo-${environment}-${item.slug}-freelancer`,
@@ -497,7 +497,7 @@ export function buildDemoManifest(environment, accountIds) {
     {
       id: id("ledger", `${item.slug}-platform`), transaction_id: item.id,
       account_user_id: null, account_type: "platform", direction: "credit", entry_type: "fee",
-      amount_minor: item.fee, currency: "AUD",
+      amount_minor: item.fee, currency: "USD",
       description: "Fictional hourly platform fee; excluded from genuine analytics.",
       contract_id: contract.active, milestone_id: null,
       external_reference: `demo-${environment}-${item.slug}-platform`,
@@ -526,8 +526,8 @@ export function buildDemoManifest(environment, accountIds) {
     messageAttachments, messageReports, disputeEvents, disputeEvidence, connectedAccounts,
     paymentTransactions, ledgerEntries, webhookEvents, auditLogs,
     clientProfiles: [
-      { user_id: user("client-owner"), company_id: company["northstar-digital-labs"], job_title: "Demo Operations Director", preferred_currency: "AUD", billing_country: "AU" },
-      { user_id: user("client-member"), company_id: company["northstar-digital-labs"], job_title: "Demo Hiring Manager", preferred_currency: "AUD", billing_country: "AU" },
+      { user_id: user("client-owner"), company_id: company["northstar-digital-labs"], job_title: "Demo Operations Director", preferred_currency: "USD", billing_country: "AU" },
+      { user_id: user("client-member"), company_id: company["northstar-digital-labs"], job_title: "Demo Hiring Manager", preferred_currency: "USD", billing_country: "AU" },
     ],
     companyMembers: [
       ...companies.map((item) => ({

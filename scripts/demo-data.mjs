@@ -290,6 +290,9 @@ async function ensureAuthUsers() {
   return { ids, credentials };
 }
 
+// The fourth flag keeps existing rows as they are on a re-seed. Records the
+// database locks once they leave draft (submitted proposals, contracts,
+// milestone terms) can only be added, never rewritten.
 const TABLE_STEPS = [
   ["companies", "companies"], ["company_members", "companyMembers"],
   ["client_profiles", "clientProfiles"],
@@ -298,15 +301,15 @@ const TABLE_STEPS = [
   ["work_experience", "workExperience"], ["education", "education"], ["freelancer_languages", "languages"],
   ["jobs", "jobs"], ["job_skills", "jobSkills"], ["job_events", "jobEvents", null, true],
   ["job_attachments", "jobAttachments", null, true], ["saved_jobs", "savedJobs"],
-  ["saved_freelancers", "savedFreelancers"], ["proposals", "proposals"], ["job_invitations", "invitations"],
-  ["contracts", "contracts"], ["milestones", "milestones"], ["deliverables", "deliverables"],
+  ["saved_freelancers", "savedFreelancers"], ["proposals", "proposals", null, true], ["job_invitations", "invitations", null, true],
+  ["contracts", "contracts", null, true], ["milestones", "milestones", null, true], ["deliverables", "deliverables", null, true],
   ["contract_events", "contractEvents", null, true], ["conversations", "conversations"],
   ["conversation_members", "conversationMembers"],
   ["conversation_preferences", "conversationPreferences"],
   ["messages", "messages", null, true],
   ["message_attachments", "messageAttachments", null, true], ["message_reports", "messageReports"],
   ["notifications", "notifications"], ["notification_preferences", "notificationPreferences"],
-  ["reviews", "reviews", null, true], ["disputes", "disputes"],
+  ["reviews", "reviews", null, true], ["disputes", "disputes", null, true],
   ["dispute_messages", "disputeMessages", null, true], ["dispute_events", "disputeEvents", null, true],
   ["dispute_evidence", "disputeEvidence", null, true], ["user_reports", "userReports"],
   ["support_requests", "supportRequests"], ["admin_actions", "adminActions", null, true],
