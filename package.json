@@ -18,7 +18,7 @@
     "static:check": "node scripts/sync-goworkora-static.mjs --check",
     "config:generate": "node scripts/generate-goworkora-config.mjs",
     "test": "npm run build && node --test tests/rendered-html.test.mjs",
-    "test:run": "node --test tests/*.test.mjs",
+    "test:run": "node --experimental-strip-types --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",

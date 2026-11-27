@@ -191,3 +191,30 @@
 .board-add input,.board-add textarea{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:9px;color:var(--nx-text);padding:10px;width:100%}
 .board-add button{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:8px;font-size:11px;font-weight:800;justify-self:start;min-height:36px;padding:0 14px}
 @media(max-width:680px){.board-summary .board-overall{grid-template-columns:1fr}.board-hint,.work-board .board-alert{margin-left:16px;margin-right:16px}.board-summary,.board-milestones{padding-left:16px;padding-right:16px}.board-summary{grid-template-columns:1fr 1fr}.board-overall{grid-column:1/-1}.board-task{grid-template-columns:1fr}.board-task-actions{justify-content:start}.board-add form{grid-template-columns:1fr}.board-milestone>header{flex-direction:column;gap:8px}}
+
+/* AI delivery plan: offer, draft preview and milestone "done means" checklists. */
+.ai-plan{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:16px;margin:16px 26px 0;padding:18px 20px}
+.ai-plan>div>span,.ai-plan header>span,.milestone-criteria>span{color:var(--ws-accent-text);font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+.ai-plan h3{font-size:18px;margin:6px 0}
+.ai-plan p{color:var(--ws-text-muted);font-size:12px;line-height:1.55;margin:0}
+.ai-plan-offer{align-items:center;display:flex;gap:18px;justify-content:space-between}
+.ai-plan-offer button,.ai-plan footer button{font-size:12px;font-weight:800;min-height:40px;padding:0 16px;white-space:nowrap}
+.ai-plan-questions{border-left:3px solid var(--nx-accent);margin:14px 0 0;padding:4px 0 4px 12px}
+.ai-plan-questions strong{font-size:12px}
+.ai-plan-questions ul,.milestone-criteria ul{display:grid;gap:5px;margin:6px 0 0;padding-left:18px}
+.ai-plan-questions li,.milestone-criteria li{color:var(--nx-text-2);font-size:12px;line-height:1.45}
+.ai-plan-milestones{display:grid;gap:10px;margin-top:14px}
+.ai-plan-milestones article{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:12px;padding:14px 16px}
+.ai-plan-milestones header{align-items:start;display:flex;gap:12px;justify-content:space-between}
+.ai-plan-milestones header span{color:var(--ws-text-muted);font-size:10px;font-weight:800;text-transform:uppercase}
+.ai-plan-milestones h4{font-size:15px;margin:4px 0}
+.ai-plan-milestones p{margin:4px 0 0}
+.ai-plan-milestones details{margin-top:10px}
+.ai-plan-milestones summary{color:var(--ws-accent-text);cursor:pointer;font-size:12px;font-weight:800}
+.ai-plan-milestones ol{display:grid;gap:4px;margin:8px 0 0;padding-left:20px}
+.ai-plan-milestones li{font-size:12px}
+.ai-plan-milestones li small{color:var(--ws-text-muted);margin-left:6px}
+.ai-plan footer{align-items:center;display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ai-plan footer small{color:var(--ws-text-muted);flex-basis:100%;font-size:11px}
+.milestone-criteria{background:var(--nx-panel-2);border-radius:10px;margin-top:12px;padding:10px 12px}
+@media(max-width:680px){.ai-plan{margin-left:16px;margin-right:16px}.ai-plan-offer{align-items:start;flex-direction:column}.ai-plan-offer button{white-space:normal}.ai-plan-milestones header{flex-direction:column;gap:4px}}

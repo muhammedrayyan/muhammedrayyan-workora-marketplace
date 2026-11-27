@@ -45,7 +45,7 @@
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
     import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=usd-20261127';
     import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=usd-20261127';
-    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=board-20261127';
+    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=aiplan-20261127';
     import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=usd-20261127';
     import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=usd-20261127';
     import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';

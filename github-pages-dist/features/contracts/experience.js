@@ -29,6 +29,9 @@ let activeContext = null;
 let boardChannel = null;
 let boardRefreshTimer = null;
 let boardContractId = null;
+// A drafted AI plan waiting for the client's decision, kept across live board refreshes.
+let aiDraft = null;
+let aiDrafting = false;
 let payCopy = paymentCopy(true);
 const esc = (value) => { const node = document.createElement('span'); node.textContent = value ?? ''; return node.innerHTML; };
 const MILESTONE_SUCCESS = {
@@ -189,7 +192,7 @@ function milestoneMarkup(context, contract, milestone, index, deliverables, draf
     actions.includes('release_stripe_test') ? `<button class="primary" data-stripe="release" data-payment-milestone="${milestone.id}">Release payment</button>` : '',
     actions.includes('cancel') ? `<button class="danger" data-milestone="${milestone.id}" data-state="cancelled">Cancel milestone</button>` : '',
   ].join('');
-  return `<article class="milestone-card"><div class="milestone-step-marker"><span>${String(index + 1).padStart(2, '0')}</span><i></i></div><div class="milestone-content"><header><div><span class="milestone-status ${esc(milestone.status)}">${esc(statusLabel(milestone.status))}</span>${milestone.funding_source === 'test' ? '<span class="test-chip">Test funding</span>' : ''}<h3>${esc(milestone.title)}</h3><p>${esc(milestone.description || 'No additional description.')}</p></div><strong>${esc(formatContractMoney(milestone.amount_minor, milestone.currency))}</strong></header>${nextStep}<dl class="milestone-meta"><div><dt>Due</dt><dd>${esc(date(milestone.due_at))}</dd></div><div><dt>Versions</dt><dd>${versions.length}</dd></div><div><dt>Updated</dt><dd>${esc(date(milestone.updated_at))}</dd></div></dl>${deliverableMarkup(versions)}${note}${submit}<div class="milestone-actions">${buttons}</div></div></article>`;
+  return `<article class="milestone-card"><div class="milestone-step-marker"><span>${String(index + 1).padStart(2, '0')}</span><i></i></div><div class="milestone-content"><header><div><span class="milestone-status ${esc(milestone.status)}">${esc(statusLabel(milestone.status))}</span>${milestone.funding_source === 'test' ? '<span class="test-chip">Test funding</span>' : ''}<h3>${esc(milestone.title)}</h3><p>${esc(milestone.description || 'No additional description.')}</p></div><strong>${esc(formatContractMoney(milestone.amount_minor, milestone.currency))}</strong></header>${criteriaMarkup(milestone)}${nextStep}<dl class="milestone-meta"><div><dt>Due</dt><dd>${esc(date(milestone.due_at))}</dd></div><div><dt>Versions</dt><dd>${versions.length}</dd></div><div><dt>Updated</dt><dd>${esc(date(milestone.updated_at))}</dd></div></dl>${deliverableMarkup(versions)}${note}${submit}<div class="milestone-actions">${buttons}</div></div></article>`;
 }
 
 async function renderWorkspace(context) {
@@ -265,6 +268,31 @@ function taskMarkup(context, contract, milestone, task) {
   return `<li class="board-task" data-status="${esc(task.status)}"><span class="board-task-state">${esc(TASK_STATUS_LABELS[task.status] || task.status)}</span><div class="board-task-body"><strong>${esc(task.title)}</strong>${task.details ? `<p>${esc(task.details)}</p>` : ''}${meta ? `<small>${esc(meta)}</small>` : ''}</div>${buttons ? `<div class="board-task-actions">${buttons}</div>` : ''}</li>`;
 }
 
+function criteriaMarkup(milestone) {
+  const items = Array.isArray(milestone.acceptance_criteria) ? milestone.acceptance_criteria : [];
+  return items.length ? `<div class="milestone-criteria"><span>Done means</span><ul>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : '';
+}
+
+function remainingToPlan(contract, milestones) {
+  if (contract.contract_type !== 'fixed' || !(Number(contract.total_value_minor) > 0)) return 0;
+  const planned = milestones.filter((item) => !['cancelled', 'refunded'].includes(item.status))
+    .reduce((sum, item) => sum + (Number(item.amount_minor) || 0), 0);
+  return Math.max(Number(contract.total_value_minor) - planned, 0);
+}
+
+function aiPlanMarkup(context, contract, milestones) {
+  if (context.role !== 'client' || !['pending_funding', 'active', 'paused'].includes(contract.status)) return '';
+  const draft = aiDraft?.contractId === contract.id ? aiDraft : null;
+  if (draft) {
+    const rows = draft.plan.milestones.map((item, index) => `<article><header><div><span>Milestone ${index + 1} · due ${esc(date(item.due_at))}</span><h4>${esc(item.title)}</h4></div><strong>${esc(formatContractMoney(item.amount_minor, draft.currency))}</strong></header><p>${esc(item.description)}</p>${item.done_means.length ? `<div class="milestone-criteria"><span>Done means</span><ul>${item.done_means.map((check) => `<li>${esc(check)}</li>`).join('')}</ul></div>` : ''}${item.tasks.length ? `<details><summary>${item.tasks.length} tasks · ${esc(hoursText(item.tasks.reduce((sum, task) => sum + Number(task.estimate_hours || 0), 0)))}</summary><ol>${item.tasks.map((task) => `<li>${esc(task.title)} <small>${esc(hoursText(task.estimate_hours))}</small></li>`).join('')}</ol></details>` : ''}</article>`).join('');
+    const questions = draft.plan.questions.length ? `<div class="ai-plan-questions"><strong>Worth deciding with the freelancer</strong><ul>${draft.plan.questions.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : '';
+    return `<section class="ai-plan" id="wc-ai-plan" aria-label="AI drafted plan"><header><span>AI draft · not saved yet</span><h3>Your delivery plan</h3><p>${esc(draft.plan.summary)}</p></header>${questions}<div class="ai-plan-milestones">${rows}</div><footer><button class="primary" data-ai-apply>Use this plan</button><button class="secondary" data-ai-draft>Draft again</button><button class="text-button" data-ai-discard>Discard</button><small>Milestones are added as drafts. You can edit or remove them before requesting funding.</small></footer></section>`;
+  }
+  const remaining = remainingToPlan(contract, milestones);
+  if (!remaining) return '';
+  return `<section class="ai-plan ai-plan-offer" id="wc-ai-plan"><div><span>AI planning</span><h3>Turn the job post into a delivery plan</h3><p>Plan the remaining ${esc(formatContractMoney(remaining, contract.currency))} as milestones, each with a "done means" checklist you can check the work against, and the tasks behind it. You review everything before it is saved.</p></div><button class="primary" data-ai-draft ${aiDrafting ? 'disabled' : ''}>${aiDrafting ? 'Drafting your plan… about 30–60 seconds' : 'Draft a plan with AI'}</button></section>`;
+}
+
 function boardMarkup(context, contract, info, milestones, data) {
   const board = workBoard({ milestones, tasks: data.tasks, loggedMinutes: data.loggedMinutes });
   const client = info.client_name || 'the client';
@@ -289,7 +317,7 @@ function boardMarkup(context, contract, info, milestones, data) {
       : '';
     return `<article class="board-milestone" data-health="${esc(row.health)}"><header><div><h3>${esc(milestone.title)}</h3><span>${esc(statusLabel(milestone.status))} · ${progress.total ? `${progress.done}/${progress.total} tasks` : 'No tasks yet'}${milestone.due_at ? ` · due ${esc(date(milestone.due_at))}` : ''}</span></div><b class="board-health" data-health="${esc(row.health)}">${esc(BOARD_HEALTH_LABELS[row.health])}</b></header><div class="board-bar small" role="progressbar" aria-label="${esc(milestone.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.percent}"><span style="width:${row.percent}%"></span></div>${tasks.length ? `<ol class="board-tasks">${tasks.map((task) => taskMarkup(context, contract, milestone, task)).join('')}</ol>` : `<p class="board-empty">${context.role === 'freelancer' ? 'Add the steps you will take so the client can follow along.' : 'No tasks yet. You or the freelancer can break this milestone into steps.'}</p>`}${form}</article>`;
   }).join('');
-  return `<section class="contract-section work-board" id="wc-board"><header><div><span>Live progress</span><h2>Work board</h2></div><b class="board-health" data-health="${esc(board.health)}">${esc(BOARD_HEALTH_LABELS[board.health])}</b></header><p class="board-hint">${hint}</p>${data.error ? '<p class="board-empty">The work board could not be loaded. Refresh to try again.</p>' : `${summary}${columns ? `<div class="board-milestones">${columns}</div>` : '<p class="board-empty">Add milestones to start planning the work.</p>'}`}</section>`;
+  return `<section class="contract-section work-board" id="wc-board"><header><div><span>Live progress</span><h2>Work board</h2></div><b class="board-health" data-health="${esc(board.health)}">${esc(BOARD_HEALTH_LABELS[board.health])}</b></header><p class="board-hint">${hint}</p>${aiPlanMarkup(context, contract, milestones)}${data.error ? '<p class="board-empty">The work board could not be loaded. Refresh to try again.</p>' : `${summary}${columns ? `<div class="board-milestones">${columns}</div>` : '<p class="board-empty">Add milestones to start planning the work.</p>'}`}</section>`;
 }
 
 function boardError(error) {
@@ -338,8 +366,46 @@ function boardAlert(message, success = false) {
   target.insertAdjacentHTML('afterend', `<div class="contract-alert board-alert ${success ? 'success' : 'error'}" role="${success ? 'status' : 'alert'}">${success ? '✓ ' : ''}${esc(message)}</div>`);
 }
 
+async function functionErrorMessage(error, fallback) {
+  try {
+    const body = await error?.context?.clone?.().json();
+    if (body?.message) return body.message;
+  } catch {
+    // Not a JSON reply.
+  }
+  return fallback;
+}
+
 function bindBoard(context) {
   const { supabase } = context;
+  document.querySelectorAll('#wc-board [data-ai-draft]').forEach((button) => button.onclick = async () => {
+    aiDrafting = true;
+    aiDraft = null;
+    await refreshBoard(context);
+    const result = await supabase.functions.invoke('ai-contract-plan', { body: { contractId: context.contractId } });
+    aiDrafting = false;
+    if (result.error || !result.data?.plan) {
+      await refreshBoard(context);
+      return boardAlert(await functionErrorMessage(result.error, 'The AI assistant could not draft a plan right now. Try again shortly.'));
+    }
+    aiDraft = { contractId: context.contractId, plan: result.data.plan, currency: result.data.currency };
+    await refreshBoard(context);
+    document.querySelector('#wc-ai-plan')?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  document.querySelector('#wc-board [data-ai-discard]')?.addEventListener('click', async () => {
+    aiDraft = null;
+    await refreshBoard(context);
+  });
+  document.querySelector('#wc-board [data-ai-apply]')?.addEventListener('click', async (event) => {
+    const draft = aiDraft;
+    if (!draft) return;
+    event.currentTarget.disabled = true;
+    const result = await supabase.rpc('apply_contract_plan', { p_contract_id: context.contractId, p_plan: { milestones: draft.plan.milestones } });
+    if (result.error) { event.currentTarget.disabled = false; return boardAlert(safeContractError(result.error, 'The plan could not be saved. Please try again.')); }
+    aiDraft = null;
+    await renderWorkspace(context);
+    alert(`Plan added: ${result.data} draft milestones with tasks. Review them, then request funding for the first one.`, true);
+  });
   document.querySelectorAll('#wc-board [data-task-form]').forEach((form) => form.onsubmit = async (event) => {
     event.preventDefault();
     const fields = new FormData(form);

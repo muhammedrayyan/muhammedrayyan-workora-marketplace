@@ -44,9 +44,9 @@ Status as of 2026-11-26. Tick items off as they are done.
 ## B. Claude (can do now, no input needed)
 
 - [ ] **B1. Release preview work to production** (needs your approval; password sign-in also needs A12 and ideally A5 first). Branch `codex/launch-security-blockers`.
-  - Database: the 33 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261127140000`), with a drift check first; `pgrst.db_pre_request` for view-as is set by `20261122100100`. Replaying them in order on a separate local copy succeeded (2026-11-26).
+  - Database: the 34 migrations after `20261121204549`, applied in file order (`20261122100000` … `20261127150000`), with a drift check first; `pgrst.db_pre_request` for view-as is set by `20261122100100`. Replaying them in order on a separate local copy succeeded (2026-11-26).
   - First decide where production lives (new Supabase Pro project vs. upgrading the current one) and where the site is hosted; see `docs/production-readiness.md`.
-  - Functions: deploy `admin-view-as`; redeploy `stripe-webhook`, `notification-email-worker` and every function using `_shared/workora.ts`.
+  - Functions: deploy `admin-view-as` and `ai-contract-plan` (needs the `ANTHROPIC_API_KEY` secret); redeploy `stripe-webhook`, `notification-email-worker` and every function using `_shared/workora.ts`.
   - Stripe dashboard (when keys exist): add webhook events `charge.succeeded`, `charge.updated`, `charge.refund.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated`.
   - Push to main (publishes site + starts the 15-minute health check), then live test.
 - [x] **B2. Legal pages drafted** — Terms, Privacy, Cookies, Fees & payment protection, Refunds & disputes, Acceptable use. 16 `[[PLACEHOLDERS]]` + "Draft — pending legal review" banner; `GOWORKORA_LEGAL_FINAL=1` test blocks launch until filled. Open points for you/lawyer in `docs/legal-pages.md`.
