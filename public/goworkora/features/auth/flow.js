@@ -3,6 +3,9 @@ export const DEFAULT_RESEND_COOLDOWN_SECONDS = 60;
 export const PROTECTED_ACCOUNT_HASH = "#account";
 // Every valid email receives a code (new and existing accounts alike), so the
 // response never reveals whether an account exists.
+export const INVITE_ONLY_MESSAGE =
+  "Due to a high volume of applications, we are currently accepting new members by invitation or referral only. Thank you for your interest — we’ll be in touch if more spots become available.";
+
 export const OTP_REQUEST_MESSAGE =
   "Check your inbox for a 6-digit code. It works for new and existing accounts.";
 
@@ -114,6 +117,10 @@ export function classifyAuthError(error, operation = "generic") {
       message: "That code is invalid, expired, or already used. Request a new code if needed.",
     };
   }
+  // The database refuses new accounts without a valid invite while sign-ups are invite-only.
+  if (/invitation only|invite_only_signup|database error saving new user/.test(text)) {
+    return { kind: "invite_only", message: INVITE_ONLY_MESSAGE };
+  }
   if (/already registered|already exists|user_already_exists/.test(text)) {
     return {
       kind: "neutral_send",
@@ -203,8 +210,12 @@ export function removeAuthCallbackParameters(href) {
  * One entry for everyone: "Continue with email". New and existing emails both
  * receive a code (shouldCreateUser), no role or profile metadata is sent, and
  * the account type is chosen only after the email is verified.
+ *
+ * While sign-ups are invite-only, logging in passes createUser: false so an
+ * unknown email never becomes an account (and still looks like a sent code),
+ * and a sign-up sends its invite code, which the database checks.
  */
-export async function requestEmailOtp(auth, { email, now = Date.now() }) {
+export async function requestEmailOtp(auth, { email, now = Date.now(), createUser = true, inviteCode = "" }) {
   const normalizedEmail = normalizeEmail(email);
   if (!isValidEmail(normalizedEmail)) {
     return { ok: false, error: { kind: "validation", message: "Enter a valid email address to continue." } };
@@ -212,7 +223,8 @@ export async function requestEmailOtp(auth, { email, now = Date.now() }) {
 
   const operation = "signup_send";
   try {
-    const options = { shouldCreateUser: true, data: undefined };
+    const code = String(inviteCode || "").trim();
+    const options = { shouldCreateUser: createUser !== false, data: createUser !== false && code ? { invite_code: code } : undefined };
     const { error } = await auth.signInWithOtp({ email: normalizedEmail, options });
     if (error) {
       const issue = classifyAuthError(error, operation);

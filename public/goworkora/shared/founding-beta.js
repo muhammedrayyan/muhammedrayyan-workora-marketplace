@@ -171,12 +171,33 @@ export function inviteRedemptionSettled(status) {
 }
 
 /** The banner in the sign-up modal and on the account-type step. */
-export function inviteBannerMarkup(invite) {
+export function inviteBannerMarkup(invite, { inviteOnly = false } = {}) {
   if (!invite?.code) return '';
   if (invite.status === 'valid' || !invite.status) {
     const as = invite.role === 'client' ? 'a client' : invite.role === 'freelancer' ? 'a freelancer' : '';
     return `<div class="role-summary founding-invite-banner" role="status"><span>You’ve been invited to GoWorkora’s founding beta</span><small>${as ? `Your invitation is for ${as} account. ` : ''}Your profile is still reviewed before it goes live.</small></div>`;
   }
   const reason = invite.status === 'expired' ? 'This invite link has expired' : invite.status === 'used_up' ? 'This invite link has already been used' : 'This invite link isn’t active';
-  return `<div class="role-summary founding-invite-banner is-muted" role="status"><span>${reason}</span><small>Sign-up is open, so you can still create your account.</small></div>`;
+  const next = inviteOnly ? 'Ask the person who invited you for a new link, or enter another code.' : 'Sign-up is open, so you can still create your account.';
+  return `<div class="role-summary founding-invite-banner is-muted" role="status"><span>${reason}</span><small>${next}</small></div>`;
+}
+
+/** True when a stored invite was confirmed as usable. */
+export function inviteIsUsable(invite) {
+  return Boolean(invite?.code && invite.status === 'valid');
+}
+
+/** The sign-up step while new accounts are by invitation only. */
+export function inviteOnlyMarkup({ message, invite, busy = false, error = '' }) {
+  return `<span class="modal-kicker">Invitation only</span><div class="invite-only" id="invite-only">
+    <h2 id="modal-title">We’re welcoming new members by invitation</h2>
+    <p class="auth-intro">${html(message)}</p>
+    ${invite?.code ? inviteBannerMarkup(invite, { inviteOnly: true }) : ''}
+    <form id="invite-code-form" novalidate>
+      <label>Have an invite or referral code?<input id="invite-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" value="${html(invite?.status && invite.status !== 'valid' ? '' : invite?.code || '')}" placeholder="e.g. 6MYVNCPM8X"></label>
+      ${error ? `<p class="auth-error" role="alert">${html(error)}</p>` : ''}
+      <button class="btn btn-dark" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Use invite code'}</button>
+    </form>
+    <button class="auth-alt" type="button" id="invite-only-login">Already a member? Log in</button>
+  </div>`;
 }

@@ -8,6 +8,7 @@
     import { safeLegacyAppHash } from './shared/security.js';
     import { createClient } from './vendor/supabase-js-2.110.6.js';
     import {
+      INVITE_ONLY_MESSAGE,
       OTP_LENGTH,
       OTP_REQUEST_MESSAGE,
       callbackCodeFromUrl,
@@ -27,9 +28,10 @@
       distributeOtpDigits,
       verifyEmailOtp,
       signInWithEmailPassword,
-    } from './features/auth/flow.js?v=password-signin-20261125';
+    } from './features/auth/flow.js?v=invite-20261127';
     import { bindRoleChoice, joinInvitedCompany, roleChoiceMarkup } from './features/profile/role-choice.js?v=profile-fixes-20261126b';
-    import { inviteBannerMarkup, inviteCodeFromSearch, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=prodready-20261127';
+    import { inviteBannerMarkup, inviteCodeFromSearch, inviteIsUsable, inviteOnlyMarkup, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=invite-20261127';
+    import { loadClientFeatureFlags } from './shared/payment-mode.js';
     import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=ops-console-20261126b';
     import {
       markOtpFailure,
@@ -85,6 +87,8 @@
     // adds a welcome and is linked to the profile once it exists; sign-up stays
     // open without one and the database never lets an invite skip approval.
     const inviteStorage=()=>{try{return globalThis.sessionStorage}catch{return null}};
+    // Invite-only sign-ups (feature flag): sign-up asks for an invite code first; logging in never creates accounts.
+    let inviteOnly=false,inviteCheckBusy=false,inviteCheckError='';
     const currentInvite=()=>readStoredInvite(inviteStorage());
     async function captureInvite(search){
       const code=inviteCodeFromSearch(search);if(!code)return;
@@ -164,9 +168,14 @@
 
     function renderAuth(){
       const resendSeconds=Math.max(cooldownRemaining(lastCodeSentAt),otpRequestGate(otpClientSecurityState).retryAfterSeconds);
+      if(authStep==='email'&&inviteOnly&&authMode==='signup'&&!inviteIsUsable(currentInvite())){
+        authContent.innerHTML=inviteOnlyMarkup({message:INVITE_ONLY_MESSAGE,invite:currentInvite(),busy:inviteCheckBusy,error:inviteCheckError});
+        bindAuthControls();
+        return;
+      }
       if(authStep==='email'){
         const preset=readPresetRole();
-        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code. No password needed.</p>${authMode==='signup'?inviteBannerMarkup(currentInvite()):''}${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><button class="auth-alt" type="button" id="use-password" ${authBusy?'disabled':''}>Have a password? Sign in with it</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
+        authContent.innerHTML=`<span class="modal-kicker">${authMode==='login'?'Welcome back':'Welcome to GoWorkora'}</span><form id="email-form"><h2 id="modal-title">Continue with email</h2><p class="auth-intro">Log in or create an account with the same step. We’ll email you a 6-digit code. No password needed.</p>${authMode==='signup'?inviteBannerMarkup(currentInvite(),{inviteOnly}):''}${preset?`<div class="role-summary"><span>Joining as a ${preset==='client'?'client':'freelancer'}</span><small>You’ll confirm this after verifying your email.</small></div>`:''}<label>Email address<input id="auth-email" type="email" autocomplete="email" value="${escapeHtml(authEmail)}" placeholder="you@example.com" autofocus></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Sending code…':'Continue with email'}</button><button class="auth-alt" type="button" id="use-password" ${authBusy?'disabled':''}>Have a password? Sign in with it</button><p class="terms">By continuing, you agree to GoWorkora’s <a href="./terms" target="_blank" rel="noopener noreferrer">Terms</a> and acknowledge the <a href="./privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></form>`;
       }else if(authStep==='password'){
         authContent.innerHTML=`<span class="modal-kicker">Welcome back</span><form id="password-form"><button class="auth-back" type="button" id="use-code" ${authBusy?'disabled':''}>← Use an emailed code instead</button><h2 id="modal-title">Sign in with your password</h2><p class="auth-intro">Passwords work once you’ve set one in Security settings. New here? Use an emailed code to create your account.</p><label>Email address<input id="auth-email" type="email" autocomplete="username" value="${escapeHtml(authEmail)}" placeholder="you@example.com" required></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" required></label>${authNoticeMessage()}${authMessage()}<button class="btn btn-dark" type="submit" ${authBusy?'disabled':''}>${authBusy?'Signing in…':'Sign in'}</button><p class="auth-help">Forgot it? Sign in with an emailed code, then set a new password in Security settings.</p></form>`;
         document.querySelector(authEmail?'#auth-password':'#auth-email')?.focus();
@@ -271,10 +280,26 @@
       authBusy=true;renderAuth();await loadOtpClientSecurity(authEmail);
       const requestGate=otpRequestGate(otpClientSecurityState);
       if(!requestGate.allowed){authBusy=false;authErrorKind='rate_limit';authNotice=OTP_REQUEST_MESSAGE;authError=`Please wait ${requestGate.retryAfterSeconds} seconds before requesting another code.`;renderAuth();return}
-      const result=await requestEmailOtp(supabase.auth,{email:authEmail});
+      const invite=currentInvite(),usableInvite=inviteOnly&&authMode==='signup'&&inviteIsUsable(invite);
+      const result=await requestEmailOtp(supabase.auth,{email:authEmail,createUser:!inviteOnly||usableInvite,inviteCode:usableInvite?invite.code:''});
       authBusy=false;
       if(!result.ok){const issue=result.error||classifyAuthError(null,'send');if(issue.kind==='rate_limit'){persistOtpClientSecurity(markOtpRequested(otpClientSecurityState));authNotice=OTP_REQUEST_MESSAGE}authErrorKind=issue.kind;authError=issue.message;renderAuth();return}
       authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);window.goworkoraAnalytics?.track('auth_code_requested');
+    }
+
+    async function checkInviteCode(event){
+      event?.preventDefault();if(inviteCheckBusy)return;
+      const code=String(document.querySelector('#invite-code')?.value||'').trim();
+      if(!code){inviteCheckError='Enter the code from your invitation.';renderAuth();return}
+      inviteCheckBusy=true;inviteCheckError='';renderAuth();
+      const {data,error}=await supabase.rpc('founding_invite_preview',{p_code:code});
+      inviteCheckBusy=false;
+      if(error){inviteCheckError='We couldn’t check that code. Try again in a moment.';renderAuth();return}
+      const status=data?.status||'unknown';
+      writeStoredInvite(inviteStorage(),{code,status,role:data?.role||''});
+      if(status!=='valid')inviteCheckError=status==='expired'?'That invite code has expired.':status==='used_up'?'That invite code has already been used.':'That code isn’t an active invite. Check it and try again.';
+      renderAuth();
+      if(status==='valid')document.querySelector('#auth-email')?.focus();
     }
 
     async function signInWithPassword(event){
@@ -312,6 +337,8 @@
     }
 
     function bindAuthControls(){
+      document.querySelector('#invite-code-form')?.addEventListener('submit',checkInviteCode);
+      document.querySelector('#invite-only-login')?.addEventListener('click',()=>{clearAuthFeedback();inviteCheckError='';authMode='login';authStep='email';renderAuth()});
       document.querySelector('#email-form')?.addEventListener('submit',sendVerificationCode);
       document.querySelector('#verify-form')?.addEventListener('submit',verifyEmailCode);
       document.querySelector('#password-form')?.addEventListener('submit',signInWithPassword);
@@ -707,6 +734,7 @@
 
     let appMarkedReady=false;
     const markAppReady=()=>{if(appMarkedReady)return;appMarkedReady=true;document.documentElement.dataset.appReady='true';document.documentElement.removeAttribute('aria-busy');document.body.classList.remove('goworkora-booting');window.dispatchEvent(new Event('goworkora:ready'))};
+    loadClientFeatureFlags(supabase).then((flags)=>{inviteOnly=flags?.invite_only_signups===true;if(modal.classList.contains('open')&&!currentUser)renderAuth()});
     // Signed-out visitors see the page immediately; a stored session waits for the workspace.
     if(!storedSessionHint()){await renderCanonicalRoute();document.documentElement.dataset.appReady='true';markAppReady()}
     const restored=await restoreAuthenticatedUser(supabase.auth);currentUser=restored.user||null;if(currentUser)await loadProfileForUser(currentUser,false);authReady=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();await renderCanonicalRoute();markAppReady();
