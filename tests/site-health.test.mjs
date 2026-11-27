@@ -167,9 +167,16 @@ test("timeouts are reported as failures, not crashes", async () => {
     new Promise((resolve, reject) => {
       init.signal.addEventListener("abort", () => reject(init.signal.reason));
     });
-  const { report } = await run(routes, { timeoutMs: 20 });
-  assert.deepEqual(report.failed, ["edge-functions"]);
-  assert.match(report.results.find((result) => result.name === "edge-functions").detail, /timed out after 20 ms/);
+  // AbortSignal.timeout uses an unreferenced timer; on Node 22 the test runner
+  // can exit while it is the only thing pending, so hold the event loop open.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    const { report } = await run(routes, { timeoutMs: 20 });
+    assert.deepEqual(report.failed, ["edge-functions"]);
+    assert.match(report.results.find((result) => result.name === "edge-functions").detail, /timed out after 20 ms/);
+  } finally {
+    clearInterval(keepAlive);
+  }
 });
 
 test("edge function preflight must allow the site origin", async () => {
