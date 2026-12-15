@@ -14,6 +14,8 @@ import {
   withdrawProposalOffer,
 } from "@/api/clientJobs";
 import { errorMessage } from "@/api/errors";
+import { AgreementText } from "@/features/agreements/AgreementText";
+import { OfferAgreementPicker, useOfferAgreement } from "@/features/agreements/OfferAgreementPicker";
 import { Sheet } from "@/features/client/components/Sheet";
 import { DateTimeField, Facts, Notice, SelectField } from "@/features/client/components/fields";
 import { statusTone, useClientAccess } from "@/features/client/hooks";
@@ -101,7 +103,7 @@ export function ProposalDetailScreen({ proposalId, action }: { proposalId: strin
       </Shell>
     );
 
-  const { proposal, job, profile, offer, interview, contract, questions } = data;
+  const { proposal, job, profile, offer, agreement, interview, contract, questions } = data;
   const name = safePublicDisplayName(profile?.display_name, "GoWorkora freelancer");
   const hourly = job.engagement_type === "hourly";
   const amount = hourly ? proposal.proposed_rate_minor : proposal.proposed_budget_minor;
@@ -205,6 +207,22 @@ export function ProposalDetailScreen({ proposalId, action }: { proposalId: strin
               {offer.estimated_duration ? ` · ${offer.estimated_duration}` : ""}
             </Text>
             {offer.terms ? <Text tone="secondary">{offer.terms}</Text> : null}
+            {agreement ? (
+              <View style={{ gap: 8 }}>
+                <Text variant="kicker" tone="muted">
+                  {agreement.accepted_at ? "Signed agreement" : "Agreement sent with this offer"}
+                </Text>
+                <Text variant="small" tone="muted">{`${agreement.template_name} · version ${agreement.template_version}${agreement.edited_for_offer ? " · edited for this offer" : ""}`}</Text>
+                <AgreementText body={agreement.body} />
+                {agreement.accepted_at ? (
+                  <Text variant="small" tone="muted">{`Accepted by ${agreement.accepted_by ?? "the freelancer"} · ${formatDate(agreement.accepted_at)} · SHA-256 ${agreement.sha256 ?? ""}`}</Text>
+                ) : offerPending ? (
+                  <Text variant="small" tone="muted">
+                    Freelancer details are filled in from their legal details when they accept.
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
             {offerPending ? (
               <>
                 <Text variant="small" tone="muted">
@@ -236,6 +254,7 @@ export function ProposalDetailScreen({ proposalId, action }: { proposalId: strin
       <RejectSheet visible={rejecting} freelancerName={name} busy={reject.isPending} onCancel={() => setRejecting(false)} onConfirm={(reason) => reject.mutate(reason)} />
       <OfferSheet
         visible={offerOpen}
+        proposalId={proposalId}
         onClose={() => setOfferOpen(false)}
         hourly={hourly}
         currency={job.currency || proposal.currency}
@@ -244,7 +263,11 @@ export function ProposalDetailScreen({ proposalId, action }: { proposalId: strin
         onSend={async (values) => {
           await sendProposalOffer({ proposalId, hourly, ...values });
           setOfferOpen(false);
-          done("Offer sent. The freelancer has been notified and can accept or decline it.");
+          done(
+            values.templateId
+              ? "Offer sent with the written agreement. The freelancer has been notified and must read and agree to it before accepting."
+              : "Offer sent. The freelancer has been notified and can accept or decline it.",
+          );
         }}
       />
       <InterviewSheet
@@ -293,6 +316,7 @@ function InterviewSheet(props: Parameters<typeof InterviewForm>[0]) {
 function OfferForm({
   visible,
   onClose,
+  proposalId,
   hourly,
   currency,
   defaultAmount,
@@ -301,24 +325,38 @@ function OfferForm({
 }: {
   visible: boolean;
   onClose: () => void;
+  proposalId: string;
   hourly: boolean;
   currency: string;
   defaultAmount: string;
   defaultDuration: string;
-  onSend: (values: { amountMinor: number; duration: string; terms: string }) => Promise<void>;
+  onSend: (values: { amountMinor: number; duration: string; terms: string; templateId: string | null; agreementBody: string | null }) => Promise<void>;
 }) {
   const [amount, setAmount] = useState(defaultAmount);
   const [duration, setDuration] = useState(defaultDuration);
   const [terms, setTerms] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const agreement = useOfferAgreement(proposalId);
+  const previewMinor = majorToMinor(amount);
+  const validMinor = previewMinor != null && Number.isSafeInteger(previewMinor) && previewMinor > 0 ? previewMinor : null;
   async function send() {
     const minor = majorToMinor(amount);
-    if (minor == null || !Number.isSafeInteger(minor) || minor <= 0) return setError("Enter a positive offer amount.");
+    if (minor == null || !Number.isSafeInteger(minor) || minor <= 0) {
+      setAmountError("Enter a positive offer amount.");
+      return setError("Enter a positive offer amount.");
+    }
+    let selection: { templateId: string | null; body: string | null };
+    try {
+      selection = agreement.state.selection();
+    } catch (cause) {
+      return setError(cause instanceof Error ? cause.message : "Check the written agreement and try again.");
+    }
     setBusy(true);
     setError(null);
     try {
-      await onSend({ amountMinor: minor, duration, terms });
+      await onSend({ amountMinor: minor, duration, terms, templateId: selection.templateId, agreementBody: selection.body });
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -326,10 +364,36 @@ function OfferForm({
     }
   }
   return (
-    <Sheet visible={visible} title="Send a formal offer" onClose={onClose} footer={<Button title="Send offer to freelancer" loading={busy} onPress={() => void send()} />}>
-      <TextField label={`${hourly ? "Hourly rate" : "Project amount"} (${currency})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+    <Sheet
+      visible={visible}
+      title="Send a formal offer"
+      onClose={onClose}
+      footer={
+        <Button
+          title="Send offer to freelancer"
+          loadingTitle={agreement.state.loading ? "Loading agreement…" : "Sending offer…"}
+          loading={busy || agreement.state.loading}
+          onPress={() => void send()}
+        />
+      }
+    >
+      <TextField
+        label={`${hourly ? "Hourly rate" : "Fixed price for the task"} (${currency})`}
+        value={amount}
+        onChangeText={(value) => {
+          setAmount(value);
+          if (amountError) setAmountError(null);
+        }}
+        keyboardType="decimal-pad"
+        error={amountError}
+      />
       <TextField label="Estimated duration" value={duration} onChangeText={setDuration} maxLength={120} placeholder="For example, 3 weeks" />
       <TextField label="Offer terms" value={terms} onChangeText={setTerms} multiline maxLength={10000} placeholder="Scope, milestones, and expectations" />
+      <OfferAgreementPicker
+        proposalId={proposalId}
+        agreement={agreement}
+        offer={{ rateMinor: hourly ? validMinor : null, budgetMinor: hourly ? null : validMinor, duration }}
+      />
       <Notice tone="error" message={error} />
     </Sheet>
   );

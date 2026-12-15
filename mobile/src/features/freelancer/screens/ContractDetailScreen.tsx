@@ -207,11 +207,11 @@ function Workspace({ data, header, refreshing, onRefresh }: { data: ContractWork
           <Fact label="Started" value={contract.started_at ? formatDate(contract.started_at) : "Not set"} />
           <Fact label="Completed" value={contract.completed_at ? formatDate(contract.completed_at) : "Not set"} />
           <Fact label="Client" value={summary.client_name || "GoWorkora client"} />
-          <Fact label="Job" value={summary.job_title || contract.title} />
+          <Fact label="Task" value={summary.job_title || contract.title} />
         </FactGrid>
         {summary.job_slug ? (
           <Button
-            title="View original job"
+            title="View original task"
             variant="outline"
             size="sm"
             fullWidth={false}
@@ -431,7 +431,7 @@ function WorkDiary({ data }: { data: ContractWorkspace }) {
       await addWorkDiaryEntry(userId, { ...values, billable: true });
       setHours("");
       setMemo("");
-      toast.show("Work diary entry recorded.");
+      toast.show("Time added to your timesheet.");
     } catch (error) {
       setProblem(errorMessage(error));
     } finally {
@@ -443,7 +443,7 @@ function WorkDiary({ data }: { data: ContractWorkspace }) {
   async function remove(id: string) {
     try {
       await removeWorkDiaryEntry(id);
-      toast.show("Work diary entry removed.");
+      toast.show("Time entry deleted.");
     } catch (error) {
       toast.show(errorMessage(error), "error");
     } finally {
@@ -453,7 +453,7 @@ function WorkDiary({ data }: { data: ContractWorkspace }) {
 
   return (
     <View style={{ gap: 10 }}>
-      <SectionHeader kicker="Recorded activity" title={`Work diary · ${formatWorkDuration(total)}`} />
+      <SectionHeader kicker="Recorded activity" title={`Timesheet · ${formatWorkDuration(total)}`} />
       {canRecord ? (
         <Card>
           <Text variant="bodyStrong">Add completed work</Text>

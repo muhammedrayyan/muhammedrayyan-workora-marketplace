@@ -66,7 +66,7 @@ export function FindWorkScreen({ savedOnly = false, initialQuery }: { savedOnly?
   const header = (
     <View style={{ gap: 12, paddingBottom: 12 }}>
       <TextField
-        label={savedOnly ? "Search saved jobs" : "Search jobs"}
+        label={savedOnly ? "Search saved tasks" : "Search tasks"}
         placeholder="Search title, category, or description"
         value={filters.query}
         onChangeText={(text) => setFilters({ query: text })}
@@ -82,11 +82,11 @@ export function FindWorkScreen({ savedOnly = false, initialQuery }: { savedOnly?
       </ScrollView>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <FilterChip icon="filter" label={filterCount ? `Filters · ${filterCount}` : "Filters"} selected={filterCount > 0} onPress={() => setSheetOpen(true)} />
-        {!savedOnly ? <FilterChip icon="bookmark" label="Saved jobs" onPress={() => router.push("/freelancer/find-work/saved")} /> : null}
+        {!savedOnly ? <FilterChip icon="bookmark" label="Saved tasks" onPress={() => router.push("/freelancer/find-work/saved")} /> : null}
       </View>
       {query.data ? (
         <View style={{ gap: 2 }}>
-          <Text variant="bodyStrong">{`${visible.length} matching job${visible.length === 1 ? "" : "s"}`}</Text>
+          <Text variant="bodyStrong">{`${visible.length} matching task${visible.length === 1 ? "" : "s"}`}</Text>
           <Text variant="small" tone="muted">
             {savedOnly ? "Only your saved opportunities are shown." : "New opportunities appear here as soon as clients publish them."}
           </Text>
@@ -97,25 +97,25 @@ export function FindWorkScreen({ savedOnly = false, initialQuery }: { savedOnly?
 
   let empty: React.ReactNode = null;
   if (query.isPending) empty = <View style={{ gap: 12 }}>{[0, 1, 2].map((key) => <SkeletonCard key={key} />)}</View>;
-  else if (query.isError) empty = <ErrorState title="Jobs unavailable" message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
+  else if (query.isError) empty = <ErrorState title="Tasks unavailable" message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
   else if (savedOnly)
     empty = (
       <EmptyState
         icon="bookmark"
-        title="No saved jobs match"
+        title="No saved tasks match"
         body="Save opportunities from Find work and they will stay organized here."
-        actionTitle="Browse jobs"
+        actionTitle="Browse tasks"
         onAction={() => router.navigate("/freelancer/find-work")}
       />
     );
   else if (query.data?.jobs.length)
-    empty = <EmptyState icon="search" title="No matching jobs" body="Try a broader keyword or fewer filters." />;
+    empty = <EmptyState icon="search" title="No matching tasks" body="Try a broader keyword or fewer filters." />;
   else
     empty = (
       <EmptyState
         icon="work"
-        title="No public jobs are available right now."
-        body="New published opportunities will appear here. You can still review saved jobs or strengthen your profile."
+        title="No public tasks are available right now."
+        body="New published opportunities will appear here. You can still review saved tasks or strengthen your profile."
       />
     );
 
@@ -126,8 +126,8 @@ export function FindWorkScreen({ savedOnly = false, initialQuery }: { savedOnly?
       padded={false}
       header={
         <TabStackHeader
-          title={savedOnly ? "Jobs you saved" : "Find work"}
-          kicker={savedOnly ? "Saved opportunities" : "Jobs"}
+          title={savedOnly ? "Tasks you saved" : "Find work"}
+          kicker={savedOnly ? "Saved opportunities" : "Tasks"}
           onBack={savedOnly ? () => router.back() : undefined}
         />
       }
@@ -221,7 +221,7 @@ function FilterSheet({
           </View>
         ) : null}
         <View style={{ gap: 8, marginTop: 4 }}>
-          <Button title="Show jobs" onPress={onClose} />
+          <Button title="Show tasks" onPress={onClose} />
           <Button title="Clear filters" variant="ghost" onPress={onReset} />
         </View>
       </View>

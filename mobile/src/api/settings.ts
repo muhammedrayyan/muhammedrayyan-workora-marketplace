@@ -76,7 +76,7 @@ export function privacyMarketplaceCopy(role: string): string {
   return role === "freelancer"
     ? "Marketplace visibility allows eligible clients to discover your completed professional profile."
     : role === "client"
-      ? "Marketplace visibility controls the public-facing account summary; private jobs, proposals and company notes remain protected."
+      ? "Marketplace visibility controls the public-facing account summary; private tasks, proposals and company notes remain protected."
       : "Administrator account details are not published as marketplace profiles.";
 }
 
@@ -155,11 +155,11 @@ export type NotificationField = { name: NotificationPreferenceKey; title: string
 /** The choices the web shows, in the same order and wording, for a role. */
 export function notificationFields(role: string): NotificationField[] {
   const fields: NotificationField[] = [
-    { name: "email_new_jobs", title: "New jobs", description: "Jobs that match your skills and categories" },
+    { name: "email_new_jobs", title: "New tasks", description: "Tasks that match your skills and categories" },
     {
       name: "email_proposals",
       title: "Proposals",
-      description: role === "client" ? "New proposals on your jobs and changes to them" : "When a client views, shortlists or responds to your proposal",
+      description: role === "client" ? "New proposals on your tasks and changes to them" : "When a client views, shortlists or responds to your proposal",
     },
     {
       name: "email_invitations",

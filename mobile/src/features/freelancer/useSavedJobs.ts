@@ -14,7 +14,7 @@ export function useToggleSavedJob(userId: string) {
   const mutation = useMutation({
     mutationFn: ({ jobId, saved }: { jobId: string; saved: boolean }) => setJobSaved(userId, jobId, saved),
     onMutate: ({ jobId }) => setPending((current) => new Set(current).add(jobId)),
-    onSuccess: (_data, { saved }) => toast.show(saved ? "Saved. Find it under Saved jobs." : "Removed from saved jobs.", "success"),
+    onSuccess: (_data, { saved }) => toast.show(saved ? "Saved. Find it under Saved tasks." : "Removed from saved tasks.", "success"),
     onError: (error) => toast.show(errorMessage(error), "error"),
     onSettled: async (_data, _error, { jobId }) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.jobs(userId) });

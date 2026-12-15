@@ -63,10 +63,10 @@ function InviteForm({ person, jobs, onClose, onSent }: InviteProps & { person: P
       ) : (
         <>
           <SelectField
-            label="Job"
+            label="Task"
             value={jobId ?? ""}
             onChange={setJobId}
-            placeholder={jobs.length ? "Choose a job" : INVITE_COPY.noJobs}
+            placeholder={jobs.length ? "Choose a task" : INVITE_COPY.noJobs}
             options={jobs.map((job) => ({ value: job.id, label: `${job.title}${appliedIds.has(job.id) ? INVITE_COPY.appliedSuffix : ""}`, disabled: appliedIds.has(job.id) }))}
           />
           {appliedIds.size ? <Notice tone="info" message={INVITE_COPY.alreadyAppliedNote(person.name, appliedIds.size)} /> : null}

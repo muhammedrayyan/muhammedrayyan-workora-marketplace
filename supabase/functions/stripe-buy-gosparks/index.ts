@@ -37,7 +37,7 @@ Deno.serve(async (request) => {
     const body = await parseJson<{ packCode?: string; idempotencyKey?: string }>(request);
     const packCode = typeof body.packCode === "string" ? body.packCode.trim() : "";
     if (!/^[a-z][a-z0-9-]{2,39}$/.test(packCode)) {
-      throw new PublicError("Choose an available GoSpark pack.", 400, "pack_required");
+      throw new PublicError("Choose an available Spark pack.", 400, "pack_required");
     }
 
     const user = await authenticatedUser(request, supabase);
@@ -91,15 +91,15 @@ Deno.serve(async (request) => {
           currency: purchase.currency.toLowerCase(),
           unit_amount: purchase.amount_minor,
           product_data: {
-            name: `${purchase.credits} GoSparks`,
+            name: `${purchase.credits} Sparks`,
             description: "Non-transferable GoWorkora application credits · Stripe test mode",
           },
         },
       }],
       metadata,
       payment_intent_data: { metadata },
-      success_url: safeReturnUrl("/app/gosparks?purchase=success"),
-      cancel_url: safeReturnUrl("/app/gosparks?purchase=cancelled"),
+      success_url: safeReturnUrl("/app/sparks?purchase=success"),
+      cancel_url: safeReturnUrl("/app/sparks?purchase=cancelled"),
     };
     const session = await stripe.checkout.sessions.create(stripeParams, { idempotencyKey: await stripeIdempotencyKey(`goworkora_gosparks_${purchase.id}`, stripeParams) });
 

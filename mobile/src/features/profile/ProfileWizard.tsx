@@ -761,7 +761,7 @@ function ClientStep({ ctx }: { ctx: StepContext }) {
   if (state.step === 3) {
     return (
       <View style={styles.stack}>
-        <Intro>This helps us show your jobs to the right freelancers.</Intro>
+        <Intro>This helps us show your tasks to the right freelancers.</Intro>
         <Text variant="label" tone="secondary">
           Categories you hire for
         </Text>
@@ -820,7 +820,7 @@ function ClientStep({ ctx }: { ctx: StepContext }) {
         </Text>
       </Card>
       <Agreements ctx={ctx} />
-      <Intro>After you submit, our team reviews your profile — usually within 2 working days. You can browse freelancers and write draft jobs while you wait.</Intro>
+      <Intro>After you submit, our team reviews your profile — usually within 2 working days. You can browse freelancers and write draft tasks while you wait.</Intro>
     </View>
   );
 }
@@ -977,7 +977,7 @@ function FreelancerStep({ ctx }: { ctx: StepContext }) {
       <Intro>This is how clients will see your profile once it’s approved. Email, phone and payment details are never shown.</Intro>
       <PublicPreview state={state} />
       <Agreements ctx={ctx} />
-      <Intro>After you submit, our team reviews your profile — usually within 2 working days. You can browse and save jobs while you wait.</Intro>
+      <Intro>After you submit, our team reviews your profile — usually within 2 working days. You can browse and save tasks while you wait.</Intro>
     </View>
   );
 }

@@ -56,11 +56,11 @@ test("public and protected headers expose context-appropriate navigation", () =>
   assert.equal(navigationItemsFor(null, false), PUBLIC_NAVIGATION);
   assert.deepEqual(
     navigationItemsFor(null, false).map(([label]) => label),
-    ["Find Talent", "Find Work", "How It Works", "Pricing", "Managed Services"],
+    ["Find Talent", "Find Work", "How It Works", "Managed Services"],
   );
   assert.deepEqual(
     navigationItemsFor("client", true).map(([label]) => label),
-    ["Dashboard", "My Jobs", "Find Talent", "Proposals", "Contracts", "Messages"],
+    ["Dashboard", "My Tasks", "Find Talent", "Proposals", "Contracts", "Messages"],
   );
   assert.deepEqual(
     navigationItemsFor("freelancer", true).map(([label]) => label),
@@ -72,7 +72,7 @@ test("public and protected headers expose context-appropriate navigation", () =>
   );
   assert.deepEqual(
     navigationItemsFor("admin", true).map(([label]) => label),
-    ["Dashboard", "Users", "Reports", "Disputes", "Security"],
+    ["Dashboard", "Security"],
   );
 
   for (const role of [null, "client", "freelancer", "admin"]) {

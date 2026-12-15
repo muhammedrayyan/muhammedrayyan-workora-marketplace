@@ -6,7 +6,7 @@ import { usePushNotifications } from "@/features/notifications/usePushNotificati
  * (mounted by the root layout when the gate says "workspace"):
  *  - push: registers this device's Expo push token and opens the right screen
  *    when a notification is tapped;
- *  - live: refreshes profile / company / support / account / GoSparks data
+ *  - live: refreshes profile / company / support / account / Sparks data
  *    when a matching notification arrives (web: shared/member-live.js).
  * Renders nothing.
  */

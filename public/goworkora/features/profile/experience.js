@@ -17,15 +17,19 @@ import {
   validateFreelancerStep,
   validateProfileUpload,
 } from './onboarding.js?v=signup-review-20261121';
-import { profileApprovalErrorMessage, profileReviewState, reviewReasonGuidance, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js';
+import { profileApprovalErrorMessage, profileReviewState, reviewReasonGuidance, reviewReasonLabel, submissionGapLabels } from '../../shared/profile-review.js?v=fl-pages-20261129';
 import { MARKETPLACE_CATEGORIES, canonicalCategory } from '../../shared/categories.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=fl-pages-20261129';
 import { openTalentContactDialog } from '../messaging/contact.js?v=client-contact-20260730';
-import { mountTalentProfileActions } from '../talent/actions.js?v=usd-20261127';
-import { openReportDialog, reportButtonMarkup } from '../../shared/report-dialog.js?v=report-20261126';
+import { mountTalentProfileActions } from '../talent/actions.js?v=fl-pages-20261129';
+import { openReportDialog, reportButtonMarkup } from '../../shared/report-dialog.js?v=fl-pages-20261129';
 import { safePublicDisplayName, safePublicProfessionalTitle } from '../../shared/public-privacy.js?v=20260811';
-import { formatDateRange, profileValueLabel } from '../../shared/profile-format.js?v=profile-fixes-20261126';
+import { formatDateRange, formatMonthYear, profileValueLabel } from '../../shared/profile-format.js?v=profile-fixes-20261126';
+import { confirmDialog } from '../../shared/confirm-dialog.js?v=fl-pages-20261129';
 import { primaryTimezoneForCountry } from '../../shared/regions.js?v=profile-fixes-20261126';
+import { trackRecordMarkup } from './track-record.js?v=fl-pages-20261129';
+import { createUnsavedGuard } from '../jobs/unsaved-guard.js?v=fl-pages-20261129';
+import { swapView } from '../../shared/view-swap.js?v=calm-20261209';
 
 const countries=[['AE','United Arab Emirates'],['AU','Australia'],['BD','Bangladesh'],['BR','Brazil'],['CA','Canada'],['DE','Germany'],['EG','Egypt'],['ES','Spain'],['FR','France'],['GB','United Kingdom'],['IE','Ireland'],['IN','India'],['IT','Italy'],['JP','Japan'],['KE','Kenya'],['LK','Sri Lanka'],['MX','Mexico'],['MY','Malaysia'],['NG','Nigeria'],['NL','Netherlands'],['NZ','New Zealand'],['PH','Philippines'],['PK','Pakistan'],['SG','Singapore'],['US','United States'],['VN','Vietnam'],['ZA','South Africa']].sort((a,b)=>a[1].localeCompare(b[1]));
 const timezones=['UTC','Australia/Perth','Australia/Adelaide','Australia/Brisbane','Australia/Melbourne','Australia/Sydney','America/Chicago','America/Los_Angeles','America/New_York','America/Toronto','Asia/Dubai','Asia/Karachi','Asia/Kolkata','Asia/Manila','Asia/Singapore','Asia/Tokyo','Europe/Berlin','Europe/London','Europe/Paris','Pacific/Auckland'];
@@ -38,8 +42,11 @@ const LANGUAGE_LEVELS=[['basic','Basic'],['conversational','Conversational'],['p
 const projectSizes=[['under-1k','Under 1,000'],['1k-5k','1,000 to 5,000'],['5k-25k','5,000 to 25,000'],['25k-plus','More than 25,000'],['ongoing','Ongoing work']];
 const engagementTypes=[['hourly','Hourly'],['fixed','Fixed price'],['managed','Managed service'],['flexible','Flexible']];
 let root=null;
+// The editor's leave-without-saving guard; recreated on each render because the form is redrawn.
+let profileGuard=null;
 
-const esc=value=>{const node=document.createElement('span');node.textContent=value??'';return node.innerHTML};
+// Escapes text for HTML text and quoted attributes (innerHTML alone leaves quotes as they are).
+const esc=value=>{const node=document.createElement('span');node.textContent=value??'';return node.innerHTML.replaceAll('"','&quot;').replaceAll("'",'&#39;')};
 const options=(values,current,placeholder='Choose one')=>`${placeholder?`<option value="">${esc(placeholder)}</option>`:''}${values.map(item=>{const [value,label]=Array.isArray(item)?item:[item,item];return `<option value="${esc(value)}" ${current===value?'selected':''}>${esc(label)}</option>`}).join('')}`;
 const field=(label,name,value,type='text',extra='')=>`<label class="pe-field">${esc(label)}<input data-field="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
 const select=(label,name,value,values,placeholder)=>`<label class="pe-field">${esc(label)}<select data-field="${name}">${options(values,value,placeholder)}</select></label>`;
@@ -56,75 +63,129 @@ const hasWorkValue=entry=>Boolean(entry.companyName||entry.jobTitle||entry.start
 const hasEducationValue=entry=>Boolean(entry.institution||entry.qualification||entry.fieldOfStudy||entry.startYear||entry.endYear);
 const hasLanguageValue=entry=>Boolean(entry.code);
 
-function freelancerProfileSignals(state){
-  const freelancer=state.freelancer||{};
-  const workCount=(state.workHistory||[]).filter(hasWorkValue).length;
-  const educationCount=(state.educationHistory||[]).filter(hasEducationValue).length;
-  const languageCount=(state.languages||[]).filter(hasLanguageValue).length;
-  return [
-    ['Finish onboarding',Boolean(state.complete)],
-    ['Add a professional title',Boolean(String(freelancer.professionalTitle||'').trim()&&!String(freelancer.professionalTitle||'').includes('@'))],
-    ['Write a bio of at least 100 characters',String(freelancer.bio||'').trim().length>=100],
-    ['Choose a primary category',Boolean(freelancer.primaryCategory)],
-    ['Add years of experience',freelancer.yearsExperience!==''&&freelancer.yearsExperience!=null],
-    ['Set availability',Boolean(freelancer.availabilityStatus)],
-    ['Set weekly capacity',Boolean(freelancer.weeklyCapacity)],
-    ['Choose at least three skills',(freelancer.skillIds||[]).length>=3],
-    ['Add a profile image',Boolean(state.shared?.avatarPath)],
-    ['Add work history',workCount>0],
-    ['Add education',educationCount>0],
-    ['Add a language',languageCount>0],
-    ['Publish a portfolio item',Number(state.portfolioCount||0)>0],
-  ];
+// Verified certifications. Links are checked by the verify-certification Edge
+// Function; only rows it marks verified are shown to other people.
+export const CERTIFICATION_PROVIDERS=Object.freeze({
+  credly:{label:'Credly',mark:'Cr',hosts:['www.credly.com','credly.com']},
+  microsoft_learn:{label:'Microsoft Learn',mark:'MS',hosts:['learn.microsoft.com']},
+  coursera:{label:'Coursera',mark:'Co',hosts:['www.coursera.org','coursera.org']},
+  accredible:{label:'Accredible',mark:'Ac',hosts:['www.credential.net','credential.net']},
+});
+export const MAX_CERTIFICATIONS=25;
+/** Provider key for a pasted credential link, or null when it is not an https link on a supported issuer. */
+export function detectCertificationProvider(value){
+  const text=String(value??'').trim();
+  if(!text||text.length>2048||/\s/.test(text))return null;
+  let url;try{url=new URL(text)}catch{return null}
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+  const host=url.hostname.toLowerCase();
+  return Object.keys(CERTIFICATION_PROVIDERS).find(key=>CERTIFICATION_PROVIDERS[key].hosts.includes(host))||null;
 }
-function freelancerProfileStrength(state){
-  const signals=freelancerProfileSignals(state);
-  return Math.round(signals.filter(([,complete])=>complete).length/signals.length*100);
+/** Link to the issuer page, only when it is https on the provider's own host. */
+export function certificationLink(cert){const provider=detectCertificationProvider(cert?.credential_url);return provider&&provider===cert?.provider?String(cert.credential_url).trim():null}
+/** "Issued Mar 2025 · Expires Mar 2028", or "Expired Jan 2024". */
+export function certificationDates(cert,today=new Date()){
+  const issued=formatMonthYear(cert?.issued_on),expires=formatMonthYear(cert?.expires_on);
+  const expired=Boolean(cert?.expires_on)&&String(cert.expires_on).slice(0,10)<today.toISOString().slice(0,10);
+  return {expired,label:[issued?`Issued ${issued}`:'',expires?`${expired?'Expired':'Expires'} ${expires}`:''].filter(Boolean).join(' · ')};
 }
-function freelancerStatusBadges(state){
+const CERT_STATES={verified:['Verified','verified'],unverified:['Not verified yet · only you can see this','pending'],failed:['Couldn’t verify · only you can see this','failed']};
+function certificationCard(cert,{owner=false,editable=false,index=0,total=1,busy=false}={}){
+  const provider=CERTIFICATION_PROVIDERS[cert.provider]||{label:'Issuer',mark:'—'};
+  const status=CERT_STATES[cert.verification_status]?cert.verification_status:'unverified';
+  const [stateLabel,stateClass]=CERT_STATES[status];
+  const {expired,label:dates}=certificationDates(cert);
+  const link=certificationLink(cert);
+  const title=cert.title||'Credential link';
+  const actions=editable?`<div class="flp-cert-actions"><button type="button" class="flp-icon-button" data-cert-move="-1" data-cert-id="${esc(cert.id)}" aria-label="Move ${esc(title)} up" ${index===0||busy?'disabled':''}>↑</button><button type="button" class="flp-icon-button" data-cert-move="1" data-cert-id="${esc(cert.id)}" aria-label="Move ${esc(title)} down" ${index===total-1||busy?'disabled':''}>↓</button>${status!=='verified'||expired?`<button type="button" class="flp-text-button" data-cert-recheck="${esc(cert.id)}" ${busy?'disabled':''}>Check again</button>`:''}<button type="button" class="flp-text-button danger" data-cert-remove="${esc(cert.id)}" ${busy?'disabled':''}>Remove</button></div>`:'';
+  return `<li class="flp-cert flp-cert--${stateClass}${expired?' flp-cert--expired':''}" data-certification-id="${esc(cert.id)}"><span class="flp-cert-mark" aria-hidden="true">${esc(provider.mark)}</span><div class="flp-cert-body"><div class="flp-cert-top"><strong class="flp-cert-title">${esc(title)}</strong>${status==='verified'||owner?`<span class="flp-cert-state flp-cert-state--${stateClass}">${status==='verified'?'<span aria-hidden="true">✓</span> ':''}${esc(stateLabel)}</span>`:''}</div><span class="flp-cert-issuer">${esc(cert.issuer||provider.label)}${cert.issuer&&!String(cert.issuer).toLowerCase().includes(provider.label.toLowerCase())?` <span class="flp-cert-via">via ${esc(provider.label)}</span>`:''}</span>${dates?`<span class="flp-cert-dates${expired?' expired':''}">${esc(dates)}</span>`:''}${owner&&status!=='verified'&&cert.reason?`<p class="flp-cert-reason">${esc(cert.reason)}</p>`:''}${link?`<a class="flp-cert-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Verify on ${esc(provider.label)}<span class="flp-sr"> (opens in a new tab)</span></a>`:''}</div>${actions}</li>`;
+}
+export function certificationList(certs,options={}){return `<ol class="flp-cert-list">${certs.map((cert,index)=>certificationCard(cert,{...options,index,total:certs.length})).join('')}</ol>`}
+
+// Inline "Edit" links on the overview open the editor at the matching step.
+const PROFILE_EDIT_TARGETS=Object.freeze({basics:1,expertise:2,skills:2,about:3,rate:3,languages:3,work:4,education:4,portfolio:4,certifications:4,links:4});
+let requestedEdit=null;
+function editTargetForSuggestion(text){const value=String(text||'').toLowerCase();if(/photo|name|country|city|timezone/.test(value))return 'basics';if(/title|category|specialt|skill/.test(value))return 'skills';if(/language/.test(value))return 'languages';if(/bio|rate|hours|available/.test(value))return 'about';if(/education|training/.test(value))return 'education';if(/portfolio/.test(value))return 'portfolio';if(/linkedin|github|behance|website/.test(value))return 'links';return 'work'}
+
+function freelancerTrustChips(state){
   const active=state.accountStatus==='active';
   const emailVerified=Boolean(state.emailVerifiedAt);
-  const profileVisibility=state.shared?.profileVisibility||'private';
-  const marketplaceVisible=Boolean(state.complete&&active&&emailVerified&&state.reviewStatus==='approved'&&['marketplace','public'].includes(profileVisibility));
-  const verificationStatus=state.freelancer?.verificationStatus||'unverified';
-  const verificationLabel=verificationStatus==='verified'?'Identity verified':verificationStatus==='pending'?'Identity verification pending':verificationStatus==='rejected'?'Identity verification needs attention':'Identity not verified';
+  const visibility=state.shared?.profileVisibility||'private';
+  const marketplaceVisible=Boolean(state.complete&&active&&emailVerified&&state.reviewStatus==='approved'&&['marketplace','public'].includes(visibility));
+  const identity=state.freelancer?.verificationStatus||'unverified';
   const review=profileReviewState({role:'freelancer',profile_review_status:state.reviewStatus});
+  const verifiedCerts=(state.certifications||[]).filter(cert=>cert.verification_status==='verified').length;
   return [
-    {label:review.badge||'Profile approved',state:review.locked?'pending':'ready'},
-    {label:state.complete?'Profile submitted':'Profile setup in progress',state:state.complete?'ready':'attention'},
-    {label:emailVerified?'Email verified':'Email not verified',state:emailVerified?'ready':'attention'},
-    {label:active?'Account active':`Account ${String(state.accountStatus||'pending').replaceAll('_',' ')}`,state:active?'ready':'attention'},
-    {label:marketplaceVisible?'Visible in marketplace':'Not visible in marketplace',state:marketplaceVisible?'ready':'attention'},
-    {label:verificationLabel,state:verificationStatus==='verified'?'verified':verificationStatus==='pending'?'pending':'neutral'},
-  ];
+    {label:review.badge||'Profile approved',tone:review.locked?'pending':'ready'},
+    active?null:{label:`Account ${profileValueLabel('account',state.accountStatus||'pending').toLowerCase()}`,tone:'attention'},
+    {label:emailVerified?'Email verified':'Email not verified',tone:emailVerified?'ready':'attention'},
+    {label:marketplaceVisible?(visibility==='public'?'Public profile':'Visible to marketplace members'):'Not visible in marketplace',tone:marketplaceVisible?'ready':'attention'},
+    {label:identity==='verified'?'Identity verified':identity==='pending'?'Identity check in review':identity==='rejected'?'Identity check needs attention':'Identity not verified',tone:identity==='verified'?'ready':identity==='rejected'?'attention':'neutral'},
+    verifiedCerts?{label:`${verifiedCerts} verified ${verifiedCerts===1?'certification':'certifications'}`,tone:'ready'}:null,
+  ].filter(Boolean);
 }
+
+function localTimeLabel(timezone){try{return timezone?new Date().toLocaleTimeString('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit'}):''}catch{return ''}}
+const countryName=code=>(countries.find(([value])=>value===code)||[code,code||''])[1];
+const languageLevel=value=>(LANGUAGE_LEVELS.find(([key])=>key===value)||[value,profileValueLabel('proficiency',value,'')])[1];
+const editLink=(target,label)=>`<button type="button" class="flp-edit-link" data-edit-section="${esc(target)}" aria-label="${esc(label)}">Edit</button>`;
+const overviewSection=(id,title,target,body)=>`<section class="flp-section" id="flp-${id}" aria-labelledby="flp-${id}-title"><header class="flp-section-head"><h2 id="flp-${id}-title">${esc(title)}</h2>${editLink(target,`Edit ${title.toLowerCase()}`)}</header>${body}</section>`;
+const emptyNote=(text,target,action)=>`<div class="flp-empty"><p>${esc(text)}</p><button type="button" class="flp-text-button" data-edit-section="${esc(target)}">${esc(action)}</button></div>`;
+
 function freelancerProfileOverview(state,handlers){
-  const signals=freelancerProfileSignals(state);
-  const strength=freelancerProfileStrength(state);
-  const completed=signals.filter(([,done])=>done).length;
-  const missing=signals.filter(([,done])=>!done).map(([label])=>label);
-  const badges=freelancerStatusBadges(state);
-  const selectedSkills=(state.skills||[]).filter(skill=>(state.freelancer.skillIds||[]).includes(skill.id));
-  const workCount=(state.workHistory||[]).filter(hasWorkValue).length;
-  const educationCount=(state.educationHistory||[]).filter(hasEducationValue).length;
-  const languageCount=(state.languages||[]).filter(hasLanguageValue).length;
-  const verificationStatus=state.freelancer.verificationStatus||'unverified';
-  const displayTitle=safePublicProfessionalTitle(state.freelancer.professionalTitle,'Professional profile');
-  const detailTitle=safePublicProfessionalTitle(state.freelancer.professionalTitle,'Not added');
-  const visibility=state.shared.profileVisibility||'private';
-  const accountStatus=state.accountStatus||'pending';
-  showRoot(`${header(state)}<main class="pe-profile-overview">
-    <header class="pe-profile-overview-heading"><div><span class="pe-kicker">Freelancer account</span><h1>Your profile</h1><p>Review your profile strength, account status, and the details clients can use to find you.</p></div><div class="pe-profile-overview-actions"><button class="pe-button dark" id="pe-edit" type="button">Edit profile</button><a class="pe-button" href="/app/freelancer" data-route="/app/freelancer">Back to dashboard</a></div></header>
-    <div class="pe-profile-overview-grid"><div class="pe-profile-overview-main">
-      <section class="pe-profile-panel pe-profile-strength"><div class="pe-profile-panel-heading"><div><span class="pe-kicker">Profile strength</span><h2>${strength}% complete</h2><p>${completed} of ${signals.length} profile signals are complete.</p></div><strong class="pe-profile-strength-score">${strength}%</strong></div><div class="pe-profile-strength-meter" role="progressbar" aria-label="Freelancer profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${strength}"><i style="width:${strength}%"></i></div>${missing.length?`<div class="pe-profile-next-steps"><h3>Recommended next steps</h3><ul>${missing.slice(0,5).map(item=>`<li>${esc(item)}</li>`).join('')}</ul><button class="pe-button dark" id="pe-edit-details" type="button">Complete your profile</button></div>`:'<p class="pe-profile-all-set">Your profile includes all recommended details.</p>'}</section>
-      <section class="pe-profile-panel"><div class="pe-profile-panel-heading"><div><span class="pe-kicker">Trust and account</span><h2>Status &amp; badges</h2><p>These badges reflect the current account and verification records.</p></div></div><div class="pe-profile-badges">${badges.map(badge=>`<span class="pe-profile-badge ${esc(badge.state)}">${esc(badge.label)}</span>`).join('')}</div><dl class="pe-profile-status-list"><div><dt>Account status</dt><dd>${esc(profileValueLabel('account',accountStatus))}</dd></div><div><dt>Email status</dt><dd>${state.emailVerifiedAt?'Verified':'Needs verification'}</dd></div><div><dt>Marketplace visibility</dt><dd>${esc(profileValueLabel('visibility',visibility))}</dd></div><div><dt>Identity verification</dt><dd>${esc(profileValueLabel('verification',verificationStatus))}</dd></div></dl></section>
-      <section class="pe-profile-panel"><div class="pe-profile-panel-heading"><div><span class="pe-kicker">Professional details</span><h2>What clients see</h2></div></div><div class="pe-profile-detail-grid"><article><span>Professional title</span><strong>${esc(detailTitle)}</strong></article><article><span>Primary category</span><strong>${esc(state.freelancer.primaryCategory||'Not selected')}</strong></article><article><span>Experience</span><strong>${state.freelancer.yearsExperience===''?'Not added':`${esc(state.freelancer.yearsExperience)} years`}</strong></article><article><span>Availability</span><strong>${esc(profileValueLabel('availability',state.freelancer.availabilityStatus))}</strong></article><article><span>Weekly capacity</span><strong>${state.freelancer.weeklyCapacity?`${esc(state.freelancer.weeklyCapacity)} hrs/week`:'Not set'}</strong></article><article><span>Hourly rate</span><strong>${state.freelancer.hourlyRate?`${esc(state.freelancer.currency)} ${esc(state.freelancer.hourlyRate)}/hr`:'Not set'}</strong></article></div><div class="pe-profile-summary"><h3>Professional summary</h3><p>${esc(state.freelancer.bio||'Add a professional summary to help clients understand your experience.')}</p></div><h3 class="pe-profile-subheading">Skills</h3><div class="pe-tags">${selectedSkills.length?selectedSkills.map(skill=>`<span>${esc(skill.name)}</span>`).join(''):'<span>No skills added yet</span>'}</div></section>
-      <section class="pe-profile-panel"><div class="pe-profile-panel-heading"><div><span class="pe-kicker">Profile sections</span><h2>Experience and credentials</h2></div></div><div class="pe-profile-section-status"><article><span>Work history</span><strong>${workCount} ${workCount===1?'entry':'entries'}</strong></article><article><span>Education</span><strong>${educationCount} ${educationCount===1?'entry':'entries'}</strong></article><article><span>Languages</span><strong>${languageCount} ${languageCount===1?'language':'languages'}</strong></article><article><span>Published portfolio</span><strong>${Number(state.portfolioCount||0)} ${Number(state.portfolioCount||0)===1?'item':'items'}</strong></article></div></section>
-    </div><aside class="pe-profile-overview-rail"><section class="pe-profile-panel pe-profile-identity"><div class="pe-profile-identity-avatar">${state.avatarPreview?`<img src="${esc(state.avatarPreview)}" alt="${esc(publicNameOf(state.shared)||'Freelancer')} profile photo">`:esc((publicNameOf(state.shared)||'F').trim().slice(0,1).toUpperCase())}</div><h2>${esc(publicNameOf(state.shared)||'Your freelancer profile')}</h2><p>${esc(displayTitle)}</p><a class="pe-button" href="/find-talent/${esc(state.freelancer.profileSlug)}" data-route="/find-talent/${esc(state.freelancer.profileSlug)}">Preview public profile</a></section><section class="pe-profile-panel"><span class="pe-kicker">Keep it current</span><h2>Improve your profile</h2><p class="pe-profile-rail-copy">Add missing details to help clients understand your skills and availability.</p><button class="pe-button dark" id="pe-edit-rail" type="button">Update details</button></section></aside></div></main>`);
+  const f=state.freelancer,shared=state.shared;
+  const name=publicNameOf(shared)||'Your freelancer profile';
+  const displayTitle=safePublicProfessionalTitle(f.professionalTitle,'Add a professional title');
+  const {percent,next}=profileStrength('freelancer',strengthValues(state));
+  const chips=freelancerTrustChips(state);
+  const selectedSkills=(state.skills||[]).filter(skill=>(f.skillIds||[]).includes(skill.id));
+  const specialties=normalizeSpecialties(f.specialties);
+  const work=(state.workHistory||[]).filter(hasWorkValue);
+  const education=(state.educationHistory||[]).filter(hasEducationValue);
+  const languages=(state.languages||[]).filter(hasLanguageValue);
+  const portfolio=state.portfolioItems||[];
+  const certs=state.certifications||[];
+  const place=[shared.city,countryName(shared.countryCode)].filter(Boolean).join(', ');
+  const localTime=localTimeLabel(shared.timezone);
+  const slug=f.profileSlug;
+  const links=[['LinkedIn',state.links.linkedin],['Website',state.links.website],['GitHub',state.links.github],['Behance',state.links.behance]].filter(([,url])=>/^https:\/\//i.test(String(url||'').trim()));
+  const meta=[
+    place?`<li><span class="flp-meta-label">Based in</span>${esc(place)}</li>`:'',
+    localTime?`<li title="${esc(shared.timezone)}"><span class="flp-meta-label">Local time</span>${esc(localTime)}</li>`:'',
+    `<li><span class="flp-meta-label">Rate</span>${f.hourlyRate?`${esc(f.currency)} ${esc(f.hourlyRate)}/hr`:'Not set'}</li>`,
+    `<li class="flp-availability flp-availability--${esc(f.availabilityStatus||'unset')}"><span class="flp-meta-label">Availability</span>${esc(profileValueLabel('availability',f.availabilityStatus))}${f.weeklyCapacity?` · ${esc(f.weeklyCapacity)} hrs/week`:''}</li>`,
+  ].join('');
+  const about=f.bio?`<p class="flp-bio">${esc(f.bio)}</p>`:emptyNote('Write a short summary of the results you deliver.','about','Add a summary');
+  const details=`<dl class="flp-facts">${f.primaryCategory?`<div><dt>Category</dt><dd>${esc(f.primaryCategory)}</dd></div>`:''}${f.yearsExperience!==''&&f.yearsExperience!=null?`<div><dt>Experience</dt><dd>${esc(f.yearsExperience)} years · ${esc(profileValueLabel('experience',f.experienceLevel,''))}</dd></div>`:''}${f.minimumProject?`<div><dt>Smallest project</dt><dd>${esc(f.currency)} ${esc(f.minimumProject)}</dd></div>`:''}</dl>`;
+  const skillsBody=`${specialties.length?`<p class="flp-subhead">Specialties</p><div class="pe-tags flp-tags">${specialties.map(item=>`<span>${esc(item)}</span>`).join('')}</div>`:''}${selectedSkills.length?`${specialties.length?'<p class="flp-subhead">Skills</p>':''}<div class="pe-tags flp-tags">${selectedSkills.map(skill=>`<span>${esc(skill.name)}</span>`).join('')}</div>`:emptyNote('Choose at least three skills clients search for.','skills','Add skills')}`;
+  const workBody=work.length?`<ol class="flp-timeline">${work.map(item=>`<li><div class="flp-timeline-head"><strong>${esc(item.jobTitle)}</strong><span>${esc(item.companyName)}</span></div><small>${esc(formatDateRange(item.startDate,item.endDate,{current:item.currentlyWorking})||'Dates not added')}</small>${item.description?`<p>${esc(item.description)}</p>`:''}</li>`).join('')}</ol>`:emptyNote('Add a recent role so clients can see where you’ve worked.','work','Add work history');
+  const portfolioBody=portfolio.length?`<div class="flp-portfolio">${portfolio.map(item=>`<article class="flp-portfolio-item"><div class="flp-portfolio-media">${item.imageUrl?`<img src="${esc(item.imageUrl)}" alt="${esc(item.title)} project image" loading="lazy">`:`<span aria-hidden="true">${esc(String(item.title||'P').trim().slice(0,1).toUpperCase())}</span>`}</div><div class="flp-portfolio-copy"><strong>${esc(item.title)}</strong>${item.isPublished?'':'<span class="flp-tag-muted">Hidden from your public profile</span>'}${item.description?`<p>${esc(item.description)}</p>`:''}${/^https:\/\//i.test(item.projectUrl||'')?`<a href="${esc(item.projectUrl)}" target="_blank" rel="noopener noreferrer">View project<span class="flp-sr"> (opens in a new tab)</span></a>`:''}</div></article>`).join('')}</div>`:emptyNote('Show a project with an image — profiles with proof of work are easier to trust.','portfolio','Add a project');
+  const certBody=`${certs.length?certificationList(certs,{owner:true}):emptyNote('Link a certification from Credly (including AWS and Google Cloud), Microsoft Learn, Coursera or Accredible. We check it with the issuer.','certifications','Add a certification')}${String(f.certifications||'').trim()?`<div class="flp-unverified-note"><p class="flp-subhead">Other qualifications <span class="flp-tag-muted">Not verified · not shown to clients</span></p><p>${esc(f.certifications)}</p></div>`:''}`;
+  const educationBody=education.length?`<ol class="flp-timeline">${education.map(item=>`<li><div class="flp-timeline-head"><strong>${esc(item.qualification)}</strong><span>${esc(item.institution)}</span></div><small>${esc([item.fieldOfStudy,item.startYear&&item.endYear?`${item.startYear}–${item.endYear}`:item.endYear||item.startYear].filter(Boolean).join(' · '))}</small></li>`).join('')}</ol>`:emptyNote('Add a degree, course or training that supports your work.','education','Add education');
+  const languageBody=languages.length?`<ul class="flp-languages">${languages.map(item=>`<li><strong>${esc(languageName(item.code))}</strong><span>${esc(languageLevel(item.proficiency))}</span></li>`).join('')}</ul>`:emptyNote('Add the languages you work in.','languages','Add a language');
+  showRoot(`${header(state)}<main class="pe-profile-overview flp" aria-labelledby="flp-name">
+    <section class="flp-hero" aria-label="Profile summary">
+      <div class="flp-hero-avatar">${state.avatarPreview?`<img src="${esc(state.avatarPreview)}" alt="${esc(name)} profile photo">`:`<span aria-hidden="true">${esc(profileInitials(name))}</span>`}</div>
+      <div class="flp-hero-main"><span class="pe-kicker">Your freelancer profile</span><h1 id="flp-name">${esc(name)}</h1><p class="flp-hero-title">${esc(displayTitle)}</p><ul class="flp-hero-meta">${meta}</ul><ul class="flp-trust" aria-label="Verification and visibility">${chips.map(chip=>`<li class="flp-chip flp-chip--${esc(chip.tone)}">${esc(chip.label)}</li>`).join('')}</ul></div>
+      <div class="flp-hero-actions"><button class="pe-button gold" id="pe-edit" type="button">Edit profile</button>${slug?`<a class="pe-button dark" href="/find-talent/${esc(state.freelancer.profileSlug)}" data-route="/find-talent/${esc(state.freelancer.profileSlug)}">Preview public profile</a>`:''}<a class="flp-quiet-link" href="/app/freelancer" data-route="/app/freelancer">Back to dashboard</a></div>
+    </section>
+    ${reviewNotice(state)}
+    <section class="flp-strength" aria-label="Profile strength"><div class="flp-strength-row"><strong>Profile strength <span>${percent}%</span></strong><div class="flp-strength-meter" role="progressbar" aria-label="Freelancer profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div></div>${next?`<p>Next best improvement: ${esc(next)}</p><button class="flp-text-button" id="pe-edit-details" type="button" data-edit-section="${esc(editTargetForSuggestion(next))}">Improve it</button>`:'<p>Your profile covers everything clients look for.</p>'}</section>
+    <div class="flp-grid"><div class="flp-main">
+      ${overviewSection('about','About','about',`${about}${details.includes('<div>')?details:''}`)}
+      ${overviewSection('skills','Skills','skills',skillsBody)}
+      ${overviewSection('work','Work history','work',workBody)}
+      ${overviewSection('portfolio','Portfolio','portfolio',portfolioBody)}
+      ${overviewSection('certifications','Certifications','certifications',certBody)}
+      ${overviewSection('education','Education','education',educationBody)}
+    </div><aside class="flp-side">
+      ${overviewSection('languages','Languages','languages',languageBody)}
+      ${overviewSection('links','Elsewhere online','links',links.length?`<ul class="flp-links">${links.map(([label,url])=>`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}<span class="flp-sr"> (opens in a new tab)</span></a></li>`).join('')}</ul>`:emptyNote('Link to LinkedIn, GitHub, Behance or your website.','links','Add links'))}
+      ${slug?`<section class="flp-section flp-share"><header class="flp-section-head"><h2>Public link</h2></header><p class="flp-share-url">${esc(`${location.origin}/find-talent/${slug}`)}</p><p class="flp-muted">Clients open this link once your profile is approved and visible.</p></section>`:''}
+    </aside></div></main>`);
   bindCommon(handlers);
-  document.querySelector('#pe-edit').onclick=()=>handlers.edit();
-  document.querySelector('#pe-edit-details')?.addEventListener('click',()=>handlers.edit());
-  document.querySelector('#pe-edit-rail').onclick=()=>handlers.edit();
+  document.querySelector('#pe-edit').onclick=()=>handlers.edit('basics');
+  document.querySelectorAll('.workora-profile-root [data-edit-section]').forEach(button=>{button.onclick=()=>handlers.edit(button.dataset.editSection)});
 }
 
 // Initials for profiles without a photo, e.g. "Leilani Kahale" -> "LK".
@@ -160,15 +221,54 @@ export function validateLanguageEntry(entry){
   return null;
 }
 
-function showRoot(html){
-  if(!root){root=document.createElement('div');root.className='workora-profile-root';document.body.insertBefore(root,document.querySelector('#global-footer'))}
-  root.innerHTML=html;
-  // Exactly one main landmark: views without their own <main> make the root the main region.
-  if(root.querySelector('main'))root.removeAttribute('role');else root.setAttribute('role','main');
-  root.scrollTop=0;
+// Which control a step's validation message is about, so the editor can mark
+// that field and move focus to it. Unknown messages stay in the summary only.
+const PROFILE_ERROR_FIELDS=[
+  [/first name/i,'shared.firstName'],[/last name/i,'shared.lastName'],[/billing country/i,'client.billingCountry'],[/billing currency/i,'client.preferredCurrency'],
+  [/your country/i,'shared.countryCode'],[/your city/i,'shared.city'],[/timezone/i,'shared.timezone'],[/profile photo/i,'avatar'],[/phone number/i,'shared.phone'],
+  [/main category/i,'freelancer.primaryCategory'],[/specialt/i,'freelancer.specialties'],[/professional title/i,'freelancer.professionalTitle'],[/experience level/i,'freelancer.experienceLevel'],
+  [/years of experience/i,'freelancer.yearsExperience'],[/skills/i,'skills'],[/bio of at least/i,'freelancer.bio'],[/hourly rate/i,'freelancer.hourlyRate'],[/your currency/i,'freelancer.currency'],
+  [/hours you.re available/i,'freelancer.weeklyCapacity'],[/language you work in/i,'languages'],[/LinkedIn address/i,'links.linkedin'],[/GitHub address/i,'links.github'],[/Behance address/i,'links.behance'],
+  [/individual or a company/i,'hiringAs'],[/company name/i,'client.companyName'],[/company size/i,'client.companySize'],[/industry/i,'client.industry'],[/category you hire for/i,'hiringCategories'],
+  [/project size/i,'client.typicalProjectSize'],[/prefer to work/i,'client.preferredEngagementType'],[/how soon/i,'client.hiringUrgency'],[/Terms and Privacy/i,'shared.acceptedTerms'],
+];
+export function profileErrorField(message,{role='freelancer',step=1}={}){
+  const text=String(message||'');if(!text)return '';
+  if(text===CONTACT_DETAILS_MESSAGE)return step===2?'freelancer.professionalTitle':'freelancer.bio';
+  if(/website address/i.test(text))return role==='client'?'client.companyWebsite':'links.website';
+  return (PROFILE_ERROR_FIELDS.find(([pattern])=>pattern.test(text))||[])[1]||'';
+}
+function profileErrorControl(field){
+  if(field==='avatar')return document.querySelector('#pe-avatar-file');
+  if(field==='skills')return document.querySelector('#pe-form [data-array="skillIds"]:not(:disabled)');
+  if(field==='hiringCategories')return document.querySelector('#pe-form [data-array="hiringCategories"]');
+  if(field==='hiringAs')return document.querySelector('#pe-form [data-hiring-as]');
+  if(field==='languages')return document.querySelector('#pe-form [data-collection="languages"][data-key="code"]');
+  return field?document.querySelector(`#pe-form [data-field="${CSS.escape(field)}"]`):null;
+}
+// Marks the field a validation message is about and moves focus to it; returns false when there is no such field on screen.
+function showFieldError(state){
+  const control=profileErrorControl(state.errorField);if(!control)return false;
+  const holder=control.closest('.pe-field,.pe-fieldset,.pe-avatar,.pe-agreements,.pe-choice-row')||control.parentElement;
+  const note=document.createElement('small');note.className='pe-field-error';note.id='pe-field-error';note.textContent=state.error;holder.append(note);
+  control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',[control.getAttribute('aria-describedby'),'pe-field-error'].filter(Boolean).join(' '));
+  holder.classList.add('pe-has-error');holder.scrollIntoView?.({block:'center',behavior:'smooth'});control.focus({preventScroll:true});
+  return true;
+}
+function clearFieldError(){
+  document.querySelector('#pe-field-error')?.remove();
+  document.querySelectorAll('#pe-form [aria-invalid="true"]').forEach(node=>{node.removeAttribute('aria-invalid');const rest=String(node.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&id!=='pe-field-error').join(' ');if(rest)node.setAttribute('aria-describedby',rest);else node.removeAttribute('aria-describedby')});
+  document.querySelectorAll('#pe-form .pe-has-error').forEach(node=>node.classList.remove('pe-has-error'));
 }
 
-export function unmountProfileExperience(){root?.remove();root=null;restorePageMeta()}
+function showRoot(html){
+  if(!root){root=document.createElement('div');root.className='workora-profile-root';document.body.insertBefore(root,document.querySelector('#global-footer'))}
+  swapView(root,html);
+  // Exactly one main landmark: views without their own <main> make the root the main region.
+  if(root.querySelector('main'))root.removeAttribute('role');else root.setAttribute('role','main');
+}
+
+export function unmountProfileExperience(){profileGuard?.dispose();profileGuard=null;root?.remove();root=null;restorePageMeta()}
 
 // Per-profile page title and share metadata; the defaults come back when the profile closes.
 const META_SELECTORS=['meta[name="description"]','meta[property="og:title"]','meta[property="og:description"]','meta[property="og:url"]','meta[name="twitter:title"]','meta[name="twitter:description"]'];
@@ -211,7 +311,7 @@ function profileNavigation(state){
       : [['Find work','/find-work'],['How freelancing works','/how-it-works?for=freelancers'],['Help','/help/freelancer-getting-started']];
   }
   return state.role==='client'
-    ? [['Dashboard','/app/client'],['Find talent','/find-talent'],['My jobs','/app/jobs'],['Contracts','/app/contracts'],['Messages','/app/messages'],['Settings','/app/settings']]
+    ? [['Dashboard','/app/client'],['Find talent','/find-talent'],['My tasks','/app/jobs'],['Contracts','/app/contracts'],['Messages','/app/messages'],['Settings','/app/settings']]
     : [['Dashboard','/app/freelancer'],['Profile','/app/profile'],['Find work','/find-work'],['Proposals','/app/proposals'],['Contracts','/app/contracts'],['Messages','/app/messages'],['Settings','/app/settings']];
 }
 function header(state){const menu=profileNavigation(state).map(([label,path])=>`<a href="${path}" data-route="${path}">${esc(label)}</a>`).join('');return `<header class="pe-header">${featureBrandButton('pe-home')}<nav aria-label="${state.complete?'Account':'Onboarding'} navigation">${menu}</nav><div><span class="pe-role">${esc(state.role)}</span><strong>${esc(publicNameOf(state.shared)||'Your account')}</strong><button id="pe-signout">Sign out</button></div></header>`}
@@ -247,11 +347,11 @@ function clientStep(state){const {step,client,shared}=state;
   if(step===1)return `<p class="pe-intro">Tell freelancers who they’ll be working with. Your phone number is never shown publicly.</p>${photoBlock(state,{required:false})}<div class="pe-grid">${fieldWithHint('First name','shared.firstName',shared.firstName,'text','required maxlength="80" autocomplete="given-name"','')}${fieldWithHint('Last name','shared.lastName',shared.lastName,'text','required maxlength="80" autocomplete="family-name"','')}${locationFields(state,{city:false})}${fieldWithHint('Job title (optional)','client.jobTitle',client.jobTitle,'text','maxlength="120" placeholder="e.g. Head of marketing"','')}${fieldWithHint('Phone (optional)','shared.phone',shared.phone,'tel','maxlength="24" autocomplete="tel" placeholder="+64 21 555 0123"','Private. Only used if our team needs to reach you.')}</div>`;
   if(step===2&&client.joinedCompany)return `<p class="pe-intro">You’re hiring as part of a company.</p><div class="pe-collection pe-joined-company"><h3>${esc(client.joinedCompany.name)}</h3><p>You joined by invitation as ${esc(COMPANY_ROLE_NAMES[client.joinedCompany.role]||'a member')}. The company’s owner and administrators look after its name, logo and description, so there’s nothing to fill in here.</p></div>`;
   if(step===2)return `${state.companyInvites.length?`<div class="pe-invite-notice" role="note">${state.companyInvites.map(invite=>`<div><p><strong>You’ve been invited to join ${esc(invite.company_name)} as ${esc(COMPANY_ROLE_NAMES[invite.role]||'a member')}.</strong> Join it instead of adding a company of your own.</p><div class="pe-actions"><button class="pe-button dark" type="button" data-onboarding-invite-join="${esc(invite.id)}">Join ${esc(invite.company_name)}</button><button class="pe-button" type="button" data-onboarding-invite-decline="${esc(invite.id)}">Decline</button></div></div>`).join('')}</div>`:''}<p class="pe-intro">Are you hiring for yourself or for a business?</p><div class="pe-choice-row" role="radiogroup" aria-label="Hiring as"><label class="pe-option ${client.independentClient===true?'selected':''}"><input type="radio" name="pe-hiring-as" data-hiring-as="individual" ${client.independentClient===true?'checked':''}><strong>An individual</strong><small>For a personal or side project</small></label><label class="pe-option ${client.independentClient===false?'selected':''}"><input type="radio" name="pe-hiring-as" data-hiring-as="company" ${client.independentClient===false?'checked':''}><strong>A company</strong><small>For a business or organisation</small></label></div>${client.independentClient===false?`<div class="pe-grid">${fieldWithHint('Company name','client.companyName',client.companyName,'text','required maxlength="160"','')}${select('Company size','client.companySize',client.companySize,companySizes.map(size=>[size,size==='solo'?'Just me':`${size} people`]),'Choose a size')}${fieldWithHint('Industry','client.industry',client.industry,'text','required maxlength="120" placeholder="e.g. Health technology"','')}${fieldWithHint('Website (optional)','client.companyWebsite',client.companyWebsite,'url','placeholder="https://example.com"','')}</div><div class="pe-avatar"><div class="pe-avatar-preview">${client.companyLogoPreview?`<img src="${esc(client.companyLogoPreview)}" alt="Company logo preview">`:'Logo'}</div><div><strong>Company logo (optional)</strong><p class="pe-intro">JPG, PNG or WebP, up to 5 MB.</p><label class="pe-file"><input id="pe-company-logo-file" type="file" accept="image/jpeg,image/png,image/webp">${client.companyLogoPath?'Replace logo':'Choose logo'}</label></div></div>${textarea('Company description (optional)','client.companyDescription',client.companyDescription,4)}`:''}`;
-  if(step===3)return `<p class="pe-intro">This helps us show your jobs to the right freelancers.</p><fieldset class="pe-fieldset"><legend>Categories you hire for</legend><div class="pe-options">${HIRING_CATEGORIES.map(category=>`<label class="pe-option ${client.hiringCategories.includes(category)?'selected':''}"><input data-array="hiringCategories" value="${esc(category)}" type="checkbox" ${client.hiringCategories.includes(category)?'checked':''}>${esc(category)}</label>`).join('')}</div></fieldset><div class="pe-grid">${select('Typical project size','client.typicalProjectSize',client.typicalProjectSize,projectSizes,'Choose a project size')}${select('How you like to work','client.preferredEngagementType',client.preferredEngagementType,engagementTypes,'Choose one')}${select('How soon do you need to hire?','client.hiringUrgency',client.hiringUrgency,hiringUrgencies,'Choose one')}</div>`;
-  return `<p class="pe-intro">Set where you’re billed and the currency you pay in. You won’t be charged until you fund a contract.</p><div class="pe-grid">${select('Billing country','client.billingCountry',client.billingCountry,countries,'Choose a country')}${select('Billing currency','client.preferredCurrency',client.preferredCurrency,currencies,'')}</div><div class="pe-collection"><h3>${esc(fullNameOf(shared)||'Your name')}</h3><p>${esc(client.independentClient?'Hiring as an individual':client.companyName||'Company')} · ${esc(client.hiringCategories.join(', ')||'No categories yet')}</p></div>${agreements(state)}<p class="pe-intro">After you submit, our team reviews your profile — usually within 2 working days. You can browse freelancers and write draft jobs while you wait.</p>`;
+  if(step===3)return `<p class="pe-intro">This helps us show your tasks to the right freelancers.</p><fieldset class="pe-fieldset"><legend>Categories you hire for</legend><div class="pe-options">${HIRING_CATEGORIES.map(category=>`<label class="pe-option ${client.hiringCategories.includes(category)?'selected':''}"><input data-array="hiringCategories" value="${esc(category)}" type="checkbox" ${client.hiringCategories.includes(category)?'checked':''}>${esc(category)}</label>`).join('')}</div></fieldset><div class="pe-grid">${select('Typical project size','client.typicalProjectSize',client.typicalProjectSize,projectSizes,'Choose a project size')}${select('How you like to work','client.preferredEngagementType',client.preferredEngagementType,engagementTypes,'Choose one')}${select('How soon do you need to hire?','client.hiringUrgency',client.hiringUrgency,hiringUrgencies,'Choose one')}</div>`;
+  return `<p class="pe-intro">Set where you’re billed and the currency you pay in. You won’t be charged until you fund a contract.</p><div class="pe-grid">${select('Billing country','client.billingCountry',client.billingCountry,countries,'Choose a country')}${select('Billing currency','client.preferredCurrency',client.preferredCurrency,currencies,'')}</div><div class="pe-collection"><h3>${esc(fullNameOf(shared)||'Your name')}</h3><p>${esc(client.independentClient?'Hiring as an individual':client.companyName||'Company')} · ${esc(client.hiringCategories.join(', ')||'No categories yet')}</p></div>${agreements(state)}<p class="pe-intro">After you submit, our team reviews your profile — usually within 2 working days. You can browse freelancers and write draft tasks while you wait.</p>`;
 }
 
-function preview(state){const selected=state.skills.filter(skill=>state.freelancer.skillIds.includes(skill.id));const specialties=normalizeSpecialties(state.freelancer.specialties);return `<article class="pe-public-card pe-public-card--preview"><div class="pe-public-hero"><div class="pe-public-avatar">${state.avatarPreview?`<img src="${esc(state.avatarPreview)}" alt="Profile preview">`:esc(profileInitials(publicNameOf(state.shared)))}</div><div><h1>${esc(publicNameOf(state.shared)||'Your name')}</h1><p>${esc(state.freelancer.professionalTitle||'Your professional title')}</p><div class="pe-public-meta"><span>${esc(state.freelancer.primaryCategory||'Main category')}</span><span>${esc(state.freelancer.yearsExperience||'0')} years experience</span><span>${esc([state.shared.city,state.shared.countryCode].filter(Boolean).join(', '))}</span><span>${esc(timezoneOverlapSummary(state.shared.timezone))}</span></div></div><strong class="pe-rate">${esc(state.freelancer.currency)} ${esc(state.freelancer.hourlyRate||'—')}/hr</strong></div><div class="pe-public-body"><section><h2>About</h2><p>${esc(state.freelancer.bio||'Your bio')}</p></section>${specialties.length?`<section><h2>Specialties</h2><div class="pe-tags">${specialties.map(item=>`<span>${esc(item)}</span>`).join('')}</div></section>`:''}<section><h2>Skills</h2><div class="pe-tags">${selected.map(skill=>`<span>${esc(skill.name)}</span>`).join('')}</div></section>${state.languages.some(entry=>entry.code)?`<section><h2>Languages</h2><div class="pe-tags">${state.languages.filter(entry=>entry.code).map(entry=>`<span>${esc(languageName(entry.code))} · ${esc(entry.proficiency)}</span>`).join('')}</div></section>`:''}</div></article>`}
+function preview(state){const selected=state.skills.filter(skill=>state.freelancer.skillIds.includes(skill.id));const specialties=normalizeSpecialties(state.freelancer.specialties);return `<article class="pe-public-card pe-public-card--preview"><div class="pe-public-hero"><div class="pe-public-avatar">${state.avatarPreview?`<img src="${esc(state.avatarPreview)}" alt="Profile preview">`:esc(profileInitials(publicNameOf(state.shared)))}</div><div><h1>${esc(publicNameOf(state.shared)||'Your name')}</h1><p>${esc(state.freelancer.professionalTitle||'Your professional title')}</p><div class="pe-public-meta"><span>${esc(state.freelancer.primaryCategory||'Main category')}</span><span>${esc(state.freelancer.yearsExperience||'0')} years experience</span><span>${esc([state.shared.city,state.shared.countryCode].filter(Boolean).join(', '))}</span><span>${esc(timezoneOverlapSummary(state.shared.timezone))}</span></div></div><strong class="pe-rate">${esc(state.freelancer.currency)} ${esc(state.freelancer.hourlyRate||'—')}/hr</strong></div><div class="pe-public-body"><section><h2>About</h2><p>${esc(state.freelancer.bio||'Your bio')}</p></section>${specialties.length?`<section><h2>Specialties</h2><div class="pe-tags">${specialties.map(item=>`<span>${esc(item)}</span>`).join('')}</div></section>`:''}<section><h2>Skills</h2><div class="pe-tags">${selected.map(skill=>`<span>${esc(skill.name)}</span>`).join('')}</div></section>${(state.certifications||[]).some(cert=>cert.verification_status==='verified')?`<section><h2>Certifications</h2>${certificationList(state.certifications.filter(cert=>cert.verification_status==='verified'))}</section>`:''}${state.languages.some(entry=>entry.code)?`<section><h2>Languages</h2><div class="pe-tags">${state.languages.filter(entry=>entry.code).map(entry=>`<span>${esc(languageName(entry.code))} · ${esc(entry.proficiency)}</span>`).join('')}</div></section>`:''}</div></article>`}
 
 function skillPicker(state){
   const groups=state.skills.reduce((all,skill)=>{(all[skill.category]??=[]).push(skill);return all},{});
@@ -263,11 +363,11 @@ function skillPicker(state){
 }
 
 function languageRows(state){
-  return `<fieldset class="pe-fieldset"><legend>Languages you work in</legend>${state.languages.map((entry,index)=>`<div class="pe-language-row"><label class="pe-field">Language<select data-collection="languages" data-index="${index}" data-key="code">${options(LANGUAGES,entry.code,'Choose a language')}</select></label><label class="pe-field">Level<select data-collection="languages" data-index="${index}" data-key="proficiency">${options(LANGUAGE_LEVELS,entry.proficiency,'')}</select></label>${state.languages.length>1?`<button type="button" class="pe-collection-remove" data-remove-collection="languages" data-index="${index}" aria-label="Remove language ${index+1}">Remove</button>`:''}</div>`).join('')}<button class="pe-collection-add" type="button" data-add-collection="languages">+ Add another language</button></fieldset>`;
+  return `<fieldset class="pe-fieldset" id="pe-section-languages"><legend>Languages you work in</legend>${state.languages.map((entry,index)=>`<div class="pe-language-row"><label class="pe-field">Language<select data-collection="languages" data-index="${index}" data-key="code">${options(LANGUAGES,entry.code,'Choose a language')}</select></label><label class="pe-field">Level<select data-collection="languages" data-index="${index}" data-key="proficiency">${options(LANGUAGE_LEVELS,entry.proficiency,'')}</select></label>${state.languages.length>1?`<button type="button" class="pe-collection-remove" data-remove-collection="languages" data-index="${index}" aria-label="Remove language ${index+1}">Remove</button>`:''}</div>`).join('')}<button class="pe-collection-add" type="button" data-add-collection="languages">+ Add another language</button></fieldset>`;
 }
 
 function historySections(state){return `
-    <section class="pe-history-section" aria-labelledby="pe-work-history-heading">
+    <section class="pe-history-section" id="pe-section-work" aria-labelledby="pe-work-history-heading">
       <div class="pe-collection-heading"><div><span>Experience</span><h3 id="pe-work-history-heading">Work history</h3></div><button class="pe-collection-add" type="button" data-add-collection="workHistory">+ Add position</button></div>
       ${state.workHistory.length?state.workHistory.map((entry,index)=>`<article class="pe-history-card">
         <div class="pe-history-card-heading"><div><span>Position ${index+1}</span><strong>${esc(entry.jobTitle||entry.companyName||'New position')}</strong></div><button type="button" class="pe-collection-remove" data-remove-collection="workHistory" data-index="${index}" aria-label="Remove work history ${index+1}">Remove</button></div>
@@ -276,7 +376,7 @@ function historySections(state){return `
         ${collectionTextarea('What you did (optional)','workHistory',index,'description',entry.description,3)}
       </article>`).join(''):'<div class="pe-history-empty"><strong>No work history added</strong><p>A recent role helps clients understand your experience.</p></div>'}
     </section>
-    <section class="pe-history-section" aria-labelledby="pe-education-heading">
+    <section class="pe-history-section" id="pe-section-education" aria-labelledby="pe-education-heading">
       <div class="pe-collection-heading"><div><span>Qualifications</span><h3 id="pe-education-heading">Education</h3></div><button class="pe-collection-add" type="button" data-add-collection="educationHistory">+ Add education</button></div>
       ${state.educationHistory.length?state.educationHistory.map((entry,index)=>`<article class="pe-history-card">
         <div class="pe-history-card-heading"><div><span>Education ${index+1}</span><strong>${esc(entry.qualification||entry.institution||'New education entry')}</strong></div><button type="button" class="pe-collection-remove" data-remove-collection="educationHistory" data-index="${index}" aria-label="Remove education ${index+1}">Remove</button></div>
@@ -284,12 +384,24 @@ function historySections(state){return `
       </article>`).join(''):'<div class="pe-history-empty"><strong>No education added</strong><p>Add a qualification when it supports the work you offer.</p></div>'}
     </section>`}
 
+function certificationEditor(state){
+  const certs=state.certifications||[],cert=state.cert,busy=Boolean(cert.busy),full=certs.length>=MAX_CERTIFICATIONS;
+  const legacy=String(state.freelancer.certifications||'');
+  return `<section class="pe-history-section flp-cert-editor" id="pe-section-certifications" aria-labelledby="pe-certifications-heading"><div class="pe-collection-heading"><div><span>Credentials</span><h3 id="pe-certifications-heading">Certifications</h3></div><span class="pe-counter">${certs.length} of ${MAX_CERTIFICATIONS}</span></div>
+    <p class="pe-intro">Paste the link to a credential on Credly (AWS and Google Cloud badges are issued there), Microsoft Learn, Coursera or Accredible. We check it with the issuer and show it as <strong>Verified</strong> when it was issued to the name on your profile. Certifications save as soon as they’re checked.</p>
+    ${state.certificationsUnavailable?'<p class="pe-hint">Certifications can’t be loaded right now. Refresh the page to try again.</p>':`<div class="flp-cert-add"><label class="pe-field">Credential link<input id="pe-cert-url" data-guard-ignore type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://www.credly.com/badges/…" value="${esc(cert.draft)}" ${busy||full?'disabled':''}></label><button type="button" class="pe-button dark" id="pe-cert-add" ${busy||full?'disabled':''}>${busy&&cert.action==='add'?'Checking…':'Verify and add'}</button></div>
+    <p class="flp-cert-status ${esc(cert.tone||'')}" role="status" aria-live="polite">${esc(full&&!cert.message?'You’ve added the maximum of 25 certifications. Remove one to add another.':cert.message||'')}</p>
+    ${certs.length?certificationList(certs,{owner:true,editable:true,busy}):'<div class="pe-history-empty"><strong>No certifications linked yet</strong><p>Verified certifications appear on your public profile with a link to the issuer.</p></div>'}`}
+    <details class="flp-legacy" ${legacy.trim()?'open':''}><summary>Other qualifications (not verified)</summary>${textarea('Seen by you and GoWorkora reviewers only — not shown to clients','freelancer.certifications',legacy,3)}</details>
+  </section>`;
+}
+
 function freelancerStep(state){const {step,shared,freelancer}=state;
   if(step===1)return `<p class="pe-intro">Start with the basics. Your phone number is private and never shown on your profile.</p>${photoBlock(state,{required:true})}<div class="pe-grid">${fieldWithHint('First name','shared.firstName',shared.firstName,'text','required maxlength="80" autocomplete="given-name"','')}${fieldWithHint('Last name','shared.lastName',shared.lastName,'text','required maxlength="80" autocomplete="family-name"','')}${locationFields(state,{city:true})}${fieldWithHint('Display name (optional)','shared.displayName',shared.displayName,'text','maxlength="80" placeholder="Shown on your profile"','Leave blank to use your full name.')}${fieldWithHint('Phone (optional)','shared.phone',shared.phone,'tel','maxlength="24" autocomplete="tel" placeholder="+64 21 555 0123"','Private. Only used if our team needs to reach you.')}</div>`;
   if(step===2){const categories=[...new Set([...MARKETPLACE_CATEGORIES,...state.skills.map(skill=>skill.category)])];return `<p class="pe-intro">Tell clients what you do best. Specific titles and skills get found more often.</p><div class="pe-grid">${select('Main category','freelancer.primaryCategory',freelancer.primaryCategory,categories,'Choose a category')}${fieldWithHint('Specialties (up to 3)','freelancer.specialties',freelancer.specialties,'text','maxlength="190" placeholder="e.g. Brand identity, Packaging design"','Separate specialties with commas.')}</div>${fieldWithHint('Professional title','freelancer.professionalTitle',freelancer.professionalTitle,'text','maxlength="120" placeholder="e.g. Senior product designer for SaaS teams"','One line that says what you do and who you do it for.')}<div class="pe-grid">${select('Experience level','freelancer.experienceLevel',freelancer.experienceLevel,[['entry','Entry — building my portfolio'],['intermediate','Intermediate — several years of client work'],['expert','Expert — leading complex projects']],'')}${field('Years of experience','freelancer.yearsExperience',freelancer.yearsExperience,'number','min="0" max="80" step="0.5" inputmode="decimal"')}</div>${skillPicker(state)}`}
   if(step===3){const bio=String(freelancer.bio||''),contact=containsContactDetails(bio);return `<p class="pe-intro">Explain the results you deliver, then set your rate and availability.</p><label class="pe-field">Bio<textarea data-field="freelancer.bio" rows="7" maxlength="5000" placeholder="e.g. I help early-stage SaaS teams turn rough ideas into tested, accessible product designs. Recent work includes…">${esc(bio)}</textarea><small class="pe-hint ${contact?'pe-hint--error':''}" data-bio-hint aria-live="polite">${contact?esc(CONTACT_DETAILS_MESSAGE):`${bio.trim().length} / ${MIN_BIO_LENGTH} characters minimum. Don’t include email addresses, phone numbers or links.`}</small></label><div class="pe-grid">${field('Hourly rate','freelancer.hourlyRate',freelancer.hourlyRate,'number','min="1" step="0.01" inputmode="decimal" placeholder="e.g. 45"')}${select('Currency','freelancer.currency',freelancer.currency,currencies,'')}${field('Hours available per week','freelancer.weeklyCapacity',freelancer.weeklyCapacity,'number','min="1" max="168" inputmode="numeric" placeholder="e.g. 30"')}${select('Availability','freelancer.availabilityStatus',freelancer.availabilityStatus,[['available','Available now'],['limited','Limited availability'],['unavailable','Not taking work right now']],'')}${fieldWithHint('Minimum project (optional)','freelancer.minimumProject',freelancer.minimumProject,'number','min="0" step="0.01" inputmode="decimal"','The smallest fixed-price project you take on.')}</div>${languageRows(state)}`}
-  if(step===4)return `<p class="pe-intro">Everything on this step is optional, but profiles with proof of work are easier for clients to trust.</p>${historySections(state)}<section class="pe-history-section"><div class="pe-collection-heading"><div><span>Credentials</span><h3>Certifications</h3></div></div>${textarea('Certifications (optional)','freelancer.certifications',freelancer.certifications,3)}</section><section class="pe-history-section"><div class="pe-collection-heading"><div><span>Portfolio</span><h3>Featured project</h3></div></div><div class="pe-image">${state.portfolio.imagePreview?`<img src="${esc(state.portfolio.imagePreview)}" alt="Portfolio preview">`:'No image selected'}</div><label class="pe-file pe-file--spaced"><input id="pe-portfolio-file" type="file" accept="image/jpeg,image/png,image/webp">${state.portfolio.imagePath?'Replace image':'Choose image'}</label>${state.portfolio.id?'<button class="pe-button pe-button--quiet" type="button" id="pe-delete-portfolio">Delete project</button>':''}${field('Project title','portfolio.title',state.portfolio.title)}${textarea('Description','portfolio.description',state.portfolio.description,3)}${field('Project link (optional)','portfolio.projectUrl',state.portfolio.projectUrl,'url','placeholder="https://"')}<label class="pe-check"><input data-field="portfolio.isPublished" type="checkbox" ${state.portfolio.isPublished?'checked':''}>Show on my public profile</label></section><section class="pe-history-section"><div class="pe-collection-heading"><div><span>Elsewhere online</span><h3>Links</h3></div></div><div class="pe-grid">${field('LinkedIn','links.linkedin',state.links.linkedin,'url','placeholder="https://www.linkedin.com/in/…"')}${field('Website','links.website',state.links.website,'url','placeholder="https://"')}${field('GitHub','links.github',state.links.github,'url','placeholder="https://github.com/…"')}${field('Behance','links.behance',state.links.behance,'url','placeholder="https://www.behance.net/…"')}</div></section>`;
-  return `<p class="pe-intro">This is how clients will see your profile once it’s approved. Email, phone and payment details are never shown.</p>${preview(state)}${agreements(state)}<p class="pe-intro">After you submit, our team reviews your profile — usually within 2 working days. You can browse and save jobs while you wait.</p>`;
+  if(step===4)return `<p class="pe-intro">Everything on this step is optional, but profiles with proof of work are easier for clients to trust.</p>${historySections(state)}${certificationEditor(state)}<section class="pe-history-section" id="pe-section-portfolio"><div class="pe-collection-heading"><div><span>Portfolio</span><h3>Featured project</h3></div></div><div class="pe-image">${state.portfolio.imagePreview?`<img src="${esc(state.portfolio.imagePreview)}" alt="Portfolio preview">`:'No image selected'}</div><label class="pe-file pe-file--spaced"><input id="pe-portfolio-file" type="file" accept="image/jpeg,image/png,image/webp">${state.portfolio.imagePath?'Replace image':'Choose image'}</label>${state.portfolio.id?'<button class="pe-button pe-button--quiet" type="button" id="pe-delete-portfolio">Delete project</button>':''}${field('Project title','portfolio.title',state.portfolio.title)}${textarea('Description','portfolio.description',state.portfolio.description,3)}${field('Project link (optional)','portfolio.projectUrl',state.portfolio.projectUrl,'url','placeholder="https://"')}<label class="pe-check"><input data-field="portfolio.isPublished" type="checkbox" ${state.portfolio.isPublished?'checked':''}>Show on my public profile</label></section><section class="pe-history-section" id="pe-section-links"><div class="pe-collection-heading"><div><span>Elsewhere online</span><h3>Links</h3></div></div><div class="pe-grid">${field('LinkedIn','links.linkedin',state.links.linkedin,'url','placeholder="https://www.linkedin.com/in/…"')}${field('Website','links.website',state.links.website,'url','placeholder="https://"')}${field('GitHub','links.github',state.links.github,'url','placeholder="https://github.com/…"')}${field('Behance','links.behance',state.links.behance,'url','placeholder="https://www.behance.net/…"')}</div></section>`;
+  return `<p class="pe-intro">This is how clients will see your profile once it’s approved. Email, phone and payment details are never shown.</p>${preview(state)}${agreements(state)}<p class="pe-intro">After you submit, our team reviews your profile — usually within 2 working days. You can browse and save tasks while you wait.</p>`;
 }
 
 function strengthValues(state){
@@ -313,12 +425,18 @@ function submitLabel(state){
 }
 
 function renderWorkspace(state,handlers){
-  if(state.complete&&!state.editing){if(state.role==='freelancer'){freelancerProfileOverview(state,handlers);return}showRoot(`${header(state)}<section class="pe-dashboard"><span class="pe-kicker">Client profile</span><h1>Welcome back, ${esc(state.shared.displayName)}.</h1><p>Keep your hiring details current so freelancers know what to expect.</p>${reviewNotice(state)}<div class="pe-stats"><article><span>Account</span><h2>Client</h2><p>${esc(state.client.independentClient?'Hiring as an individual':state.client.companyName)}</p></article><article><span>Approval</span><h2>${esc(String(state.reviewStatus).replaceAll('_',' '))}</h2><p>Private contact and payment details stay protected.</p></article></div><a class="pe-button dark" href="#talent">Find talent</a> <a class="pe-button" href="#jobs/manage">My jobs</a> <button class="pe-button" id="pe-edit" type="button">Edit profile</button></section>`);bindCommon(handlers);document.querySelector('#pe-edit').onclick=()=>handlers.edit();return}
+  if(state.complete&&!state.editing){profileGuard?.dispose();profileGuard=null;if(state.role==='freelancer'){freelancerProfileOverview(state,handlers);return}showRoot(`${header(state)}<section class="pe-dashboard"><span class="pe-kicker">Client profile</span><h1>Welcome back${publicNameOf(state.shared)?`, ${esc(publicNameOf(state.shared))}`:''}.</h1><p>Keep your hiring details current so freelancers know what to expect.</p>${reviewNotice(state)}<div class="pe-stats"><article><span>Account</span><h2>Client</h2><p>${esc(state.client.independentClient?'Hiring as an individual':state.client.companyName)}</p></article><article><span>Approval</span><h2>${esc(String(state.reviewStatus).replaceAll('_',' '))}</h2><p>Private contact and payment details stay protected.</p></article></div><a class="pe-button dark" href="#talent">Find talent</a> <a class="pe-button" href="#jobs/manage">My tasks</a> <button class="pe-button" id="pe-edit" type="button">Edit profile</button></section>`);bindCommon(handlers);document.querySelector('#pe-edit').onclick=()=>handlers.edit();return}
   const labels=stepsForRole(state.role),{percent,next}=profileStrength(state.role,strengthValues(state));
   showRoot(`${header(state)}<section class="pe-shell"><aside class="pe-side"><span class="pe-kicker">${state.complete?'Edit profile':state.role==='client'?'Client profile':'Freelancer profile'}</span><h1>${state.role==='client'?'Tell us how you hire.':'Show clients your best work.'}</h1><div class="pe-strength"><div class="pe-strength-head"><small>Profile strength</small><strong data-wizard-strength-value>${percent}%</strong></div><div class="pe-progress" data-wizard-strength-meter role="progressbar" aria-label="Profile strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div><p class="pe-next" data-wizard-next>${next?`Next best thing: ${esc(next)}`:'Your profile covers everything we look for.'}</p></div><ol class="pe-steps" aria-label="Profile steps">${labels.map((label,index)=>{const number=index+1,done=state.complete?number!==state.step:number<state.step,reachable=state.complete||number<=state.furthestStep;return `<li class="${number===state.step?'active':done?'done':''}">${reachable?`<button type="button" class="pe-step-jump" data-profile-step="${number}" ${number===state.step?'aria-current="step"':''}><span>${done?'✓':number}</span>${esc(label)}</button>`:`<span>${number}</span>${esc(label)}`}</li>`}).join('')}</ol></aside><form class="pe-card" id="pe-form" novalidate><span class="pe-kicker">Step ${state.step} of ${labels.length}</span><h2>${esc(labels[state.step-1])}</h2>${reviewNotice(state)}${state.role==='client'?clientStep(state):freelancerStep(state)}${state.uploadProgress?`<div class="pe-upload"><i style="width:${state.uploadProgress}%"></i>Uploading image… ${state.uploadProgress}%</div>`:''}${state.notice?`<p class="pe-notice" role="status">${esc(state.notice)}</p>`:''}${state.error?`<p class="pe-error" role="alert">${esc(state.error)}</p>`:''}<div class="pe-actions"><button class="pe-button" id="pe-back" type="button" ${state.step===1||state.saving?'disabled':''}>Back</button><span>Your progress saves after every step.</span><button class="pe-button dark" type="submit" ${state.saving?'disabled':''}>${submitLabel(state)}</button></div></form></section>`);
   bindCommon(handlers);bindFields(state,handlers);document.querySelector('#pe-form').onsubmit=handlers.submit;document.querySelector('#pe-back').onclick=()=>handlers.back();
-  document.querySelectorAll('[data-profile-step]').forEach(button=>{button.onclick=()=>{if(state.saving)return;state.step=Number(button.dataset.profileStep)||1;state.error='';state.notice='';renderWorkspace(state,handlers);document.querySelector('#pe-form')?.scrollIntoView({block:'start',behavior:'smooth'})}});
-  if(state.error)document.querySelector('.pe-error')?.scrollIntoView({block:'center',behavior:'smooth'});
+  document.querySelectorAll('[data-profile-step]').forEach(button=>{button.onclick=()=>void handlers.goToStep(Number(button.dataset.profileStep)||1)});
+  // Unsaved changes: leaving the page asks first, and moving between steps offers to save.
+  const form=document.querySelector('#pe-form');
+  profileGuard=createUnsavedGuard({form,title:'Leave without saving?',message:'Your changes on this step aren’t saved yet. If you leave now they will be lost.',extraTriggers:'#pe-home,#pe-signout'});
+  if(state.dirty)profileGuard.markDirty();
+  const onEdit=event=>{if(event.target?.closest?.('[data-guard-ignore]'))return;state.dirty=true;profileGuard?.markDirty();if(event.target?.closest?.('.pe-has-error'))clearFieldError()};
+  form.addEventListener('input',onEdit);form.addEventListener('change',onEdit);
+  if(state.error&&!showFieldError(state))document.querySelector('.pe-error')?.scrollIntoView({block:'center',behavior:'smooth'});
 }
 
 function bindCommon(handlers){document.querySelector('#pe-home').onclick=handlers.home;document.querySelector('#pe-signout').onclick=handlers.signOut;document.querySelectorAll('.workora-profile-root [data-route]').forEach(link=>{link.onclick=event=>{event.preventDefault();handlers.navigate(link.dataset.route)}})}
@@ -329,13 +447,39 @@ function bindFields(state,handlers){
   document.querySelectorAll('[data-hiring-as]').forEach(input=>input.onchange=()=>{state.client.independentClient=input.dataset.hiringAs==='individual';state.error='';renderWorkspace(state,handlers)});
   document.querySelectorAll('[data-array]').forEach(input=>input.onchange=()=>{const target=input.dataset.array==='skillIds'?state.freelancer.skillIds:state.client.hiringCategories;if(input.checked){if(!target.includes(input.value))target.push(input.value)}else target.splice(target.indexOf(input.value),1);state.error='';renderWorkspace(state,handlers)});
   document.querySelectorAll('[data-collection][data-key]').forEach(input=>{const update=()=>{const entry=state[input.dataset.collection]?.[Number(input.dataset.index)];if(!entry)return;entry[input.dataset.key]=input.type==='checkbox'?input.checked:input.value;if(input.dataset.key==='currentlyWorking'&&input.checked)entry.endDate='';state.error='';refreshWizardStrength(state);if(input.type==='checkbox')renderWorkspace(state,handlers)};input.oninput=update;if(input.tagName==='SELECT')input.onchange=update});
-  document.querySelectorAll('[data-add-collection]').forEach(button=>button.onclick=()=>{const collection=button.dataset.addCollection;if(collection==='workHistory')state.workHistory.push(blankWorkEntry());if(collection==='educationHistory')state.educationHistory.push(blankEducationEntry());if(collection==='languages')state.languages.push(blankLanguageEntry());state.error='';renderWorkspace(state,handlers)});
-  document.querySelectorAll('[data-remove-collection]').forEach(button=>button.onclick=()=>{const collection=button.dataset.removeCollection,index=Number(button.dataset.index),entry=state[collection]?.[index];if(!entry)return;if(entry.id){const removed=collection==='workHistory'?state.removedWorkIds:state.removedEducationIds;if(!removed.includes(entry.id))removed.push(entry.id)}if(collection==='languages'&&entry.originalCode&&!state.removedLanguageCodes.includes(entry.originalCode))state.removedLanguageCodes.push(entry.originalCode);state[collection].splice(index,1);state.error='';state.notice='Removed. Save this step to apply the change.';renderWorkspace(state,handlers)});
+  document.querySelectorAll('[data-add-collection]').forEach(button=>button.onclick=()=>{const collection=button.dataset.addCollection;if(collection==='workHistory')state.workHistory.push(blankWorkEntry());if(collection==='educationHistory')state.educationHistory.push(blankEducationEntry());if(collection==='languages')state.languages.push(blankLanguageEntry());state.dirty=true;state.error='';renderWorkspace(state,handlers)});
+  document.querySelectorAll('[data-remove-collection]').forEach(button=>button.onclick=()=>{const collection=button.dataset.removeCollection,index=Number(button.dataset.index),entry=state[collection]?.[index];if(!entry)return;if(entry.id){const removed=collection==='workHistory'?state.removedWorkIds:state.removedEducationIds;if(!removed.includes(entry.id))removed.push(entry.id)}if(collection==='languages'&&entry.originalCode&&!state.removedLanguageCodes.includes(entry.originalCode))state.removedLanguageCodes.push(entry.originalCode);state[collection].splice(index,1);state.dirty=true;state.error='';state.notice='Removed. Save this step to apply the change.';renderWorkspace(state,handlers)});
   document.querySelector('#pe-avatar-file')?.addEventListener('change',event=>{const file=event.target.files?.[0],error=validateProfileUpload(file,'avatar');if(error){state.error=error;renderWorkspace(state,handlers);return}state.avatarFile=file;state.avatarPreview=URL.createObjectURL(file);state.error='';renderWorkspace(state,handlers)});
   document.querySelector('#pe-company-logo-file')?.addEventListener('change',event=>{const file=event.target.files?.[0],error=validateProfileUpload(file,'avatar');if(error){state.error=error;renderWorkspace(state,handlers);return}state.client.companyLogoFile=file;state.client.companyLogoPreview=URL.createObjectURL(file);renderWorkspace(state,handlers)});
   document.querySelector('#pe-delete-avatar')?.addEventListener('click',()=>handlers.deleteAvatar());
   document.querySelector('#pe-portfolio-file')?.addEventListener('change',event=>{const file=event.target.files?.[0],error=validateProfileUpload(file,'portfolio');if(error){state.error=error;renderWorkspace(state,handlers);return}state.portfolio.file=file;state.portfolio.imagePreview=URL.createObjectURL(file);renderWorkspace(state,handlers)});
   document.querySelector('#pe-delete-portfolio')?.addEventListener('click',()=>handlers.deletePortfolio());
+  const certInput=document.querySelector('#pe-cert-url');
+  if(certInput){certInput.oninput=()=>{state.cert.draft=certInput.value};certInput.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();state.cert.draft=certInput.value;void handlers.addCertification()}}}
+  document.querySelector('#pe-cert-add')?.addEventListener('click',()=>{state.cert.draft=certInput?.value??state.cert.draft;void handlers.addCertification()});
+  document.querySelectorAll('[data-cert-recheck]').forEach(button=>button.onclick=()=>void handlers.recheckCertification(button.dataset.certRecheck));
+  document.querySelectorAll('[data-cert-remove]').forEach(button=>button.onclick=()=>void handlers.removeCertification(button.dataset.certRemove));
+  document.querySelectorAll('[data-cert-move]').forEach(button=>button.onclick=()=>void handlers.moveCertification(button.dataset.certId,Number(button.dataset.certMove)));
+}
+
+const EDIT_ANCHORS={work:'#pe-section-work',education:'#pe-section-education',portfolio:'#pe-section-portfolio',certifications:'#pe-section-certifications',links:'#pe-section-links',languages:'#pe-section-languages'};
+function scrollToEditTarget(target){const selector=EDIT_ANCHORS[target];if(!selector)return;requestAnimationFrame(()=>document.querySelector(selector)?.scrollIntoView({block:'start',behavior:'auto'}))}
+
+// Calls the verify-certification Edge Function; returns { certification } or { message }.
+async function verifyCertification(supabase,body){
+  try{
+    const result=await supabase.functions.invoke('verify-certification',{body});
+    if(!result.error&&result.data?.certification)return {certification:result.data.certification};
+    if(!result.error&&result.data?.status==='failed'&&typeof result.data.reason==='string')return {message:result.data.reason};
+    let payload=null;try{payload=await result.error?.context?.json?.()}catch{payload=null}
+    const message=typeof payload?.reason==='string'?payload.reason:typeof payload?.message==='string'?payload.message:'';
+    return {message:message||'We couldn’t check that link right now. Try again in a minute.'};
+  }catch{return {message:'We couldn’t check that link right now. Try again in a minute.'}}
+}
+function upsertCertification(state,certification){const index=state.certifications.findIndex(item=>item.id===certification.id);if(index>=0)state.certifications[index]=certification;else state.certifications.push(certification)}
+function certificationOutcome(certification){
+  if(certification.verification_status==='verified')return {message:`Verified: ${certification.title||'credential'} is on your profile.`,tone:'success'};
+  return {message:certification.reason||'We couldn’t verify that credential yet. It stays private until it’s verified.',tone:'error'};
 }
 
 async function saveUpload(state,config,kind){
@@ -374,38 +518,86 @@ export async function mountProfileExperience({supabase,user,routeHash='',supabas
   if(profileResult.error||!profileResult.data||!['client','freelancer'].includes(profileResult.data.role)){showRoot(`<div class="pe-public"><header class="pe-header">${featureBrandLink()}<nav aria-label="Account support navigation"><a href="/help" data-route="/help">Help Centre</a><a href="/contact?subject=support" data-route="/contact?subject=support">Contact support</a></nav></header><div class="pe-empty"><h1>Profile unavailable</h1><p>Your profile could not be loaded. Refresh the page or contact support.</p></div></div>`);return}
   const p=profileResult.data,detected=detectTimezone(),useDetected=!p.onboarding_completed&&(!p.timezone||p.timezone==='UTC')&&detected!=='UTC',maxStep=stepsForRole(p.role).length,savedStep=Math.min(Math.max(1,p.onboarding_step||1),maxStep);
   const nameParts=String(p.full_name||'').trim().split(/\s+/).filter(Boolean);
-  const state={user,role:p.role,accountStatus:p.account_status||'pending',emailVerifiedAt:p.email_verified_at||null,reviewStatus:p.profile_review_status||'draft',reviewReasons:p.profile_review_reasons||[],reviewNote:p.profile_review_note||'',step:savedStep,furthestStep:savedStep,complete:p.onboarding_completed,editing:editRoute,saving:false,error:'',notice:'',uploadProgress:0,portfolioCount:0,timezoneDetected:useDetected?detected:'',timezoneTouched:Boolean(p.onboarding_completed),timezoneFromCountry:'',logoWarning:'',skills:skillsResult.data||[],avatarFile:null,avatarPreview:await signedUrl(supabase,'profile-avatars',p.avatar_path),
+  const state={user,role:p.role,accountStatus:p.account_status||'pending',emailVerifiedAt:p.email_verified_at||null,reviewStatus:p.profile_review_status||'draft',reviewReasons:p.profile_review_reasons||[],reviewNote:p.profile_review_note||'',step:savedStep,furthestStep:savedStep,complete:p.onboarding_completed,editing:editRoute,saving:false,dirty:false,error:'',errorField:'',notice:'',uploadProgress:0,portfolioCount:0,timezoneDetected:useDetected?detected:'',timezoneTouched:Boolean(p.onboarding_completed),timezoneFromCountry:'',logoWarning:'',skills:skillsResult.data||[],avatarFile:null,avatarPreview:await signedUrl(supabase,'profile-avatars',p.avatar_path),
     shared:{displayName:p.display_name&&p.display_name!==p.full_name?p.display_name:'',firstName:p.first_name||(nameParts.length>1?nameParts.slice(0,-1).join(' '):nameParts[0]||''),lastName:p.last_name||(nameParts.length>1?nameParts.at(-1):''),countryCode:p.country_code||'',city:p.city||'',phone:p.phone||'',timezone:useDetected?detected:(p.timezone||'UTC'),region:p.region||'',locationVisibility:p.location_visibility||'country',profileVisibility:p.profile_visibility||'marketplace',avatarPath:p.avatar_path||null,acceptedTerms:Boolean(p.terms_accepted_at),acceptedPrivacy:Boolean(p.privacy_accepted_at)},
     companyInvites:[],client:{joinedCompany:null,jobTitle:'',independentClient:null,companyId:null,companyName:'',companyWebsite:'',companyDescription:'',companySize:'',industry:'',companyLogoPath:null,companyLogoPreview:null,companyLogoFile:null,hiringCategories:[],typicalProjectSize:'',preferredEngagementType:'',hiringUrgency:'',billingCountry:'',preferredCurrency:'USD'},
     freelancer:{professionalTitle:'',bio:'',profileSlug:'',primaryCategory:'',specialties:'',yearsExperience:'',experienceLevel:'intermediate',hourlyRate:'',currency:'USD',weeklyCapacity:'',availabilityStatus:'available',minimumProject:'',verificationStatus:'unverified',certifications:'',skillIds:[]},
     links:{linkedin:'',website:'',github:'',behance:''},
-    workHistory:[],educationHistory:[],languages:[blankLanguageEntry()],removedWorkIds:[],removedEducationIds:[],removedLanguageCodes:[],portfolio:{id:null,title:'',description:'',projectUrl:'',imagePath:null,imagePreview:null,isPublished:true,file:null}};
+    workHistory:[],educationHistory:[],certifications:[],certificationsUnavailable:false,cert:{busy:false,action:'',draft:'',message:'',tone:''},portfolioItems:[],languages:[blankLanguageEntry()],removedWorkIds:[],removedEducationIds:[],removedLanguageCodes:[],portfolio:{id:null,title:'',description:'',projectUrl:'',imagePath:null,imagePreview:null,isPublished:true,file:null}};
   if(state.role==='client'){
     const {data:c}=await supabase.from('client_profiles').select('*').eq('user_id',user.id).maybeSingle();if(c){Object.assign(state.client,{jobTitle:c.job_title||'',independentClient:initialHiringAs(c),companyId:c.company_id,hiringCategories:[...new Set((c.hiring_categories||[]).map(canonicalCategory))],typicalProjectSize:c.typical_project_size||'',preferredEngagementType:c.preferred_engagement_type||'',hiringUrgency:c.hiring_urgency||'',billingCountry:c.billing_country||p.country_code||'',preferredCurrency:c.preferred_currency||'USD'})}if(!c?.company_id&&!c?.independent_client){const {data:owned}=await supabase.from('companies').select('id').eq('owner_user_id',user.id).order('created_at',{ascending:false}).limit(1);if(owned?.[0]?.id){state.client.companyId=owned[0].id;state.client.independentClient=false}}const loadCompanyId=c?.company_id||state.client.companyId;if(loadCompanyId){const {data:company}=await supabase.from('companies').select('*').eq('id',loadCompanyId).maybeSingle();if(company&&company.owner_user_id!==user.id){const {data:member}=await supabase.from('company_members').select('role').eq('company_id',company.id).eq('user_id',user.id).maybeSingle();state.client.joinedCompany={name:company.name,role:member?.role||'member'};state.client.independentClient=false}if(company)Object.assign(state.client,{companyName:company.name,companyWebsite:company.website||'',companyDescription:company.description||'',companySize:company.company_size||'',industry:company.industry,companyLogoPath:company.logo_path||null,companyLogoPreview:company.logo_path?supabase.storage.from('company-logos').getPublicUrl(company.logo_path).data.publicUrl:null})}
     if(!state.client.joinedCompany){const invites=await supabase.rpc('list_my_company_invitations');state.companyInvites=invites.error?[]:invites.data||[]}
   }else{
-    const [fr,skillLinks,work,education,languages,portfolio,portfolioCount]=await Promise.all([supabase.from('freelancer_profiles').select('*').eq('user_id',user.id).maybeSingle(),supabase.from('freelancer_skills').select('skill_id').eq('freelancer_user_id',user.id),supabase.from('work_experience').select('*').eq('freelancer_user_id',user.id).order('start_date',{ascending:false}),supabase.from('education').select('*').eq('freelancer_user_id',user.id).order('end_year',{ascending:false}),supabase.from('freelancer_languages').select('*').eq('freelancer_user_id',user.id).order('language_name'),supabase.from('portfolio_items').select('*').eq('freelancer_user_id',user.id).order('display_order').limit(1),supabase.from('portfolio_items').select('id',{count:'exact',head:true}).eq('freelancer_user_id',user.id).eq('is_published',true)]);
+    const [fr,skillLinks,work,education,languages,portfolio,portfolioCount,certifications]=await Promise.all([supabase.from('freelancer_profiles').select('*').eq('user_id',user.id).maybeSingle(),supabase.from('freelancer_skills').select('skill_id').eq('freelancer_user_id',user.id),supabase.from('work_experience').select('*').eq('freelancer_user_id',user.id).order('start_date',{ascending:false}),supabase.from('education').select('*').eq('freelancer_user_id',user.id).order('end_year',{ascending:false}),supabase.from('freelancer_languages').select('*').eq('freelancer_user_id',user.id).order('language_name'),supabase.from('portfolio_items').select('*').eq('freelancer_user_id',user.id).order('display_order').limit(24),supabase.from('portfolio_items').select('id',{count:'exact',head:true}).eq('freelancer_user_id',user.id).eq('is_published',true),supabase.rpc('list_my_certifications')]);
+    state.certifications=Array.isArray(certifications.data)?certifications.data:[];state.certificationsUnavailable=Boolean(certifications.error);
     const f=fr.data;state.portfolioCount=Number(portfolioCount.count||0);
     if(f){Object.assign(state.freelancer,{professionalTitle:f.professional_title,bio:f.bio,profileSlug:f.profile_slug,primaryCategory:canonicalCategory(f.primary_category)||'',specialties:(f.specialties||[]).join(', '),yearsExperience:f.years_experience==null?'':String(f.years_experience),experienceLevel:f.experience_level,hourlyRate:money(f.hourly_rate_minor),currency:f.currency,weeklyCapacity:f.weekly_capacity_hours?String(f.weekly_capacity_hours):'',availabilityStatus:f.availability_status,minimumProject:money(f.minimum_project_minor),verificationStatus:f.verification_status||'unverified',certifications:f.certifications||'',skillIds:(skillLinks.data||[]).map(item=>item.skill_id)});Object.assign(state.links,{linkedin:f.linkedin_url||'',website:f.website_url||'',github:f.github_url||'',behance:f.behance_url||''})}
     state.workHistory=(work.data||[]).map(entry=>({id:entry.id,companyName:entry.company_name,jobTitle:entry.job_title,startDate:entry.start_date,endDate:entry.end_date||'',currentlyWorking:Boolean(entry.currently_working),description:entry.description||''}));
     state.educationHistory=(education.data||[]).map(entry=>({id:entry.id,institution:entry.institution,qualification:entry.qualification,fieldOfStudy:entry.field_of_study||'',startYear:entry.start_year||'',endYear:entry.end_year||''}));
     const savedLanguages=(languages.data||[]).map(entry=>({originalCode:entry.language_code,code:entry.language_code,proficiency:entry.proficiency_level}));if(savedLanguages.length)state.languages=savedLanguages;
-    const item=portfolio.data?.[0];if(item)Object.assign(state.portfolio,{id:item.id,title:item.title,description:item.description,projectUrl:item.project_url||'',imagePath:item.image_path,isPublished:item.is_published,imagePreview:await signedUrl(supabase,'portfolio-assets',item.image_path)});
+    state.portfolioItems=await Promise.all((portfolio.data||[]).map(async entry=>({id:entry.id,title:entry.title||'Untitled project',description:entry.description||'',projectUrl:entry.project_url||'',isPublished:Boolean(entry.is_published),imageUrl:await signedUrl(supabase,'portfolio-assets',entry.image_path)})));
+    const item=portfolio.data?.[0];if(item)Object.assign(state.portfolio,{id:item.id,title:item.title,description:item.description,projectUrl:item.project_url||'',imagePath:item.image_path,isPublished:item.is_published,imagePreview:state.portfolioItems[0]?.imageUrl||null});
   }
   const handlers={
     home(){unmountProfileExperience();history.replaceState({},'','#top');onHome?.()},
     navigate(path){unmountProfileExperience();onNavigate?.(path)},
     async signOut(){await onSignOut();unmountProfileExperience()},
-    edit(){state.editing=true;state.step=1;location.hash=roleOnboardingDestination(state.role,false);renderWorkspace(state,handlers)},
+    edit(target){const step=PROFILE_EDIT_TARGETS[target]||1;requestedEdit={step,anchor:target||''};state.editing=true;state.step=step;location.hash=roleOnboardingDestination(state.role,false);renderWorkspace(state,handlers);scrollToEditTarget(target)},
+    async addCertification(){
+      if(state.cert.busy)return;const url=String(state.cert.draft||'').trim(),provider=detectCertificationProvider(url);
+      if(!provider){Object.assign(state.cert,{message:url?'Paste an https link from Credly, Microsoft Learn, Coursera or Accredible.':'Paste the link to your credential first.',tone:'error'});renderWorkspace(state,handlers);document.querySelector('#pe-cert-url')?.focus();return}
+      Object.assign(state.cert,{busy:true,action:'add',message:`Checking with ${CERTIFICATION_PROVIDERS[provider].label}…`,tone:''});renderWorkspace(state,handlers);
+      const result=await verifyCertification(supabase,{credentialUrl:url});
+      state.cert.busy=false;state.cert.action='';
+      if(result.certification){upsertCertification(state,result.certification);Object.assign(state.cert,certificationOutcome(result.certification));state.cert.draft=''}else Object.assign(state.cert,{message:result.message,tone:'error'});
+      renderWorkspace(state,handlers);document.querySelector(result.certification?`[data-certification-id="${CSS.escape(result.certification.id)}"]`:'#pe-cert-url')?.focus?.();
+    },
+    async recheckCertification(id){
+      const current=state.certifications.find(item=>item.id===id);if(!current||state.cert.busy)return;
+      Object.assign(state.cert,{busy:true,action:'recheck',message:`Checking “${current.title||'this credential'}” again…`,tone:''});renderWorkspace(state,handlers);
+      const result=await verifyCertification(supabase,{certificationId:id});state.cert.busy=false;state.cert.action='';
+      if(result.certification){upsertCertification(state,result.certification);Object.assign(state.cert,certificationOutcome(result.certification))}else Object.assign(state.cert,{message:result.message,tone:'error'});
+      renderWorkspace(state,handlers);
+    },
+    async removeCertification(id){
+      const current=state.certifications.find(item=>item.id===id);if(!current||state.cert.busy)return;
+      const confirmed=await confirmDialog({title:'Remove this certification?',message:`“${current.title||'This credential'}” will no longer appear on your profile. You can add the link again later.`,confirmLabel:'Remove',tone:'danger'});if(!confirmed)return;
+      state.cert.busy=true;renderWorkspace(state,handlers);
+      const {error}=await supabase.rpc('delete_my_certification',{p_certification_id:id});state.cert.busy=false;
+      if(error)Object.assign(state.cert,{message:'We couldn’t remove that certification. Try again.',tone:'error'});else{state.certifications=state.certifications.filter(item=>item.id!==id);Object.assign(state.cert,{message:'Certification removed.',tone:''})}
+      renderWorkspace(state,handlers);
+    },
+    async moveCertification(id,offset){
+      const list=[...state.certifications],from=list.findIndex(item=>item.id===id),to=from+offset;if(from<0||to<0||to>=list.length||state.cert.busy)return;
+      const previous=state.certifications;[list[from],list[to]]=[list[to],list[from]];state.certifications=list;state.cert.busy=true;renderWorkspace(state,handlers);
+      const {error}=await supabase.rpc('reorder_my_certifications',{p_certification_ids:list.map(item=>item.id)});state.cert.busy=false;
+      if(error){state.certifications=previous;Object.assign(state.cert,{message:'We couldn’t save the new order. Try again.',tone:'error'})}else Object.assign(state.cert,{message:'Order saved.',tone:''});
+      renderWorkspace(state,handlers);document.querySelector(`[data-cert-move="${offset}"][data-cert-id="${CSS.escape(id)}"]`)?.focus();
+    },
     async joinInvite(id){const invite=state.companyInvites.find(item=>item.id===id);if(!invite||state.saving)return;state.saving=true;state.error='';renderWorkspace(state,handlers);const {error}=await supabase.rpc('respond_company_invitation',{p_invitation_id:id,p_accept:true});state.saving=false;if(error){state.error=/expired|no longer available/i.test(error.message||'')?error.message:'We couldn’t join that company. Try again.';renderWorkspace(state,handlers);return}Object.assign(state.client,{companyId:invite.company_id,independentClient:false,joinedCompany:{name:invite.company_name,role:invite.role},companyName:invite.company_name,companyLogoFile:null});state.companyInvites=[];state.notice=`You’ve joined ${invite.company_name}.`;renderWorkspace(state,handlers)},
     async declineInvite(id){if(state.saving)return;state.saving=true;renderWorkspace(state,handlers);const {error}=await supabase.rpc('respond_company_invitation',{p_invitation_id:id,p_accept:false});state.saving=false;if(error)state.error='We couldn’t decline that invitation. Try again.';else{state.companyInvites=state.companyInvites.filter(item=>item.id!==id);state.notice='Invitation declined.'}renderWorkspace(state,handlers)},
-    back(){state.step=Math.max(1,state.step-1);state.error='';state.notice='';renderWorkspace(state,handlers)},
-    async deleteAvatar(){if(!state.shared.avatarPath)return;const previous=state.shared.avatarPath,update=await supabase.from('profiles').update({avatar_path:null}).eq('id',user.id);if(update.error){state.error='The photo could not be removed.';renderWorkspace(state,handlers);return}await supabase.storage.from('profile-avatars').remove([previous]);state.shared.avatarPath=null;state.avatarPreview=null;state.avatarFile=null;state.notice='Photo removed.';renderWorkspace(state,handlers)},
-    async deletePortfolio(){if(state.portfolio.id){const {error}=await supabase.from('portfolio_items').delete().eq('id',state.portfolio.id);if(error){state.error='The portfolio project could not be deleted.';renderWorkspace(state,handlers);return}if(state.portfolio.imagePath)await supabase.storage.from('portfolio-assets').remove([state.portfolio.imagePath])}Object.assign(state.portfolio,{id:null,title:'',description:'',projectUrl:'',imagePath:null,imagePreview:null,file:null});renderWorkspace(state,handlers)},
-    async submit(event){event.preventDefault();if(state.saving)return;state.saving=true;state.error='';state.notice='';renderWorkspace(state,handlers);let submitted=false;try{submitted=await saveStep(state,{supabase,supabaseUrl,publishableKey,handlers});if(!submitted&&state.step<stepsForRole(state.role).length){state.step+=1;state.furthestStep=Math.max(state.furthestStep,state.step);if(!state.complete){const {error}=await supabase.rpc('set_onboarding_step',{p_step:state.step});if(error)throw error}state.notice='Saved. You can come back and finish later.'}if(state.logoWarning){state.notice=state.logoWarning;state.logoWarning=''}}catch(error){state.error=profileSaveError(error)}finally{state.saving=false;state.uploadProgress=0}if(submitted){unmountProfileExperience();await onSubmitted?.();return}renderWorkspace(state,handlers);window.scrollTo?.({top:0})}
+    back(){void handlers.goToStep(Math.max(1,state.step-1))},
+    // Moving to another step keeps unsaved edits from being silently left behind: offer to save them first.
+    async goToStep(target){
+      if(state.saving||target===state.step)return;
+      if(state.dirty){
+        const labels=stepsForRole(state.role);
+        const save=await confirmDialog({title:'Save this step first?',message:`Your changes to “${labels[state.step-1]}” aren’t saved yet. Save them before going to “${labels[target-1]}”?`,confirmLabel:'Save and go',cancelLabel:'Stay here'});
+        if(save)await handlers.save(target);
+        return;
+      }
+      state.step=target;state.error='';state.errorField='';state.notice='';renderWorkspace(state,handlers);document.querySelector('#pe-form')?.scrollIntoView({block:'start',behavior:'smooth'});
+    },
+    async deleteAvatar(){if(!state.shared.avatarPath)return;if(!await confirmDialog({title:'Remove your profile photo?',message:state.role==='freelancer'?'Freelancer profiles need a photo, so you’ll have to add a new one before you can submit your profile again.':'Your initials will show instead until you add a new photo.',confirmLabel:'Remove photo',tone:'danger'}))return;const previous=state.shared.avatarPath,update=await supabase.from('profiles').update({avatar_path:null}).eq('id',user.id);if(update.error){state.error='The photo could not be removed.';renderWorkspace(state,handlers);return}await supabase.storage.from('profile-avatars').remove([previous]);state.shared.avatarPath=null;state.avatarPreview=null;state.avatarFile=null;state.notice='Photo removed.';renderWorkspace(state,handlers)},
+    async deletePortfolio(){if(state.portfolio.id&&!await confirmDialog({title:'Delete this project?',message:`“${state.portfolio.title||'This project'}” and its image will be removed from your profile. This can’t be undone.`,confirmLabel:'Delete project',tone:'danger'}))return;if(state.portfolio.id){const {error}=await supabase.from('portfolio_items').delete().eq('id',state.portfolio.id);if(error){state.error='The portfolio project could not be deleted.';renderWorkspace(state,handlers);return}if(state.portfolio.imagePath)await supabase.storage.from('portfolio-assets').remove([state.portfolio.imagePath])}Object.assign(state.portfolio,{id:null,title:'',description:'',projectUrl:'',imagePath:null,imagePreview:null,file:null});renderWorkspace(state,handlers)},
+    submit(event){event.preventDefault();void handlers.save()},
+    // Saves the current step, then goes to `target` (default: the next step).
+    async save(target=null){if(state.saving)return;const from=state.step,last=stepsForRole(state.role).length;state.saving=true;state.error='';state.errorField='';state.notice='';renderWorkspace(state,handlers);let submitted=false;try{submitted=await saveStep(state,{supabase,supabaseUrl,publishableKey,handlers});state.dirty=false;const next=target??(from<last?from+1:null);if(!submitted&&state.editing&&next&&next!==from){state.step=next;state.furthestStep=Math.max(state.furthestStep,state.step);if(!state.complete){const {error}=await supabase.rpc('set_onboarding_step',{p_step:state.furthestStep});if(error)throw error}state.notice=state.complete?'Changes saved.':'Saved. You can come back and finish later.'}if(state.logoWarning){state.notice=state.logoWarning;state.logoWarning=''}}catch(error){state.error=profileSaveError(error);state.errorField=error?.userFacing?profileErrorField(state.error,{role:state.role,step:state.step}):''}finally{state.saving=false;state.uploadProgress=0}if(submitted){profileGuard?.dispose();profileGuard=null;unmountProfileExperience();await onSubmitted?.();return}renderWorkspace(state,handlers);if(!state.error)window.scrollTo?.({top:0})}
   };
-  if(editRoute&&state.complete)state.step=1;
+  const pendingEdit=requestedEdit;requestedEdit=null;
+  if(editRoute&&state.complete)state.step=pendingEdit?.step||1;
   state.editing=editRoute||!state.complete;renderWorkspace(state,handlers);
+  if(editRoute&&pendingEdit?.anchor)scrollToEditTarget(pendingEdit.anchor);
 }
 
 function profileSaveError(error){
@@ -495,14 +687,18 @@ export async function mountPublicFreelancerProfile({supabase,slug,onHome,user,ro
     document.querySelector('#pe-public-home').onclick=()=>{unmountProfileExperience();history.replaceState({},'','#top');onHome?.()};
     return;
   }
-  const [links,items,workHistory,education,languages,avatar]=await Promise.all([
+  const [links,items,workHistory,education,languages,avatar,certifications,trackRecord]=await Promise.all([
     supabase.from('freelancer_skills').select('skill_id').eq('freelancer_user_id',data.user_id),
     supabase.from('portfolio_items').select('*').eq('freelancer_user_id',data.user_id).eq('is_published',true).order('display_order'),
     supabase.from('work_experience').select('company_name,job_title,start_date,end_date,currently_working,description').eq('freelancer_user_id',data.user_id).order('start_date',{ascending:false}),
     supabase.from('education').select('institution,qualification,field_of_study,start_year,end_year').eq('freelancer_user_id',data.user_id).order('end_year',{ascending:false}),
     supabase.from('freelancer_languages').select('language_name,proficiency_level').eq('freelancer_user_id',data.user_id).order('language_name'),
     signedUrl(supabase,'profile-avatars',data.avatar_path),
+    supabase.from('freelancer_certifications').select('id,provider,credential_url,title,issuer,issued_on,expires_on,verification_status').eq('freelancer_user_id',data.user_id).eq('verification_status','verified').order('display_order').order('created_at'),
+    // Signed-in members only; signed-out visitors are asked to sign in.
+    user?supabase.rpc('freelancer_track_record',{p_user_id:data.user_id}):Promise.resolve({data:null,error:null}),
   ]);
+  const verifiedCertifications=(certifications.data||[]).filter(item=>item.verification_status==='verified');
   const ids=(links.data||[]).map(item=>item.skill_id);
   const skills=ids.length?(await supabase.from('skills').select('name').in('id',ids)).data||[]:[];
   const portfolio=await Promise.all((items.data||[]).map(async item=>({...item,url:await signedUrl(supabase,'portfolio-assets',item.image_path)})));
@@ -516,7 +712,7 @@ export async function mountPublicFreelancerProfile({supabase,slug,onHome,user,ro
     data.availability_status?profileValueLabel('availability',data.availability_status):'',
     timezoneOverlapSummary(data.timezone),
   ].filter(Boolean);
-  showRoot(`<div class="pe-public"><header class="pe-header">${featureBrandButton('pe-public-home')}<nav aria-label="Public profile navigation">${publicProfileNavigation(role,user)}</nav>${role==='freelancer'&&user?'<a class="pe-button" href="/app/profile" data-route="/app/profile">My profile</a>':'<button class="pe-button" id="pe-explore-marketplace">Explore marketplace</button>'}</header><article class="pe-public-card"><div class="pe-public-hero"><div class="pe-public-avatar">${avatar?`<img src="${esc(avatar)}" alt="${esc(safePublicDisplayName(data.display_name))} profile">`:`<span aria-hidden="true">${esc(publicInitials(safePublicDisplayName(data.display_name)))}</span>`}</div><div>${data.is_demo?'<span class="demo-badge">Demo</span>':''}${data.is_verified?'<span class="pe-role">✓ Identity verified</span>':''}<h1>${esc(safePublicDisplayName(data.display_name))}</h1><p>${esc(safePublicProfessionalTitle(data.professional_title))}</p>${data.is_demo?'<p class="demo-disclaimer">Fictional demonstration profile — not a real freelancer or customer.</p>':''}<div class="pe-public-meta">${professionalMeta.map(item=>`<span>${esc(item)}</span>`).join('')}</div></div><div class="pe-public-rate-action"><strong class="pe-rate">${esc(data.currency)} ${esc(money(data.hourly_rate_minor))}/hr</strong>${hireAction}${reportAction}<button class="pe-button" id="pe-share-profile" type="button">Share profile</button><small class="pe-share-status" role="status" aria-live="polite"></small></div></div><div class="pe-public-body"><section><h2>About</h2><p>${esc(data.bio)}</p></section><section><h2>Skills</h2><div class="pe-tags">${skills.map(skill=>`<span>${esc(skill.name)}</span>`).join('')}</div></section>${workHistory.data?.length?`<section><h2>Work history</h2><div class="pe-public-history">${workHistory.data.map(item=>`<article><div><strong>${esc(item.job_title)}</strong><span>${esc(item.company_name)}</span></div><small>${esc(formatDateRange(item.start_date,item.end_date,{current:item.currently_working})||'Dates not specified')}</small>${item.description?`<p>${esc(item.description)}</p>`:''}</article>`).join('')}</div></section>`:''}${education.data?.length?`<section><h2>Education</h2><div class="pe-public-history">${education.data.map(item=>`<article><div><strong>${esc(item.qualification)}</strong><span>${esc(item.institution)}</span></div><small>${esc([item.field_of_study,item.start_year&&item.end_year?`${item.start_year}–${item.end_year}`:item.end_year||item.start_year].filter(Boolean).join(' · '))}</small></article>`).join('')}</div></section>`:''}${languages.data?.length?`<section><h2>Languages</h2><div class="pe-tags">${languages.data.map(item=>`<span>${esc(item.language_name)} · ${esc(profileValueLabel('proficiency',item.proficiency_level,''))}</span>`).join('')}</div></section>`:''}${portfolio.length?`<section><h2>Portfolio</h2><div class="pe-portfolio">${portfolio.map(item=>`<article>${item.url?`<div class="pe-image"><img src="${esc(item.url)}" alt="${esc(item.title)} project"></div>`:''}<h3>${esc(item.title)}</h3><p>${esc(item.description)}</p></article>`).join('')}</div></section>`:''}</div></article></div>`);
+  showRoot(`<div class="pe-public"><header class="pe-header">${featureBrandButton('pe-public-home')}<nav aria-label="Public profile navigation">${publicProfileNavigation(role,user)}</nav>${role==='freelancer'&&user?'<a class="pe-button" href="/app/profile" data-route="/app/profile">My profile</a>':'<button class="pe-button" id="pe-explore-marketplace">Explore marketplace</button>'}</header><article class="pe-public-card"><div class="pe-public-hero"><div class="pe-public-avatar">${avatar?`<img src="${esc(avatar)}" alt="${esc(safePublicDisplayName(data.display_name))} profile">`:`<span aria-hidden="true">${esc(publicInitials(safePublicDisplayName(data.display_name)))}</span>`}</div><div>${data.is_demo?'<span class="demo-badge">Demo</span>':''}${data.is_verified?'<span class="pe-role">✓ Identity verified</span>':''}<h1>${esc(safePublicDisplayName(data.display_name))}</h1><p>${esc(safePublicProfessionalTitle(data.professional_title))}</p>${data.is_demo?'<p class="demo-disclaimer">Fictional demonstration profile — not a real freelancer or customer.</p>':''}<div class="pe-public-meta">${professionalMeta.map(item=>`<span>${esc(item)}</span>`).join('')}</div></div><div class="pe-public-rate-action"><strong class="pe-rate">${esc(data.currency)} ${esc(money(data.hourly_rate_minor))}/hr</strong>${hireAction}${reportAction}<button class="pe-button" id="pe-share-profile" type="button">Share profile</button><small class="pe-share-status" role="status" aria-live="polite"></small></div></div><div class="pe-public-body">${trackRecordMarkup({signedIn:Boolean(user),record:trackRecord.data,error:trackRecord.error})}<section><h2>About</h2><p>${esc(data.bio)}</p></section><section><h2>Skills</h2><div class="pe-tags">${skills.map(skill=>`<span>${esc(skill.name)}</span>`).join('')}</div></section>${verifiedCertifications.length?`<section class="flp-public-certs"><h2>Certifications</h2><p class="flp-muted">Checked by GoWorkora with the issuer. Use “Verify” to see the original credential.</p>${certificationList(verifiedCertifications)}</section>`:''}${workHistory.data?.length?`<section><h2>Work history</h2><div class="pe-public-history">${workHistory.data.map(item=>`<article><div><strong>${esc(item.job_title)}</strong><span>${esc(item.company_name)}</span></div><small>${esc(formatDateRange(item.start_date,item.end_date,{current:item.currently_working})||'Dates not specified')}</small>${item.description?`<p>${esc(item.description)}</p>`:''}</article>`).join('')}</div></section>`:''}${education.data?.length?`<section><h2>Education</h2><div class="pe-public-history">${education.data.map(item=>`<article><div><strong>${esc(item.qualification)}</strong><span>${esc(item.institution)}</span></div><small>${esc([item.field_of_study,item.start_year&&item.end_year?`${item.start_year}–${item.end_year}`:item.end_year||item.start_year].filter(Boolean).join(' · '))}</small></article>`).join('')}</div></section>`:''}${languages.data?.length?`<section><h2>Languages</h2><div class="pe-tags">${languages.data.map(item=>`<span>${esc(item.language_name)} · ${esc(profileValueLabel('proficiency',item.proficiency_level,''))}</span>`).join('')}</div></section>`:''}${portfolio.length?`<section><h2>Portfolio</h2><div class="pe-portfolio">${portfolio.map(item=>`<article>${item.url?`<div class="pe-image"><img src="${esc(item.url)}" alt="${esc(item.title)} project"></div>`:''}<h3>${esc(item.title)}</h3><p>${esc(item.description)}</p></article>`).join('')}</div></section>`:''}</div></article></div>`);
   document.querySelectorAll('#pe-public-home,#pe-explore-marketplace').forEach(button=>button.onclick=()=>{unmountProfileExperience();history.replaceState({},'','#top');onHome?.()});
   const publicName=safePublicDisplayName(data.display_name),publicTitle=safePublicProfessionalTitle(data.professional_title),profileUrl=`${location.origin}/find-talent/${data.profile_slug}`;
   const summary=String(data.bio||'').replace(/\s+/g,' ').trim();

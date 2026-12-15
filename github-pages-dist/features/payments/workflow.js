@@ -1,5 +1,5 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
-import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js?v=fl-pages-20261129';
 export function formatPaymentMoney(amountMinor, currency = "USD") {
   return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 })
     .format(Number(amountMinor || 0) / 100);
@@ -83,3 +83,29 @@ export function paymentIdempotencyKey(action, resourceId) {
 export function clearPaymentIdempotencyKey(action, resourceId) {
   globalThis.sessionStorage?.removeItem(`workora:payment:${action}:${resourceId}`);
 }
+
+// Money is USD; a few older demo contracts are in another currency, so those amounts say which.
+export function moneyWithCurrency(amountMinor, currency = "USD") {
+  const code = String(currency || "USD").toUpperCase();
+  const amount = formatPaymentMoney(amountMinor, code);
+  return code === "USD" ? amount : `${amount} ${code}`;
+}
+
+// Milestone statuses where the client's money sits in escrow.
+export const ESCROW_HELD_STATUSES = Object.freeze(["funded", "in_progress", "submitted", "revision_requested", "approved"]);
+
+/** Escrow picture from milestones, per currency: held now, released, waiting to be funded. */
+export function clientEscrowSummary(milestones = []) {
+  const byCurrency = new Map();
+  for (const milestone of milestones) {
+    const currency = String(milestone.currency || "USD").toUpperCase();
+    const row = byCurrency.get(currency) || { currency, heldMinor: 0, releasedMinor: 0, awaitingMinor: 0, awaitingCount: 0 };
+    const amount = Number(milestone.amount_minor || 0);
+    if (ESCROW_HELD_STATUSES.includes(milestone.status)) row.heldMinor += amount;
+    else if (milestone.status === "released") row.releasedMinor += amount;
+    else if (milestone.status === "awaiting_funding") { row.awaitingMinor += amount; row.awaitingCount += 1; }
+    byCurrency.set(currency, row);
+  }
+  return [...byCurrency.values()].sort((a, b) => (a.currency === "USD" ? -1 : b.currency === "USD" ? 1 : a.currency.localeCompare(b.currency)));
+}
+

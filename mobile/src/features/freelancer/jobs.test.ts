@@ -154,9 +154,9 @@ describe("job page rules parity", () => {
 });
 
 describe("proposal copy", () => {
-  it("confirms the GoSparks cost after validation and keeps invitations free", () => {
-    expect(submitConfirmation(4).title).toBe("Submit for 4 GoSparks?");
-    expect(submitConfirmation(0).message).toBe("Your proposal goes to the client. This invitation does not use GoSparks.");
+  it("confirms the Sparks cost after validation and keeps invitations free", () => {
+    expect(submitConfirmation(4).title).toBe("Submit for 4 Sparks?");
+    expect(submitConfirmation(0).message).toBe("Your proposal goes to the client. This invitation does not use Sparks.");
     expect(applicationCost({ application_credit_cost: 6 }, true)).toBe(0);
     expect(applicationCost({ application_credit_cost: null }, false)).toBe(4);
   });
@@ -192,7 +192,7 @@ describe("proposal copy", () => {
     expect(invitationIsActive({ status: "pending", job_status: "published", expires_at: "2026-11-01T00:00:00Z" }, now)).toBe(false);
     expect(invitationIsActive({ status: "viewed", job_status: "paused", expires_at: null }, now)).toBe(false);
     expect(invitationNote({ status: "accepted", job_status: "filled" })).toBe("You responded to this invitation. This position has been filled.");
-    expect(invitationNote({ status: "pending", job_status: "closed" })).toBe("The client closed this job.");
+    expect(invitationNote({ status: "pending", job_status: "closed" })).toBe("The client closed this task.");
     expect(invitationNote({ status: "pending", job_status: "published" })).toBe("");
   });
 });

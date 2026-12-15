@@ -27,8 +27,8 @@ import {
   safeFinanceError,
   totalsFor,
   validateExpenseForm,
-} from './workflow.js';
-import { confirmDialog } from '../../shared/confirm-dialog.js';
+} from './workflow.js?v=fl-pages-20261129';
+import { confirmDialog } from '../../shared/confirm-dialog.js?v=fl-pages-20261129';
 
 const ACCOUNT_PAGE_SIZE = 25;
 const CATEGORY_LABELS = Object.fromEntries(EXPENSE_CATEGORIES);
@@ -202,10 +202,10 @@ function renderIncome(esc, state, payload) {
   const sources = [
     ['Payment fees — freelancer side', totals.payment_fees_freelancer_minor, previous.payment_fees_freelancer_minor, `Platform fee (${((payload.fee_basis_points || 1000) / 100).toFixed(1).replace(/\.0$/, '')}%, min. fee applies) kept from each released milestone.`],
     ['Payment fees — client side', totals.payment_fees_client_minor, previous.payment_fees_client_minor, 'Fees charged to clients on escrow funding. GoWorkora does not charge these today.'],
-    ['GoSpark sales', totals.gospark_sales_minor, previous.gospark_sales_minor, `${totals.gospark_purchases_count || 0} pack purchase(s) completed.`],
+    ['Spark sales', totals.gospark_sales_minor, previous.gospark_sales_minor, `${totals.gospark_purchases_count || 0} pack purchase(s) completed.`],
     ['Other platform fees', totals.other_fees_minor, previous.other_fees_minor, 'Standalone fee transactions.'],
     ['Fee reversals', totals.fee_reversals_minor, previous.fee_reversals_minor, 'Fees given back when a release was reversed or a fee was refunded.'],
-    ['GoSpark refunds', totals.gospark_refunds_minor, previous.gospark_refunds_minor, 'GoSpark packs refunded to the buyer.'],
+    ['Spark refunds', totals.gospark_refunds_minor, previous.gospark_refunds_minor, 'Spark packs refunded to the buyer.'],
   ];
   return `
     ${currencyNote(esc, state, [...(payload.totals || []), ...(payload.expenses || [])])}
@@ -224,14 +224,14 @@ function renderIncome(esc, state, payload) {
     buckets: series.map((row) => row.bucket),
     stacks: [
       { label: 'Payment fees', className: 'fin-s1', values: series.map((row) => row.payment_fees_minor) },
-      { label: 'GoSparks', className: 'fin-s2', values: series.map((row) => row.gospark_sales_minor) },
+      { label: 'Sparks', className: 'fin-s2', values: series.map((row) => row.gospark_sales_minor) },
       { label: 'Other', className: 'fin-s3', values: series.map((row) => row.other_minor) },
     ],
     line: null,
     currency: code,
     granularity: state.granularity,
-    legend: [['fin-s1', 'Payment fees'], ['fin-s2', 'GoSpark sales'], ['fin-s3', 'Other']],
-  }) : emptyState(esc, 'No money moved in this period', `There were no ${code} payments, releases or GoSpark sales between ${state.from} and ${state.to}. Try a longer range${state.includeDemo ? '' : ' or include demo accounts'}.`)}
+    legend: [['fin-s1', 'Payment fees'], ['fin-s2', 'Spark sales'], ['fin-s3', 'Other']],
+  }) : emptyState(esc, 'No money moved in this period', `There were no ${code} payments, releases or Spark sales between ${state.from} and ${state.to}. Try a longer range${state.includeDemo ? '' : ' or include demo accounts'}.`)}
     </section>
     <section class="fin-panel">
       <header><h2>Income by source</h2><p>Only what the platform keeps counts as income. Escrow and freelancer payouts are shown above as context.</p></header>
@@ -241,7 +241,7 @@ function renderIncome(esc, state, payload) {
         <tfoot><tr><th scope="row">Net platform income</th><td class="fin-num">${money(esc, totals.net_income_minor || 0, code)}</td>${state.compare ? `<td class="fin-num">${money(esc, previous.net_income_minor || 0, code)}</td><td class="fin-num">${esc(formatPercent(percentChange(totals.net_income_minor, previous.net_income_minor)))}</td>` : ''}<td></td></tr></tfoot>
       </table>`)}
     </section>
-    ${series.length ? `<section class="fin-panel"><header><h2>Trend data</h2></header>${tableWrap(esc, 'Income trend data', `<table class="fin-table"><thead><tr><th scope="col">Period starting</th><th scope="col" class="fin-num">Payment fees</th><th scope="col" class="fin-num">GoSparks</th><th scope="col" class="fin-num">Other</th><th scope="col" class="fin-num">Net income</th><th scope="col" class="fin-num">GMV</th></tr></thead><tbody>${series.map((row) => `<tr><th scope="row">${esc(bucketLabel(row.bucket, state.granularity))}</th><td class="fin-num">${money(esc, row.payment_fees_minor, code)}</td><td class="fin-num">${money(esc, row.gospark_sales_minor, code)}</td><td class="fin-num">${money(esc, row.other_minor, code)}</td><td class="fin-num">${money(esc, row.net_income_minor, code)}</td><td class="fin-num">${money(esc, row.gmv_minor, code)}</td></tr>`).join('')}</tbody></table>`)}</section>` : ''}`;
+    ${series.length ? `<section class="fin-panel"><header><h2>Trend data</h2></header>${tableWrap(esc, 'Income trend data', `<table class="fin-table"><thead><tr><th scope="col">Period starting</th><th scope="col" class="fin-num">Payment fees</th><th scope="col" class="fin-num">Sparks</th><th scope="col" class="fin-num">Other</th><th scope="col" class="fin-num">Net income</th><th scope="col" class="fin-num">GMV</th></tr></thead><tbody>${series.map((row) => `<tr><th scope="row">${esc(bucketLabel(row.bucket, state.granularity))}</th><td class="fin-num">${money(esc, row.payment_fees_minor, code)}</td><td class="fin-num">${money(esc, row.gospark_sales_minor, code)}</td><td class="fin-num">${money(esc, row.other_minor, code)}</td><td class="fin-num">${money(esc, row.net_income_minor, code)}</td><td class="fin-num">${money(esc, row.gmv_minor, code)}</td></tr>`).join('')}</tbody></table>`)}</section>` : ''}`;
 }
 
 function expenseForm(esc, state, permissions) {
@@ -278,7 +278,7 @@ function renderExpenses(esc, state, payload, permissions) {
   const previousProfit = (Number(previousIncome.net_income_minor) || 0) - (Number(previousExpenses.total_minor) || 0);
   const price = payload.gospark_unit_price;
   const autoNotes = {
-    promotional_gosparks: price ? `Welcome grants and administrator top-ups, valued at ${formatMinor(price.unit_price_minor, price.currency)} per GoSpark (smallest pack's list price).` : 'Welcome grants and administrator top-ups. No active GoSpark pack sets a list price.',
+    promotional_gosparks: price ? `Welcome grants and administrator top-ups, valued at ${formatMinor(price.unit_price_minor, price.currency)} per Spark (smallest pack's list price).` : 'Welcome grants and administrator top-ups. No active Spark pack sets a list price.',
     account_credits: 'Promotional and goodwill account credits issued by administrators (reversals subtract).',
     chargeback: 'Escrow funding that was charged back after the milestone was already paid out.',
     processing_fees: 'Stripe card-processing fees, recorded automatically from each payment\'s Stripe balance transaction, in the currency Stripe settled in. Fees Stripe returns on refunds subtract; dispute fees add.',
@@ -286,7 +286,7 @@ function renderExpenses(esc, state, payload, permissions) {
   const autoRows = Object.keys(AUTOMATIC_COST_LABELS).map((kind) => {
     const entry = expenses.automatic?.[kind];
     const missing = kind === 'processing_fees' && !payload.processing_fees_recorded;
-    return `<tr><th scope="row">${esc(AUTOMATIC_COST_LABELS[kind])}</th><td class="fin-num">${missing ? '<span class="fin-muted">None yet</span>' : money(esc, entry?.amount_minor || 0, code)}</td><td class="fin-muted">${esc(missing ? 'No Stripe processing fees have been recorded yet. They appear here automatically once card payments settle in Stripe.' : autoNotes[kind])}${entry && kind === 'promotional_gosparks' ? esc(` ${entry.quantity} GoSparks.`) : ''}${entry && kind === 'processing_fees' && entry.quantity ? esc(` ${entry.quantity} card payment${entry.quantity === 1 ? '' : 's'}.`) : ''}</td></tr>`;
+    return `<tr><th scope="row">${esc(AUTOMATIC_COST_LABELS[kind])}</th><td class="fin-num">${missing ? '<span class="fin-muted">None yet</span>' : money(esc, entry?.amount_minor || 0, code)}</td><td class="fin-muted">${esc(missing ? 'No Stripe processing fees have been recorded yet. They appear here automatically once card payments settle in Stripe.' : autoNotes[kind])}${entry && kind === 'promotional_gosparks' ? esc(` ${entry.quantity} Sparks.`) : ''}${entry && kind === 'processing_fees' && entry.quantity ? esc(` ${entry.quantity} card payment${entry.quantity === 1 ? '' : 's'}.`) : ''}</td></tr>`;
   }).join('');
   const occurrences = (payload.occurrences || []).filter((row) => row.currency === code);
   const records = (payload.records || []).filter((row) => row.currency === code);
@@ -343,10 +343,10 @@ function renderProjection(esc, state, payload) {
       ${kpi(esc, 'Expected profit', totals.profitExpected, code, 0, false, { note: `Range ${formatMinor(totals.profitLow, code)} to ${formatMinor(totals.profitHigh, code)}.` })}
     </section>
     <section class="fin-panel">
-      <header><h2>How the projection is built</h2><p>Based on today's active contracts, active freelancers and recent GoSpark buying. Nothing here is guaranteed income.</p></header>
+      <header><h2>How the projection is built</h2><p>Based on today's active contracts, active freelancers and recent Spark buying. Nothing here is guaranteed income.</p></header>
       ${lines.length ? tableWrap(esc, 'Projection lines', `<table class="fin-table fin-projection"><thead><tr><th scope="col">Line</th><th scope="col" class="fin-num">Low</th><th scope="col" class="fin-num">Expected</th><th scope="col" class="fin-num">High</th><th scope="col">Method</th></tr></thead><tbody>${lines.map((line) => `<tr><th scope="row">${esc(PROJECTION_LABELS[line.key] || line.key)}</th><td class="fin-num">${money(esc, line.low_minor, code)}</td><td class="fin-num"><strong>${money(esc, line.expected_minor, code)}</strong></td><td class="fin-num">${money(esc, line.high_minor, code)}</td><td class="fin-method">${esc(projectionMethod(line, payload))}</td></tr>`).join('')}
         <tr><th scope="row">Recurring manual expenses</th><td class="fin-num">${money(esc, -totals.expenses, code)}</td><td class="fin-num">${money(esc, -totals.expenses, code)}</td><td class="fin-num">${money(esc, -totals.expenses, code)}</td><td class="fin-method">Every monthly expense record that falls due in the window, at its recorded amount.</td></tr>
-        </tbody><tfoot><tr><th scope="row">Projected profit</th><td class="fin-num">${money(esc, totals.profitLow, code)}</td><td class="fin-num">${money(esc, totals.profitExpected, code)}</td><td class="fin-num">${money(esc, totals.profitHigh, code)}</td><td></td></tr></tfoot></table>`) : emptyState(esc, 'Nothing to project yet', `There are no active ${code} contracts or GoSpark sales to base a projection on${state.includeDemo ? '' : '. Include demo accounts to see a worked example'}.`)}
+        </tbody><tfoot><tr><th scope="row">Projected profit</th><td class="fin-num">${money(esc, totals.profitLow, code)}</td><td class="fin-num">${money(esc, totals.profitExpected, code)}</td><td class="fin-num">${money(esc, totals.profitHigh, code)}</td><td></td></tr></tfoot></table>`) : emptyState(esc, 'Nothing to project yet', `There are no active ${code} contracts or Spark sales to base a projection on${state.includeDemo ? '' : '. Include demo accounts to see a worked example'}.`)}
     </section>`;
 }
 
@@ -367,18 +367,18 @@ function renderHistory(esc, state, payload) {
     buckets: rows.map((row) => row.month),
     stacks: [
       { label: 'Payment fees', className: 'fin-s1', values: rows.map((row) => row.payment_fees_minor) },
-      { label: 'GoSparks', className: 'fin-s2', values: rows.map((row) => row.gospark_sales_minor) },
+      { label: 'Sparks', className: 'fin-s2', values: rows.map((row) => row.gospark_sales_minor) },
       { label: 'Other', className: 'fin-s3', values: rows.map((row) => row.other_minor) },
     ],
     line: { label: 'Expenses', values: rows.map((row) => row.expenses_minor) },
     currency: code,
     granularity: 'month',
-    legend: [['fin-s1', 'Payment fees'], ['fin-s2', 'GoSpark sales'], ['fin-s3', 'Other'], ['fin-line-key', 'Expenses']],
+    legend: [['fin-s1', 'Payment fees'], ['fin-s2', 'Spark sales'], ['fin-s3', 'Other'], ['fin-line-key', 'Expenses']],
   }) : emptyState(esc, 'No history yet', `No ${code} income or expenses were recorded in the last ${state.months} months.`)}
     </section>
     <section class="fin-panel">
       <header><h2>Month by month</h2><p>Growth compares each month's net income with the month before.</p></header>
-      ${tableWrap(esc, 'Month by month income', `<table class="fin-table"><thead><tr><th scope="col">Month</th><th scope="col" class="fin-num">Payment fees</th><th scope="col" class="fin-num">GoSparks</th><th scope="col" class="fin-num">Other</th><th scope="col" class="fin-num">Net income</th><th scope="col" class="fin-num">Growth</th><th scope="col" class="fin-num">Expenses</th><th scope="col" class="fin-num">Profit</th><th scope="col" class="fin-num">GMV</th></tr></thead>
+      ${tableWrap(esc, 'Month by month income', `<table class="fin-table"><thead><tr><th scope="col">Month</th><th scope="col" class="fin-num">Payment fees</th><th scope="col" class="fin-num">Sparks</th><th scope="col" class="fin-num">Other</th><th scope="col" class="fin-num">Net income</th><th scope="col" class="fin-num">Growth</th><th scope="col" class="fin-num">Expenses</th><th scope="col" class="fin-num">Profit</th><th scope="col" class="fin-num">GMV</th></tr></thead>
       <tbody>${[...rows].reverse().map((row) => `<tr><th scope="row">${esc(bucketLabel(row.month, 'month'))}</th><td class="fin-num">${money(esc, row.payment_fees_minor, code)}</td><td class="fin-num">${money(esc, row.gospark_sales_minor, code)}</td><td class="fin-num">${money(esc, row.other_minor, code)}</td><td class="fin-num"><strong>${money(esc, row.net_income_minor, code)}</strong></td><td class="fin-num ${row.growth_percent === null ? '' : row.growth_percent >= 0 ? 'fin-up' : 'fin-down'}">${esc(formatPercent(row.growth_percent))}</td><td class="fin-num">${money(esc, row.expenses_minor, code)}</td><td class="fin-num">${money(esc, row.profit_minor, code)}</td><td class="fin-num">${money(esc, row.gmv_minor, code)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th scope="row">Total</th><td class="fin-num">${money(esc, total('payment_fees_minor'), code)}</td><td class="fin-num">${money(esc, total('gospark_sales_minor'), code)}</td><td class="fin-num">${money(esc, total('other_minor'), code)}</td><td class="fin-num">${money(esc, total('net_income_minor'), code)}</td><td></td><td class="fin-num">${money(esc, total('expenses_minor'), code)}</td><td class="fin-num">${money(esc, total('profit_minor'), code)}</td><td class="fin-num">${money(esc, total('gmv_minor'), code)}</td></tr></tfoot></table>`)}
     </section>`;
@@ -417,7 +417,7 @@ function accountTable(esc, state, payload, tab) {
     </tr>`;
   }).join('');
   return `${filter}
-    <p class="fin-muted">${esc(String(total))} account(s). Amounts are ${esc(payload.currency)} for ${esc(state.from)} to ${esc(state.to)}. For freelancers, “GMV” is the gross value released to them and income includes the GoSparks they bought.</p>
+    <p class="fin-muted">${esc(String(total))} account(s). Amounts are ${esc(payload.currency)} for ${esc(state.from)} to ${esc(state.to)}. For freelancers, “GMV” is the gross value released to them and income includes the Sparks they bought.</p>
     ${tableWrap(esc, 'Accounts', `<table class="fin-table fin-accounts"><thead><tr>${sortHeader(esc, state, 'name', 'Account', false)}${sortHeader(esc, state, 'gmv', 'GMV')}${sortHeader(esc, state, 'income', 'Platform income')}${sortHeader(esc, state, 'refunds', 'Refunds')}${sortHeader(esc, state, 'active_contracts', 'Active contracts')}${sortHeader(esc, state, 'last_payment_at', 'Last payment', false)}</tr></thead><tbody>${body}</tbody></table>`)}
     ${maxPage > 1 ? `<nav class="admin-pagination fin-pagination" aria-label="Account pages">${state.page > 1 ? routeLink(esc, '← Previous', href(state, { page: state.page - 1 })) : '<span aria-hidden="true"></span>'}<span>Page ${esc(String(state.page))} of ${esc(String(maxPage))}</span>${state.page < maxPage ? routeLink(esc, 'Next →', href(state, { page: state.page + 1 })) : '<span aria-hidden="true"></span>'}</nav>` : ''}`;
 }
@@ -441,7 +441,7 @@ function renderAccountDetail(esc, state, payload) {
     </section>
     <section class="fin-kpis" aria-label="Account figures">
       ${kpi(esc, isFreelancer ? 'Released to this freelancer' : 'GMV (funded)', isFreelancer ? totals.released_minor : totals.gmv_minor, code, 0, false, { highlight: true, note: `${state.from} to ${state.to}` })}
-      ${kpi(esc, 'Platform income generated', totals.income_minor, code, 0, false, { note: isFreelancer ? 'Fees on their releases plus GoSparks bought.' : 'Fees on releases from this account’s contracts.' })}
+      ${kpi(esc, 'Platform income generated', totals.income_minor, code, 0, false, { note: isFreelancer ? 'Fees on their releases plus Sparks bought.' : 'Fees on releases from this account’s contracts.' })}
       ${kpi(esc, 'Refunds', totals.refunds_minor, code, 0, false)}
       <article class="fin-kpi"><span>Contracts</span><strong>${esc(String(totals.contracts || 0))}</strong><small>${esc(String(totals.active_contracts || 0))} active now</small><small>Last payment ${esc(totals.last_payment_at ? new Date(totals.last_payment_at).toLocaleDateString('en', { dateStyle: 'medium' }) : 'never')}</small></article>
     </section>
@@ -458,8 +458,8 @@ function renderAccountDetail(esc, state, payload) {
   }) : emptyState(esc, 'No payments in the last 12 months', `This account has no ${code} payments yet.`)}
     </section>
     <section class="fin-panel">
-      <header><h2>${isFreelancer ? 'Freelancer' : 'By user in this account'}</h2><p>${isFreelancer ? 'Contracts, earnings and the fees they generated.' : 'Each company member’s jobs, contracts, spend and the fees their contracts generated in the selected period.'}</p></header>
-      ${members.length ? tableWrap(esc, 'Users in this account', `<table class="fin-table"><thead><tr><th scope="col">User</th><th scope="col">Role</th>${isFreelancer ? '' : '<th scope="col" class="fin-num">Jobs posted</th>'}<th scope="col" class="fin-num">Contracts</th><th scope="col" class="fin-num">${isFreelancer ? 'Earned (gross)' : 'Spend'}</th><th scope="col" class="fin-num">Fees generated</th><th scope="col"><span class="sr-only">History</span></th></tr></thead><tbody>${members.map((member) => `<tr>
+      <header><h2>${isFreelancer ? 'Freelancer' : 'By user in this account'}</h2><p>${isFreelancer ? 'Contracts, earnings and the fees they generated.' : 'Each company member’s tasks, contracts, spend and the fees their contracts generated in the selected period.'}</p></header>
+      ${members.length ? tableWrap(esc, 'Users in this account', `<table class="fin-table"><thead><tr><th scope="col">User</th><th scope="col">Role</th>${isFreelancer ? '' : '<th scope="col" class="fin-num">Tasks posted</th>'}<th scope="col" class="fin-num">Contracts</th><th scope="col" class="fin-num">${isFreelancer ? 'Earned (gross)' : 'Spend'}</th><th scope="col" class="fin-num">Fees generated</th><th scope="col"><span class="sr-only">History</span></th></tr></thead><tbody>${members.map((member) => `<tr>
         <th scope="row">${esc(member.name || 'Unnamed')}<small class="fin-muted fin-block">${esc(member.email || '')}</small></th>
         <td>${esc(String(member.role || '').replace(/_/g, ' '))}${member.status && member.status !== 'active' ? ` <span class="fin-tag">${esc(member.status)}</span>` : ''}</td>
         ${isFreelancer ? '' : `<td class="fin-num">${esc(String(member.jobs_posted || 0))}</td>`}

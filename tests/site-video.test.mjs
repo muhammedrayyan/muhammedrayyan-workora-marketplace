@@ -38,7 +38,7 @@ test("stock footage is credited and media is served only from the site", async (
     assert.match(source, new RegExp(`"${name}": \\{ credit: "[^"]+ / Pexels", source: "https://www\\.pexels\\.com/video/\\d+/" \\}`));
   }
   const shell = await read("index.html");
-  assert.match(shell, /media-src 'self';/);
+  assert.match(shell, /media-src 'self' blob: https:\/\/zjkoravrmiieclneepiy\.supabase\.co;/);
   assert.doesNotMatch(await read("pages/legal-content.js"), /Pexels/);
 });
 
@@ -53,7 +53,8 @@ test("product recordings appear on the homepage, How it works and Pricing", asyn
   assert.match(home, /\$\{processSection\(\)\}\$\{showcaseSection\(\)\}\$\{protectionSection\(\)\}/);
   const content = await read("pages/public-content.js");
   assert.match(content, /clients: \["post-a-job", "compare-proposals"\], freelancers: \["send-proposal", "messages"\]/);
-  assert.equal((content.match(/productClip\("milestones"\)/g) || []).length, 2);
+  // The milestones clip lives on How it works only; Pricing keeps the proposal clip.
+  assert.equal((content.match(/productClip\("milestones"\)/g) || []).length, 1);
   assert.match(content, /productClip\("send-proposal"\)/);
   const helper = await read("shared/ambient-video.js");
   assert.match(helper, /role="tablist"/);

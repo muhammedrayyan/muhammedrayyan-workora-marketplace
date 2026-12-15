@@ -34,7 +34,8 @@ test("Stripe and Supabase use one version across all functions", () => {
 
 test("Stripe writes are keyed on their parameters, so a fixed request is not stuck behind an old failure", () => {
   for (const name of ["stripe-fund-milestone", "stripe-buy-gosparks", "stripe-refund-milestone", "stripe-release-milestone"]) {
-    const source = readFileSync(join(ROOT, name, "index.ts"), "utf8");
+    // Releases (manual and automatic) share _shared/milestone-release.ts.
+    const source = readFileSync(name === "stripe-release-milestone" ? join(ROOT, "_shared", "milestone-release.ts") : join(ROOT, name, "index.ts"), "utf8");
     assert.match(source, /idempotencyKey: await stripeIdempotencyKey\(`[a-z_]+_\$\{[a-z.]+\.id\}`, stripeParams\)/, name);
   }
   const shared = readFileSync(join(ROOT, "_shared", "workora.ts"), "utf8");

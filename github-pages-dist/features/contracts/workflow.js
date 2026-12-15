@@ -1,5 +1,6 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
-import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js?v=fl-pages-20261129';
+import { taskWording } from '../../shared/server-text.js?v=fl-pages-20261129';
 export const DELIVERABLE_MAX_BYTES = 25 * 1024 * 1024;
 export const DELIVERABLE_MIME_TYPES = new Set([
   "application/pdf",
@@ -9,10 +10,19 @@ export const DELIVERABLE_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/zip",
   "text/plain",
+  "text/markdown",
+  "text/csv",
   "image/jpeg",
   "image/png",
   "image/webp",
 ]);
+
+// Some systems report no type for Markdown or CSV files; name them from the extension.
+const TYPE_BY_EXTENSION = { md: "text/markdown", markdown: "text/markdown", csv: "text/csv", txt: "text/plain" };
+export function deliverableType(file) {
+  if (file?.type) return file.type === "text/x-markdown" ? "text/markdown" : file.type;
+  return TYPE_BY_EXTENSION[String(file?.name || "").split(".").pop()?.toLowerCase()] || "";
+}
 
 export function parseContractsRoute(hash) {
   const route = String(hash || "#contracts").replace(/^#/, "").split("?")[0].replace(/\/+$/, "");
@@ -84,7 +94,7 @@ export function validateSubmission({ message, file }) {
   const errors = {};
   if (!String(message || "").trim() && !file) errors.submission = "Add a submission message or choose a deliverable file.";
   if (String(message || "").length > 10000) errors.message = "Keep the submission message under 10,000 characters.";
-  if (file && !DELIVERABLE_MIME_TYPES.has(file.type)) errors.file = "This file type is not supported.";
+  if (file && !DELIVERABLE_MIME_TYPES.has(deliverableType(file))) errors.file = "This file type is not supported.";
   if (file && file.size > DELIVERABLE_MAX_BYTES) errors.file = "Deliverable files must be 25 MB or smaller.";
   if (file && file.size <= 0) errors.file = "The selected file is empty.";
   return errors;
@@ -134,7 +144,8 @@ export function milestoneActions(milestone, role, contract) {
   }
   if (role === "freelancer") {
     if (milestone.status === "funded" && contract.status === "active") actions.push("start");
-    if (["in_progress", "revision_requested"].includes(milestone.status) && contract.status === "active") actions.push("submit");
+    // A submission can be replaced until the client reviews it.
+    if (["in_progress", "revision_requested", "submitted"].includes(milestone.status) && contract.status === "active") actions.push("submit");
   }
   return actions;
 }
@@ -145,11 +156,15 @@ export function safeContractError(error, fallback = "The contract action could n
   if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/not authorized|permission denied|row-level security|42501/i.test(message)) return "You do not have permission to perform this contract action.";
+  if (/must agree to the definition of done/i.test(message)) return "The freelancer must agree to the definition of done before this milestone can be funded.";
+  if (/definition of done is locked/i.test(message)) return "The definition of done is locked once a milestone leaves draft.";
+  if (/no definition of done to agree/i.test(message)) return "There is no definition of done to agree to yet.";
+  if (/at most ten done-means/i.test(message)) return "A definition of done can have up to ten items.";
   if (/on hold|dispute is open|open dispute/i.test(message)) return "This contract is on hold while a dispute is open. Milestone actions resume once GoWorkora resolves the dispute.";
   if (/already|duplicate|unique/i.test(message)) return "This action was already completed. Refresh the workspace to see the current state.";
   if (/fund|payment integration/i.test(message)) return "This action requires verified funding. GoWorkora will not represent test activity as real payment.";
   if (/invalid .*transition|not ready|no longer|cannot accept|cannot edit/i.test(message)) return "That action is not allowed in the milestone’s current state.";
-  if (/more than the contract value/i.test(message)) return message.replace(/^.*?(Milestones would total)/, "$1");
+  if (/more than the contract value/i.test(message)) return taskWording(message.replace(/^.*?(Milestones would total)/, "$1"));
   if (/future|deadline|due date/i.test(message)) return "Choose a future date.";
   if (/file|deliverable|unsupported/i.test(message)) return "Check the deliverable file and try again.";
   if (/network|fetch/i.test(message)) return "The connection was interrupted. Check your internet connection and try again.";
@@ -227,7 +242,11 @@ export function workBoard({ milestones = [], tasks = [], loggedMinutes = 0, now 
       ? rows.reduce((sum, row) => sum + row.percent * Math.max(Number(row.milestone.amount_minor) || 0, 0), 0) / weight
       : rows.reduce((sum, row) => sum + row.percent, 0) / rows.length)
     : 0;
-  const all = rows.flatMap((row) => row.tasks);
+  // Once a milestone is approved its work is accepted, so tasks left open on it count as done
+  // (otherwise a fully paid contract shows "0 of 2 done · 10 h left" next to 100%).
+  const all = rows.flatMap((row) => (APPROVED_MILESTONES.has(row.milestone.status)
+    ? row.tasks.map((task) => ({ ...task, status: "done" }))
+    : row.tasks));
   const totals = taskProgress(all);
   const unfinished = rows.filter((row) => row.health !== "complete");
   const nextDue = unfinished.filter((row) => row.milestone.due_at)
@@ -240,7 +259,9 @@ export function workBoard({ milestones = [], tasks = [], loggedMinutes = 0, now 
   return {
     milestones: rows,
     percent,
-    health: rows.length && rows.every((row) => row.health === "complete") ? "complete" : health,
+    // Finished work counts: one approved milestone and one not yet begun is on track, not "Not started".
+    health: rows.length && rows.every((row) => row.health === "complete") ? "complete"
+      : health === "not_started" && rows.some((row) => row.percent > 0) ? "on_track" : health,
     tasksDone: totals.done,
     tasksTotal: totals.total,
     tasksInProgress: totals.inProgress,
@@ -279,7 +300,7 @@ export function canPlanTasks(contract, milestone) {
 export function validateTaskDraft({ title, hours }) {
   const errors = {};
   const cleanTitle = String(title || "").trim();
-  if (cleanTitle.length < 2 || cleanTitle.length > 160) errors.title = "Give the task a short title (2–160 characters).";
+  if (cleanTitle.length < 2 || cleanTitle.length > 160) errors.title = "Give the to-do a short title (2–160 characters).";
   const estimate = hours === "" || hours == null ? null : Number(hours);
   if (estimate !== null && (!Number.isFinite(estimate) || estimate <= 0 || estimate > 1000)) errors.hours = "Estimated hours must be between 0 and 1000.";
   return { errors, value: { title: cleanTitle, hours: estimate } };

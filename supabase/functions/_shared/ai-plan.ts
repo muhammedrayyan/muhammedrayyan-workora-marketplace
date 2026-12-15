@@ -92,7 +92,7 @@ For each milestone:
 - share_percent: this milestone's share of the remaining budget. Shares add up to 100. Weight them by effort, and keep the first milestone modest so the client can build trust.
 - due_in_days: days from today until it is due. Increase across milestones and finish before the contract deadline when there is one.
 - done_means: three to six checks a non-technical client can verify by looking at the delivery, each one concrete and observable (a file, a page, a count, a behaviour). Avoid vague words like "high quality".
-- tasks: three to eight steps the freelancer will work through, each with an hours estimate between 0.5 and 40.
+- tasks: three to eight to-dos (steps) the freelancer will work through, each with an hours estimate between 0.5 and 40.
 
 summary: two or three plain sentences for the client on how the work is split and why.
 questions_for_client: up to three questions whose answers would change the plan. Use an empty list when the brief is clear.
@@ -106,7 +106,7 @@ export function planPrompt(context: PlanContext) {
     `Contract: ${context.contractTitle}`,
     `Budget left to plan: ${budget}`,
     `Contract deadline: ${context.deadline || "none set"}`,
-    context.estimatedDuration ? `Expected duration from the job post: ${context.estimatedDuration}` : "",
+    context.estimatedDuration ? `Expected duration from the task post: ${context.estimatedDuration}` : "",
     context.category ? `Category: ${context.category}` : "",
     context.experienceLevel ? `Experience level: ${context.experienceLevel}` : "",
     context.skills.length ? `Skills: ${context.skills.join(", ")}` : "",
@@ -167,4 +167,30 @@ export function normalisePlan(
       .map((question) => clean(question, 300)).filter(Boolean).slice(0, 3),
     milestones,
   };
+}
+
+type BriefLike = { milestones?: { title?: string; share_percent?: number; due_in_days?: number; done_means?: string[] }[]; deliverables?: { item?: string; detail?: string }[] };
+
+/**
+ * The plan from a job written with "Hire with AI" (jobs.ai_brief): its
+ * milestones and "done means" checks, scaled to the money left on the
+ * contract. Used when AI is not configured; null if the brief has no plan.
+ */
+export function planFromBrief(brief: BriefLike | null | undefined, options: { remainingMinor: number; now: Date; deadline: Date | null; existing?: string[] }): Plan | null {
+  const taken = new Set((options.existing || []).map((title) => title.trim().toLowerCase()));
+  const steps = (Array.isArray(brief?.milestones) ? brief!.milestones : []).filter((step) => clean(step?.title, 180) && !taken.has(clean(step.title, 180).toLowerCase()));
+  if (!steps.length) return null;
+  const deliverables = (Array.isArray(brief?.deliverables) ? brief!.deliverables : []).map((item) => clean(item?.item, 160)).filter(Boolean);
+  return normalisePlan({
+    summary: "This plan comes from the milestones in your task post. Each milestone keeps the \"done means\" checks you agreed when you posted the task.",
+    questions_for_client: [],
+    milestones: steps.map((step) => ({
+      title: String(step.title),
+      description: deliverables.length ? `Part of: ${deliverables.join("; ")}`.slice(0, 1000) : "",
+      share_percent: Number(step.share_percent) || 1,
+      due_in_days: Number(step.due_in_days) || 7,
+      done_means: (step.done_means || []).map(String),
+      tasks: (step.done_means || []).slice(0, 4).map((check) => ({ title: String(check).slice(0, 160), details: "", estimate_hours: 2 })),
+    })),
+  }, options);
 }

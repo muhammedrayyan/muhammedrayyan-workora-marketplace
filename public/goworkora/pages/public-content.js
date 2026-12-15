@@ -2,19 +2,20 @@
 // Every figure on these pages is enforced by the product itself:
 //   - Platform fee: 10% of each released milestone (US$1 minimum per milestone),
 //     deducted from the release. Clients fund exactly the agreed amount.
-//   - GoSparks: 20 free on joining, 4 per proposal to a public job, free when
+//   - Sparks: 20 free on joining, 4 per proposal to a public job, free when
 //     invited, packs of 20 / 50 / 100 for US$4 / US$8 / US$13.
 // Never add customer names, ratings, testimonials or adoption numbers here.
 
 import { prefersReducedMotion, tweenNumber } from "./public-motion.js";
-import { FOOTAGE, ambientVideoMarkup, productClip } from "../shared/ambient-video.js?v=site-video-20261125";
+import { FOOTAGE, ambientVideoMarkup, productClip } from "../shared/ambient-video.js?v=fl-pages-20261129";
+import { AI_FEATURES, PLAN_CATALOGUE, planPrice } from "../shared/plans.js?v=fl-pages-20261129";
 
 export const PLATFORM_FEE_BASIS_POINTS = 1000;
 export const MINIMUM_PLATFORM_FEE_MINOR = 100;
 export const GOSPARK_WELCOME_GRANT = 20;
 export const GOSPARK_PROPOSAL_COST = 4;
 export const GOSPARK_PACKS = Object.freeze([
-  Object.freeze({ code: "spark-20", name: "Starter", credits: 20, amountMinor: 400, note: "Five proposals to public jobs." }),
+  Object.freeze({ code: "spark-20", name: "Starter", credits: 20, amountMinor: 400, note: "Five proposals to public tasks." }),
   Object.freeze({ code: "spark-50", name: "Momentum", credits: 50, amountMinor: 800, note: "Twelve proposals, with sparks to spare." }),
   Object.freeze({ code: "spark-100", name: "Opportunity", credits: 100, amountMinor: 1300, note: "Twenty-five proposals for an active search." }),
 ]);
@@ -104,11 +105,11 @@ function page(eyebrow, title, intro, body, description = intro) {
 // ---------------------------------------------------------------------------
 
 const ESCROW_STAGES = [
-  ["Agree", "Client and freelancer agree the scope, price and milestones in a contract."],
-  ["Fund", "The client funds the next milestone through Stripe before work starts."],
-  ["Deliver", "The freelancer submits the work against that milestone."],
-  ["Approve", "The client reviews it, then approves or asks for specific changes."],
-  ["Release", "Approval releases the payment to the freelancer, less the 10% fee."],
+  ["Agree", "Client and freelancer accept the milestones, usually straight from the AI plan."],
+  ["Fund", "The client pays the next milestone through Stripe before work on it starts."],
+  ["Deliver", "The freelancer works through the milestone's to-dos and submits the result."],
+  ["Approve", "The client checks it against the “done means” list, then approves or asks for changes."],
+  ["Release", "The client releases the approved payment, less the 10% fee. Checked work the client doesn't review within 7 days is released automatically."],
 ];
 
 export function escrowTrack() {
@@ -170,10 +171,10 @@ function bindFeeCalculator(root) {
 function gosparkPacks() {
   return `<div class="pp-packs" data-nx-stagger>${GOSPARK_PACKS.map((pack) => `<article class="pp-pack nx-reveal">
       <span class="pp-label">${escape(pack.name)}</span>
-      <strong>${pack.credits}<small>GoSparks</small></strong>
+      <strong>${pack.credits}<small>Sparks</small></strong>
       <b>${formatUsd(pack.amountMinor, { cents: false })}</b>
       <p>${escape(pack.note)}</p>
-      <small class="pp-pack-unit">${formatUsd(Math.round(pack.amountMinor / pack.credits))} per GoSpark</small>
+      <small class="pp-pack-unit">${formatUsd(Math.round(pack.amountMinor / pack.credits))} per Spark</small>
     </article>`).join("")}</div>`;
 }
 
@@ -183,28 +184,50 @@ function gosparkPacks() {
 // ---------------------------------------------------------------------------
 
 const CLIENT_STEPS = [
-  { title: "Post a job for free", copy: "Describe the outcome, the skills you need, a budget or hourly range and when you need it. Drafts stay private until you publish.", detail: "Or browse public profiles and invite someone directly." },
-  { title: "Compare proposals", copy: "Freelancers send private proposals with their approach, price and timing. Compare them side by side and message the people on your shortlist.", detail: "Only you and the freelancer can see a proposal." },
-  { title: "Get a plan drafted for you", copy: "When you hire, GoWorkora's AI turns your job post into milestones, each with an amount, a due date, the tasks behind it and a “done means” checklist you can check the work against. Review it, adjust it, then save it.", detail: "Nothing is saved until you choose to use the plan." },
-  { title: "Fund, then watch it move", copy: "Pay the milestone into escrow through Stripe so the freelancer can start. A live work board shows every task as it moves, how much is left and whether the milestone is on track.", detail: "You see progress as it happens, not at the deadline." },
-  { title: "Check it, then release", copy: "Review each delivery against the milestone's “done means” checklist. Approve it to release payment, or request changes with specific feedback. Then leave an honest review.", detail: "Nothing is released without your approval." },
+  { title: "Post a task for free", copy: "Describe the outcome, the skills and a budget. The clearer the post, the better the AI plan, because the task post is what the AI reads.", detail: "Or browse profiles and invite someone directly." },
+  { title: "Compare proposals", copy: "Freelancers reply with their approach, price and timing. Message the ones on your shortlist and agree a fixed price with the one you hire.", detail: "Only you and the freelancer can see a proposal." },
+  { title: "Draft the plan with AI", copy: "On the new contract, choose “Draft a plan with AI”. In about a minute you get milestones with prices, due dates, to-dos and a “done means” checklist, plus questions worth settling first.", detail: "Use it, draft again or discard it. Nothing is saved until you choose." },
+  { title: "Fund a milestone and watch it move", copy: "Pay the first milestone into escrow so work can start. The work board then shows each to-do as the freelancer moves it, and flags a milestone that is slipping.", detail: "No status meetings needed." },
+  { title: "Check the work against the list", copy: "When a milestone is submitted, go through its “done means” checklist. Approve and release the payment, or ask for changes with specific notes. If you don't respond within 7 days, the payment is released automatically, as agreed in the contract, but only when the delivery check found every agreed point met.", detail: "Finish with an honest review." },
 ];
 
 const FREELANCER_STEPS = [
-  { title: "Build a credible profile", copy: "Add a focused title, your skills, rate, availability and work you are allowed to share. A complete profile appears in talent search.", detail: "Creating a profile is free." },
-  { title: "Find the right jobs", copy: "Search public jobs by skill, budget and engagement type, and save the ones worth a closer look.", detail: "Clients can also invite you to apply." },
-  { title: "Send a proposal with GoSparks", copy: `Each proposal to a public job uses ${GOSPARK_PROPOSAL_COST} GoSparks. You start with ${GOSPARK_WELCOME_GRANT} free, and replying to a client's invitation costs nothing.`, detail: "Fewer, better proposals win more work." },
-  { title: "Work against funded milestones", copy: "Once hired, the client funds each milestone into escrow before you begin, so you never start unpaid work on trust alone.", detail: "Submit deliverables against the milestone they belong to." },
-  { title: "Get paid on approval", copy: "When the client approves a milestone, payment is released to your Stripe account, less GoWorkora's 10% fee.", detail: "Completed contracts and reviews build your public record." },
+  { title: "Build a credible profile", copy: "Add a focused title, skills, rate, availability and work you're allowed to share. Profiles are reviewed before they appear in search.", detail: "Creating a profile is free." },
+  { title: "Apply to tasks that fit", copy: `Proposals to public tasks cost ${GOSPARK_PROPOSAL_COST} Sparks. You get ${GOSPARK_WELCOME_GRANT} free when you join, and replying to an invitation is free.`, detail: "Fewer, better proposals win more work." },
+  { title: "Start with a written scope", copy: "When you're hired, the client's AI plan spells out every milestone, to-do and “done means” checklist. You know what “finished” looks like before you begin.", detail: "Raise anything that looks off before the first milestone is funded." },
+  { title: "Work the board", copy: "Move each to-do along to done as you go. The client sees progress live, so you spend less time writing status updates.", detail: "Only start a milestone once it shows as funded." },
+  { title: "Get paid on approval", copy: "Submit against the checklist. When the client releases it, or automatically 7 days after submission if the client doesn't review it and the delivery check found every agreed point met, the payment goes to your Stripe account, less GoWorkora's 10% fee.", detail: "Completed contracts and reviews build your public record." },
+];
+
+const PLANNER_FACTS = [
+  { title: "What it reads", copy: "Your task post (title, description, category, skills, experience level and expected duration), the contract's value and deadline, and any milestones you already have." },
+  { title: "What it writes", copy: "A short summary, questions to settle with the freelancer, and milestones. Each milestone has a price, a due date, a “done means” checklist and to-dos with hour estimates." },
+  { title: "What it always does", copy: "Milestone prices always add up exactly to the money left on the contract, and due dates never fall after the contract deadline." },
+];
+
+const BOARD_STATES = [
+  { title: "On track", copy: "Work is moving and the due date is more than three days away, or the milestone is at least 70% done." },
+  { title: "At risk", copy: "Due within three days and less than 70% done. This is the moment to message the freelancer." },
+  { title: "Overdue", copy: "The due date has passed and the milestone hasn't been submitted." },
+  { title: "Awaiting your review", copy: "The freelancer has submitted. Check it against the “done means” list." },
+  { title: "Not started", copy: "No to-dos moved yet. Normal before a milestone is funded." },
+  { title: "Complete", copy: "Approved and paid." },
 ];
 
 const PROTECTIONS = [
-  { title: "Milestone escrow", copy: "Clients fund each milestone before work starts. Money moves to the freelancer only after the client approves the work." },
-  { title: "Private by default", copy: "Proposals, contract messages and files are visible only to the people on that job or contract." },
+  { title: "Milestone escrow", copy: "Clients fund each milestone before work starts. Money moves to the freelancer when the client releases it, or automatically if checked work goes unreviewed for 7 days." },
+  { title: "Private by default", copy: "Proposals, contract messages and files are visible only to the people on that task or contract." },
   { title: "Secure sign-in", copy: "Sign in with a one-time email code, or add a password in Security settings. Passwords found in known data breaches are refused, and administrators also use two-step verification." },
   { title: "Disputes with a human review", copy: "If a milestone cannot be resolved between you, open a dispute and the GoWorkora team reviews the contract record." },
-  { title: "Moderated marketplace", copy: "Unsafe messages, jobs and profiles can be reported, and GoWorkora moderators can hide content and restrict accounts that break the rules." },
+  { title: "Moderated marketplace", copy: "Unsafe messages, tasks and profiles can be reported, and GoWorkora moderators can hide content and restrict accounts that break the rules." },
   { title: "Reviews from real contracts", copy: "Ratings come only from completed contracts, so a profile's reputation reflects work actually done on GoWorkora." },
+];
+
+const AI_SAFEGUARDS = [
+  { title: "It sees only what it needs", copy: "Contract plans are drafted from the task post and contract terms only. Ask Ora reads your own tasks, contracts, payments and messages to answer you, and never another client's." },
+  { title: "It can't act on its own", copy: "The AI drafts and suggests. It does only what the client asks, every payment waits for the client to confirm it, and a plan is saved only if the client chooses to use it." },
+  { title: "Not used to train AI", copy: "GoWorkora's AI features run on Claude, made by Anthropic. Anthropic doesn't use what GoWorkora sends it to train its models." },
+  { title: "Limits against misuse", copy: "Only the client on a contract can draft its plan, each client can draft up to 20 plans a day, and GoWorkora can switch AI off for an account that misuses it. Every request is logged without its content." },
 ];
 
 const AUDIENCE_CLIPS = { clients: ["post-a-job", "compare-proposals"], freelancers: ["send-proposal", "messages"] };
@@ -228,12 +251,12 @@ export function howItWorksPage(search = "") {
   const requested = new URLSearchParams(search).get("for");
   const active = requested === "freelancers" ? "freelancers" : "clients";
   const tab = (key, text) => `<button class="pp-tab" id="pp-tab-${key}" type="button" role="tab" aria-controls="pp-panel-${key}" aria-selected="${key === active}" tabindex="${key === active ? "0" : "-1"}" data-pp-tab="${key}">${escape(text)}</button>`;
-  const clientPanel = audiencePanel("clients", "For clients", "Hire with the payment protected from day one.", "Post a job, compare proposals and pay milestone by milestone. You decide when work is accepted, and only then is money released.", CLIENT_STEPS, [["Post a job", "/signup/client?returnTo=/app/jobs/new"], ["Browse talent", "/find-talent"]]);
-  const freelancerPanel = audiencePanel("freelancers", "For freelancers", "Win work, then start knowing the money is there.", "Build a profile, apply with GoSparks and work against milestones the client has already funded. Approval releases your payment.", FREELANCER_STEPS, [["Create your profile", "/signup/freelancer"], ["Browse jobs", "/find-work"]]);
+  const clientPanel = audiencePanel("clients", "For clients", "Know where your project is without asking.", "Hire a freelancer, let AI draft the plan, then watch that plan get done and pay for it milestone by milestone.", CLIENT_STEPS, [["Post a task", "/signup/client?returnTo=/app/jobs/new"], ["Browse talent", "/find-talent"]]);
+  const freelancerPanel = audiencePanel("freelancers", "For freelancers", "Know what “done” means before you start.", "Every contract starts with a written plan and funded milestones, so scope creep and unpaid work have nowhere to hide.", FREELANCER_STEPS, [["Create your profile", "/signup/freelancer"], ["Browse tasks", "/find-work"]]);
   return page(
     "How GoWorkora works",
-    "Agree the work. Fund it safely. Release it when it’s right.",
-    "GoWorkora is a freelance marketplace built around milestones. Clients fund each milestone into escrow before work starts, and freelancers are paid as soon as the work is approved.",
+    "Post a task. Get an AI plan. Watch it get done.",
+    "Every contract on GoWorkora runs on one plan. The AI drafts it from your task post, the work board tracks it, and payments follow it milestone by milestone.",
     `<div class="pp-page pp-how">
       <div class="pp-tabs nx-reveal" role="tablist" aria-label="Choose your side of the marketplace">${tab("clients", "I want to hire")}${tab("freelancers", "I want to work")}<span class="pp-tab-indicator" aria-hidden="true"></span></div>
       <div class="pp-audiences" data-pp-active="${active}">
@@ -241,51 +264,41 @@ export function howItWorksPage(search = "") {
         ${freelancerPanel.replace('data-pp-panel="freelancers"', `data-pp-panel="freelancers"${active === "freelancers" ? "" : " hidden"}`)}
       </div>
 
+      <section class="pp-section" aria-labelledby="pp-planner-title">
+        ${sectionHead("The AI planner", "A complete delivery plan in about a minute.", "The planner works on fixed-price contracts. It plans whatever money on the contract isn't in a milestone yet, so you can use it on day one or again when the scope changes.", "pp-planner-title")}
+        ${cardGrid(PLANNER_FACTS, { columns: 3 })}
+      </section>
+
+      <section class="pp-section" aria-labelledby="pp-board-title">
+        ${sectionHead("The work board", "Six labels tell you how every milestone is doing.", "Progress is worked out from the to-dos in the plan: weighted by their hour estimates when every to-do has one, otherwise by how many to-dos are done.", "pp-board-title")}
+        ${cardGrid(BOARD_STATES, { columns: 3, className: "pp-board-states" })}
+      </section>
+
       <section class="pp-section" aria-labelledby="pp-escrow-title">
-        ${sectionHead("Milestone escrow", "Every milestone follows the same five steps.", "Escrow keeps both sides honest: the client commits the money before work begins, and the freelancer is paid the moment the client accepts the result.", "pp-escrow-title")}
+        ${sectionHead("Milestone payments", "Every milestone follows the same five steps.", "The client commits the money before work begins, and the freelancer is paid the moment the client accepts the result.", "pp-escrow-title")}
         ${escrowTrack()}
         <div class="pp-clip">${productClip("milestones")}</div>
         <div class="pp-split pp-note-row">
-          <article class="pp-note nx-reveal"><h3>If the work needs changes</h3><p>The client requests a revision with specific feedback. The milestone stays funded while the freelancer updates and resubmits.</p></article>
-          <article class="pp-note nx-reveal"><h3>If you cannot agree</h3><p>Either side can open a dispute. Funds stay where they are while the GoWorkora team reviews the contract, messages and submissions.</p></article>
+          <article class="pp-note nx-reveal"><h3>If the work needs changes</h3><p>Ask for a revision with notes tied to the checklist. The milestone stays funded while the freelancer updates and resubmits.</p></article>
+          <article class="pp-note nx-reveal"><h3>If you cannot agree</h3><p>Either side can open a dispute. Funds stay where they are while the GoWorkora team reviews the plan, messages and submissions.</p></article>
         </div>
-      </section>
-
-      <section class="pp-section" aria-labelledby="pp-sparks-title">
-        ${sectionHead("GoSparks", "Proposal credits that keep applications thoughtful.", "GoSparks are the credits freelancers use to apply to public jobs. Limiting proposals means clients get fewer, better applications, and serious freelancers stand out.", "pp-sparks-title")}
-        ${cardGrid([
-          { index: `${GOSPARK_WELCOME_GRANT}`, title: "Free when you join", copy: `Every new freelancer account starts with ${GOSPARK_WELCOME_GRANT} GoSparks, enough for ${GOSPARK_WELCOME_GRANT / GOSPARK_PROPOSAL_COST} proposals.` },
-          { index: `${GOSPARK_PROPOSAL_COST}`, title: "Per proposal", copy: `Applying to a public job uses ${GOSPARK_PROPOSAL_COST} GoSparks, and they are only spent when the proposal is submitted.` },
-          { index: "0", title: "When you’re invited", copy: "Responding to a client’s invitation is always free, so being found pays off." },
-          { index: "$4", title: "Top up any time", copy: "Packs of 20, 50 or 100 GoSparks cost US$4, US$8 or US$13. GoSparks have no cash value and cannot be transferred." },
-        ], { columns: 4, className: "pp-stat-cards" })}
-      </section>
-
-      <section class="pp-section" aria-labelledby="pp-fees-title">
-        ${sectionHead("Fees", "One simple fee, taken only when work is paid.", "Posting jobs, building a profile and messaging are free. GoWorkora earns 10% of each milestone when it is released, with a US$1 minimum per milestone.", "pp-fees-title")}
-        ${feeCalculator()}
-      </section>
-
-      <section class="pp-section" aria-labelledby="pp-protect-title">
-        ${sectionHead("Built-in protection", "Safeguards the product enforces, not promises on a page.", "", "pp-protect-title")}
-        ${cardGrid(PROTECTIONS, { columns: 3 })}
       </section>
 
       <section class="pp-section" aria-labelledby="pp-faq-title">
         ${sectionHead("Questions", "Common questions, straight answers.", "", "pp-faq-title")}
         ${faq([
-          ["Does it cost anything to post a job?", "No. Posting jobs, inviting freelancers and messaging candidates are free. Clients pay only the milestone amounts they agree to."],
-          ["When does the freelancer get paid?", "As soon as the client approves a submitted milestone, the payment is released to the freelancer’s Stripe account, less the 10% platform fee."],
-          ["What happens to my money before I approve the work?", "It stays in escrow. Funding a milestone does not pay the freelancer; only your approval, or the outcome of a dispute review, releases it."],
-          ["Why do proposals use GoSparks?", "A small cost per proposal discourages copy-and-paste applications. Clients see considered proposals, and freelancers compete on quality rather than volume."],
-          ["Can I hire someone without posting a job?", "Yes. Browse public profiles in Find Talent and invite a freelancer to apply. Invited proposals cost the freelancer no GoSparks."],
-          ["What if we disagree about a milestone?", "Request changes first. If that does not resolve it, open a dispute from the contract and the GoWorkora team will review the record before deciding."],
+          ["Do I have to use the AI plan?", "No. You can draft again, discard it, or add milestones by hand. Nothing the AI writes is saved until you choose “Use this plan”."],
+          ["What if the plan gets something wrong?", "Draft again, or use it and then edit or remove any milestone before you fund it. To-dos can be changed at any time. The plan is a starting point you agree with the freelancer, not a contract the AI imposes."],
+          ["Does it work on hourly contracts?", "Not yet. AI planning needs a fixed contract value to split into milestones, so it works on fixed-price contracts."],
+          ["Can the freelancer see the plan?", "Yes, once it's saved. The milestones, to-dos and checklists you approve are the same ones on the freelancer's work board."],
+          ["How does the board know a milestone is at risk?", "It compares how much of the milestone is done with how close it is to its due date. Under 70% done with three days or less to go is flagged At risk."],
+          ["What happens to my money before I approve the work?", "It stays in escrow. Funding a milestone does not pay the freelancer. It is released when you release it, by the outcome of a dispute review, or automatically 7 days after a submission if you haven't approved it, asked for changes or opened a dispute and the delivery check found every agreed point met. You get a reminder 2 days before, and a refund returns it to you."],
         ], { openFirst: true })}
       </section>
 
-      ${ctaBand({ label: "Get started", title: "Ready when you are.", copy: "Create a free account in a minute with just your email. When you hire, GoWorkora drafts the plan and shows you every step.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"], ["See pricing", "/pricing"]] })}
+      ${ctaBand({ label: "Get started", title: "Your first AI plan is one hire away.", copy: "Create a free account with just your email and post a task. Posting is free, and GoWorkora takes 10% only when a milestone is released.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"]] })}
     </div>`,
-    "How GoWorkora works for clients and freelancers: post a job, compare proposals, fund milestones into escrow and release payment when the work is approved.",
+    "How GoWorkora works: AI drafts a priced, dated plan from your task post, a live work board tracks it, and each milestone is paid from escrow when you approve it.",
   );
 }
 
@@ -332,51 +345,93 @@ function bindAudienceTabs(root) {
 // Pricing
 // ---------------------------------------------------------------------------
 
+// Client plans come from shared/plans.js (the same catalogue the plan &
+// billing page falls back to), so the page never queries data.
+function clientPlanCard(plan, { summary, points, action, accent = false }) {
+  const monthly = planPrice(plan, "month");
+  const yearly = planPrice(plan, "year");
+  const id = `pp-plan-${plan.plan_code}`;
+  const price = plan.monthly_price_minor
+    ? `<p class="pp-plan-price"><strong>${escape(monthly.amount)}</strong><span>${escape(`${monthly.per}, or ${yearly.amount} ${yearly.per}${yearly.note ? ` (${yearly.note})` : ""}`)}</span></p>`
+    : '<p class="pp-plan-price"><strong>$0</strong><span>forever, with no card needed</span></p>';
+  return `<article class="pp-plan${accent ? " is-accent" : ""} nx-reveal" aria-labelledby="${id}">
+          <header><span class="pp-label">For clients</span><h2 id="${id}">${escape(plan.name)}</h2></header>
+          ${price}
+          <p class="pp-plan-summary">${escape(summary)}</p>
+          <ul>${points.map((point) => `<li>${escape(point)}</li>`).join("")}</ul>
+          ${action}
+        </article>`;
+}
+
 export function pricingPage() {
+  const [free, pro, team] = ["free", "pro", "team"].map((code) => PLAN_CATALOGUE.find((plan) => plan.plan_code === code));
+  const oraMessages = Number(pro.ora_monthly_messages).toLocaleString("en-US");
   return page(
     "Pricing",
-    "Free to join. One fee when work is paid.",
-    "No subscriptions and no posting fees. Clients pay the milestones they agree to, and freelancers pay a 10% fee only when a milestone is released.",
+    "Hire for free. Add AI when it saves you time.",
+    "Clients can post, hire and pay safely by hand on the Free plan. Pro and Team add every AI feature. Freelancers never pay a subscription: a 10% fee comes out of each released milestone.",
     `<div class="pp-page pp-pricing">
-      <div class="pp-plans" data-nx-stagger>
-        <article class="pp-plan nx-reveal" aria-labelledby="pp-plan-clients">
-          <header><span class="pp-label">For clients</span><h2 id="pp-plan-clients">Hiring</h2></header>
-          <p class="pp-plan-price"><strong>$0</strong><span>to join, post jobs and message freelancers</span></p>
-          <p class="pp-plan-summary">You pay only the milestone amounts in your contract. GoWorkora’s fee comes out of the released payment, never on top of it.</p>
-          <ul>
-            <li>Unlimited job posts and invitations</li>
-            <li>Private proposals you can compare side by side</li>
-            <li>Milestones funded into escrow through Stripe</li>
-            <li>Approve, request changes or open a dispute</li>
-            <li>Receipts and transaction history in your account</li>
-          </ul>
-          ${link("/signup/client?returnTo=/app/jobs/new", 'Post a job <b aria-hidden="true">↗</b>', "btn btn-lime")}
-        </article>
+      <section class="pp-section" aria-labelledby="pp-client-plans">
+        ${sectionHead("Client plans", "Three plans. Every new client starts with 14 days of Pro.", "Try every AI feature free for 14 days, with no card needed. Then stay on Free or choose a plan. Prices are in US dollars.", "pp-client-plans")}
+        <div class="pp-plans pp-plans-3" data-nx-stagger>
+        ${clientPlanCard(free, {
+          summary: "Everything done by hand, end to end. No AI, no subscription, no posting fees.",
+          points: ["Unlimited task posts and invitations", "Hire, message and send written agreements", "Milestones funded into escrow through Stripe", "Live work board, approvals and reviews", "Receipts and transaction history"],
+          action: link("/signup/client?returnTo=/app/jobs/new", 'Post a task <b aria-hidden="true">↗</b>', "btn btn-outline"),
+        })}
+        ${clientPlanCard(pro, {
+          summary: "Every AI feature for one person, on top of everything in Free.",
+          points: ["Everything in Free", ...AI_FEATURES.map((feature) => feature.name), `About ${oraMessages} Ask Ora messages a month`],
+          action: link("/signup/client", 'Start your free trial <b aria-hidden="true">↗</b>', "btn btn-lime"),
+          accent: true,
+        })}
+        ${clientPlanCard(team, {
+          summary: `Pro for up to ${team.seats} people in your company, on one bill.`,
+          points: [`Everything in Pro, for up to ${team.seats} people`, `About ${oraMessages} Ask Ora messages a month for each person`, "Paid by your company’s owner, an admin or a billing member", "Seats go to active company members"],
+          action: link("/signup/client", 'Start free, then add your team <b aria-hidden="true">↗</b>', "btn btn-outline"),
+        })}
+        </div>
+      </section>
+
+      <section class="pp-section" aria-labelledby="pp-ai-features">
+        ${sectionHead("What Pro adds", "Every AI feature, in plain words.", "Free keeps a manual or rule-based way to do each of these, so nothing stops when a trial ends.", "pp-ai-features")}
+        <div class="pp-grid pp-grid-3 pp-ai-grid" data-nx-stagger>${AI_FEATURES.map((feature, index) => `<article class="pp-card nx-reveal">
+            <span class="pp-card-index">${String(index + 1).padStart(2, "0")}</span>
+            <h3>${escape(feature.name)}</h3>
+            <p><strong>With Pro:</strong> ${escape(feature.pro)}</p>
+            <p><strong>On Free:</strong> ${escape(feature.free)}</p>
+          </article>`).join("")}</div>
+      </section>
+
+      <section class="pp-section" aria-labelledby="pp-freelancer-pricing">
+        ${sectionHead("For freelancers", "Free to join. One fee when work is paid.", "Freelancers don’t need a plan. GoWorkora earns only when a milestone is released.", "pp-freelancer-pricing")}
+        <div class="pp-plans pp-plans-1">
         <article class="pp-plan is-accent nx-reveal" aria-labelledby="pp-plan-freelancers">
           <header><span class="pp-label">For freelancers</span><h2 id="pp-plan-freelancers">Freelancing</h2></header>
           <p class="pp-plan-price"><strong>10%</strong><span>of each released milestone, US$1 minimum</span></p>
-          <p class="pp-plan-summary">Your profile is free. You start with ${GOSPARK_WELCOME_GRANT} GoSparks, and each proposal to a public job uses ${GOSPARK_PROPOSAL_COST}. Proposals you are invited to send are free.</p>
+          <p class="pp-plan-summary">Your profile is free. You start with ${GOSPARK_WELCOME_GRANT} Sparks, and each proposal to a public task uses ${GOSPARK_PROPOSAL_COST}. Proposals you are invited to send are free.</p>
           <ul>
             <li>Free public profile in talent search</li>
-            <li>${GOSPARK_WELCOME_GRANT} GoSparks when you join</li>
-            <li>Milestones funded before you start work</li>
+            <li>${GOSPARK_WELCOME_GRANT} Sparks when you join</li>
+            <li>A written plan and checklist on every fixed-price contract</li>
             <li>Payouts through Stripe on client approval</li>
             <li>Reviews that build your public record</li>
           </ul>
           ${link("/signup/freelancer", 'Create your profile <b aria-hidden="true">↗</b>', "btn btn-outline")}
         </article>
-      </div>
+        </div>
+        <p class="pp-fineprint nx-reveal">Clients pay only the milestone amounts in their contract. GoWorkora’s fee comes out of the released payment, never on top of it.</p>
+      </section>
 
       <section class="pp-section" aria-labelledby="pp-calc-section">
         ${sectionHead("Worked example", "What a milestone really costs.", "Type any amount to see how a milestone splits between the client, the freelancer and GoWorkora.", "pp-calc-section")}
         ${feeCalculator()}
-        <div class="pp-clip">${productClip("milestones")}</div>
       </section>
 
       <section class="pp-section" aria-labelledby="pp-packs-title">
-        ${sectionHead("GoSpark packs", "Top up proposal credits when you need them.", `Buy a pack only if you run out of the ${GOSPARK_WELCOME_GRANT} free GoSparks. One-off purchases through Stripe; no subscription.`, "pp-packs-title")}
+        ${sectionHead("Spark packs", "Top up proposal credits when you need them.", `Buy a pack only if you run out of the ${GOSPARK_WELCOME_GRANT} free Sparks. One-off purchases through Stripe; no subscription.`, "pp-packs-title")}
         ${gosparkPacks()}
-        <p class="pp-fineprint nx-reveal">GoSparks have no cash value and cannot be withdrawn or transferred. They are spent only when a proposal is submitted.</p>
+        <p class="pp-fineprint nx-reveal">Sparks have no cash value and cannot be withdrawn or transferred. They are spent only when a proposal is submitted.</p>
         <div class="pp-clip">${productClip("send-proposal")}</div>
       </section>
 
@@ -399,17 +454,20 @@ export function pricingPage() {
       <section class="pp-section" aria-labelledby="pp-pricing-faq">
         ${sectionHead("Questions", "Pricing questions.", "", "pp-pricing-faq")}
         ${faq([
+          ["What happens when my Pro trial ends?", "AI features switch off and your account moves to Free. Your tasks, contracts, messages and payments carry on as before, and you can upgrade at any time."],
+          ["Can I cancel or change my plan?", "Yes. Open Settings, then Plan & billing, and choose Manage billing to update your card or cancel. A cancelled plan stays on until the end of the period you’ve paid for."],
           ["Do clients pay a fee on top of the milestone?", "No. The client funds exactly the agreed milestone amount. GoWorkora’s 10% is deducted from that amount when the milestone is released."],
+          ["Do freelancers need a plan?", "No. Freelancers don’t pay a subscription. The only fee is 10% of each released milestone, and proposals to public tasks use Sparks."],
           ["Why is there a US$1 minimum fee?", "It only affects milestones under US$10, where 10% would come to less than US$1. Above that, the fee is exactly 10%."],
           ["Are taxes included?", "Prices are shown in US dollars before any taxes. Taxes and currency conversion can vary by country and payment method."],
-          ["Do unused GoSparks expire or get refunded?", "GoSparks stay in your account until you use them. They have no cash value, so they cannot be withdrawn or refunded as money."],
+          ["Do unused Sparks expire or get refunded?", "Sparks stay in your account until you use them. They have no cash value, so they cannot be withdrawn or refunded as money."],
           ["What does it cost if a contract ends early?", "Fees apply only to milestones that are released. A milestone that is never funded or released carries no fee."],
         ], { openFirst: true })}
       </section>
 
-      ${ctaBand({ label: "Start free", title: "Try GoWorkora at no cost.", copy: "Create an account, post a job or build your profile. You will see every charge before you commit to it.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"], ["How it works", "/how-it-works"]] })}
+      ${ctaBand({ label: "Start free", title: "Try GoWorkora at no cost.", copy: "Create an account and post a task or build your profile. New clients get 14 days of Pro free, and you see every charge before you commit to it.", actions: [["Start hiring", "/signup/client"], ["Start freelancing", "/signup/freelancer"], ["How it works", "/how-it-works"]] })}
     </div>`,
-    "GoWorkora pricing: free to join and post jobs, a 10% fee on released milestones, 20 free GoSparks for new freelancers and GoSpark packs from US$4.",
+    "GoWorkora pricing: a Free plan for clients that does everything by hand, Pro ($29 a month) and Team ($79 a month) with every AI feature and a 14-day free trial, a 10% fee on released milestones, and 20 free Sparks for new freelancers.",
   );
 }
 
@@ -420,19 +478,19 @@ export function pricingPage() {
 export function aboutPage() {
   return page(
     "About GoWorkora",
-    "A marketplace built around clear agreements.",
-    "GoWorkora connects businesses with independent professionals and makes the deal between them explicit: what will be delivered, for how much, and when the money moves.",
+    "We built a marketplace where AI writes the plan.",
+    "Freelance work rarely fails because someone lacks talent. It fails because nobody wrote down what “done” means. GoWorkora uses AI so every contract starts with that written down.",
     `<div class="pp-page pp-about">
       <figure class="gw-footage pp-about-footage nx-reveal">${ambientVideoMarkup("freelancer-at-work", { label: "An independent professional working on a laptop" })}<figcaption>Video · <a href="${escape(FOOTAGE["freelancer-at-work"].source)}" target="_blank" rel="noopener noreferrer">${escape(FOOTAGE["freelancer-at-work"].credit)}</a></figcaption></figure>
       <section class="pp-section pp-split-section" aria-labelledby="pp-why-title">
         <div class="pp-split">
           <div class="nx-reveal">
             <span class="pp-label">Why we exist</span>
-            <h2 id="pp-why-title">Remote work fails on trust, not talent.</h2>
+            <h2 id="pp-why-title">A good plan used to take an afternoon. Most projects never got one.</h2>
           </div>
           <div class="pp-prose nx-reveal">
-            <p>Clients worry about paying for work that never arrives. Freelancers worry about delivering work that never gets paid. Most of that risk comes from vague agreements and payments that sit outside the work.</p>
-            <p>GoWorkora puts the agreement, the conversation, the deliverables and the payment in one place. Each milestone is funded before it starts and released when it is approved, so both sides can focus on the work.</p>
+            <p>Splitting a project into priced milestones, with dates and a clear test for each, is one of the surest ways to make freelance work go well. It is also tedious, so most clients skip it, and both sides find out at the deadline that they imagined different things.</p>
+            <p>AI is good at exactly this kind of careful first draft. So on GoWorkora the plan is drafted for you in about a minute, and then it does real work: it becomes the freelancer's to-do list, the client's progress view, the approval checklist and the payment schedule.</p>
           </div>
         </div>
       </section>
@@ -440,18 +498,18 @@ export function aboutPage() {
       <section class="pp-section" aria-labelledby="pp-principles-title">
         ${sectionHead("What we believe", "Four principles behind every product decision.", "", "pp-principles-title")}
         ${cardGrid([
-          { title: "Clarity over volume", copy: "Structured briefs and GoSpark-limited proposals favour fewer, better matches over a flood of applications." },
-          { title: "Money follows the work", copy: "Payments are tied to milestones and released on approval, never on promises." },
-          { title: "Honest signals only", copy: "Ratings come from completed contracts. We do not publish invented reviews, logos or usage numbers." },
-          { title: "Private by default", copy: "Proposals, messages and files are visible only to the people involved in that job or contract." },
+          { title: "AI assists, people decide", copy: "We use AI where it saves real effort and keep every decision that matters with a person: who to hire, what to accept, when to pay." },
+          { title: "Write it down first", copy: "Agreeing what “done” means before work starts prevents more disputes than any process after it." },
+          { title: "Show the work as it happens", copy: "Progress should be visible every day, not reported at the deadline." },
+          { title: "Honest signals only", copy: "We do not publish invented reviews, logos or usage numbers. Ratings come from completed contracts." },
         ], { columns: 4 })}
       </section>
 
       <section class="pp-section" aria-labelledby="pp-who-title">
-        ${sectionHead("Who it’s for", "Two sides, one shared record.", "", "pp-who-title")}
+        ${sectionHead("Who it’s for", "Built clients first. Freelancers follow.", "", "pp-who-title")}
         <div class="pp-split pp-note-row">
-          <article class="pp-note nx-reveal"><span class="pp-label">Clients</span><h3>Businesses that need specialist help</h3><p>From a one-off fix to an ongoing role, post the work, compare proposals and pay as each milestone is delivered.</p>${link("/how-it-works?for=clients", 'How hiring works <b aria-hidden="true">→</b>', "pp-card-link")}</article>
-          <article class="pp-note nx-reveal"><span class="pp-label">Freelancers</span><h3>Professionals who want to be paid fairly</h3><p>Build a profile, apply to work that fits and start each milestone knowing the money is already committed.</p>${link("/how-it-works?for=freelancers", 'How freelancing works <b aria-hidden="true">→</b>', "pp-card-link")}</article>
+          <article class="pp-note nx-reveal"><span class="pp-label">Clients</span><h3>Small teams without a project manager</h3><p>Founders and busy teams who need specialist help but don't have time to write a project plan or chase updates.</p>${link("/how-it-works?for=clients", 'How hiring works <b aria-hidden="true">→</b>', "pp-card-link")}</article>
+          <article class="pp-note nx-reveal"><span class="pp-label">Freelancers</span><h3>Professionals tired of moving goalposts</h3><p>Independents who want the scope written down and the money committed before they start.</p>${link("/how-it-works?for=freelancers", 'How freelancing works <b aria-hidden="true">→</b>', "pp-card-link")}</article>
         </div>
       </section>
 
@@ -463,7 +521,7 @@ export function aboutPage() {
             <p>GoWorkora is a small team and has no open roles at the moment. When that changes, roles will be listed here first.</p>
           </div>
           <ul class="pp-checklist nx-reveal">
-            <li><strong>Looking for freelance work?</strong><span>Browse open client jobs in ${link("/find-work", "Find Work")}.</span></li>
+            <li><strong>Looking for freelance work?</strong><span>Browse open client tasks in ${link("/find-work", "Find Work")}.</span></li>
             <li><strong>Recruitment safety</strong><span>GoWorkora never asks candidates for an application fee, banking details or verification codes. Report anyone who does.</span></li>
           </ul>
         </div>
@@ -471,7 +529,7 @@ export function aboutPage() {
 
       ${ctaBand({ label: "Talk to us", title: "Questions, partnerships or press?", copy: "Send us a message and it will reach the right person.", actions: [["Contact GoWorkora", "/contact"], ["Trust and safety", "/trust-and-safety"]] })}
     </div>`,
-    "About GoWorkora: a freelance marketplace that ties every payment to an agreed milestone, released only when the work is approved.",
+    "About GoWorkora: a freelance marketplace where AI drafts every contract's plan, so both sides agree what “done” means before work starts.",
   );
 }
 
@@ -482,12 +540,17 @@ export function aboutPage() {
 export function trustPage() {
   return page(
     "Trust and safety",
-    "Safeguards built into every contract.",
-    "GoWorkora protects payments, private conversations and accounts by design. Here is what the platform enforces, what we ask of you, and how to report a problem.",
+    "Safeguards built into every contract, including the AI.",
+    "GoWorkora protects payments, conversations, accounts and the AI planner by design. Here is what the platform enforces, what we ask of you and how to report a problem.",
     `<div class="pp-page pp-trust">
       <section class="pp-section" aria-labelledby="pp-safeguards">
         ${sectionHead("What the platform enforces", "Protection that doesn’t depend on good intentions.", "", "pp-safeguards")}
         ${cardGrid(PROTECTIONS, { columns: 3 })}
+      </section>
+
+      <section class="pp-section" aria-labelledby="pp-ai-title">
+        ${sectionHead("How the AI is used", "An assistant on a short leash.", "", "pp-ai-title")}
+        ${cardGrid(AI_SAFEGUARDS, { columns: 4 })}
       </section>
 
       <section class="pp-section pp-split-section" aria-labelledby="pp-warning-title">
@@ -501,7 +564,7 @@ export function trustPage() {
             <li><strong>Pay or be paid outside GoWorkora</strong><span>Off-platform payments have no escrow and no dispute review.</span></li>
             <li><strong>Share a sign-in code</strong><span>GoWorkora staff will never ask for your one-time code.</span></li>
             <li><strong>Send banking or identity documents in chat</strong><span>Payouts are set up only through Stripe’s secure onboarding.</span></li>
-            <li><strong>Pay to apply or to “unlock” a job</strong><span>The only proposal cost is GoSparks, shown inside GoWorkora.</span></li>
+            <li><strong>Pay to apply or to “unlock” a task</strong><span>The only proposal cost is Sparks, shown inside GoWorkora.</span></li>
             <li><strong>Start work before a milestone is funded</strong><span>Check the contract shows the milestone as funded first.</span></li>
           </ul>
         </div>
@@ -510,7 +573,7 @@ export function trustPage() {
       <section class="pp-section" aria-labelledby="pp-report-title">
         ${sectionHead("When something goes wrong", "Three ways to get help.", "", "pp-report-title")}
         ${cardGrid([
-          { title: "Report a concern", copy: "Report an unsafe message from the conversation itself, or report a job or profile through the contact form. Moderators can hide content and restrict accounts.", path: "/contact?subject=safety-report", action: "Report a concern" },
+          { title: "Report a concern", copy: "Report an unsafe message from the conversation itself, or report a task or profile through the contact form. Moderators can hide content and restrict accounts.", path: "/contact?subject=safety-report", action: "Report a concern" },
           { title: "Open a dispute", copy: "For a disagreement about a funded milestone, open a dispute from the contract. Funds stay put while the team reviews the record.", path: "/help/contracts-and-milestones", action: "How disputes work" },
           { title: "Contact support", copy: "For account access or payment questions, send us the details and a reference number if you have one. Never include codes or passwords.", path: "/contact?subject=support", action: "Contact support" },
         ], { columns: 3 })}
@@ -518,7 +581,7 @@ export function trustPage() {
 
       ${ctaBand({ label: "Report a concern", title: "Seen something that doesn’t look right?", copy: "Tell us what happened and include any links or reference numbers so the team can act quickly.", actions: [["Report a concern", "/contact?subject=safety-report"], ["Safety help", "/help/trust-and-safety"]] })}
     </div>`,
-    "How GoWorkora keeps clients and freelancers safe: milestone escrow, private messaging, secure sign-in, moderation and dispute review.",
+    "How GoWorkora keeps clients and freelancers safe: milestone escrow, private messaging, secure sign-in, moderation, dispute review and limits on what the AI planner can see and do.",
   );
 }
 
@@ -561,15 +624,40 @@ export function accessibilityPage() {
 export const HELP_ARTICLES = [
   {
     slug: "client-getting-started", category: "Getting started", title: "Start hiring on GoWorkora",
-    description: "Create a client account, post your first job and hire with milestone escrow.",
+    description: "Create a client account, post your first task and hire with milestone escrow.",
     steps: [
       ["Create your account", "Sign up as a client with your work email. We send a one-time code to sign you in; you can add a password later in Security settings."],
       ["Complete your company profile", "Add your company name, what you do and where you are. Freelancers use this to judge whether the work is a good fit."],
-      ["Post a job or invite talent", "Describe the outcome, skills, budget and timing, then publish. You can also invite freelancers from Find Talent."],
-      ["Hire and fund the first milestone", "Accept a proposal, agree the milestones and fund the first one. Work starts once it is funded."],
+      ["Post a task or invite talent", "Describe the outcome, skills, budget and timing, then publish. You can also invite freelancers from Find Talent."],
+      ["Hire, plan and fund", "Accept a proposal, draft the milestones with AI on the new contract, then fund the first one. Work starts once it is funded."],
     ],
-    tips: ["Clear outcomes attract better proposals than long task lists.", "Break bigger projects into milestones you can review in a week or two.", "Keep all messages and payments on GoWorkora so escrow and disputes stay available."],
-    related: ["contracts-and-milestones", "earnings-and-payments"],
+    tips: ["The task post is what the AI plans from, so describe the outcome and what you'll check.", "Keep all messages and payments on GoWorkora so escrow and disputes stay available."],
+    related: ["plan-a-contract-with-ai", "contracts-and-milestones"],
+  },
+  {
+    slug: "plan-a-contract-with-ai", category: "Contracts and milestones", title: "Plan a contract with AI",
+    description: "Draft milestones, prices, due dates, checklists and to-dos from your task post.",
+    steps: [
+      ["Open the contract", "AI planning is on fixed-price contracts, for the client. Open the contract and find “Turn the task post into a delivery plan”."],
+      ["Draft the plan", "Choose “Draft a plan with AI”. In about a minute you'll see a summary, questions worth settling, and one to eight milestones covering the money not yet planned."],
+      ["Read it with the freelancer in mind", "Check the “done means” list on each milestone. That is what you'll approve the work against, so it should match what you both expect."],
+      ["Use it, or draft again", "Choose “Use this plan” to save it, “Draft again” for a new version, or “Discard” to plan by hand. Nothing is saved until you choose."],
+      ["Adjust before funding", "Saved milestones stay editable, and can be cancelled, until you fund them. To-dos can be changed at any time."],
+    ],
+    tips: ["Each client can draft up to 20 plans a day.", "If the contract value goes up, draft again to plan only the new, unplanned amount.", "The AI sees the task post and contract terms only, never your messages or files."],
+    related: ["track-progress-on-the-work-board", "contracts-and-milestones"],
+  },
+  {
+    slug: "track-progress-on-the-work-board", category: "Contracts and milestones", title: "Track progress on the work board",
+    description: "What the work board shows, what each label means and what to do when a milestone is at risk.",
+    steps: [
+      ["Find the board", "Open a contract and go to Work board. Clients and freelancers see the same board."],
+      ["Move to-dos (freelancers)", "Move each to-do from “To do” to “In progress” to “Done” as you work. The client sees the change straight away."],
+      ["Read the labels (clients)", "Each milestone shows On track, At risk, Overdue, Awaiting your review, Not started or Complete."],
+      ["Act on At risk", "At risk means under 70% done with three days or less to go. Message the freelancer to agree a fix while there's still time."],
+    ],
+    tips: ["Progress is weighted by hour estimates when every to-do has one.", "To-dos can be added, edited or removed at any time without changing the milestone price."],
+    related: ["plan-a-contract-with-ai", "contracts-and-milestones"],
   },
   {
     slug: "freelancer-getting-started", category: "Getting started", title: "Set up a profile that gets hired",
@@ -578,31 +666,31 @@ export const HELP_ARTICLES = [
       ["Verify your email", "Sign up as a freelancer. We email a one-time code to confirm the address and sign you in."],
       ["Write a focused profile", "Choose a specific professional title, a short summary of the problems you solve, your skills, hourly rate and availability."],
       ["Show relevant work", "Add portfolio items you have permission to share. Real examples matter more than long lists of skills."],
-      ["Send considered proposals", `You start with ${GOSPARK_WELCOME_GRANT} GoSparks. Each proposal to a public job uses ${GOSPARK_PROPOSAL_COST}, so pick jobs that match your strengths.`],
+      ["Send considered proposals", `You start with ${GOSPARK_WELCOME_GRANT} Sparks. Each proposal to a public task uses ${GOSPARK_PROPOSAL_COST}, so pick tasks that match your strengths.`],
     ],
     tips: ["Answer the client’s brief directly in the first two sentences.", "Set your availability honestly so clients know when you can start.", "Connect your Stripe account early so payouts are not delayed."],
     related: ["gosparks-and-fees", "jobs-and-proposals"],
   },
   {
-    slug: "gosparks-and-fees", category: "Payments", title: "GoSparks and fees explained",
-    description: `What GoSparks cost, when they are used, and how the 10% platform fee works.`,
+    slug: "gosparks-and-fees", category: "Payments", title: "Sparks and fees explained",
+    description: `What Sparks cost, when they are used, and how the 10% platform fee works.`,
     steps: [
-      ["Your welcome GoSparks", `Every freelancer account receives ${GOSPARK_WELCOME_GRANT} GoSparks when it is created.`],
-      ["Applying to jobs", `Submitting a proposal to a public job uses ${GOSPARK_PROPOSAL_COST} GoSparks. Responding to a client’s invitation is free.`],
-      ["Topping up", "Buy 20 GoSparks for US$4, 50 for US$8 or 100 for US$13 from GoSparks in your account. Purchases are processed by Stripe."],
-      ["The platform fee", "When a client releases a milestone, GoWorkora keeps 10% of the milestone amount (minimum US$1) and the rest is paid to you."],
+      ["Your welcome Sparks", `Every freelancer account receives ${GOSPARK_WELCOME_GRANT} Sparks when it is created.`],
+      ["Applying to tasks", `Submitting a proposal to a public task uses ${GOSPARK_PROPOSAL_COST} Sparks. Responding to a client’s invitation is free.`],
+      ["Topping up", "Buy 20 Sparks for US$4, 50 for US$8 or 100 for US$13 from Sparks in your account. Purchases are processed by Stripe."],
+      ["The platform fee", "When a milestone is released, by the client or automatically after the 7-day review period, GoWorkora keeps 10% of the milestone amount (minimum US$1) and the rest is paid to you."],
     ],
-    tips: ["GoSparks have no cash value and cannot be withdrawn or transferred.", "GoSparks are spent only when a proposal is actually submitted.", "Clients do not pay a fee on top of the milestone amount."],
+    tips: ["Sparks have no cash value and cannot be withdrawn or transferred.", "Sparks are spent only when a proposal is actually submitted.", "Clients do not pay a fee on top of the milestone amount."],
     related: ["earnings-and-payments", "jobs-and-proposals"],
   },
   {
-    slug: "jobs-and-proposals", category: "Jobs and proposals", title: "How jobs and proposals work",
-    description: "Publishing jobs, sending proposals and what each side can see.",
+    slug: "jobs-and-proposals", category: "Tasks and proposals", title: "How tasks and proposals work",
+    description: "Publishing tasks, sending proposals and what each side can see.",
     steps: [
-      ["Drafts are private", "A client’s draft job is visible only to authorised people at that company until it is published."],
-      ["Published jobs are public", "Anyone can read a published job. Freelancers need an account to submit a proposal."],
-      ["One proposal per job", "A freelancer can have one active proposal per job, and can withdraw it before it is accepted."],
-      ["Closed jobs stop accepting proposals", "When a client closes a job or the deadline passes, new proposals are no longer possible."],
+      ["Drafts are private", "A client’s draft task is visible only to authorised people at that company until it is published."],
+      ["Published tasks are public", "Anyone can read a published task. Freelancers need an account to submit a proposal."],
+      ["One proposal per task", "A freelancer can have one active proposal per task, and can withdraw it before it is accepted."],
+      ["Closed tasks stop accepting proposals", "When a client closes a task or the deadline passes, new proposals are no longer possible."],
     ],
     tips: ["Proposal details are visible only to the client team and the freelancer who sent it.", "Clients can message candidates about their proposal before hiring."],
     related: ["client-getting-started", "gosparks-and-fees"],
@@ -613,8 +701,8 @@ export const HELP_ARTICLES = [
     steps: [
       ["Fund", "The client funds a milestone through Stripe. The money is held in escrow until the milestone is resolved."],
       ["Submit", "The freelancer submits the deliverable against that milestone, with notes and files."],
-      ["Review", "The client approves the submission or requests changes with specific feedback."],
-      ["Release or dispute", "Approval releases payment to the freelancer, less the 10% fee. If you cannot agree, either side can open a dispute for the GoWorkora team to review."],
+      ["Review", "The client checks the submission against the milestone's “done means” list, then approves it or requests changes."],
+      ["Release or dispute", "The client releases the approved payment to the freelancer, less the 10% fee. If the client doesn't review the work within 7 days and the delivery check found every agreed point met, it is approved and released automatically, as both sides agreed. If you cannot agree, either side can open a dispute for the GoWorkora team to review."],
     ],
     tips: ["Opening a dispute does not move money by itself; funds stay put during the review.", "Keep decisions in contract messages so the record is complete if a review is needed."],
     related: ["earnings-and-payments", "trust-and-safety"],
@@ -624,8 +712,8 @@ export const HELP_ARTICLES = [
     description: "Funding milestones, payout setup and what each payment status means.",
     steps: [
       ["Set up payouts", "Freelancers connect a Stripe account from Earnings. Stripe verifies your identity and bank details; GoWorkora never stores full bank or card numbers."],
-      ["Funded is not paid", "A funded milestone is held in escrow. It becomes earnings only once the client approves it."],
-      ["Released", "On approval, the milestone amount minus the 10% fee is transferred to your Stripe account. Stripe then pays out on its schedule."],
+      ["Funded is not paid", "A funded milestone is held in escrow. It becomes earnings only once it is released."],
+      ["Released", "When the client releases it, or automatically 7 days after submission if the client doesn't review it and the delivery check found every agreed point met, the milestone amount minus the 10% fee is transferred to your Stripe account. Stripe then pays out on its schedule."],
       ["Receipts and statements", "Both sides can see transactions, receipts and statements under Reports in their account."],
     ],
     tips: ["Never accept or send payment outside GoWorkora.", "Keep your Stripe details up to date so releases are not held up."],
@@ -670,11 +758,11 @@ export const HELP_ARTICLES = [
   },
   {
     slug: "trust-and-safety", category: "Account and security", title: "Report a safety concern",
-    description: "How to report suspicious profiles, jobs, messages or payment requests.",
+    description: "How to report suspicious profiles, tasks, messages or payment requests.",
     feedbackSlug: "report-a-safety-concern",
     steps: [
       ["Report the message", "In a conversation, use “Report this message”. It goes straight to our moderators with the context attached."],
-      ["Report a job or profile", "Choose “Safety report” on the contact form and include the link, any reference numbers and what happened."],
+      ["Report a task or profile", "Choose “Safety report” on the contact form and include the link, any reference numbers and what happened."],
       ["Stop the conversation", "You do not have to keep replying while we review. Do not send money or documents."],
       ["We follow up", "Moderators can hide content, restrict accounts and review related contracts."],
     ],
@@ -691,9 +779,9 @@ export function helpIndexPage() {
   return page(
     "Help Centre",
     "How can we help?",
-    "Short, practical answers about accounts, hiring, proposals, milestones, payments and safety.",
+    "Short, practical answers about accounts, hiring, AI plans, the work board, payments and safety.",
     `<div class="pp-page pp-help">
-      <label class="pp-search nx-reveal"><span class="pp-label">Search help</span><input type="search" data-filter-cards placeholder="Try “GoSparks”, “escrow” or “sign in”" autocomplete="off"></label>
+      <label class="pp-search nx-reveal"><span class="pp-label">Search help</span><input type="search" data-filter-cards placeholder="Try “AI plan”, “at risk” or “escrow”" autocomplete="off"></label>
       <p class="pp-search-empty" data-filter-empty hidden>No articles match that search. Try another word or ${link("/contact?subject=support", "contact support")}.</p>
       ${categories.map((category) => `<section class="pp-help-group" data-filter-group>
         <h2 class="pp-label nx-reveal">${escape(category)}</h2>
@@ -701,7 +789,7 @@ export function helpIndexPage() {
       </section>`).join("")}
       ${ctaBand({ label: "Still stuck?", title: "Talk to a person.", copy: "Send the support team your question. Include any reference numbers, but never codes or passwords.", actions: [["Contact support", "/contact?subject=support"], ["Trust and safety", "/trust-and-safety"]] })}
     </div>`,
-    "GoWorkora Help Centre: answers about accounts, hiring, proposals, GoSparks, milestones, payments and safety.",
+    "GoWorkora Help Centre: answers about accounts, hiring, AI contract plans, the work board, Sparks, payments and safety.",
   );
 }
 
@@ -733,15 +821,27 @@ export function helpArticlePage(article) {
 
 export const GUIDES = [
   {
-    slug: "write-a-clear-project-brief", category: "Hiring", minutes: 5, published: "20 July 2026",
-    title: "How to write a project brief that attracts the right people",
-    description: "A simple structure for describing outcomes, constraints and success, so proposals answer what you actually need.",
+    slug: "write-a-clear-project-brief", category: "Hiring", minutes: 5, published: "27 November 2026",
+    title: "Write a task post the AI can turn into a great plan",
+    description: "Your task post is what the AI plans from. Five things that make the difference between a vague plan and a sharp one.",
     sections: [
-      ["Start with the outcome", "Describe the result you need and who it is for, not just the tasks. “Customers can book appointments online” is a better brief than “build a booking page”."],
-      ["Separate must-haves from nice-to-haves", "List the requirements you will not compromise on, then the preferences you are flexible about. Freelancers can price and plan far more accurately."],
-      ["Share the constraints", "Mention the tools, systems, deadlines and budget range you are working with. Hidden constraints are the most common cause of scope disputes."],
-      ["Define how you will judge it", "Explain what you will check before approving a milestone. Clear acceptance criteria make approval quick and fair for both sides."],
-      ["Say who decides", "Name the person who will answer questions and approve work, and how quickly they can respond."],
+      ["Start with the outcome", "Describe the result and who it's for, not just the steps. “Customers can book appointments online” gives the AI something to plan towards; “build a booking page” doesn't."],
+      ["Say how you'll judge it", "Write the checks you'll make before you pay: “works on mobile”, “matches our brand colours”, “handles 50 bookings a day”. The AI turns these into each milestone's “done means” list."],
+      ["Name the stages you already know", "If you know it should be wireframes first, then design, then build, say so. The AI will follow your stages instead of guessing."],
+      ["Share the constraints", "Tools, systems, deadlines and must-haves belong in the post. Hidden constraints are the most common reason a plan needs redrafting."],
+      ["Leave the splitting to the AI", "You don't need to price each stage or set dates. Give a total budget and a deadline, and the AI does the arithmetic so the milestones add up exactly."],
+    ],
+  },
+  {
+    slug: "review-an-ai-plan", category: "Hiring", minutes: 4, published: "27 November 2026",
+    title: "Review an AI plan before you use it",
+    description: "A two-minute check that catches most problems before any money moves.",
+    sections: [
+      ["Answer the questions first", "The plan opens with questions the AI couldn't answer from your post. Settle them with the freelancer; they are usually where misunderstandings hide."],
+      ["Read every “done means” list", "Each item should be something you can check in a minute: a link that opens, a page that loads, a file in the right format. Vague items like “high quality” are worth redrafting."],
+      ["Check the first milestone is small", "A short first milestone lets you test the working relationship before most of the budget is committed."],
+      ["Sense-check the dates", "Due dates sit inside your deadline, but only you know about holidays and launches. Edit any milestone before you fund it."],
+      ["Show it to the freelancer", "The plan becomes their work board. A quick “does this look right?” message now saves a revision later."],
     ],
   },
   {
@@ -752,41 +852,30 @@ export const GUIDES = [
       ["Use the same yardstick", "Compare every proposal against the same few criteria: understanding of the problem, relevant evidence, approach, availability and price."],
       ["Look for relevant proof", "Work samples that resemble your problem tell you more than a long list of skills or tools."],
       ["Read the approach, not just the quote", "The cheapest proposal is rarely the cheapest outcome. Look for someone who asks good questions and spots risks early."],
-      ["Clarify before you hire", "Use proposal messages to settle scope, timing and milestones. Anything agreed there becomes part of the record."],
+      ["Clarify before you hire", "Use proposal messages to settle scope and timing. The AI plan works from your task post, so anything important you agree should also be in it."],
     ],
   },
   {
-    slug: "deliver-remote-work-with-milestones", category: "Delivery", minutes: 6, published: "22 July 2026",
-    title: "Design milestones that keep projects moving",
-    description: "Break work into stages that are easy to review, fund and approve.",
+    slug: "catch-problems-early-with-the-work-board", category: "Delivery", minutes: 4, published: "27 November 2026",
+    title: "Catch problems early with the work board",
+    description: "How to use live progress without micromanaging.",
     sections: [
-      ["Make every milestone reviewable", "A milestone should end in something the client can look at and accept: a draft, a working feature, a report. Avoid milestones like “50% done”."],
-      ["Keep them small", "One to two weeks of work per milestone keeps feedback frequent and the amount held in escrow proportionate."],
-      ["Fund before you start", "Freelancers should begin a milestone only when the contract shows it as funded. That is what makes escrow work."],
-      ["Approve promptly", "Review submissions quickly and approve or request specific changes. Fast decisions keep good freelancers engaged."],
+      ["Look twice a week, not twice a day", "The board updates as to-dos move. A quick look on Monday and Thursday catches almost everything without hovering."],
+      ["Treat At risk as a conversation", "At risk means a milestone is under 70% done with three days or less to go. Ask what's blocking it; it is often something only you can unblock."],
+      ["Agree what changes", "Less scope, more time or a split milestone are all fine if you agree them in writing. Keep the decision in the contract messages."],
+      ["Review fast when it lands", "“Awaiting your review” means the freelancer is waiting on you. Checking against the list promptly keeps good freelancers keen."],
     ],
   },
   {
     slug: "write-proposals-that-win", category: "Freelancing", minutes: 5, published: "18 November 2026",
-    title: "Write proposals that win work (and save GoSparks)",
-    description: "Every proposal costs GoSparks, so make each one count.",
+    title: "Write proposals that win work (and save Sparks)",
+    description: "Every proposal costs Sparks, so make each one count.",
     sections: [
-      ["Choose jobs you can win", `Each proposal to a public job uses ${GOSPARK_PROPOSAL_COST} GoSparks. Apply where your skills and evidence clearly match the brief.`],
+      ["Choose tasks you can win", `Each proposal to a public task uses ${GOSPARK_PROPOSAL_COST} Sparks. Apply where your skills and evidence clearly match the brief.`],
       ["Answer the brief in the first lines", "Clients skim. Open with their outcome and how you would deliver it, not with your biography."],
       ["Show one relevant example", "One piece of work that resembles the client’s problem beats ten unrelated links."],
-      ["Propose sensible milestones", "Suggest a first milestone that delivers something useful quickly. It lowers the client’s risk and gets you started sooner."],
+      ["Say how you'd stage the work", "Once you're hired, the client's AI plan splits the work into milestones. Explaining the stages you'd use shows you've thought it through, and the client can add them to the task post."],
       ["Ask one good question", "A thoughtful question shows you have read the brief and starts a conversation."],
-    ],
-  },
-  {
-    slug: "how-milestone-escrow-protects-you", category: "Payments", minutes: 4, published: "19 November 2026",
-    title: "How milestone escrow protects clients and freelancers",
-    description: "What happens to the money at each step, and what to do if something goes wrong.",
-    sections: [
-      ["Funding commits the money", "When a client funds a milestone through Stripe, the payment is held rather than sent to the freelancer. The freelancer can see it is funded before starting."],
-      ["Approval releases it", "Once the client approves the submitted work, the milestone is released to the freelancer, less GoWorkora’s 10% fee."],
-      ["Changes keep it held", "If the client requests changes, the milestone stays funded while the freelancer updates the work."],
-      ["Disputes get a human review", "If you cannot agree, either side can open a dispute. Nothing moves while the GoWorkora team reviews the contract record."],
     ],
   },
 ];
@@ -794,8 +883,8 @@ export const GUIDES = [
 export function guidesIndexPage() {
   return page(
     "Guides",
-    "Practical guides for better freelance work.",
-    "Short, field-tested advice on briefs, proposals, milestones and getting paid. Written by the GoWorkora team.",
+    "Get more out of AI-planned work.",
+    "Short, practical advice on writing posts the AI can plan from, reviewing a plan, tracking progress and winning work. Written by the GoWorkora team.",
     `<div class="pp-page pp-guides">
       <label class="pp-search nx-reveal"><span class="pp-label">Search guides</span><input type="search" data-filter-cards placeholder="Search by topic" autocomplete="off"></label>
       <p class="pp-search-empty" data-filter-empty hidden>No guides match that search.</p>
@@ -806,7 +895,7 @@ export function guidesIndexPage() {
           <b aria-hidden="true">Read guide →</b>
         </a>`).join("")}</div>
     </div>`,
-    "GoWorkora guides on writing briefs, comparing proposals, designing milestones, winning work and milestone escrow.",
+    "GoWorkora guides on writing task posts for AI planning, reviewing an AI plan, comparing proposals, using the work board and winning work.",
   );
 }
 
@@ -825,7 +914,7 @@ export function guidePage(guide) {
       <aside class="pp-article-aside">
         <span class="pp-label">Read next</span>
         ${link(`/blog/${next.slug}`, `<strong>${escape(next.title)}</strong><span>${escape(next.description)}</span>`, "pp-aside-link")}
-        <div class="pp-aside-cta"><strong>Put it into practice</strong><span>Posting a job and building a profile are free.</span>${link("/how-it-works", "How GoWorkora works", "btn btn-outline")}</div>
+        <div class="pp-aside-cta"><strong>Put it into practice</strong><span>Post a task free and get an AI plan when you hire.</span>${link("/how-it-works", "How GoWorkora works", "btn btn-outline")}</div>
       </aside>
     </div>`,
   );

@@ -11,9 +11,9 @@ async function source(url) {
   return readFile(url, "utf8");
 }
 
-test("GoSparks are protected non-cash application credits", async () => {
+test("Sparks are protected non-cash application credits", async () => {
   const sql = await source(migrationUrl);
-  assert.match(sql, /GoSparks have no cash value, cannot be withdrawn or transferred/i);
+  assert.match(sql, /Sparks have no cash value, cannot be withdrawn or transferred/i);
   assert.match(sql, /alter table public\.gospark_accounts force row level security/);
   assert.match(sql, /gospark_accounts_select_own[^]*public\.current_active_user\(\)/);
   assert.match(sql, /revoke all on public\.gospark_accounts[^]*from public, anon, authenticated/);
@@ -23,7 +23,7 @@ test("GoSparks are protected non-cash application credits", async () => {
   assert.doesNotMatch(sql, /\bdrop table\b/i);
 });
 
-test("proposal submission debits GoSparks atomically and keeps invitations free", async () => {
+test("proposal submission debits Sparks atomically and keeps invitations free", async () => {
   const sql = await source(migrationUrl);
   assert.match(sql, /create or replace function public\.submit_proposal/);
   assert.match(sql, /invited := public\.has_active_job_invitation\(job_record\.id\)/);
@@ -35,7 +35,7 @@ test("proposal submission debits GoSparks atomically and keeps invitations free"
   assert.match(sql, /grant execute on function public\.submit_proposal\(uuid\) to authenticated/);
 });
 
-test("GoSpark purchase completion is service-only, idempotent and test-mode restricted", async () => {
+test("Spark purchase completion is service-only, idempotent and test-mode restricted", async () => {
   const [sql, checkout, webhook] = await Promise.all([
     source(migrationUrl),
     source(new URL("../supabase/functions/stripe-buy-gosparks/index.ts", import.meta.url)),
@@ -59,18 +59,18 @@ test("freelancer UI exposes job costs, wallet history and safe Stripe navigation
   assert.match(accountPages, /application_credit_cost/);
   assert.match(accountPages, /get_gospark_wallet/);
   assert.match(accountPages, /safeStripeNavigationUrl/);
-  assert.match(accountPages, /Applying to a job you were invited to is free/);
-  assert.match(accountPages, /GoSpark activity/);
+  assert.match(accountPages, /Applying to a task you were invited to is free/);
+  assert.match(accountPages, /Spark activity/);
   // Spending is confirmed with the in-app dialog, never window.confirm().
   assert.match(accountPages, /await confirmDialog\(\{/);
   assert.doesNotMatch(accountPages, /window\.confirm|globalThis\.confirm/);
 });
 
-test("job application UI explains GoSpark cost before submission", async () => {
+test("job application UI explains Spark cost before submission", async () => {
   const experience = await source(new URL("../public/goworkora/features/jobs/experience.js", import.meta.url));
   assert.match(experience, /Proposal cost/);
-  assert.match(experience, /Submit proposal · \$\{applicationCost\} GoSparks/);
-  assert.match(experience, /await confirmDialog\(\{title:`Submit for \$\{applicationCost\} GoSparks\?`/);
+  assert.match(experience, /Submit proposal · \$\{applicationCost\} Sparks/);
+  assert.match(experience, /await confirmDialog\(\{title:`Submit for \$\{applicationCost\} Sparks\?`/);
   assert.doesNotMatch(experience, /window\.confirm/);
-  assert.match(experience, /Client invitation can be answered without using GoSparks/i);
+  assert.match(experience, /Client invitation can be answered without using Sparks/i);
 });

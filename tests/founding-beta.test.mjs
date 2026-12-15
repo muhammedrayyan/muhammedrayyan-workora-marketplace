@@ -52,7 +52,7 @@ test("empty marketplace states are an honest founding beta with clear next steps
       assert.doesNotMatch(markup.replace(/<[^>]*>/g, " "), /\d|★|testimonial|vetted|trusted by/i, `${audience}/${role}`);
     }
   }
-  assert.match(foundingStateMarkup({ audience: "talent", role: "client" }), /href="#jobs\/new">Post a job/);
+  assert.match(foundingStateMarkup({ audience: "talent", role: "client" }), /href="#jobs\/new">Post a task/);
   assert.doesNotMatch(foundingStateMarkup({ audience: "work", role: "freelancer" }), /Tell us what you need/);
   assert.equal(foundingCategory("Underwater basket weaving"), "");
   assert.equal(talentRequestPath({ category: "nope", source: "bogus" }), TALENT_REQUEST_PATH);

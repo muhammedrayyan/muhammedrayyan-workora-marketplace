@@ -64,13 +64,14 @@ test("milestone payment release and refund ask for confirmation, and contract al
   assert.match(payments, /action === 'release' && !await confirmDialog\(/);
   assert.match(payments, /action === 'refund' && !await confirmDialog\(/);
   assert.match(contracts, /role="\$\{success \? 'status' : 'alert'\}"/);
-  assert.match(contracts, /id="wc-deadline" type="datetime-local" aria-label="Contract deadline"/);
+  assert.match(contracts, /<label><span>Change the deadline<\/span><input id="wc-deadline" type="datetime-local"/);
+  assert.match(contracts, /id="wc-reset-deadline" disabled>Reset<\/button>/, "the deadline can be put back before saving");
 });
 
 test("contract success messages are shown after the workspace re-renders, not wiped by it", async () => {
   const contracts = await text("../public/goworkora/features/contracts/experience.js");
   assert.match(contracts, /await renderWorkspace\(context\);\s*alert\(success, true\);/);
-  assert.match(contracts, /await renderWorkspace\(context\);\s*alert\('Work submitted for client review\.', true\);/);
+  assert.match(contracts, /await renderWorkspace\(context\);\s*alert\('Work submitted for client review\. Running the delivery check…', true\);/);
   assert.doesNotMatch(contracts, /alert\([^)]*, true\);\s*await renderWorkspace/);
 });
 
@@ -87,14 +88,15 @@ test("completing or cancelling a contract asks for confirmation first", async ()
   const contracts = await text("../public/goworkora/features/contracts/experience.js");
   assert.match(contracts, /completed: \{ title: 'Complete this contract\?'/);
   assert.match(contracts, /cancelled: \{ title: 'Cancel this contract\?'/);
-  assert.match(contracts, /if \(confirmation && !await confirmDialog\(confirmation\)\) return;/);
+  assert.match(contracts, /const answer = confirmation \? await confirmDialog\(confirmation\) : true;\s*if \(!answer\) return;/);
+  assert.match(contracts, /reason: \{ label: 'Why are you cancelling\? Both sides see this\.', minLength: 5/, "the cancel reason is asked for in the dialog");
 });
 
 test("Open dispute on a contract opens a protected dispute case for that contract", async () => {
   const contracts = await text("../public/goworkora/features/contracts/experience.js");
   const trust = await text("../public/goworkora/features/trust-admin/experience.js");
   assert.doesNotMatch(contracts, /data-contract-state="disputed"/, "the contract page must not only flip the status without a case");
-  assert.match(contracts, /href="#disputes\?contract=\$\{encodeURIComponent\(contract\.id\)\}">Open dispute<\/a>/);
+  assert.match(contracts, /class="danger" href="#disputes\?contract=\$\{encodeURIComponent\(contract\.id\)\}">Open a dispute<\/a>/);
   assert.match(trust, /item\.id === requestedContractId \? ' selected' : ''/);
   const { legacyHashFromPath, pathFromLegacyHash } = await import("../public/goworkora/routing/site-routes.js");
   const id = "0b551bf7-c849-4ea6-894d-4b4b73485eac";

@@ -84,7 +84,7 @@ export async function loadRecruitingJobs(userId: string, access: ClientAccess): 
   const base = supabase.from("jobs").select("id,title,status,application_deadline");
   const scoped = filter ? base.or(filter) : base.eq("client_user_id", userId);
   const result = await scoped.eq("status", "published").or(`application_deadline.is.null,application_deadline.gt.${now}`).order("updated_at", { ascending: false });
-  if (result.error) throw mappedError(result.error, safeTalentError, "Eligible company jobs could not be loaded, so invitations are temporarily unavailable.");
+  if (result.error) throw mappedError(result.error, safeTalentError, "Eligible company tasks could not be loaded, so invitations are temporarily unavailable.");
   return (result.data as RecruitingJob[]) || [];
 }
 

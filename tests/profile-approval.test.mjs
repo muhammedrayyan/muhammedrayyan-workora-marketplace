@@ -44,7 +44,7 @@ test("the dashboard banner explains each approval state in plain words", () => {
   assert.match(pending, /usually reviewed within 2 working days/);
   assert.match(pending, /What you can do now/);
   assert.match(pending, /After approval/);
-  assert.match(pending, /Publish jobs/);
+  assert.match(pending, /Publish tasks/);
 
   const changes = reviewBannerMarkup({ role: "freelancer", profile_review_status: "changes_requested", profile_review_reasons: ["photo", "contact_details"], profile_review_note: "Use a <clear> photo." }, esc);
   assert.match(changes, /Profile photo/);

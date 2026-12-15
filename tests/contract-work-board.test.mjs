@@ -86,9 +86,11 @@ test("task drafts need a short title and sensible hours", () => {
 
 test("the contract page shows the board, keeps it live and avoids global status classes", async () => {
   const page = await readFile(new URL("../public/goworkora/features/contracts/experience.js", import.meta.url), "utf8");
-  assert.match(page, /\$\{board\}<section class="contract-section"><header><div><span>Delivery plan<\/span>/);
+  assert.match(page, /\$\{panel\('board', board\)\}\$\{tabs\.some\(\(\[name\]\) => name === 'milestones'\) \? panel\('milestones', milestonesPanel\) : ''\}/, "the board comes before milestones");
+  assert.match(page, /\[\['timesheet', 'Timesheet'\], \['board', 'Work board'\]/, "hourly contracts open on their timesheet");
+  assert.match(page, /const CONTRACT_TABS = \[\['board', 'Work board'\], \['milestones', 'Milestones'\], \['activity', 'Activity'\], \['agreement', 'Agreement'\], \['details', 'Details'\]\];/);
   assert.match(page, /table: 'contract_tasks', filter: `contract_id=eq\.\$\{context\.contractId\}`/);
-  assert.match(page, /stopBoardLive\(\);\n  root\?\.remove\(\);/, "the subscription ends when the page unmounts");
+  assert.match(page, /export function unmountContractsExperience\(\) \{\n  stopBoardLive\(\);\n  layoutListeners\?\.abort\(\);/, "the subscription and page listeners end when the page unmounts");
   assert.doesNotMatch(page, /class="board-task \$\{/, "status classes like .in_progress are styled globally");
   assert.doesNotMatch(page, /data-milestone="\$\{esc\(milestone\.id\)\}" data-task/, "board buttons must not reuse the milestone state selector");
 });

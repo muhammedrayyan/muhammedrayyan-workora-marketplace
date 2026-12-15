@@ -2,9 +2,9 @@
 // (contact_submissions). Status, internal notes, replies (members get a
 // notification + email; visitors get an email the administrator sends from
 // their mail client) and turning a safety enquiry into a safety report.
-import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js';
+import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js?v=fl-pages-20261129';
 import { requestActionReason } from './reason-dialog.js';
-import { noteFormMarkup, notesListMarkup } from './operations.js';
+import { noteFormMarkup, notesListMarkup } from './operations.js?v=fl-pages-20261129';
 
 const PAGE_SIZE = 30;
 export const ENQUIRY_VIEWS = [['open', 'Open'], ['done', 'Answered or closed'], ['all', 'All']];
@@ -55,7 +55,7 @@ function enquiryCard(item, payload, permissions, esc) {
     <div class="admin-row-actions">${enquiryStatusActions(item.status).map(([status, label]) => `<button type="button" data-enquiry-status="${esc(status)}" data-enquiry-id="${esc(item.id)}">${esc(label)}</button>`).join('')}</div>` : ''}
     ${isSafety && payload.can_report ? `<details class="admin-action-box"><summary>Turn into a safety report</summary><form class="admin-form" data-enquiry-convert="${esc(item.id)}">
       <label>Reported account (email or account id)<input name="reported" maxlength="200" placeholder="name@example.com"></label>
-      <label>Job id (optional)<input name="job_id" maxlength="36" pattern="[0-9a-fA-F\\-]{36}"></label>
+      <label>Task id (optional)<input name="job_id" maxlength="36" pattern="[0-9a-fA-F\\-]{36}"></label>
       <label>Category<select name="category"><option value="harassment">Harassment</option><option value="fraud">Fraud or scam</option><option value="spam">Spam</option><option value="off_platform_payment">Off-platform payment</option><option value="inappropriate_content">Inappropriate content</option><option value="other">Other</option></select></label>
       <button type="submit">Create safety report</button>
     </form></details>` : ''}
@@ -114,7 +114,7 @@ export function bindEnquiries({ view, supabase, onNavigate, onReload, onHighRisk
     const data = new FormData(form);
     const reported = String(data.get('reported') || '').trim();
     const jobId = String(data.get('job_id') || '').trim();
-    if (!reported && !jobId) return onError('Say who or which job the report is about.');
+    if (!reported && !jobId) return onError('Say who or which task the report is about.');
     const item = find(form.dataset.enquiryConvert);
     const reason = await requestActionReason({ title: `Create a safety report from ${item?.reference || 'this enquiry'}`, detail: 'It appears in the Safety reports queue; the enquiry moves to In progress.', confirm: 'Create report' });
     if (!reason) return;

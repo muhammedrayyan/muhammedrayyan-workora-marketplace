@@ -58,7 +58,7 @@ export function MyJobsScreen() {
     mutationFn: ({ job, next }: { job: ManagedJob; next: string }) => changeJobStatus(job.id, next),
     onSuccess: (_, { next }) => {
       setAlert(null);
-      toast.show(JOB_STATE_DONE[next] || "Job updated.");
+      toast.show(JOB_STATE_DONE[next] || "Task updated.");
       void queryClient.invalidateQueries({ queryKey: clientJobKeys.all(userId) });
     },
     onError: (error) => setAlert(errorMessage(error)),
@@ -96,17 +96,17 @@ export function MyJobsScreen() {
         <Text variant="kicker" tone="accent">
           Client workspace
         </Text>
-        <Text variant="title">Jobs and hiring activity</Text>
+        <Text variant="title">Tasks and hiring activity</Text>
         <Text tone="secondary">
           {canManage || !access.data
-            ? "Post jobs, review proposals and pause or close listings when you have hired."
-            : "Review company jobs with actions matched to your assigned role."}
+            ? "Post tasks, review proposals and pause or close listings when you have hired."
+            : "Review company tasks with actions matched to your assigned role."}
         </Text>
       </View>
       {access.data ? (
         canManage ? (
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Button title="Post a job" icon="add" style={{ flex: 1 }} onPress={() => router.push(clientRoutes.newJob, ANCHOR)} />
+            <Button title="Post a task" icon="add" style={{ flex: 1 }} onPress={() => router.push(clientRoutes.newJob, ANCHOR)} />
             <Button title="Proposals" variant="outline" style={{ flex: 1 }} onPress={() => router.push(clientRoutes.proposals(), ANCHOR)} />
           </View>
         ) : access.data.canRecruit ? (
@@ -127,7 +127,7 @@ export function MyJobsScreen() {
       <Notice tone="error" message={alert} onDismiss={() => setAlert(null)} />
 
       {error ? (
-        <ErrorState title="Jobs unavailable" message={errorMessage(error)} onRetry={() => void (access.error ? access.refetch() : jobs.refetch())} />
+        <ErrorState title="Tasks unavailable" message={errorMessage(error)} onRetry={() => void (access.error ? access.refetch() : jobs.refetch())} />
       ) : !jobs.data ? (
         <>
           <SkeletonCard />
@@ -135,12 +135,12 @@ export function MyJobsScreen() {
         </>
       ) : !jobs.data.length ? (
         canManage ? (
-          <EmptyState icon="work" title="Post your first job" body="Create a private draft and publish when ready." actionTitle="Create draft" onAction={() => router.push(clientRoutes.newJob, ANCHOR)} />
+          <EmptyState icon="work" title="Post your first task" body="Create a private draft and publish when ready." actionTitle="Create draft" onAction={() => router.push(clientRoutes.newJob, ANCHOR)} />
         ) : (
-          <EmptyState icon="work" title="No company jobs to show" body="Your company role is read-only. Ask an owner or hiring manager when job changes are needed." />
+          <EmptyState icon="work" title="No company tasks to show" body="Your company role is read-only. Ask an owner or hiring manager when task changes are needed." />
         )
       ) : !rows.length ? (
-        <EmptyState icon="work" title="No jobs match" body="Try another filter." />
+        <EmptyState icon="work" title="No tasks match" body="Try another filter." />
       ) : (
         rows.map((job) => {
           const actions = jobManageActions(job.status, canManage);
@@ -184,7 +184,7 @@ export function MyJobsScreen() {
         })
       )}
 
-      <Sheet visible={Boolean(menuJob)} title={menuJob?.title ?? ""} kicker="Job actions" onClose={() => setMenuJob(null)}>
+      <Sheet visible={Boolean(menuJob)} title={menuJob?.title ?? ""} kicker="Task actions" onClose={() => setMenuJob(null)}>
         {menuJob
           ? jobManageActions(menuJob.status, canManage)
               .filter((action) => !["edit", "proposals"].includes(action))

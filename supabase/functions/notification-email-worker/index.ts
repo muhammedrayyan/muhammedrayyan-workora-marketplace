@@ -56,6 +56,44 @@ async function workerAuthorized(supabase: SupabaseClient<any>, supplied: string)
   return !error && data === true;
 }
 
+// Local development only: with no Resend key, WORKORA_LOCAL_MAILPIT_URL sends
+// the same emails to the local Mailpit inbox (its /api/v1/send endpoint), so
+// notification emails can be tested end to end. Never used against a hosted
+// project, even if the variable were set there by mistake.
+function localMailpitUrl() {
+  if (Deno.env.get("RESEND_API_KEY")?.trim()) return null;
+  const url = Deno.env.get("WORKORA_LOCAL_MAILPIT_URL")?.trim();
+  if (!url || /\.supabase\.(co|com|in)\b/i.test(Deno.env.get("SUPABASE_URL") || "")) return null;
+  try {
+    return new URL("/api/v1/send", url).toString();
+  } catch {
+    return null;
+  }
+}
+
+async function deliver(to: string, subject: string, html: string) {
+  const mailpit = localMailpitUrl();
+  if (mailpit) {
+    const from = Deno.env.get("WORKORA_EMAIL_FROM")?.trim() || "notifications@goworkora.test";
+    const sender = from.match(/<([^>]+)>/)?.[1] || from;
+    const sent = await fetch(mailpit, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ From: { Email: sender, Name: "GoWorkora" }, To: [{ Email: to }], Subject: subject, HTML: html, Tags: ["notification"] }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!sent.ok) throw new Error(`Mailpit request failed (${sent.status})`);
+    return;
+  }
+  const resend = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${requiredEnv("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: requiredEnv("WORKORA_EMAIL_FROM"), to: [to], subject, html }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!resend.ok) throw new Error(`Resend request failed (${resend.status})`);
+}
+
 Deno.serve(async (request) => {
   if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
   const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"), {
@@ -68,7 +106,7 @@ Deno.serve(async (request) => {
 
   // Leave the queue untouched until email delivery is configured; claiming rows
   // without a provider would burn their retry attempts and lose the emails.
-  if (!Deno.env.get("RESEND_API_KEY")?.trim() || !Deno.env.get("WORKORA_EMAIL_FROM")?.trim()) {
+  if (!localMailpitUrl() && (!Deno.env.get("RESEND_API_KEY")?.trim() || !Deno.env.get("WORKORA_EMAIL_FROM")?.trim())) {
     return response({ status: "email_not_configured", processed: 0, delivered: 0, failed: 0, suppressed: 0 });
   }
 
@@ -91,13 +129,7 @@ Deno.serve(async (request) => {
         continue;
       }
       const content = emailMarkup(row, requiredEnv("WORKORA_SITE_URL"));
-      const resend = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${requiredEnv("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: requiredEnv("WORKORA_EMAIL_FROM"), to: [email], subject: content.subject, html: content.html }),
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!resend.ok) throw new Error(`Resend request failed (${resend.status})`);
+      await deliver(email, content.subject, content.html);
       await supabase.from("notification_email_queue").update({ status: "delivered", delivered_at: new Date().toISOString(), last_error: null, updated_at: new Date().toISOString() }).eq("id", row.id);
       delivered += 1;
     } catch (caught) {

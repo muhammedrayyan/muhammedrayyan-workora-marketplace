@@ -20,6 +20,24 @@ function metadataOf(object: Stripe.Event["data"]["object"]) {
   return "metadata" in object && object.metadata ? object.metadata : {};
 }
 
+// The subscription an event is about, for plan events: subscription changes,
+// a completed subscription checkout, and paid or failed invoices.
+function subscriptionIdOf(event: Stripe.Event): string | null {
+  const object = event.data.object as unknown as Record<string, unknown>;
+  if (event.type.startsWith("customer.subscription.")) return typeof object.id === "string" ? object.id : null;
+  if (event.type === "checkout.session.completed" && object.mode === "subscription") return idOf(object.subscription as string | { id: string } | null);
+  if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+    const parent = object.parent as { subscription_details?: { subscription?: string | { id: string } } } | null | undefined;
+    return idOf((object.subscription as string | { id: string } | null | undefined) ?? parent?.subscription_details?.subscription ?? null);
+  }
+  return null;
+}
+
+/** Only GoWorkora's own metadata keys travel into the database. */
+function pickMetadata(metadata: Record<string, string>) {
+  return Object.fromEntries(Object.entries(metadata).filter(([key]) => /^goworkora_(user_id|company_id|plan|interval|payment_type)$/.test(key)).map(([key, value]) => [key, String(value).slice(0, 80)]));
+}
+
 function eventObjectId(event: Stripe.Event) {
   const object = event.data.object;
   return "id" in object && typeof object.id === "string" ? object.id : `event:${event.id}`;
@@ -165,7 +183,71 @@ Deno.serve(async (request) => {
       console.warn("stripe-webhook: signature verification failed", { errorName: verificationError instanceof Error ? verificationError.name : "unknown" });
       return jsonResponse(request, { error: "invalid_signature" }, 400);
     }
+    // Plans (GoWorkora Pro / Team): recorded from the subscription as Stripe has it now.
+    const subscriptionId = subscriptionIdOf(event);
+    if (subscriptionId) {
+      const supabase = serviceClient();
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const item = subscription.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined;
+      const periodEnd = (subscription as unknown as { current_period_end?: number }).current_period_end ?? item?.current_period_end ?? null;
+      const result = await supabase.rpc("process_subscription_webhook_event", {
+        p_provider_event_id: event.id,
+        p_event_type: event.type,
+        p_object_id: eventObjectId(event),
+        p_livemode: event.livemode,
+        p_payload: {
+          metadata: pickMetadata(subscription.metadata || {}),
+          subscription: {
+            id: subscription.id, status: subscription.status, customer: idOf(subscription.customer),
+            interval: item?.price?.recurring?.interval || null, current_period_end: periodEnd,
+            cancel_at_period_end: subscription.cancel_at_period_end, canceled_at: subscription.canceled_at,
+          },
+        },
+      });
+      if (result.error) throw result.error;
+      const outcome = result.data as { processed?: boolean; duplicate?: boolean; status?: string } | null;
+      // Ignored (not ours) and duplicates are answered 200 so Stripe doesn't retry them.
+      return jsonResponse(request, { received: true, duplicate: Boolean(outcome?.duplicate), status: outcome?.status || "processed" });
+    }
+    // Merchandise orders (merch-checkout): confirmed from the Checkout Session as Stripe has it now.
+    const merchOrderId = metadataOf(event.data.object).goworkora_merch_order_id;
+    if (merchOrderId) {
+      if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.expired") {
+        return jsonResponse(request, { received: true, processed: false, status: "ignored_merch_event" });
+      }
+      const session = event.data.object as Stripe.Checkout.Session;
+      const details = session as unknown as {
+        collected_information?: { shipping_details?: { name?: string; address?: Record<string, string | null> } };
+        shipping_details?: { name?: string; address?: Record<string, string | null> };
+        shipping_cost?: { amount_total?: number };
+      };
+      const shipping = details.collected_information?.shipping_details || details.shipping_details || null;
+      const supabase = serviceClient();
+      const result = await supabase.rpc("process_merch_webhook_event", {
+        p_provider_event_id: event.id,
+        p_event_type: event.type,
+        p_payload: {
+          order_id: String(merchOrderId),
+          payment_status: session.payment_status,
+          amount_total: session.amount_total,
+          shipping_minor: details.shipping_cost?.amount_total ?? null,
+          email: session.customer_details?.email || null,
+          shipping_name: shipping?.name || null,
+          shipping_address: shipping?.address || null,
+          payment_intent_id: idOf(session.payment_intent),
+        },
+      });
+      if (result.error) throw result.error;
+      const outcome = result.data as { duplicate?: boolean; status?: string } | null;
+      return jsonResponse(request, { received: true, duplicate: Boolean(outcome?.duplicate), status: outcome?.status || "processed" });
+    }
     const payload = sanitizedPayload(event);
+    // A payment intent without a marketplace or Sparks id is a plan invoice's
+    // own payment, already handled through invoice.paid above: acknowledged so
+    // Stripe doesn't retry it, never treated as a milestone funding.
+    if (event.type.startsWith("payment_intent.") && !payload.workora_transaction_id && !payload.goworkora_gospark_purchase_id) {
+      return jsonResponse(request, { received: true, processed: false, status: "ignored_not_marketplace" });
+    }
     const isGoSparkEvent = Boolean(payload.goworkora_gospark_purchase_id);
     const supabase = serviceClient();
     const result = await supabase.rpc(isGoSparkEvent ? "process_gospark_webhook_event" : "process_stripe_webhook_event", {

@@ -64,7 +64,7 @@ export function HomeScreen() {
         {role === "freelancer" ? (
           <Card style={{ flex: 1 }}>
             <Text variant="kicker" tone="muted">
-              GoSparks
+              Sparks
             </Text>
             <Text variant="title" tone="accent">
               {goSparks === null ? "—" : formatCount(goSparks)}
@@ -90,8 +90,8 @@ export function HomeScreen() {
         <Text variant="heading">{role === "client" ? "Your hiring dashboard" : "Your work dashboard"}</Text>
         <Text tone="secondary">
           {role === "client"
-            ? "Jobs, proposals to review and active contracts will appear here."
-            : "Recommended jobs, your proposals and active contracts will appear here."}
+            ? "Tasks, proposals to review and active contracts will appear here."
+            : "Recommended tasks, your proposals and active contracts will appear here."}
         </Text>
       </Card>
     </Screen>

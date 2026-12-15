@@ -4,6 +4,8 @@
 // its theme switch (see shared/workspace-shell.js).
 
 import { createThemeToggle } from "./theme.js";
+import { createWeatherToggle } from "./weather-pref.js?v=sky-20261208b";
+import { createMotionToggle } from "./motion-pref.js?v=motion-20261209";
 
 const MORE_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>';
 
@@ -19,6 +21,12 @@ function escapeHtml(value) {
 function mountThemeToggles(root) {
   root?.querySelectorAll?.("[data-workspace-theme-slot]:empty").forEach((slot) => {
     slot.append(createThemeToggle());
+  });
+  root?.querySelectorAll?.("[data-workspace-weather-slot]:empty").forEach((slot) => {
+    slot.append(createWeatherToggle());
+  });
+  root?.querySelectorAll?.("[data-workspace-motion-slot]:empty").forEach((slot) => {
+    slot.append(createMotionToggle());
   });
 }
 

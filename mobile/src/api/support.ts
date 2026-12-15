@@ -71,7 +71,7 @@ export function canReplyToSupportRequest(request: { status?: string | null } | n
 
 export const SUPPORT_CATEGORIES: { value: string; label: string }[] = [
   { value: "account", label: "Account" },
-  { value: "job", label: "Job" },
+  { value: "job", label: "Task" },
   { value: "proposal", label: "Proposal" },
   { value: "contract", label: "Contract" },
   { value: "payment", label: "Payment" },

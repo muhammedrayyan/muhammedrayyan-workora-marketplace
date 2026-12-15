@@ -9,7 +9,8 @@ import { MARKETPLACE_CATEGORIES, canonicalCategory } from "@/features/client/cat
 
 export { canonicalCategory };
 export const JOB_CATEGORIES = MARKETPLACE_CATEGORIES;
-export const JOB_CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"] as const;
+// GoWorkora prices, charges and pays out in US dollars only.
+export const JOB_CURRENCIES = ["USD"] as const;
 
 export type JobStatus = "draft" | "published" | "paused" | "closed" | "filled" | "cancelled" | string;
 export type ScreeningQuestion = { id: string; label: string; required: boolean };
@@ -166,8 +167,8 @@ export function validateJobDraft(job: JobForm, { forPublish = false, skillIds = 
   const errors: JobErrors = {};
   const titleLength = String(job.title ?? "").trim().length;
   const descriptionLength = String(job.description ?? "").trim().length;
-  if (!titleLength) errors.title = "Add a job title.";
-  if (!descriptionLength) errors.description = "Add a job description.";
+  if (!titleLength) errors.title = "Add a task title.";
+  if (!descriptionLength) errors.description = "Add a task description.";
   if (!String(job.category ?? "").trim()) errors.category = "Choose a category.";
   if (!(JOB_CURRENCIES as readonly string[]).includes(String(job.currency ?? ""))) errors.currency = "Choose a supported currency.";
 
@@ -293,47 +294,47 @@ export function statusLabel(value: unknown): string {
 /** Draft vs live-job wording in the editor (web renderEditor `wording`). */
 export function editorWording(job: Pick<JobRow, "status"> | null | undefined) {
   const isDraft = !job || job.status === "draft";
-  if (isDraft) return { isDraft, eyebrow: job ? "Edit draft" : "New job", save: "Save draft", saved: "Draft saved.", note: "Drafts remain private." };
+  if (isDraft) return { isDraft, eyebrow: job ? "Edit draft" : "New task", save: "Save draft", saved: "Draft saved.", note: "Drafts remain private." };
   return {
     isDraft,
-    eyebrow: "Edit job",
+    eyebrow: "Edit task",
     save: "Save changes",
     saved: "Changes saved.",
     note:
       job.status === "published"
         ? "Changes are visible to freelancers as soon as you save."
-        : `This job is ${statusLabel(job.status).toLowerCase()}. Reopen it from My jobs when you are ready.`,
+        : `This task is ${statusLabel(job.status).toLowerCase()}. Reopen it from My tasks when you are ready.`,
   };
 }
 
 export const JOB_STATE_DONE: Record<string, string> = {
-  published: "Job published.",
-  paused: "Job paused. It no longer appears in Find Work.",
-  closed: "Job closed.",
-  cancelled: "Job cancelled.",
+  published: "Task published.",
+  paused: "Task paused. It no longer appears in Find Work.",
+  closed: "Task closed.",
+  cancelled: "Task cancelled.",
 };
 
 export type JobStateConfirmation = { title: string; message: string; confirmLabel: string; cancelLabel: string; destructive?: boolean };
 
 export const JOB_STATE_CONFIRMATIONS: Record<string, JobStateConfirmation> = {
   paused: {
-    title: "Pause this job?",
-    message: "The job is hidden from Find Work and stops taking new proposals. Existing proposals and invitations stay, and you can reopen it at any time.",
-    confirmLabel: "Pause job",
+    title: "Pause this task?",
+    message: "The task is hidden from Find Work and stops taking new proposals. Existing proposals and invitations stay, and you can reopen it at any time.",
+    confirmLabel: "Pause task",
     cancelLabel: "Keep it open",
   },
   closed: {
-    title: "Close this job?",
-    message: "The job stops taking proposals and open invitations expire. You can still review proposals you already received.",
-    confirmLabel: "Close job",
+    title: "Close this task?",
+    message: "The task stops taking proposals and open invitations expire. You can still review proposals you already received.",
+    confirmLabel: "Close task",
     cancelLabel: "Keep it open",
     destructive: true,
   },
   cancelled: {
-    title: "Cancel this job?",
-    message: "The job is cancelled for good and open invitations expire. This cannot be undone.",
-    confirmLabel: "Cancel job",
-    cancelLabel: "Keep job",
+    title: "Cancel this task?",
+    message: "The task is cancelled for good and open invitations expire. This cannot be undone.",
+    confirmLabel: "Cancel task",
+    cancelLabel: "Keep task",
     destructive: true,
   },
 };
@@ -405,7 +406,7 @@ export const REJECT_DIALOG = {
 
 export const UNSAVED_JOB = {
   title: "Leave without saving?",
-  message: "Your job has unsaved changes. If you leave now they will be lost.",
+  message: "Your task has unsaved changes. If you leave now they will be lost.",
   confirmLabel: "Leave without saving",
   cancelLabel: "Keep editing",
 };

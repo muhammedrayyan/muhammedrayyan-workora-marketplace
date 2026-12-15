@@ -43,3 +43,8 @@
 @media(max-width:1100px){.talent-loading-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.talent-loading-grid{grid-template-columns:1fr}.talent-sort{grid-column:1/-1;width:100%}.talent-sort select{flex:1;width:100%}.talent-sort>span{display:none}.talent-empty-actions .btn{width:100%}.talent-empty{padding:44px 20px}}
 @media(prefers-reduced-motion:reduce){.talent-skeleton-card>span,.talent-skeleton-card .sk-chips i{animation:none}}
+/* Card actions wrap instead of spilling out of narrow cards; Message matches the other secondary buttons. */
+body .talent-card .talent-card-client-actions{flex-wrap:wrap}
+body .talent-card footer .talent-card-client-actions button{flex:1 1 calc(50% - 4px);min-width:0;white-space:nowrap}
+body .talent-card footer .talent-message-button{background:transparent;border:1px solid var(--nx-line-strong);color:var(--nx-text)}
+.talent-filter-hint{color:var(--nx-text-3);font-size:11px;font-weight:500}

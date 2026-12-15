@@ -15,8 +15,8 @@ import { FREELANCER_WORKSPACE_TABS, freelancerWorkspaceNavigation } from "../pub
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("workspace chromes render a five-item mobile tab bar with a More sheet trigger", () => {
-  assert.deepEqual(CLIENT_WORKSPACE_TABS.map(([label]) => label), ["Dashboard", "Jobs", "Messages", "Contracts"]);
-  assert.deepEqual(FREELANCER_WORKSPACE_TABS.map(([label]) => label), ["Dashboard", "Jobs", "Messages", "Contracts"]);
+  assert.deepEqual(CLIENT_WORKSPACE_TABS.map(([label]) => label), ["Dashboard", "Tasks", "Messages", "Contracts"]);
+  assert.deepEqual(FREELANCER_WORKSPACE_TABS.map(([label]) => label), ["Dashboard", "Tasks", "Messages", "Contracts"]);
   const client = clientWorkspaceNavigation({ pathname: "/app/jobs", logoUrl: "/logo.png" });
   assert.match(client, /<nav class="workspace-tabbar" aria-label="Client workspace shortcuts">/);
   assert.match(client, /data-route="\/app\/jobs" aria-current="page"><svg/);

@@ -82,7 +82,7 @@ export function InboxScreen() {
           icon="messages"
           title="No conversations yet"
           body="Messages become available after an invitation, proposal, or contract creates a valid relationship."
-          actionTitle={role === "client" ? "Find talent" : "Browse jobs"}
+          actionTitle={role === "client" ? "Find talent" : "Browse tasks"}
           onAction={() => router.navigate(role === "client" ? "/client/talent" : "/freelancer/find-work")}
         />
       </Screen>

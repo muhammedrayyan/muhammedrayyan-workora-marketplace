@@ -56,13 +56,13 @@ test("the draft banner is shown on every legal page while it is set", async () =
   }
 });
 
-test("fee and GoSpark figures match the product constants", async () => {
+test("fee and Spark figures match the product constants", async () => {
   const fees = (await render("/fees")).body;
-  assert.match(fees, /10% of the milestone amount, with a minimum of 1\.00/);
+  assert.match(fees, /10% of the milestone amount, with a minimum of US\$1\.00/);
   assert.match(fees, /on a \$500\.00 milestone, the fee is \$50\.00 and the freelancer receives \$450\.00/);
-  assert.ok(fees.includes(`${GOSPARK_WELCOME_GRANT} free GoSparks`));
-  assert.ok(fees.includes(`uses ${GOSPARK_PROPOSAL_COST} GoSparks`));
-  for (const pack of GOSPARK_PACKS) assert.ok(fees.includes(`${pack.credits} GoSparks for $${(pack.amountMinor / 100).toFixed(2)}`), pack.code);
+  assert.ok(fees.includes(`${GOSPARK_WELCOME_GRANT} free Sparks`));
+  assert.ok(fees.includes(`uses ${GOSPARK_PROPOSAL_COST} Sparks`));
+  for (const pack of GOSPARK_PACKS) assert.ok(fees.includes(`${pack.credits} Sparks for $${(pack.amountMinor / 100).toFixed(2)}`), pack.code);
   const refunds = (await render("/refunds")).body;
   assert.match(refunds, /Partial refunds are not currently available/);
   assert.match(refunds, /up to 15 MB each/);
@@ -96,3 +96,18 @@ test("no business-detail placeholders remain when legal copy is final", { skip: 
   assert.equal(LEGAL_DRAFT_BANNER, "", "clear LEGAL_DRAFT_BANNER once counsel has approved the documents");
 });
 
+
+test("the Terms describe AI and the delivery check as help, never a guarantee, and keep consumer rights", async () => {
+  const { LEGAL_DOCUMENTS } = await import("../public/goworkora/pages/legal-content.js");
+  const terms = LEGAL_DOCUMENTS["/terms"].sections.find(([heading]) => heading === "AI features and the delivery check");
+  assert.ok(terms, "the Terms have the section");
+  const text = terms[1].join(" ");
+  assert.match(text, /not an inspection, test, audit or certification/);
+  assert.match(text, /The client decides whether to approve work/);
+  assert.match(text, /not an approval, rejection or guarantee by GoWorkora/);
+  assert.match(text, /This does not limit the rights described under Our responsibility to you\./);
+  const fees = JSON.stringify(LEGAL_DOCUMENTS["/fees"].sections);
+  assert.match(fees, /an automated condition, not an approval or guarantee by GoWorkora/);
+  assert.doesNotMatch(fees, /passed GoWorkora’s delivery check/);
+  assert.match(JSON.stringify(LEGAL_DOCUMENTS["/refunds"].sections), /is not bound by them/);
+});

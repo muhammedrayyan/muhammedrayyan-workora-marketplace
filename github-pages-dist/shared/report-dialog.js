@@ -7,7 +7,7 @@ export const REPORT_CATEGORIES = Object.freeze([
   ["scam_fraud", "Scam or fraud"],
   ["harassment", "Harassment or abuse"],
   ["off_platform_payment", "Asked to pay or be paid outside GoWorkora"],
-  ["fake_profile_or_job", "Fake profile or job"],
+  ["fake_profile_or_job", "Fake profile or task"],
   ["inappropriate_content", "Inappropriate content"],
   ["other", "Something else"],
 ]);

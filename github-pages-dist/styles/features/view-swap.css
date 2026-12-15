@@ -1,0 +1,42 @@
+/* Calm page redraws (shared/view-swap.js): the toast for a message drawn out
+   of view, and a quiet busy state while a page refreshes in place. */
+
+.gw-toast {
+  background: var(--nx-panel, #141416);
+  border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.14));
+  border-left: 4px solid var(--nx-accent, #f5b400);
+  border-radius: 12px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  color: var(--nx-text, #f4f1ea);
+  font: 600 14px/1.45 var(--nx-font, inherit);
+  left: 50%;
+  max-width: min(520px, calc(100vw - 32px));
+  opacity: 0;
+  padding: 12px 16px;
+  pointer-events: none;
+  position: fixed;
+  transform: translate(-50%, 12px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 2147483000;
+}
+
+.gw-toast.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.gw-toast[data-kind="success"] { border-left-color: var(--nx-success, #3fb27f); }
+.gw-toast[data-kind="error"] { border-left-color: var(--nx-danger, #e5484d); }
+
+[data-view][aria-busy="true"] { cursor: progress; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-toast { transition: none; }
+}
+
+/* A cached copy of a page shown while its fresh copy loads: visible at once,
+   but not clickable until the fresh copy (with working buttons) replaces it. */
+[data-view][data-cached] {
+  pointer-events: none;
+}

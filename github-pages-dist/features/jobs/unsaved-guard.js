@@ -1,7 +1,9 @@
 // Warns before leaving a form with unsaved changes: browser refresh/close
 // (beforeunload), in-app links and buttons, and the Back button (popstate).
+// A form whose values are kept in memory while the person moves around the
+// app (shared/form-memory.js) passes keepsDraft, so only refresh/close warns.
 // Only one guard is active at a time; creating a new one replaces the old.
-import { confirmDialog } from '../../shared/confirm-dialog.js';
+import { confirmDialog } from '../../shared/confirm-dialog.js?v=fl-pages-20261129';
 
 let active = null;
 
@@ -20,8 +22,9 @@ export function disposeUnsavedGuard() {
 /**
  * @param {{ form: HTMLElement, title?: string, message?: string, extraTriggers?: string }} options
  * extraTriggers: CSS selector for non-link controls that navigate away (for example a home button).
+ * keepsDraft: the form remembers its values in-app, so in-app navigation does not ask.
  */
-export function createUnsavedGuard({ form, title = 'Leave without saving?', message = 'You have unsaved changes. If you leave now they will be lost.', extraTriggers = '' } = {}) {
+export function createUnsavedGuard({ form, title = 'Leave without saving?', message = 'You have unsaved changes. If you leave now they will be lost.', extraTriggers = '', keepsDraft = false } = {}) {
   disposeUnsavedGuard();
   let dirty = false;
   let bypass = false;
@@ -31,7 +34,7 @@ export function createUnsavedGuard({ form, title = 'Leave without saving?', mess
   const onInput = (event) => { if (event.target?.closest?.('[data-guard-ignore]')) return; markDirty(); };
   const onBeforeUnload = (event) => { if (!dirty) return; event.preventDefault(); event.returnValue = ''; };
   const onClick = async (event) => {
-    if (!dirty || bypass || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (keepsDraft || !dirty || bypass || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = event.target?.closest?.(`a[href]${extraTriggers ? `,${extraTriggers}` : ''}`);
     if (!target || form.contains(target)) return;
     if (target.matches('a[href]')) {
@@ -48,7 +51,7 @@ export function createUnsavedGuard({ form, title = 'Leave without saving?', mess
     try { target.click(); } finally { bypass = false; }
   };
   const onPopState = async (event) => {
-    if (!dirty) return;
+    if (keepsDraft || !dirty) return;
     // Runs before the router: keep the form on screen, restore its URL, then ask.
     event.stopImmediatePropagation();
     history.pushState(history.state, '', guardedUrl);

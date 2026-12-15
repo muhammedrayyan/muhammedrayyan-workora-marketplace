@@ -1,5 +1,5 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
-import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js?v=fl-pages-20261129';
 export const MESSAGE_PAGE_SIZE = 40;
 export const NOTIFICATION_PAGE_SIZE = 20;
 export const MESSAGE_MAX_LENGTH = 5000;
@@ -160,6 +160,7 @@ export function notificationCategory(type) {
   if (value.includes("invitation")) return "Invitations";
   if (value.includes("proposal")) return "Proposals";
   if (value === "new_message") return "Messages";
+  if (value.includes("change_request") || value.startsWith("scope_")) return "Contracts";
   if (value.includes("contract")) return "Contracts";
   if (value.includes("milestone") || value.includes("work_") || value.includes("revision")) return "Milestones";
   if (value.includes("payment") || value.includes("payout") || value.includes("release")) return "Payments";

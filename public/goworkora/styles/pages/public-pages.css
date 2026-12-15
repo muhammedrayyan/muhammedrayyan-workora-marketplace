@@ -1614,6 +1614,12 @@ body.goworkora-public-feature :is(.pe-empty, .jobs-page-state, .talent-page-stat
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Client plans (Free / Pro / Team) sit three across; the freelancer plan alone. */
+#public-route .pp-plans-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#public-route .pp-plans-3 .pp-plan-price strong { font-size: clamp(56px, 5.4vw, 88px); }
+#public-route .pp-plans-1 { grid-template-columns: minmax(0, 760px); }
+#public-route .pp-ai-grid .pp-card p strong { color: var(--nx-text); }
+
 #public-route .pp-plan {
   background: var(--nx-panel);
   border: 1px solid var(--nx-line);

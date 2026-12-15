@@ -1,0 +1,79 @@
+/* Ora's Monday Briefing: the /app/briefing page and the dashboard card.
+   Colours come from the --nx-* tokens, so light and dark themes both work. */
+
+.gw-briefing { display: grid; gap: 18px; min-width: 0; }
+.gw-briefing-head { align-items: end; display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: space-between; }
+.gw-briefing-head span, .gw-briefing-panel header span, .gw-briefing-card > span { color: var(--ws-accent-text, var(--nx-accent)); font-family: var(--nx-mono); font-size: 11px; letter-spacing: .11em; text-transform: uppercase; }
+.gw-briefing-head h2 { font-size: clamp(20px, 2.2vw, 24px); margin: 4px 0 0; }
+.gw-briefing-refresh, .gw-briefing-act { align-items: center; background: transparent; border: 1px solid var(--nx-line-strong); border-radius: 99px; color: var(--nx-text); cursor: pointer; display: inline-flex; font: inherit; font-size: 14px; font-weight: 800; justify-content: center; min-height: 44px; padding: 0 18px; text-align: center; text-decoration: none; white-space: nowrap; }
+.gw-briefing-refresh:hover:not(:disabled), .gw-briefing-act:hover { border-color: var(--nx-text-2); }
+.gw-briefing-act.is-primary { background: var(--nx-accent); border-color: var(--nx-accent); color: var(--nx-accent-ink); }
+.gw-briefing-refresh:disabled, .gw-briefing-act:disabled { cursor: progress; opacity: .6; }
+.gw-briefing-refresh:focus-visible, .gw-briefing-act:focus-visible, .gw-briefing a:focus-visible, .gw-briefing-card a:focus-visible { outline: 3px solid var(--nx-success); outline-offset: 2px; }
+.gw-briefing-message { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-radius-sm, 12px); font-size: 14px; margin: 0; padding: 11px 14px; }
+
+.gw-briefing-summary { align-items: start; background: radial-gradient(420px 220px at 100% 0%, var(--nx-accent-soft), transparent 70%), var(--nx-panel); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-radius, 16px); display: grid; gap: 14px; grid-template-columns: auto minmax(0, 1fr) auto; padding: 18px 20px; }
+.gw-briefing-summary > span { color: var(--nx-accent); font-size: 22px; line-height: 1; }
+.gw-briefing-summary small { color: var(--nx-text-2); font-size: 12px; font-weight: 800; }
+.gw-briefing-summary p { font-size: 17px; line-height: 1.5; margin: 4px 0 0; }
+.gw-briefing-summary.is-locked p { color: var(--nx-text-2); font-size: 15px; }
+
+.gw-briefing-stats { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.gw-briefing-stats > div { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm, 12px); display: grid; gap: 4px; min-width: 0; padding: 14px 16px; }
+.gw-briefing-stats dt { color: var(--nx-text-2); font-size: 13px; }
+.gw-briefing-stats dd { font-size: 26px; letter-spacing: -0.03em; margin: 0; overflow-wrap: anywhere; }
+.gw-briefing-stats small { color: var(--nx-text-2); font-size: 12px; }
+.gw-briefing-activity { color: var(--nx-text-2); font-size: 14px; margin: -6px 0 0; }
+
+.gw-briefing-grid { align-items: start; display: grid; gap: 18px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.gw-briefing-grid > div { display: grid; gap: 18px; min-width: 0; }
+.gw-briefing-panel { background: var(--nx-panel); border: 1px solid var(--nx-line); border-left-width: 3px; border-radius: var(--nx-radius, 16px); display: grid; gap: 12px; min-width: 0; padding: 18px 20px; }
+.gw-briefing-panel.is-primary { border-left-color: var(--nx-accent); }
+.gw-briefing-panel.is-danger { border-left-color: var(--nx-danger); }
+.gw-briefing-panel.is-warning { border-left-color: var(--nx-warning); }
+.gw-briefing-panel.is-clear { border-left-color: var(--nx-success); }
+.gw-briefing-panel.is-locked { background: var(--nx-panel-2); border-style: dashed; border-left-style: solid; border-left-color: var(--nx-line-strong); }
+.gw-briefing-panel.is-locked .gw-briefing-act { justify-self: start; }
+.gw-briefing-panel header h2 { font-size: 20px; margin: 4px 0 0; }
+.gw-briefing-panel p { color: var(--nx-text-2); font-size: 14px; margin: 0; }
+.gw-briefing-list { display: grid; list-style: none; margin: 0; padding: 0; }
+.gw-briefing-list li { align-items: center; border-top: 1px solid var(--nx-line); display: grid; gap: 6px 14px; grid-template-columns: minmax(0, 1fr) auto; padding: 12px 0; }
+.gw-briefing-list li:first-child { border-top: 0; padding-top: 0; }
+.gw-briefing-list strong { display: block; overflow-wrap: anywhere; }
+.gw-briefing-list small { color: var(--nx-text-2); display: block; font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.gw-briefing-list .gw-briefing-act { font-size: 13px; min-height: 40px; padding: 0 14px; }
+.gw-briefing-list[data-kind="waiting"] .gw-briefing-act { background: var(--nx-accent); border-color: var(--nx-accent); color: var(--nx-accent-ink); }
+.gw-briefing-tip, .gw-briefing-more { font-size: 13px !important; }
+
+.gw-briefing-foot { border-top: 1px solid var(--nx-line); display: grid; gap: 12px; padding-top: 14px; }
+.gw-briefing-foot p { color: var(--nx-text-2); font-size: 13px; margin: 0; }
+.gw-briefing-history h2 { font-size: 14px; margin: 0 0 8px; }
+.gw-briefing-history ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.gw-briefing-history a { border: 1px solid var(--nx-line); border-radius: 99px; display: inline-flex; font-size: 13px; min-height: 36px; align-items: center; padding: 0 12px; }
+
+.gw-briefing-empty { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: var(--nx-radius, 16px); padding: 24px; }
+.gw-briefing-empty > p { color: var(--nx-text-2); font-size: 15px; line-height: 1.55; margin: 0; max-width: 62ch; }
+.gw-briefing-empty > .gw-briefing-act { justify-self: start; }
+
+/* Dashboard rail card. */
+.gw-briefing-card { display: grid; gap: 8px; }
+.gw-briefing-card.is-new { border-color: var(--nx-accent) !important; }
+.gw-briefing-card > span b { background: var(--nx-accent); border-radius: 99px; color: var(--nx-accent-ink); font-family: inherit; font-size: 10px; letter-spacing: 0; margin-left: 6px; padding: 2px 7px; }
+.gw-briefing-card h2 { margin: 0; }
+.gw-briefing-card p { color: var(--nx-text-2); font-size: 14px; line-height: 1.5; margin: 0; }
+.gw-briefing-card ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.gw-briefing-card li { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: 99px; font-size: 12px; font-weight: 700; padding: 3px 10px; }
+
+@media (max-width: 960px) {
+  .gw-briefing-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gw-briefing-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .gw-briefing-summary { grid-template-columns: auto minmax(0, 1fr); }
+  .gw-briefing-summary > .gw-briefing-act { grid-column: 1 / -1; }
+  .gw-briefing-stats dd { font-size: 22px; }
+  .gw-briefing-head .gw-briefing-refresh { width: 100%; }
+  .gw-briefing-list li { grid-template-columns: 1fr; }
+  .gw-briefing-list .gw-briefing-act { justify-self: start; }
+  .gw-briefing-empty { padding: 18px; }
+}

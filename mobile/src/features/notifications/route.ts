@@ -89,7 +89,7 @@ export function pathFromLegacyHash(value: unknown, role: string = "client"): str
   if (hashPath === "account") return "/login";
   if (hashPath === "talent") return `/find-talent${suffix}`;
   if ((match = hashPath.match(/^freelancers\/([^/?#]+)/))) return `/find-talent/${match[1]}`;
-  if (hashPath === "jobs") return `/find-work${suffix}`;
+  if (hashPath === "jobs") return role === "client" ? "/app/jobs" : `/find-work${suffix}`;
   if (hashPath === "jobs/manage") return "/app/jobs";
   if (hashPath === "jobs/new") return "/app/jobs/new";
   if ((match = hashPath.match(/^jobs\/([^/?#]+)\/(edit|preview|proposals)$/))) return `/app/jobs/${match[1]}/${match[2]}`;
@@ -98,6 +98,9 @@ export function pathFromLegacyHash(value: unknown, role: string = "client"): str
   if ((match = hashPath.match(/^interviews\/([^/]+)$/))) return `/app/interviews/${match[1]}${suffix}`;
   if (hashPath === "proposals") return `/app/proposals${suffix}`;
   if (hash === "profile") return "/app/profile";
+  if (hashPath === "dashboard") return dashboardPath(role);
+  if (hashPath === "support") return `/app/support${suffix}`;
+  if (hashPath === "settings") return `/app/settings${suffix}`;
   if (hash.startsWith("dashboard/")) return dashboardPath(hash.split("/")[1]);
   if (hash.startsWith("onboarding/")) return "/app/onboarding";
   if (hash === "settings/privacy") return "/app/settings/privacy";
@@ -113,11 +116,12 @@ export function pathFromLegacyHash(value: unknown, role: string = "client"): str
   if (hash === "messages") return "/app/messages";
   if (hash.startsWith("notifications")) return "/app/notifications";
   if (hash.startsWith("payments")) return role === "freelancer" ? "/app/earnings" : "/app/payments";
-  if (hash.startsWith("gosparks")) return `/app/gosparks${suffix}`;
+  if (hash.startsWith("gosparks")) return `/app/sparks${suffix}`;
+  if (hashPath === "briefing") return `/app/briefing${suffix}`;
   if (hash === "reports") return "/app/reports";
   if (hash.startsWith("reports/transactions")) return `/app/reports/transactions${suffix}`;
   if (hash.startsWith("reports/invoices")) return `/app/reports/invoices${suffix}`;
-  if (hash.startsWith("work-diary")) return `/app/work-diary${suffix}`;
+  if (hash.startsWith("work-diary") || hash.startsWith("timesheet")) return `/app/timesheet${suffix}`;
   if (hash === "talent/saved") return "/app/saved-talent";
   if (hash === "talent/pipeline") return `/app/invitations${suffix || "?scope=sent"}`;
   if (hash === "admin") return "/app/admin";

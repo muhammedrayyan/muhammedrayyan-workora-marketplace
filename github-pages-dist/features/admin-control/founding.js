@@ -6,8 +6,9 @@
 // founding.manage with a recent authenticator code and writes the audit
 // history (20261125110000_founding_beta.sql). Hiding a button is only a
 // convenience.
-import { adminCanonicalPath, compactAdminValue } from './workflow.js';
-import { TALENT_REQUEST_BUDGETS, TALENT_REQUEST_TIMEFRAMES } from '../../shared/founding-beta.js?v=prodready-20261127';
+import { adminCanonicalPath, compactAdminValue } from './workflow.js?v=fl-pages-20261129';
+import { TALENT_REQUEST_BUDGETS, TALENT_REQUEST_TIMEFRAMES } from '../../shared/founding-beta.js?v=fl-pages-20261129';
+import { confirmDialog } from '../../shared/confirm-dialog.js?v=fl-pages-20261129';
 
 export const FOUNDING_SECTIONS = new Set(['talent-requests', 'waitlist', 'beta-invites']);
 const PAGE_SIZE = 30;
@@ -95,10 +96,9 @@ function renderTalentRequests(route, payload, esc) {
       return `<a href="${esc(href)}" data-admin-route="${esc(href)}" class="${(route.status || '') === key ? 'active' : ''}">${esc(name)} <strong>${esc(String(count))}</strong></a>`;
     }).join('');
   const list = rows.length ? `<section class="admin-resource-list">${rows.map((row) => `<article class="admin-resource-row" data-talent-request="${esc(row.id)}">
-      <div class="admin-resource-id"><span>Request</span><code>${esc(row.reference_code)}</code></div>
+      <header class="admin-resource-head"><div class="admin-resource-id"><span>Request</span><code>${esc(row.reference_code)}</code></div><strong class="admin-resource-title">${esc(row.full_name || 'Visitor')}</strong><span class="admin-status ${row.status === 'new' ? 'warning' : row.status === 'contacted' ? 'positive' : 'neutral'}">${esc(label(TALENT_REQUEST_STATUSES, row.status))}</span></header>
+      <p class="admin-founding-need">${esc(row.need)}</p>
       <dl>
-        <div><dt>Status</dt><dd class="admin-status ${row.status === 'new' ? 'warning' : row.status === 'contacted' ? 'positive' : 'neutral'}">${esc(label(TALENT_REQUEST_STATUSES, row.status))}</dd></div>
-        <div><dt>Name</dt><dd>${esc(row.full_name)}</dd></div>
         <div><dt>Email</dt><dd><a href="mailto:${esc(row.email)}">${esc(row.email)}</a></dd></div>
         <div><dt>Category</dt><dd>${esc(row.category || 'Not sure')}</dd></div>
         <div><dt>Budget</dt><dd>${esc(row.budget_range ? label(TALENT_REQUEST_BUDGETS, row.budget_range) : 'Not given')}</dd></div>
@@ -106,9 +106,8 @@ function renderTalentRequests(route, payload, esc) {
         <div><dt>From</dt><dd>${esc(row.source)}</dd></div>
         <div><dt>Received</dt><dd>${esc(compactAdminValue(row.created_at))}</dd></div>
       </dl>
-      <p class="admin-founding-need">${esc(row.need)}</p>
       ${row.admin_note ? `<p class="access-hint">Team note: ${esc(row.admin_note)}</p>` : ''}
-      ${canManage ? `<div class="admin-row-actions"><label class="sr-only" for="talent-note-${esc(row.id)}">Team note</label><input id="talent-note-${esc(row.id)}" data-talent-note="${esc(row.id)}" maxlength="2000" placeholder="Optional team note">${talentRequestActions(row.status).map(([status, name]) => `<button type="button" data-talent-status="${esc(status)}" data-request-id="${esc(row.id)}">${esc(name)}</button>`).join('')}</div>` : ''}
+      ${canManage ? `<div class="admin-row-actions"><label class="admin-row-note" for="talent-note-${esc(row.id)}"><span>Team note (optional, saved with the next status change)</span><input id="talent-note-${esc(row.id)}" data-talent-note="${esc(row.id)}" maxlength="2000" placeholder="e.g. Called, sending three profiles"></label>${talentRequestActions(row.status).map(([status, name]) => `<button type="button" data-talent-status="${esc(status)}" data-request-id="${esc(row.id)}">${esc(name)}</button>`).join('')}</div>` : ''}
     </article>`).join('')}</section>` : `<div class="admin-empty"><span aria-hidden="true">◇</span><h2>No talent requests ${route.status ? `marked ${esc(label(TALENT_REQUEST_STATUSES, route.status).toLowerCase())}` : 'yet'}</h2><p>Requests sent from “Tell us what you need” appear here, newest first.</p></div>`;
   return `<section class="admin-detail-stack"><nav class="admin-approval-tabs" aria-label="Request status">${tabs}</nav>${list}${pager(route, Number(payload.total || 0), esc)}</section>`;
 }
@@ -124,15 +123,14 @@ function renderWaitlist(route, payload, esc) {
     }).join('');
   const summary = `<p class="access-hint">${esc(String(Number(counts.client || 0)))} want to hire · ${esc(String(Number(counts.freelancer || 0)))} want to work. Create invite links under Beta invites.</p>`;
   const list = rows.length ? `<section class="admin-resource-list">${rows.map((row) => `<article class="admin-resource-row" data-waitlist-entry="${esc(row.id)}">
-      <div class="admin-resource-id"><span>Waitlist</span><code>${esc(row.email)}</code></div>
+      <header class="admin-resource-head"><div class="admin-resource-id"><span>Waitlist</span></div><strong class="admin-resource-title">${esc(row.email)}</strong><span class="admin-status ${row.status === 'waiting' ? 'warning' : row.status === 'invited' ? 'positive' : 'neutral'}">${esc(label(WAITLIST_STATUSES, row.status))}</span></header>
       <dl>
-        <div><dt>Status</dt><dd class="admin-status ${row.status === 'waiting' ? 'warning' : row.status === 'invited' ? 'positive' : 'neutral'}">${esc(label(WAITLIST_STATUSES, row.status))}</dd></div>
         <div><dt>Wants to</dt><dd>${esc(ROLE_INTEREST[row.role_interest] || 'Not sure')}</dd></div>
         <div><dt>Email</dt><dd><a href="mailto:${esc(row.email)}">${esc(row.email)}</a></dd></div>
         <div><dt>Joined</dt><dd>${esc(compactAdminValue(row.created_at))}</dd></div>
       </dl>
       ${row.admin_note ? `<p class="access-hint">Team note: ${esc(row.admin_note)}</p>` : ''}
-      ${canManage ? `<div class="admin-row-actions"><label class="sr-only" for="waitlist-note-${esc(row.id)}">Team note</label><input id="waitlist-note-${esc(row.id)}" data-waitlist-note="${esc(row.id)}" maxlength="2000" placeholder="Optional team note">${waitlistActions(row.status).map(([status, name]) => `<button type="button" data-waitlist-status="${esc(status)}" data-entry-id="${esc(row.id)}">${esc(name)}</button>`).join('')}</div>` : ''}
+      ${canManage ? `<div class="admin-row-actions"><label class="admin-row-note" for="waitlist-note-${esc(row.id)}"><span>Team note (optional, saved with the next status change)</span><input id="waitlist-note-${esc(row.id)}" data-waitlist-note="${esc(row.id)}" maxlength="2000" placeholder="e.g. Sent invite link by email"></label>${waitlistActions(row.status).map(([status, name]) => `<button type="button" data-waitlist-status="${esc(status)}" data-entry-id="${esc(row.id)}">${esc(name)}</button>`).join('')}</div>` : ''}
     </article>`).join('')}</section>` : `<div class="admin-empty"><span aria-hidden="true">◇</span><h2>No one ${route.status ? `marked ${esc(label(WAITLIST_STATUSES, route.status).toLowerCase())}` : 'on the waitlist yet'}</h2><p>People who join from the invitation-only sign-up screen appear here, newest first.</p></div>`;
   return `<section class="admin-detail-stack"><nav class="admin-approval-tabs" aria-label="Waitlist status">${tabs}</nav>${summary}${list}${pager(route, Number(payload.total || 0), esc)}</section>`;
 }
@@ -140,7 +138,7 @@ function renderWaitlist(route, payload, esc) {
 function renderInvites(route, payload, esc, base) {
   const rows = payload.rows || [];
   const canManage = Boolean(payload.can_manage);
-  const form = canManage ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Founding beta</span><h2>Create an invite link</h2></div><strong>Recent MFA required</strong></div>
+  const form = canManage ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Founding beta</span><h2>Create an invite link</h2></div><strong>Fresh authenticator code needed</strong></div>
     <p>Invites let new members join while sign-ups are invite-only, add a welcome to sign-up, and show you who joined through each link. Invited profiles are still reviewed before they go live.</p>
     <form id="founding-invite-create" class="admin-form"><label>Account type<select name="role" required><option value="freelancer">Freelancer</option><option value="client">Client</option></select></label><label>Maximum uses<input name="max_uses" type="number" min="1" max="500" value="10" required></label><label>Expires after (days)<input name="expires_in_days" type="number" min="1" max="180" value="30" required></label><label>Label (optional)<input name="label" maxlength="120" placeholder="e.g. Design meetup, November"></label><button type="submit">Create invite</button></form></article>` : '';
   const list = rows.length ? `<section class="admin-resource-list">${rows.map((row) => {
@@ -148,9 +146,8 @@ function renderInvites(route, payload, esc, base) {
     const link = founderInviteLink(row.code, row.role, base);
     const redemptions = row.redemptions || [];
     return `<article class="admin-resource-row" data-founding-invite="${esc(row.id)}">
-      <div class="admin-resource-id"><span>Invite</span><code>${esc(row.code)}</code></div>
+      <header class="admin-resource-head"><div class="admin-resource-id"><span>Invite</span><code>${esc(row.code)}</code></div><strong class="admin-resource-title">${esc(row.label || (row.role === 'client' ? 'Client invite' : 'Freelancer invite'))}</strong><span class="admin-status ${stateClass}">${esc(stateName)}</span></header>
       <dl>
-        <div><dt>State</dt><dd class="admin-status ${stateClass}">${esc(stateName)}</dd></div>
         <div><dt>For</dt><dd>${row.role === 'client' ? 'Clients' : 'Freelancers'}</dd></div>
         <div><dt>Used</dt><dd>${esc(`${row.use_count} of ${row.max_uses}`)}</dd></div>
         <div><dt>Expires</dt><dd>${esc(compactAdminValue(row.expires_at))}</dd></div>
@@ -159,7 +156,7 @@ function renderInvites(route, payload, esc, base) {
       </dl>
       <code class="admin-founding-link">${esc(link)}</code>
       ${redemptions.length ? `<ul class="admin-founding-redemptions">${redemptions.map((item) => `<li>${esc(item.name || 'Member')} · ${item.account_role === 'client' ? 'Client' : 'Freelancer'} · ${esc(REVIEW_LABELS[item.review_status] || 'Review status unknown')} · ${esc(compactAdminValue(item.redeemed_at))}</li>`).join('')}</ul>` : '<p class="access-hint">Nobody has joined with this link yet.</p>'}
-      <div class="admin-row-actions"><button type="button" data-copy-invite="${esc(link)}">Copy link</button>${canManage && row.state === 'active' ? `<button type="button" data-revoke-invite="${esc(row.id)}">Switch off</button>` : ''}</div>
+      <div class="admin-row-actions"><button type="button" data-copy-invite="${esc(link)}">Copy link</button>${canManage && row.state === 'active' ? `<button type="button" class="admin-danger-button" data-revoke-invite="${esc(row.id)}" data-invite-code="${esc(row.code)}">Switch off link…</button>` : ''}</div>
     </article>`;
   }).join('')}</section>` : '<div class="admin-empty"><span aria-hidden="true">◇</span><h2>No invite links yet</h2><p>Create one to welcome your first founding freelancers and clients.</p></div>';
   return `<section class="admin-detail-stack">${form}${list}${pager(route, Number(payload.total || 0), esc)}</section>`;
@@ -207,8 +204,15 @@ export function bindFoundingSection({ supabase, onReload, onHighRisk, onError, o
       await onReload();
     });
   });
-  document.querySelectorAll('[data-revoke-invite]').forEach((button) => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-revoke-invite]').forEach((button) => button.addEventListener('click', async () => {
     const id = button.dataset.revokeInvite;
+    const confirmed = await confirmDialog({
+      title: `Switch off invite ${button.dataset.inviteCode || ''}?`.replace(' ?', '?'),
+      message: 'Nobody new can sign up with this link. People who already joined keep their accounts. This cannot be undone; create a new link if you need one again.',
+      confirmLabel: 'Switch off link',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     void onHighRisk(async () => {
       await rpc('admin_revoke_founding_invite', { p_invite_id: id });
       onNotice('The invite was switched off. People who already joined keep their accounts.');

@@ -135,12 +135,12 @@ export function productClipMarkup(name, { title, caption = "", address = "gowork
 // Real screen recordings (sample data, fictional people). Descriptions double
 // as the accessible label for each video.
 export const PRODUCT_CLIPS = Object.freeze({
-  "post-a-job": { tab: "Post a job", title: "A client writes a job brief, picks skills and budget, and publishes it.", address: "goworkora.com/app/jobs/new" },
+  "post-a-job": { tab: "Post a task", title: "A client writes a task brief, picks skills and budget, and publishes it.", address: "goworkora.com/app/jobs/new" },
   "find-talent": { tab: "Find talent", title: "A client searches for Figma designers and opens a product designer’s profile.", address: "goworkora.com/find-talent" },
   "compare-proposals": { tab: "Compare proposals", title: "A client reads a cover letter, shortlists the freelancer and drafts an offer.", address: "goworkora.com/app/jobs/proposals" },
   "milestones": { tab: "Milestone payments", title: "A client approves submitted work and reviews the milestone payment release.", address: "goworkora.com/app/contracts" },
   "messages": { tab: "Messages", title: "A client and freelancer talk in the contract conversation, with files alongside.", address: "goworkora.com/app/messages", mobile: "mobile-messages" },
-  "send-proposal": { tab: "Send a proposal", title: "A freelancer writes a cover letter and rate, then submits for 4 GoSparks.", address: "goworkora.com/jobs" },
+  "send-proposal": { tab: "Send a proposal", title: "A freelancer writes a cover letter and rate, then submits for 4 Sparks.", address: "goworkora.com/jobs" },
 });
 
 /** A single product recording by slug from PRODUCT_CLIPS. */

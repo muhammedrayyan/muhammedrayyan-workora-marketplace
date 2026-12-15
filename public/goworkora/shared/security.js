@@ -1,4 +1,5 @@
 const STRIPE_NAVIGATION_HOSTS = new Set([
+  'billing.stripe.com',
   'checkout.stripe.com',
   'connect.stripe.com',
   'dashboard.stripe.com',

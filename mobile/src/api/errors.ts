@@ -5,6 +5,9 @@
 //   shared/profile-review.js         profileApprovalErrorMessage
 // Never show raw database/PostgREST text to members; map it here.
 
+import { agreementPassthrough } from "@/features/agreements/agreementRules";
+import { taskWording } from "@/utils/taskWording";
+
 export const ACCOUNT_RESTRICTED_MESSAGE =
   "Your account is restricted from this action right now. Contact GoWorkora support if you think this is a mistake.";
 
@@ -33,7 +36,7 @@ export function profileApprovalErrorMessage(error: unknown): string | null {
   const message = messageOf(error).replace(/\s+/g, " ").trim();
   const hint = error && typeof error === "object" ? (error as { hint?: unknown }).hint : undefined;
   if (!isProfileApprovalError(message) && !isProfileApprovalError(hint)) return null;
-  if (/^Your profile|other person/i.test(message) && message.length <= 240 && !/[<>]/.test(message)) return message;
+  if (/^Your profile|other person/i.test(message) && message.length <= 240 && !/[<>]/.test(message)) return taskWording(message);
   return "Your profile needs to be approved before you can do this. Profiles are usually reviewed within 2 working days.";
 }
 
@@ -51,18 +54,21 @@ export function safeMarketplaceError(error: MaybeError | unknown, fallback = GEN
   if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/save_client_job|schema cache|PGRST202/i.test(message)) return "This GoWorkora service is being updated. Pull to refresh and try again.";
-  if (/verified active client account/i.test(message)) return "Use a verified, active client account to post a job.";
-  if (/company role cannot create jobs/i.test(message)) return "Your company role does not include permission to post jobs.";
+  if (/verified active client account/i.test(message)) return "Use a verified, active client account to post a task.";
+  if (/company role cannot create jobs/i.test(message)) return "Your company role does not include permission to post tasks.";
   if (/only open to freelancers based in/i.test(message))
-    return message.length <= 160 && !/[<>]/.test(message) ? `${message.replace(/\.$/, "")}.` : "This job is only open to freelancers in specific countries.";
+    return message.length <= 160 && !/[<>]/.test(message) ? taskWording(`${message.replace(/\.$/, "")}.`) : "This task is only open to freelancers in specific countries.";
   if (/only an active proposal can be declined/i.test(message)) return "This proposal has already been decided.";
   if (/rejection reason/i.test(message)) return "Keep the reason under 1000 characters.";
-  if (/not enough gosparks/i.test(message)) return "You need more GoSparks to submit this proposal. Your draft is still saved.";
+  if (/not enough gosparks/i.test(message)) return "You need more Sparks to submit this proposal. Your draft is still saved.";
   if (/incomplete/i.test(message)) return "Complete the title, description, skills, budget, and deadline before publishing.";
-  if (/duplicate key|unique constraint|23505/i.test(message)) return "You already have an active proposal for this job.";
-  if (/not accepting|deadline|closed|filled|cancelled/i.test(message)) return "This job is no longer accepting proposals.";
+  if (/duplicate key|unique constraint|23505/i.test(message)) return "You already have an active proposal for this task.";
+  if (/not accepting|deadline|closed|filled|cancelled/i.test(message)) return "This task is no longer accepting proposals.";
   if (/shortlist this application/i.test(message)) return "Shortlist the application before you schedule a screening call.";
   if (/interview time|five minutes in the future|future|duration|timezone/i.test(message)) return "Choose a valid interview time in the future and try again.";
+  // Written-agreement messages come from the database in plain words (same passthrough as the website).
+  const agreementMessage = agreementPassthrough(message);
+  if (agreementMessage) return taskWording(agreementMessage);
   if (/offer|application is no longer eligible/i.test(message)) return "This offer could not be sent. Check the amount and application status, then try again.";
   if (/must accept an offer|offer is no longer awaiting/i.test(message)) return "This offer has changed. Refresh the application to see the latest status.";
   if (/row-level security|not authorized|permission denied|42501/i.test(message)) return "You do not have permission to perform this action.";
@@ -112,10 +118,10 @@ export function safeTalentError(error: unknown, fallback = GENERIC_ERROR): strin
   if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
   if (/already applied to this job/i.test(message))
-    return "This freelancer has already applied to this job. Review their proposal instead of sending an invitation.";
-  if (/active invitation already exists|duplicate key|23505/i.test(message)) return "An active invitation already exists for this freelancer and job.";
+    return "This freelancer has already applied to this task. Review their proposal instead of sending an invitation.";
+  if (/active invitation already exists|duplicate key|23505/i.test(message)) return "An active invitation already exists for this freelancer and task.";
   if (/not available for invitation|not available in talent discovery/i.test(message)) return "This freelancer is no longer available in talent discovery.";
-  if (/open published job|no longer accepting|application deadline/i.test(message)) return "Choose an open, published job that is still accepting proposals.";
+  if (/open published job|no longer accepting|application deadline/i.test(message)) return "Choose an open, published task that is still accepting proposals.";
   if (/message must be between/i.test(message)) return "Write a personalized invitation message of at least 20 characters.";
   if (/rate range|currency filter|invalid talent/i.test(message)) return "Check the selected search filters and try again.";
   if (/row-level security|not authorized|permission denied|only clients|scope does not match|42501/i.test(message))
@@ -128,7 +134,7 @@ export function safeTalentError(error: unknown, fallback = GENERIC_ERROR): strin
 export function safeReportsError(error: unknown, fallback = GENERIC_ERROR): string {
   const message = messageOf(error).toLowerCase();
   if (message.includes("work_diary_entries") || message.includes("does not exist")) {
-    return "The work diary is not available yet. Please try again later or contact support.";
+    return "The timesheet is not available yet. Please try again later or contact support.";
   }
   if (message.includes("row-level security") || message.includes("permission") || message.includes("42501")) {
     return "Your account does not have permission to access that record.";

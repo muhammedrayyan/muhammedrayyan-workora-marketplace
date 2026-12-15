@@ -246,7 +246,7 @@ export function conversationTimeline(active: ConversationSummary, latestMessageA
   if (active.invitation_id) steps.push(["Invitation connected", "This conversation is linked to a talent invitation."]);
   if (active.proposal_id) steps.push(["Proposal connected", "Proposal context is available to permitted participants."]);
   if (active.contract_id) steps.push(["Contract workspace", "This conversation is linked to an active contract record."]);
-  if (active.job_id && !active.proposal_id && !active.invitation_id) steps.push(["Job conversation", "The discussion is connected to a GoWorkora opportunity."]);
+  if (active.job_id && !active.proposal_id && !active.invitation_id) steps.push(["Task conversation", "The discussion is connected to a GoWorkora opportunity."]);
   if (latestMessageAt) steps.push(["Conversation active", `Latest message ${relative(latestMessageAt)}.`]);
   if (!steps.length) steps.push(["Private conversation", "Only approved conversation members can read and reply."]);
   return steps;

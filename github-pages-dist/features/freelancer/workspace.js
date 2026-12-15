@@ -1,3 +1,6 @@
+import { ENTRY_FIELDS, bindTimesheetEntries, formatDuration, lastWeekStart, timesheetCsv, timesheetEntriesMarkup, timesheetError, timesheetFileName, timesheetTotals, validateTimesheetEntry } from "../../shared/timesheet.js?v=fl-pages-20261129";
+import { swapView } from '../../shared/view-swap.js?v=calm-20261209';
+
 const TRANSACTION_PAGE_SIZE = 40;
 const WORK_DIARY_PAGE_SIZE = 50;
 
@@ -13,7 +16,7 @@ function escapeHtml(value) {
 function safeMessage(error, fallback) {
   const message = String(error?.message ?? error ?? "").toLowerCase();
   if (message.includes("work_diary_entries") || message.includes("does not exist")) {
-    return "The work diary is not available yet. Please try again later or contact support.";
+    return "The timesheet is not available yet. Please try again later or contact support.";
   }
   if (message.includes("row-level security") || message.includes("permission") || message.includes("42501")) {
     return "Your account does not have permission to access that record.";
@@ -78,7 +81,7 @@ export function validateWorkDiaryEntry({ contractId, workDate, hours, memo }) {
   if (!contractId) errors.contractId = "Choose an active hourly contract.";
   if (!workDate) errors.workDate = "Choose the date the work was completed.";
   else if (workDate > localDateValue()) {
-    errors.workDate = "Work diary entries cannot be dated in the future.";
+    errors.workDate = "Time cannot be dated in the future.";
   }
   if (!Number.isFinite(numericHours) || numericHours <= 0 || numericHours > 24) {
     errors.hours = "Enter more than 0 and no more than 24 hours.";
@@ -142,6 +145,37 @@ function downloadFile(contents, type, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+// Inline errors for a plain form: marks each named control, links the message
+// with aria-describedby and moves focus to the first one.
+export function showFormErrors(form, errors) {
+  clearFormErrors(form);
+  let first = null;
+  for (const [name, message] of Object.entries(errors)) {
+    const control = form.elements?.namedItem?.(name);
+    if (!control || !message) continue;
+    const note = document.createElement("small");
+    note.className = "freelancer-field-error";
+    note.id = `${form.id || "form"}-${name}-error`;
+    note.textContent = message;
+    (control.closest("label") || control.parentElement).append(note);
+    control.setAttribute("aria-invalid", "true");
+    control.setAttribute("aria-describedby", note.id);
+    first ||= control;
+  }
+  first?.focus();
+  return Boolean(first);
+}
+
+export function clearFormErrors(form, control = null) {
+  const controls = control ? [control] : [...form.querySelectorAll('[aria-invalid="true"]')];
+  for (const node of controls) {
+    const id = node.getAttribute("aria-describedby");
+    if (id) form.querySelector(`#${CSS.escape(id)}`)?.remove();
+    node.removeAttribute("aria-invalid");
+    node.removeAttribute("aria-describedby");
+  }
+}
+
 function setStatus(root, message, kind = "info") {
   const target = root.querySelector("#freelancer-workspace-status");
   if (!target) return;
@@ -151,10 +185,10 @@ function setStatus(root, message, kind = "info") {
 }
 
 function renderShell(context, title, eyebrow, body) {
-  context.root.innerHTML = context.shell(title, eyebrow, `
+  swapView(context.root, context.shell(title, eyebrow, `
     <div id="freelancer-workspace-status" aria-live="polite"></div>
     ${body}
-  `, { role: context.role, path: context.path });
+  `, { role: context.role, path: context.path }));
   context.bindRoutes(context.root, context.onNavigate);
 }
 
@@ -163,11 +197,11 @@ function reportNavigation(activePath) {
     ["Overview", "/app/reports"],
     ["Transactions", "/app/reports/transactions"],
     ["Receipts & statements", "/app/reports/invoices"],
-    ["Work diary", "/app/work-diary"],
+    ["Timesheet", "/app/timesheet"],
     ["Payout settings", "/app/settings/payouts"],
   ];
   return `<nav class="freelancer-report-tabs" aria-label="Freelancer reports">
-    ${links.map(([label, path]) => `<a href="${path}" data-account-route="${path}" class="${activePath === path ? "active" : ""}">${label}</a>`).join("")}
+    ${links.map(([label, path]) => `<a href="${path}" data-account-route="${path}"${activePath === path ? ' class="active" aria-current="page"' : ""}>${label}</a>`).join("")}
   </nav>`;
 }
 
@@ -205,6 +239,47 @@ async function loadTransactions(supabase, userId, page, filters = {}) {
   return { rows: data || [], count: Number(count || 0) };
 }
 
+// This week / last week are summed from their own small query, so they stay
+// right on every page of the list (the list itself is paged, newest first).
+async function loadRecentTimesheetMinutes(supabase, userId, contractId) {
+  let query = supabase
+    .from("work_diary_entries")
+    .select("work_date,minutes,status")
+    .eq("freelancer_user_id", userId)
+    .gte("work_date", lastWeekStart());
+  if (contractId) query = query.eq("contract_id", contractId);
+  const { data, error } = await query.limit(2000);
+  if (error) throw error;
+  return data || [];
+}
+
+// The CSV holds every entry for the chosen contract (or all of them), not just the page on screen.
+async function loadAllTimesheetEntries(supabase, userId, contractId) {
+  let query = supabase
+    .from("work_diary_entries")
+    .select(ENTRY_FIELDS)
+    .eq("freelancer_user_id", userId);
+  if (contractId) query = query.eq("contract_id", contractId);
+  const { data, error } = await query
+    .order("work_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(0, 4999);
+  if (error) throw error;
+  return data || [];
+}
+
+// The fee as the terms state it: 10% of each released milestone, at least US$1.
+export const FEE_EXPLAINER = "GoWorkora keeps 10% of each milestone when the client releases it (at least $1.00). The rest is paid to you. Nothing is charged while money waits in escrow.";
+
+// Payout account state for a freelancer, from their stripe_connected_accounts row (null when not connected).
+export function payoutAccountState(account) {
+  if (!account) return { key: "none", label: "Not set up", detail: "Set up payouts so released milestone payments can reach your bank.", action: "Set up payouts" };
+  const ready = Boolean(account.payouts_enabled && (account.transfers_capability ? account.transfers_capability === "active" : true));
+  if (ready) return { key: "ready", label: "Ready for payouts", detail: "Released payments are sent to your bank on Stripe’s usual schedule.", action: "Open payout settings" };
+  if (account.details_submitted) return { key: "review", label: "Being checked by Stripe", detail: "Stripe is checking your details. Payouts start as soon as that’s done.", action: "Open payout settings" };
+  return { key: "unfinished", label: "Setup not finished", detail: "Finish your payout setup with Stripe so released payments can reach you.", action: "Finish payout setup" };
+}
+
 function summaryCards(rows) {
   if (!rows.length) {
     return `<section class="pages-account-panel freelancer-empty-state">
@@ -221,20 +296,21 @@ function summaryCards(rows) {
       <p>Released to you</p>
       <dl>
         <div><dt>On the way</dt><dd>${escapeHtml(formatMoney(row.pending_minor, row.currency))}</dd></div>
-        <div><dt>Platform fees</dt><dd>${escapeHtml(formatMoney(row.fee_minor, row.currency))}</dd></div>
+        <div><dt>GoWorkora fees (10%)</dt><dd>${escapeHtml(formatMoney(row.fee_minor, row.currency))}</dd></div>
         <div><dt>Transactions</dt><dd>${Number(row.transaction_count || 0).toLocaleString()}</dd></div>
       </dl>
     </article>`).join("")}
-  </section>`;
+  </section>
+  <p class="freelancer-fee-note">${escapeHtml(FEE_EXPLAINER)}</p>`;
 }
 
 async function reportsOverview(context) {
   renderShell(context, "Know where your work and earnings stand.", "Freelancer reports", `
     ${reportNavigation(context.path)}
-    <div class="pages-account-status">Loading your earnings…</div>
+    <div class="pages-account-status" role="status">Loading your earnings…</div>
   `);
   try {
-    const [summary, contracts, diaryResult] = await Promise.all([
+    const [summary, contracts, diaryResult, payoutResult] = await Promise.all([
       loadFinancialSummary(context.supabase),
       loadContracts(context.supabase, context.user.id),
       context.supabase
@@ -242,17 +318,24 @@ async function reportsOverview(context) {
         .select("minutes", { count: "exact" })
         .eq("freelancer_user_id", context.user.id)
         .gte("work_date", new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10)),
+      context.supabase
+        .from("stripe_connected_accounts")
+        .select("payouts_enabled,details_submitted,transfers_capability")
+        .eq("user_id", context.user.id)
+        .maybeSingle(),
     ]);
+    const payout = payoutResult?.error ? null : payoutAccountState(payoutResult?.data || null);
     const weeklyMinutes = (diaryResult.data || []).reduce((total, entry) => total + Number(entry.minutes || 0), 0);
     renderShell(context, "Know where your work and earnings stand.", "Freelancer reports", `
       ${reportNavigation(context.path)}
+      ${payout && payout.key !== "ready" ? `<section class="freelancer-payout-callout" role="note"><div><strong>${escapeHtml(payout.key === "review" ? "Your payout account is being checked" : "Set up payouts to get paid")}</strong><p>${escapeHtml(payout.detail)} Released payments wait safely in escrow until then.</p></div><a href="/app/settings/payouts" data-account-route="/app/settings/payouts">${escapeHtml(payout.action)} →</a></section>` : ""}
       ${summaryCards(summary)}
       <section class="pages-account-panel freelancer-report-overview">
         <div>
           <span>Work activity</span>
           <h2>${escapeHtml(formatWorkDuration(weeklyMinutes))} recorded in the last 7 days</h2>
           <p>Log time against hourly contracts so you and your client share the same record of the work.</p>
-          <a href="/app/work-diary" data-account-route="/app/work-diary">Open work diary →</a>
+          <a href="/app/timesheet" data-account-route="/app/timesheet">Open timesheet →</a>
         </div>
         <div>
           <span>Contracts</span>
@@ -264,11 +347,11 @@ async function reportsOverview(context) {
       <section class="pages-account-grid freelancer-report-links">
         <a href="/app/reports/transactions" data-account-route="/app/reports/transactions"><strong>Transaction history</strong><span>Every funding, release and refund, filterable by contract and date.</span><small>Review transactions →</small></a>
         <a href="/app/reports/invoices" data-account-route="/app/reports/invoices"><strong>Receipts & statements</strong><span>Download a statement for each payment released to you.</span><small>Open documents →</small></a>
-        <a href="/app/settings/payouts" data-account-route="/app/settings/payouts"><strong>Payout account</strong><span>Check that released payments can reach your bank.</span><small>Open payout settings →</small></a>
+        <a href="/app/settings/payouts" data-account-route="/app/settings/payouts" class="freelancer-payout-link${payout && payout.key !== "ready" ? " needs-action" : ""}"><strong>Payout account</strong>${payout ? `<em class="freelancer-payout-state ${payout.key}">${escapeHtml(payout.label)}</em><span>${escapeHtml(payout.detail)}</span><small>${escapeHtml(payout.action)} →</small>` : "<span>Check that released payments can reach your bank.</span><small>Open payout settings →</small>"}</a>
       </section>
     `);
     if (diaryResult.error) {
-      setStatus(context.root, safeMessage(diaryResult.error, "Work diary totals are temporarily unavailable."), "error");
+      setStatus(context.root, safeMessage(diaryResult.error, "Timesheet totals are temporarily unavailable."), "error");
     }
   } catch (error) {
     renderShell(context, "Know where your work and earnings stand.", "Freelancer reports", `
@@ -290,7 +373,7 @@ function transactionFilters(search, contracts) {
 }
 
 async function transactionsPage(context) {
-  renderShell(context, "Transaction history", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status">Loading transaction history…</div>`);
+  renderShell(context, "Transaction history", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status" role="status">Loading transaction history…</div>`);
   try {
     const params = new URLSearchParams(context.search || "");
     const page = Math.max(0, Number(params.get("page") || 1) - 1);
@@ -342,7 +425,7 @@ function transactionStatement(transaction, contract) {
 }
 
 async function invoicesPage(context) {
-  renderShell(context, "Receipts and transaction statements", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status">Loading your statements…</div>`);
+  renderShell(context, "Receipts and transaction statements", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status" role="status">Loading your statements…</div>`);
   try {
     const contracts = await loadContracts(context.supabase, context.user.id);
     const { rows } = await loadTransactions(context.supabase, context.user.id, 0, { type: "release" });
@@ -354,7 +437,7 @@ async function invoicesPage(context) {
         <div class="freelancer-section-heading"><div><span>Released payments</span><h2>Download statements</h2></div></div>
         <p>Download a statement for each payment released to you. Statements never include anyone’s contact, card or bank details.</p>
         ${eligible.length ? `<div class="freelancer-document-list">${eligible.map((transaction) => `<article>
-          <div><strong>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "GoWorkora contract")}</strong><span>${escapeHtml(new Date(transaction.processed_at || transaction.created_at).toLocaleDateString())}</span><small>Reference ${escapeHtml((transaction.provider_reference || transaction.id).slice(0, 24))}</small></div>
+          <div><strong>${escapeHtml(contractMap.get(transaction.contract_id)?.title || "GoWorkora contract")}</strong><span>${escapeHtml(formatDate(transaction.processed_at || transaction.created_at))}</span><small>Reference ${escapeHtml((transaction.provider_reference || transaction.id).slice(0, 24))}</small></div>
           <div><strong>${escapeHtml(formatMoney(transaction.net_amount_minor, transaction.currency))}</strong><button type="button" data-statement="${transaction.id}">Download statement</button></div>
         </article>`).join("")}</div>` : '<div class="freelancer-empty-state"><h3>No statements available</h3><p>A statement becomes available as soon as a client releases a milestone payment to you.</p></div>'}
       </section>
@@ -375,114 +458,125 @@ async function invoicesPage(context) {
   }
 }
 
-async function loadDiaryEntries(supabase, userId, page) {
+async function loadTimesheetEntries(supabase, userId, page, contractId) {
   const from = page * WORK_DIARY_PAGE_SIZE;
-  const { data, error, count } = await supabase
+  let query = supabase
     .from("work_diary_entries")
-    .select("id,contract_id,work_date,minutes,memo,billable,status,created_at,updated_at", { count: "exact" })
-    .eq("freelancer_user_id", userId)
+    .select(ENTRY_FIELDS, { count: "exact" })
+    .eq("freelancer_user_id", userId);
+  if (contractId) query = query.eq("contract_id", contractId);
+  const { data, error, count } = await query
     .order("work_date", { ascending: false })
     .order("created_at", { ascending: false })
     .range(from, from + WORK_DIARY_PAGE_SIZE - 1);
+  // A page past the end (an old link after entries were deleted) is an empty page, not an error.
+  if (error?.code === "PGRST103") return { rows: [], count: 0 };
   if (error) throw error;
   return { rows: data || [], count: Number(count || 0) };
 }
 
-async function workDiaryPage(context) {
-  renderShell(context, "Work diary", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status">Loading contract activity…</div>`);
+// The Timesheet report: every hourly contract's time in one place, editable
+// where the contract is active and the client has not locked manual time.
+async function timesheetPage(context) {
+  renderShell(context, "Timesheet", "Freelancer reports", `${reportNavigation(context.path)}<div class="pages-account-status" role="status">Loading your timesheet…</div>`);
   try {
-    const page = Math.max(0, Number(new URLSearchParams(context.search || "").get("page") || 1) - 1);
-    const [contracts, diary, summaryResponse] = await Promise.all([
-      loadContracts(context.supabase, context.user.id),
-      loadDiaryEntries(context.supabase, context.user.id, page),
+    const params = new URLSearchParams(context.search || "");
+    const page = Math.max(0, Number(params.get("page") || 1) - 1);
+    const contracts = await loadContracts(context.supabase, context.user.id);
+    const hourly = contracts.filter((contract) => contract.contract_type === "hourly");
+    const contractId = hourly.some((contract) => contract.id === params.get("contract")) ? params.get("contract") : "";
+    const [entries, recent, summaryResponse, settingsResponse] = await Promise.all([
+      loadTimesheetEntries(context.supabase, context.user.id, page, contractId),
+      loadRecentTimesheetMinutes(context.supabase, context.user.id, contractId),
       context.supabase.rpc("freelancer_work_diary_summary"),
+      hourly.length ? context.supabase.from("contract_timesheet_settings").select("contract_id,edits_locked").in("contract_id", hourly.map((contract) => contract.id)) : Promise.resolve({ data: [] }),
     ]);
-    const activeHourly = contracts.filter((contract) => contract.contract_type === "hourly" && contract.status === "active");
+    const locked = new Set((settingsResponse.data || []).filter((row) => row.edits_locked).map((row) => row.contract_id));
     const contractMap = new Map(contracts.map((contract) => [contract.id, contract]));
-    const totalMinutes = diary.rows.reduce((total, entry) => total + Number(entry.minutes || 0), 0);
-    const diarySummary = summaryResponse.data?.[0] || null;
-    const pages = Math.max(1, Math.ceil(diary.count / WORK_DIARY_PAGE_SIZE));
-    renderShell(context, "Work diary", "Freelancer reports", `
+    const titles = new Map(contracts.map((contract) => [contract.id, contract.title]));
+    const open = hourly.filter((contract) => contract.status === "active" && !locked.has(contract.id));
+    const totals = timesheetTotals(recent);
+    const month = summaryResponse.data?.[0]?.month_minutes;
+    const pages = Math.max(1, Math.ceil(entries.count / WORK_DIARY_PAGE_SIZE));
+    const link = (nextPage) => { const next = new URLSearchParams(); if (contractId) next.set("contract", contractId); if (nextPage > 1) next.set("page", String(nextPage)); const query = next.toString(); return `/app/timesheet${query ? `?${query}` : ""}`; };
+    const canEdit = (entry) => entry.status === "recorded" && contractMap.get(entry.contract_id)?.status === "active" && !locked.has(entry.contract_id);
+    const list = timesheetEntriesMarkup(entries.rows, { canEdit, contractTitles: contractId ? null : titles });
+    renderShell(context, "Timesheet", "Freelancer reports", `
       ${reportNavigation(context.path)}
-      ${summaryResponse.error ? '<div class="pages-account-status error" role="status">Weekly and monthly totals are temporarily unavailable. Your diary entries are listed below.</div>' : `<section class="freelancer-diary-summary" aria-label="Work diary summary">
-        <article><span>Last 7 days</span><strong>${escapeHtml(formatWorkDuration(diarySummary?.week_minutes || 0))}</strong><small>Recorded contract activity</small></article>
-        <article><span>This month</span><strong>${escapeHtml(formatWorkDuration(diarySummary?.month_minutes || 0))}</strong><small>Recorded this calendar month</small></article>
-        <article><span>All entries</span><strong>${Number(diarySummary?.total_entries || 0).toLocaleString()}</strong><small>Excludes voided entries</small></article>
-      </section>`}
-      <section class="freelancer-diary-layout">
-        <form id="work-diary-form" class="pages-account-panel pages-account-form">
-          <span>Manual time record</span><h2>Add completed work</h2>
-          <p>Entries must belong to your active hourly contract. Recording time does not bill a client or guarantee payment.</p>
-          <label>Hourly contract<select name="contractId" required><option value="">Choose a contract</option>${activeHourly.map((contract) => `<option value="${contract.id}">${escapeHtml(contract.title)} · ${escapeHtml(formatMoney(contract.hourly_rate_minor, contract.currency))}/hr</option>`).join("")}</select></label>
-          <div class="pages-account-form-grid"><label>Work date<input type="date" name="workDate" max="${localDateValue()}" required></label><label>Hours<input type="number" name="hours" min="0.25" max="24" step="0.25" inputmode="decimal" required></label></div>
-          <label>Work memo<textarea name="memo" minlength="3" maxlength="2000" rows="5" placeholder="Describe the work completed for this contract." required></textarea></label>
-          <label class="freelancer-checkbox"><input type="checkbox" name="billable" checked><span>Mark as billable under the contract terms</span></label>
-          <button class="pages-account-button" type="submit" ${activeHourly.length ? "" : "disabled"}>${activeHourly.length ? "Record time" : "No active hourly contract"}</button>
+      <section class="freelancer-diary-summary" aria-label="Timesheet summary">
+        <article><span>This week</span><strong>${escapeHtml(formatDuration(totals.thisWeekMinutes))}</strong><small>Monday to today</small></article>
+        <article><span>Last week</span><strong>${escapeHtml(formatDuration(totals.lastWeekMinutes))}</strong><small>Monday to Sunday</small></article>
+        <article><span>This month</span><strong>${month == null ? "—" : escapeHtml(formatDuration(month))}</strong><small>All hourly contracts</small></article>
+      </section>
+      <section class="ts ts-page">
+        <form id="timesheet-add" class="cw-card ts-add" data-no-discard novalidate>
+          <span>Add time</span>
+          ${open.length ? "" : `<p class="ts-mode-note">${hourly.length ? "You can’t add time right now: your hourly contracts are not active, or the client has locked manual time. <a href=\"/app/contracts\" data-account-route=\"/app/contracts\">Check your contracts →</a>" : "You have no hourly contracts yet. Once a client hires you on an hourly contract, you record your hours here. <a href=\"/find-work\" data-account-route=\"/find-work\">Find hourly work →</a>"}</p>`}
+          <div class="ts-add-grid ts-add-grid--contract">
+            <label class="wide"><span>Hourly contract</span><select name="contractId" required ${open.length ? "" : "disabled"}><option value="">Choose a contract</option>${open.map((contract) => `<option value="${contract.id}" ${contract.id === contractId ? "selected" : ""}>${escapeHtml(contract.title)} · ${escapeHtml(formatMoney(contract.hourly_rate_minor, contract.currency))}/hr</option>`).join("")}</select></label>
+            <label><span>Date</span><input type="date" name="workDate" max="${localDateValue()}" value="${localDateValue()}" required ${open.length ? "" : "disabled"}></label>
+            <label><span>Hours</span><input type="number" name="hours" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="e.g. 2.5" required ${open.length ? "" : "disabled"}></label>
+            <label class="wide"><span>What you worked on</span><textarea name="memo" rows="2" maxlength="2000" placeholder="Describe the work so the client can follow along." required ${open.length ? "" : "disabled"}></textarea></label>
+          </div>
+          <div class="form-actions-row"><button type="reset" class="cw-button" ${open.length ? "" : "disabled"}>Clear</button><button type="submit" class="cw-button primary" ${open.length ? "" : "disabled"}>Add time</button></div>
         </form>
-        <section class="pages-account-panel">
-          <div class="freelancer-section-heading"><div><span>Recorded activity</span><h2>${escapeHtml(formatWorkDuration(totalMinutes))} on this page</h2></div><button id="download-diary" type="button" ${diary.rows.length ? "" : "disabled"}>Download CSV</button></div>
-          ${diary.rows.length ? `<div class="freelancer-diary-list">${diary.rows.map((entry) => `<article>
-            <time datetime="${escapeHtml(entry.work_date)}">${escapeHtml(new Date(`${entry.work_date}T12:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" }))}</time>
-            <div><strong>${escapeHtml(contractMap.get(entry.contract_id)?.title || "Contract unavailable")}</strong><p>${escapeHtml(entry.memo)}</p><small>${entry.billable ? "Billable" : "Non-billable"} · ${escapeHtml(entry.status)}</small></div>
-            <div><strong>${escapeHtml(formatWorkDuration(entry.minutes))}</strong>${entry.status === "recorded" ? `<button type="button" data-delete-diary="${entry.id}">Remove</button>` : ""}</div>
-          </article>`).join("")}</div>` : '<div class="freelancer-empty-state"><h3>No work diary entries</h3><p>Record completed time once an hourly contract is active.</p></div>'}
-          <div class="freelancer-pagination"><span>Page ${Math.min(page + 1, pages)} of ${pages}</span><div>${page > 0 ? `<a href="/app/work-diary?page=${page}" data-account-route="/app/work-diary?page=${page}">Previous</a>` : ""}${page + 1 < pages ? `<a href="/app/work-diary?page=${page + 2}" data-account-route="/app/work-diary?page=${page + 2}">Next</a>` : ""}</div></div>
+        <section class="cw-card ts-list">
+          <div class="ts-list-head"><span>Recorded time</span><div class="ts-list-tools"><label class="sr-only" for="timesheet-contract">Contract</label><select id="timesheet-contract"><option value="">All hourly contracts</option>${hourly.map((contract) => `<option value="${contract.id}" ${contract.id === contractId ? "selected" : ""}>${escapeHtml(contract.title)}</option>`).join("")}</select><button type="button" class="cw-button" id="download-timesheet" ${entries.rows.length ? "" : "disabled"}>Download CSV</button></div></div>
+          ${locked.size ? `<p class="ts-locked">The client has locked manual time on ${locked.size === 1 ? "one of your contracts" : `${locked.size} of your contracts`}. Those entries can’t be changed here.</p>` : ""}
+          ${list || `<div class="freelancer-empty-state"><h3>No time recorded${contractId ? " on this contract" : ""}</h3><p>${open.length ? "Add time above, or open the contract’s Timesheet tab." : "Hours you record on hourly contracts will appear here, grouped by week."}</p></div>`}
+          ${pages > 1 ? `<div class="freelancer-pagination"><span>Page ${Math.min(page + 1, pages)} of ${pages}</span><div>${page > 0 ? `<a href="${link(page)}" data-account-route="${link(page)}">Previous</a>` : ""}${page + 1 < pages ? `<a href="${link(page + 2)}" data-account-route="${link(page + 2)}">Next</a>` : ""}</div></div>` : ""}
         </section>
       </section>
     `);
-    context.root.querySelector("#work-diary-form")?.addEventListener("submit", async (event) => {
+    const reload = async (message) => { await timesheetPage(context); if (message) setStatus(context.root, message, "success"); };
+    const showError = (message) => setStatus(context.root, message, "error");
+    context.root.querySelector("#timesheet-contract")?.addEventListener("change", (event) => {
+      const next = event.currentTarget.value ? `/app/timesheet?contract=${encodeURIComponent(event.currentTarget.value)}` : "/app/timesheet";
+      if (context.onNavigate) context.onNavigate(next);
+      else location.href = next;
+    });
+    const addForm = context.root.querySelector("#timesheet-add");
+    addForm?.addEventListener("input", (event) => { if (event.target.getAttribute?.("aria-invalid") === "true") clearFormErrors(addForm, event.target); });
+    addForm?.addEventListener("change", (event) => { if (event.target.getAttribute?.("aria-invalid") === "true") clearFormErrors(addForm, event.target); });
+    addForm?.addEventListener("reset", () => clearFormErrors(addForm));
+    context.root.querySelector("#timesheet-add")?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
-      const values = {
-        contractId: String(form.get("contractId") || ""),
-        workDate: String(form.get("workDate") || ""),
-        hours: String(form.get("hours") || ""),
-        memo: String(form.get("memo") || ""),
-      };
-      const errors = validateWorkDiaryEntry(values);
-      if (Object.keys(errors).length) {
-        setStatus(context.root, Object.values(errors)[0], "error");
-        return;
-      }
-      const button = event.currentTarget.querySelector("button[type=submit]");
+      const formNode = event.currentTarget;
+      const values = { contractId: String(form.get("contractId") || ""), workDate: String(form.get("workDate") || ""), hours: String(form.get("hours") || ""), memo: String(form.get("memo") || "") };
+      const errors = { ...(values.contractId ? {} : { contractId: "Choose the hourly contract this time belongs to." }), ...validateTimesheetEntry(values) };
+      if (showFormErrors(formNode, errors)) return;
+      const button = formNode.querySelector("button[type=submit]");
       button.disabled = true;
-      setStatus(context.root, "Recording contract time…");
+      button.textContent = "Adding…";
       const { error } = await context.supabase.from("work_diary_entries").insert({
         contract_id: values.contractId,
         freelancer_user_id: context.user.id,
         work_date: values.workDate,
         minutes: Math.round(Number(values.hours) * 60),
         memo: values.memo.trim(),
-        billable: form.has("billable"),
       });
-      if (error) {
+      if (error) { button.disabled = false; button.textContent = "Add time"; return showError(timesheetError(error)); }
+      await reload(`${formatDuration(Math.round(Number(values.hours) * 60))} added to your timesheet.`);
+    });
+    const listRoot = context.root.querySelector(".ts-list");
+    if (listRoot) bindTimesheetEntries(listRoot, { supabase: context.supabase, entries: entries.rows, onChanged: reload, showError });
+    context.root.querySelector("#download-timesheet")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const rows = await loadAllTimesheetEntries(context.supabase, context.user.id, contractId);
+        downloadFile(timesheetCsv(rows, titles), "text/csv;charset=utf-8", timesheetFileName(contractId ? titles.get(contractId) : "all-contracts"));
+      } catch (error) {
+        showError(safeMessage(error, "The timesheet could not be downloaded. Try again."));
+      } finally {
         button.disabled = false;
-        setStatus(context.root, safeMessage(error, "The work diary entry could not be saved."), "error");
-        return;
       }
-      await workDiaryPage(context);
-      setStatus(context.root, "Work diary entry recorded.", "success");
-    });
-    context.root.querySelectorAll("[data-delete-diary]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        const { error } = await context.supabase.from("work_diary_entries").delete().eq("id", button.dataset.deleteDiary);
-        if (error) {
-          button.disabled = false;
-          setStatus(context.root, safeMessage(error, "The entry could not be removed."), "error");
-          return;
-        }
-        await workDiaryPage(context);
-        setStatus(context.root, "Work diary entry removed.", "success");
-      });
-    });
-    context.root.querySelector("#download-diary")?.addEventListener("click", () => {
-      downloadFile(buildWorkDiaryCsv(diary.rows, contracts), "text/csv;charset=utf-8", `goworkora-work-diary-page-${page + 1}.csv`);
     });
   } catch (error) {
-    renderShell(context, "Work diary", "Freelancer reports", `
+    renderShell(context, "Timesheet", "Freelancer reports", `
       ${reportNavigation(context.path)}
-      <section class="pages-account-panel freelancer-empty-state"><h2>Work diary unavailable</h2><p>${escapeHtml(safeMessage(error, "Work diary records could not be loaded."))}</p><a href="/app/contracts" data-account-route="/app/contracts">Open contracts →</a></section>
+      <section class="pages-account-panel freelancer-empty-state"><h2>Timesheet unavailable</h2><p>${escapeHtml(safeMessage(error, "Your timesheet could not be loaded."))}</p><a href="/app/contracts" data-account-route="/app/contracts">Open contracts →</a></section>
     `);
   }
 }
@@ -492,6 +586,6 @@ export async function renderFreelancerWorkspacePage(context) {
   if (context.path === "/app/reports") return reportsOverview(context);
   if (context.path === "/app/reports/transactions") return transactionsPage(context);
   if (context.path === "/app/reports/invoices") return invoicesPage(context);
-  if (context.path === "/app/work-diary") return workDiaryPage(context);
+  if (context.path === "/app/timesheet") return timesheetPage(context);
   return false;
 }

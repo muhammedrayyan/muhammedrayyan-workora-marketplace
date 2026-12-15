@@ -1,4 +1,5 @@
 import type Stripe from "npm:stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import {
   authenticatedUser,
   jsonResponse,
@@ -32,11 +33,27 @@ Deno.serve(async (request) => {
   let transaction: RefundTransaction | null = null;
   try {
     requirePost(request);
-    const body = await parseJson<{ milestoneId?: string; amountMinor?: number; idempotencyKey?: string }>(request);
+    const body = await parseJson<{ milestoneId?: string; amountMinor?: number; idempotencyKey?: string; reason?: string }>(request);
     if (typeof body.milestoneId !== "string") throw new PublicError("Choose a funded milestone.", 400, "milestone_required");
     const user = await authenticatedUser(request, supabase);
     const role = await requireProfileRole(supabase, user, ["client", "admin"]);
-    if (role === "admin") requireMfaSession(request);
+    if (role === "admin") {
+      requireMfaSession(request);
+      // Ask as the administrator: the database checks finance.adjust and a
+      // fresh MFA verification, and records the reason in the audit history.
+      const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+      if (reason.length < 10 || reason.length > 1000) {
+        throw new PublicError("Give a reason for this refund (at least 10 characters).", 400, "refund_reason_required");
+      }
+      const asAdmin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: request.headers.get("authorization") || "" } },
+      });
+      const authorized = await asAdmin.rpc("admin_authorize_milestone_refund", { p_milestone_id: body.milestoneId, p_reason: reason });
+      if (authorized.error) {
+        throw new PublicError("Your administrator role cannot refund milestones, or your verification has expired.", 403, "refund_not_permitted");
+      }
+    }
     const amount = body.amountMinor == null ? null : Number(body.amountMinor);
     if (amount != null && (!Number.isSafeInteger(amount) || amount <= 0)) {
       throw new PublicError("Refund amounts must use positive integer minor units.", 400, "invalid_refund_amount");

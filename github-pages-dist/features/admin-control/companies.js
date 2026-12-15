@@ -2,7 +2,7 @@
 // duplicate candidates, structured verification evidence and a safe
 // "archive duplicate" marker. Verification itself still goes through
 // admin_resource_action (verify / reject / reset).
-import { COMPANY_VIEWS, adminCanonicalPath, compactAdminValue } from './workflow.js';
+import { COMPANY_VIEWS, adminCanonicalPath, compactAdminValue } from './workflow.js?v=fl-pages-20261129';
 import { requestActionReason } from './reason-dialog.js';
 
 const PAGE_SIZE = 30;
@@ -54,7 +54,7 @@ function companyCard(company, canManage, esc) {
     </header>
     <dl class="admin-company-facts">
       <div><dt>Owner</dt><dd>${person(company.owner, esc)}</dd></div>
-      <div><dt>In use</dt><dd>${esc(String(company.jobs || 0))} jobs · ${esc(String(company.contracts || 0))} contracts · ${esc(String(company.linked_clients || 0))} client profiles</dd></div>
+      <div><dt>In use</dt><dd>${esc(String(company.jobs || 0))} tasks · ${esc(String(company.contracts || 0))} contracts · ${esc(String(company.linked_clients || 0))} client profiles</dd></div>
       <div><dt>Created</dt><dd>${esc(compactAdminValue(company.created_at))}</dd></div>
     </dl>
     ${duplicates.length ? `<div class="admin-company-duplicates" role="note"><strong>Possible duplicate of</strong><ul>${duplicates.map((other) => `<li>${esc(other.name)} <small>(${esc(other.reason)})</small></li>`).join('')}</ul></div>` : ''}
@@ -63,7 +63,7 @@ function companyCard(company, canManage, esc) {
       ${members.length ? `<ul>${members.map((member) => `<li><div>${person(member, esc)}</div><span>${esc(words(member.role))}</span><span class="admin-status ${tone(member.status)}">${esc(words(member.status))}</span></li>`).join('')}</ul>` : '<p class="admin-notes-empty">No members.</p>'}
       ${invitations.length ? `<h3 class="admin-subheading">Invitations</h3><ul>${invitations.map((invite) => `<li><div>${esc(invite.email || invite.invited_email || 'Invitation')}</div><span>${esc(words(invite.role || ''))}</span><span class="admin-status warning">${esc(words(invite.status || 'pending'))}</span></li>`).join('')}</ul>` : ''}
     </details>
-    <details class="admin-company-evidence" ${!archived && company.verification_status !== 'verified' && canManage ? 'open' : ''}><summary>Verification evidence${evidence.updated_at ? ` <small>updated ${esc(compactAdminValue(evidence.updated_at))}${evidence.updated_by ? ` by ${esc(evidence.updated_by)}` : ''}</small>` : ''}</summary>
+    <details class="admin-company-evidence"><summary>Verification evidence${evidence.updated_at ? ` <small>updated ${esc(compactAdminValue(evidence.updated_at))}${evidence.updated_by ? ` by ${esc(evidence.updated_by)}` : ''}</small>` : ''}</summary>
       ${canManage && !archived ? `<form class="admin-form admin-evidence-form" data-company-evidence="${esc(company.id)}">
         <label class="admin-checkbox"><input type="checkbox" name="website_checked" ${evidence.website_checked ? 'checked' : ''}> Website checked and matches the company${evidence.website_checked_at ? ` <small>(${esc(compactAdminValue(evidence.website_checked_at))})</small>` : ''}</label>
         <div class="admin-evidence-row"><label>Business registry number<input name="registry_number" maxlength="80" value="${esc(evidence.registry_number || '')}" placeholder="For example NZBN 9429…"></label><label>Registry country<input name="registry_country" maxlength="2" pattern="[A-Za-z]{2}" value="${esc(evidence.registry_country || company.country_code || '')}" placeholder="NZ"></label></div>

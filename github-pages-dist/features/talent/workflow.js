@@ -1,5 +1,5 @@
 import { ACCOUNT_RESTRICTED_MESSAGE, isAccountRestrictionError } from '../../shared/account-restriction.js';
-import { profileApprovalErrorMessage } from '../../shared/profile-review.js';
+import { profileApprovalErrorMessage } from '../../shared/profile-review.js?v=fl-pages-20261129';
 export const TALENT_PAGE_SIZE = 12;
 // Rates are in US dollars only, like every GoWorkora payment.
 export const TALENT_CURRENCIES = ["USD"];
@@ -145,10 +145,10 @@ export function safeTalentError(error, fallback = "Something went wrong. Please 
   const approvalMessage = profileApprovalErrorMessage(error);
   if (approvalMessage) return approvalMessage;
   if (isAccountRestrictionError(message)) return ACCOUNT_RESTRICTED_MESSAGE;
-  if (/already applied to this job/i.test(message)) return "This freelancer has already applied to this job. Review their proposal instead of sending an invitation.";
-  if (/active invitation already exists|duplicate key|23505/i.test(message)) return "An active invitation already exists for this freelancer and job.";
+  if (/already applied to this job/i.test(message)) return "This freelancer has already applied to this task. Review their proposal instead of sending an invitation.";
+  if (/active invitation already exists|duplicate key|23505/i.test(message)) return "An active invitation already exists for this freelancer and task.";
   if (/not available for invitation|not available in talent discovery/i.test(message)) return "This freelancer is no longer available in talent discovery.";
-  if (/open published job|no longer accepting|application deadline/i.test(message)) return "Choose an open, published job that is still accepting proposals.";
+  if (/open published job|no longer accepting|application deadline/i.test(message)) return "Choose an open, published task that is still accepting proposals.";
   if (/message must be between/i.test(message)) return "Write a personalized invitation message of at least 20 characters.";
   if (/rate range|currency filter|invalid talent/i.test(message)) return "Check the selected search filters and try again.";
   if (/row-level security|not authorized|permission denied|only clients|scope does not match|42501/i.test(message)) return "You do not have permission to perform this action.";

@@ -28,7 +28,7 @@ const NON_WORKSPACE_PATHS = new Set([
 
 const SEARCH_TARGETS = Object.freeze({
   client: Object.freeze({ path: "/find-talent", label: "Search freelancers", placeholder: "Search freelancers by skill or name" }),
-  freelancer: Object.freeze({ path: "/find-work", label: "Search jobs", placeholder: "Search jobs by title or skill" }),
+  freelancer: Object.freeze({ path: "/find-work", label: "Search tasks", placeholder: "Search tasks by title or skill" }),
 });
 
 export const WORKSPACE_APP_FOOTER_LINKS = Object.freeze([
@@ -119,7 +119,7 @@ function isActive(pathname, destination) {
 
 /**
  * Compact top bar: search (where the role has one), approval badge slot,
- * GoSparks balance for freelancers, notifications, messages and the account
+ * Sparks balance for freelancers, notifications, messages and the account
  * menu (profile, settings, help, theme, sign out).
  * @param {{ role: "client" | "freelancer", pathname: string, fullName: string,
  *   headline: string, email?: string }} options
@@ -146,7 +146,7 @@ export function workspaceTopBar({ role, pathname, fullName, headline, email = ""
       </form>` : ""}
       <div class="workspace-topbar-actions">
         <span class="workspace-topbar-review" data-workspace-review-slot></span>
-        ${isClient ? "" : `<a class="workspace-sparks" href="/app/gosparks" data-route="/app/gosparks" title="GoSparks balance"${isActive(pathname, "/app/gosparks") ? ' aria-current="page"' : ""}>${icon("gosparks")}<strong data-gosparks-balance aria-live="polite">—</strong><span class="workspace-sparks-label">GoSparks</span></a>`}
+        ${isClient ? "" : `<a class="workspace-sparks" href="/app/sparks" data-route="/app/sparks" title="Sparks balance"${isActive(pathname, "/app/sparks") ? ' aria-current="page"' : ""}>${icon("gosparks")}<strong data-gosparks-balance aria-live="polite">—</strong><span class="workspace-sparks-label">Sparks</span></a>`}
         ${iconLink("/app/notifications", "Notifications", "notifications")}
         ${iconLink("/app/messages", "Messages", "messages", " workspace-icon-link-messages")}
         <details class="workspace-account" data-workspace-account>
@@ -166,6 +166,14 @@ export function workspaceTopBar({ role, pathname, fullName, headline, email = ""
             <div class="workspace-theme-row">
               <span class="workspace-footer-label">Theme</span>
               <span class="workspace-theme-slot" data-workspace-theme-slot></span>
+            </div>
+            <div class="workspace-theme-row">
+              <span class="workspace-footer-label">Weather</span>
+              <span class="workspace-theme-slot" data-workspace-weather-slot></span>
+            </div>
+            <div class="workspace-theme-row">
+              <span class="workspace-footer-label">Animation</span>
+              <span class="workspace-theme-slot" data-workspace-motion-slot></span>
             </div>
             <button class="workspace-signout" type="button" data-workspace-signout>Sign out</button>
           </div>

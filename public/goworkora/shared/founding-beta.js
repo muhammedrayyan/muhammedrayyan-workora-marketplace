@@ -6,6 +6,7 @@
 // redeem_founding_invite in 20261125110000_founding_beta.sql); the checks
 // below only give visitors faster feedback.
 import { MARKETPLACE_CATEGORIES, canonicalCategory } from './categories.js';
+import { taskWording } from './server-text.js?v=fl-pages-20261129';
 
 export const TALENT_REQUEST_PATH = '/tell-us-what-you-need';
 // At or below this many results a list still reads as "nearly empty".
@@ -62,22 +63,22 @@ export function foundingStateMarkup({ audience = 'talent', role = '', category =
   const requestPath = talentRequestPath({ category: name, source: audience === 'work' ? 'find-work' : 'find-talent' });
   const actions = [];
   if (audience === 'talent') {
-    if (role === 'client') actions.push('<a class="btn btn-dark" href="#jobs/new">Post a job</a>');
+    if (role === 'client') actions.push('<a class="btn btn-dark" href="#jobs/new">Post a task</a>');
     else if (!role) actions.push(link(requestPath, 'Tell us what you need', 'btn btn-dark'));
     if (!role) actions.push(link('/signup/freelancer', 'Apply as a founding freelancer', 'btn btn-outline'));
     if (role === 'client' || role === 'admin') actions.push(link(requestPath, 'Tell us what you need', 'btn btn-outline'));
   } else {
     if (role === 'freelancer') actions.push('<a class="btn btn-dark" href="#dashboard/freelancer">Polish your profile</a>');
-    else if (role === 'client') actions.push('<a class="btn btn-dark" href="#jobs/new">Post a job</a>');
+    else if (role === 'client') actions.push('<a class="btn btn-dark" href="#jobs/new">Post a task</a>');
     else if (!role) actions.push(link('/signup/freelancer', 'Apply as a founding freelancer', 'btn btn-dark'));
     if (!role) actions.push(link(requestPath, 'Hiring? Tell us what you need', 'btn btn-outline'));
   }
   const title = audience === 'talent'
     ? `GoWorkora is in its founding beta — we’re hand-picking the first professionals${inCategory}.`
-    : `GoWorkora is in its founding beta — the first jobs${inCategory} are still to come.`;
+    : `GoWorkora is in its founding beta — the first tasks${inCategory} are still to come.`;
   const body = audience === 'talent'
-    ? 'Profiles appear here only after a real professional joins and passes review, so this list starts small. Tell us what you need and the GoWorkora team will reply by email, or post a job so it is ready for the first approved professionals.'
-    : 'Jobs appear here only when a real client publishes one, so this board starts small. Apply as a founding freelancer and your reviewed profile will be ready when work is posted.';
+    ? 'Profiles appear here only after a real professional joins and passes review, so this list starts small. Tell us what you need and the GoWorkora team will reply by email, or post a task so it is ready for the first approved professionals.'
+    : 'Tasks appear here only when a real client publishes one, so this board starts small. Apply as a founding freelancer and your reviewed profile will be ready when work is posted.';
   return `<div class="${prefix}-empty ${prefix}-launch-empty founding-state" data-founding-state="${audience}"><span class="${prefix}-empty-kicker">Founding beta</span><h2>${html(title)}</h2><p>${html(body)}</p>${actions.length ? `<div class="${prefix}-empty-actions">${actions.join('')}</div>` : ''}</div>`;
 }
 
@@ -86,7 +87,7 @@ export function foundingNoteMarkup({ audience = 'talent', role = '', category = 
   const requestPath = talentRequestPath({ category, source: audience === 'work' ? 'find-work' : 'find-talent' });
   const text = audience === 'talent'
     ? 'GoWorkora is in its founding beta, so only a few reviewed professionals are listed so far.'
-    : 'GoWorkora is in its founding beta, so only a few jobs are open so far.';
+    : 'GoWorkora is in its founding beta, so only a few tasks are open so far.';
   const action = audience === 'talent'
     ? (role === 'freelancer' ? '' : link(requestPath, 'Tell us what you need', 'founding-note-link'))
     : (role ? '' : link('/signup/freelancer', 'Apply as a founding freelancer', 'founding-note-link'));
@@ -126,7 +127,7 @@ export function talentRequestRpcArgs(input = {}) {
 export function talentRequestErrorMessage(error) {
   const code = String(error?.code || '');
   const message = String(error?.message || '').trim();
-  if ((code === '22023' || code === 'P0001') && message && message.length <= 200 && !/[<>]/.test(message)) return message;
+  if ((code === '22023' || code === 'P0001') && message && message.length <= 200 && !/[<>]/.test(message)) return taskWording(message);
   return 'Your request could not be sent. Check your connection and try again, or use the contact page.';
 }
 

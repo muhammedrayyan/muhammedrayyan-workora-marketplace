@@ -119,7 +119,7 @@ describe("profile review (parity with shared/profile-review.js)", () => {
     const changes = reviewBanner({ ...base, profile_review_status: "changes_requested", profile_review_reasons: ["photo"], profile_review_note: "Hi" });
     expect(changes?.reasons).toEqual([{ label: "Profile photo", guidance: "Upload a clear, recent photo of your face." }]);
     expect(changes?.note).toBe("Hi");
-    expect(reviewBanner({ ...base, profile_review_status: "draft" })?.list?.[0]).toBe("Publish jobs");
+    expect(reviewBanner({ ...base, profile_review_status: "draft" })?.list?.[0]).toBe("Publish tasks");
   });
 });
 

@@ -8,7 +8,7 @@ import { formatCount } from "@/utils/format";
 
 import { useWorkspace } from "./WorkspaceProvider";
 
-/** Top-right header actions: GoSparks balance (freelancers) and the notifications bell. */
+/** Top-right header actions: Sparks balance (freelancers) and the notifications bell. */
 export function HeaderActions() {
   const { role, unread, goSparks } = useWorkspace();
   const { colors, radius, fonts } = useTheme();
@@ -18,7 +18,7 @@ export function HeaderActions() {
       {role === "freelancer" ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={goSparks === null ? "GoSparks balance unavailable" : `${formatCount(goSparks)} GoSparks available`}
+          accessibilityLabel={goSparks === null ? "Sparks balance unavailable" : `${formatCount(goSparks)} Sparks available`}
           onPress={() => router.push("/freelancer/gosparks")}
           style={[styles.sparks, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }]}
         >

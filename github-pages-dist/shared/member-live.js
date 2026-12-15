@@ -8,11 +8,12 @@
 // (proposals, interviews, offers, invitations, contracts and milestones)
 // refreshes the job, proposal, invitation and contract pages the same way. Anything the member is
 // typing is never thrown away: if a field on the page has unsaved edits, a
-// small "Updated" notice offers the refresh instead.
+// small "New activity" notice offers the refresh instead. Pages are never
+// refreshed under the member automatically; the notice always asks.
 
 import { NOTIFICATION_RECEIVED_EVENT } from "./unread-badges.js?v=member-live-20261126b";
 
-// main.js refreshes the top-bar GoSparks balance on this event.
+// main.js refreshes the top-bar Sparks balance on this event.
 export const GOSPARKS_CHANGED_EVENT = "goworkora:gosparks-changed";
 
 const DEBOUNCE_MS = 600;
@@ -42,7 +43,7 @@ export function memberRouteAffected(path, scopes) {
   if (has("company") && (route.startsWith("/app/company") || route === "/app/client")) return true;
   if (has("support") && route === "/app/support") return true;
   if (has("account") && (route.startsWith("/app/settings") || route === "/app/restricted")) return true;
-  if (has("gosparks") && route === "/app/gosparks") return true;
+  if (has("gosparks") && route === "/app/sparks") return true;
   const dashboard = /^\/app\/(client|freelancer)$/.test(route);
   if (has("hiring") && (dashboard || route === "/app/invitations" || route.startsWith("/app/proposals")
     || (route.startsWith("/app/jobs") && !/\/(new|edit)$/.test(route)))) return true;
@@ -78,7 +79,7 @@ export function showMemberUpdatedNotice(onRefresh, message = "This page has an u
     notice.setAttribute("role", "status");
     document.body.append(notice);
   }
-  notice.innerHTML = '<span><strong>Updated</strong> <span data-message></span></span><button type="button" data-refresh>Refresh</button><button type="button" data-dismiss aria-label="Dismiss">×</button>';
+  notice.innerHTML = '<span><strong>New activity</strong> <span data-message></span></span><button type="button" data-refresh>Refresh</button><button type="button" data-dismiss aria-label="Dismiss">×</button>';
   notice.querySelector("[data-message]").textContent = message;
   notice.querySelector("[data-refresh]").onclick = () => { notice.remove(); void onRefresh(); };
   notice.querySelector("[data-dismiss]").onclick = () => notice.remove();

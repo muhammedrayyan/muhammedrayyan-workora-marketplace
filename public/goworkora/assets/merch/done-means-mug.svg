@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Done means mug">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eee8df"/><stop offset="1" stop-color="#dcd3c5"/></linearGradient>
+<radialGradient id="shade" cx="0.5" cy="0.92" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+<rect width="600" height="600" fill="url(#bg)"/><ellipse cx="300" cy="540" rx="210" ry="26" fill="url(#shade)"/>
+
+<path d="M410 250c60 0 70 120 0 130" fill="none" stroke="#f7f5f1" stroke-width="30"/>
+<path d="M410 250c60 0 70 120 0 130" fill="none" stroke="#ddd8d0" stroke-width="30" stroke-dasharray="2 400"/>
+<rect x="170" y="180" width="250" height="320" rx="26" fill="#f7f5f1"/>
+<ellipse cx="295" cy="182" rx="125" ry="18" fill="#e9e5de"/>
+<g font-family="Geist, Inter, Arial, sans-serif" fill="#16161a"><text x="200" y="262" font-size="26" font-weight="700">Done means</text></g>
+<g stroke="#ffb000" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M204 304l10 10 18-20"/><path d="M204 352l10 10 18-20"/><path d="M204 400l10 10 18-20"/></g>
+<g fill="#16161a" opacity="0.75"><rect x="246" y="300" width="130" height="10" rx="5"/><rect x="246" y="348" width="104" height="10" rx="5"/><rect x="246" y="396" width="118" height="10" rx="5"/></g>
+</svg>

@@ -48,7 +48,7 @@ export function JobDetailScreen({ slug }: { slug: string }) {
   useFreelancerLiveUpdates(userId);
   const query = useQuery({ queryKey: queryKeys.jobDetail(userId, slug), queryFn: () => loadJobPage(userId, slug), enabled: Boolean(userId && slug) });
   const back = () => (router.canGoBack() ? router.back() : router.navigate("/freelancer/find-work"));
-  const header = <TabStackHeader title="Job details" kicker="Find work" onBack={back} />;
+  const header = <TabStackHeader title="Task details" kicker="Find work" onBack={back} />;
 
   if (query.isPending)
     return (
@@ -59,7 +59,7 @@ export function JobDetailScreen({ slug }: { slug: string }) {
   if (query.isError)
     return (
       <Screen edges={["left", "right"]} header={header} contentStyle={{ justifyContent: "center" }}>
-        <ErrorState title="Job unavailable" message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
+        <ErrorState title="Task unavailable" message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
       </Screen>
     );
   if (query.data.kind === "unavailable") {
@@ -67,7 +67,7 @@ export function JobDetailScreen({ slug }: { slug: string }) {
     return (
       <Screen edges={["left", "right"]} header={header} contentStyle={{ justifyContent: "center" }}>
         <ErrorState title={copy.title} message={copy.message} />
-        <Button title="Browse jobs" variant="outline" onPress={() => router.navigate("/freelancer/find-work")} />
+        <Button title="Browse tasks" variant="outline" onPress={() => router.navigate("/freelancer/find-work")} />
       </Screen>
     );
   }
@@ -92,7 +92,7 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
   return (
     <Screen edges={["left", "right"]} header={header} keyboard refreshing={refreshing} onRefresh={onRefresh}>
       {hired ? (
-        <Notice tone="accent" title="You were hired for this job" body={page.hiredContract ? `Your contract is ${statusText(page.hiredContract.status).toLowerCase()}.` : "Your contract will appear under Contracts."}>
+        <Notice tone="accent" title="You were hired for this task" body={page.hiredContract ? `Your contract is ${statusText(page.hiredContract.status).toLowerCase()}.` : "Your contract will appear under Contracts."}>
           {page.hiredContract ? (
             <Button
               title="Open your contract"
@@ -120,17 +120,17 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
         <Text tone="secondary">{`${job.category ?? ""} · Published ${formatDate(job.published_at)}`}</Text>
         {job.is_demo ? (
           <Text variant="small" tone="warning">
-            Demonstration opportunity — not a genuine paid job.
+            Demonstration opportunity — not a genuine paid task.
           </Text>
         ) : null}
         {canReport ? (
           <Button
-            title="Report job"
+            title="Report task"
             icon="flag"
             variant="ghost"
             size="sm"
             fullWidth={false}
-            onPress={() => setReporting({ type: "job", id: job.id, label: "this job" })}
+            onPress={() => setReporting({ type: "job", id: job.id, label: "this task" })}
           />
         ) : null}
       </View>
@@ -209,9 +209,9 @@ function JobBody({ page, header, refreshing, onRefresh }: { page: Loaded; header
           <Text variant="kicker" tone="muted">
             Proposal cost
           </Text>
-          <Text variant="title" tone="accent">{`${cost} GoSparks`}</Text>
+          <Text variant="title" tone="accent">{`${cost} Sparks`}</Text>
           <Text tone="secondary">{proposalCostNote(cost, page.balance)}</Text>
-          {!hasCredits ? <Button title="Get more GoSparks" icon="sparks" variant="outline" size="sm" fullWidth={false} onPress={() => router.push("/freelancer/gosparks")} /> : null}
+          {!hasCredits ? <Button title="Get more Sparks" icon="sparks" variant="outline" size="sm" fullWidth={false} onPress={() => router.push("/freelancer/gosparks")} /> : null}
         </Card>
       ) : null}
       {job.application_deadline ? (
@@ -248,7 +248,7 @@ function ClientSummaryCard({ summary, onReport }: { summary: JobClientSummary | 
   const facts = [
     summary.country_code ? ["Location", countryName(summary.country_code)] : null,
     summary.member_since ? ["Member since", monthYear(summary.member_since)] : null,
-    ["Jobs posted", String(Number(summary.jobs_posted) || 0)],
+    ["Tasks posted", String(Number(summary.jobs_posted) || 0)],
     ["Hires", String(Number(summary.hires) || 0)],
     reviews ? ["Rating", `★ ${Number(summary.review_average_rating || 0).toFixed(1)} (${reviews} review${reviews === 1 ? "" : "s"})`] : null,
   ].filter(Boolean) as [string, string][];
@@ -318,7 +318,7 @@ function ProposalSection({ page, cost, hasCredits, allowedCountries }: { page: L
 
   async function save(submit: boolean) {
     setAlert(null);
-    // Validate first so the GoSparks confirmation only appears for a proposal that can be sent.
+    // Validate first so the Sparks confirmation only appears for a proposal that can be sent.
     const validation = validateProposalDraft(
       { coverLetter: values.coverLetter, rate: hourly ? values.price : "", budget: hourly ? "" : values.price, answers: values.answers },
       job,
@@ -377,7 +377,7 @@ function ProposalSection({ page, cost, hasCredits, allowedCountries }: { page: L
             Your proposal
           </Text>
           <Text variant="heading" accessibilityRole="header">
-            {immutable && proposal ? `Proposal ${statusText(proposal.status)}` : proposal ? "Continue your draft" : "Apply for this job"}
+            {immutable && proposal ? `Proposal ${statusText(proposal.status)}` : proposal ? "Continue your draft" : "Apply for this task"}
           </Text>
         </View>
         {proposal ? <StatusChip label={statusText(proposal.status)} tone={statusTone(proposal.status)} /> : null}
@@ -429,7 +429,7 @@ function ProposalSection({ page, cost, hasCredits, allowedCountries }: { page: L
           {alertCard}
           <View style={{ gap: 8 }}>
             <Button
-              title={`Submit proposal · ${cost} GoSparks`}
+              title={`Submit proposal · ${cost} Sparks`}
               loading={busy === "submit"}
               loadingTitle="Submitting…"
               disabled={!canSubmit || busy !== null}
@@ -439,7 +439,7 @@ function ProposalSection({ page, cost, hasCredits, allowedCountries }: { page: L
           </View>
           {!hasCredits && !review.locked && !countryBlocked ? (
             <Text variant="small" tone="warning">
-              Save your draft now, then top up GoSparks before submitting.
+              Save your draft now, then top up Sparks before submitting.
             </Text>
           ) : null}
         </View>

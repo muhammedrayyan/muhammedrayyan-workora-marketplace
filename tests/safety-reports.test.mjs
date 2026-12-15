@@ -38,5 +38,5 @@ test("report buttons are wired on profiles and job pages; contact form prefills 
   const pages = await read("public/goworkora/pages/public-pages.js");
   assert.ok(pages.includes("prefillContactForm(form, supabase)"));
   const legal = await read("public/goworkora/pages/legal-content.js");
-  assert.ok(legal.includes("Report button on the message, profile or job involved"));
+  assert.ok(legal.includes("Report button on the message, profile or task involved"));
 });

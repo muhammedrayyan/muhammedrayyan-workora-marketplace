@@ -68,7 +68,8 @@
       "<rootDir>/src/**/*.test.tsx"
     ],
     "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/src/$1"
+      "^@/(.*)$": "<rootDir>/src/$1",
+      "^(\\.{1,2}/.*\\.js)\\?v=.*$": "$1"
     },
     "moduleDirectories": [
       "node_modules",

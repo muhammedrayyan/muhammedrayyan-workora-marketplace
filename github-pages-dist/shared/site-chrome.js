@@ -1,4 +1,4 @@
-import { APP_NAME } from "./brand.js";
+import { APP_NAME } from "./brand.js?v=fl-pages-20261129";
 
 export const BRAND_WORDMARK_DARK_URL = new URL(
   "../assets/brand/goworkora-wordmark-transparent.png",
@@ -17,7 +17,6 @@ export const PUBLIC_NAVIGATION = Object.freeze([
   ["Find Talent", "/find-talent"],
   ["Find Work", "/find-work"],
   ["How It Works", "/how-it-works"],
-  ["Pricing", "/pricing"],
   ["Managed Services", "/managed-services"],
 ]);
 
@@ -35,7 +34,7 @@ const FREELANCER_PUBLIC_NAVIGATION = Object.freeze(
 
 const CLIENT_NAVIGATION = Object.freeze([
   ["Dashboard", "/app/client"],
-  ["My Jobs", "/app/jobs"],
+  ["My Tasks", "/app/jobs"],
   ["Find Talent", "/find-talent"],
   ["Proposals", "/app/proposals"],
   ["Contracts", "/app/contracts"],
@@ -51,11 +50,11 @@ const FREELANCER_NAVIGATION = Object.freeze([
   ["Reports", "/app/reports"],
 ]);
 
+// Only pages every administrator can open. Each section (users, reports,
+// disputes…) is in the Control Center's own sidebar, which shows an
+// administrator only the sections their role allows.
 const ADMIN_NAVIGATION = Object.freeze([
   ["Dashboard", "/app/admin"],
-  ["Users", "/app/admin?section=users"],
-  ["Reports", "/app/admin?section=reports"],
-  ["Disputes", "/app/admin?section=disputes"],
   ["Security", "/app/admin/security"],
 ]);
 
@@ -96,21 +95,21 @@ export function featureBrandLink(className = "brand") {
 export const SITE_FOOTER_GROUPS = Object.freeze([
   ["For Clients", [
     ["Find Talent", "/find-talent"],
-    ["Post a Job", "/signup/client?returnTo=/app/jobs/new"],
+    ["Post a Task", "/signup/client?returnTo=/app/jobs/new"],
     ["How Hiring Works", "/how-it-works?for=clients"],
-    ["Pricing", "/pricing"],
     ["Managed Services", "/managed-services"],
   ]],
   ["For Freelancers", [
     ["Find Work", "/find-work"],
     ["Create Profile", "/signup/freelancer"],
     ["How Freelancing Works", "/how-it-works?for=freelancers"],
-    ["GoSparks & Fees", "/help/gosparks-and-fees"],
+    ["Sparks & Fees", "/help/gosparks-and-fees"],
     ["Getting Paid", "/help/earnings-and-payments"],
   ]],
   ["GoWorkora", [
     ["About", "/about"],
     ["Guides", "/blog"],
+    ["Merchandise", "/merchandise"],
     ["Trust & Safety", "/trust-and-safety"],
     ["Contact", "/contact"],
   ]],

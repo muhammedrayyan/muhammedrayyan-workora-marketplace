@@ -31,7 +31,7 @@ export const EXPENSE_CATEGORIES = [
 ];
 
 export const AUTOMATIC_COST_LABELS = {
-  promotional_gosparks: 'Free GoSparks granted (at list price)',
+  promotional_gosparks: 'Free Sparks granted (at list price)',
   account_credits: 'Promotional account credits',
   chargeback: 'Chargebacks after payout',
   processing_fees: 'Stripe processing fees',
@@ -278,7 +278,7 @@ export function csvForTab(tab, payload, state) {
       gosparks: major(row.gospark_sales_minor), other: major(row.other_minor),
       net_income: major(row.net_income_minor), gmv: major(row.gmv_minor),
     }));
-    return { filename: `goworkora-income_${stamp}.csv`, csv: toCsv(rows, [['period', 'Period start'], ['currency', 'Currency'], ['payment_fees', 'Payment fees'], ['gosparks', 'GoSpark sales'], ['other', 'Other / reversals'], ['net_income', 'Net income'], ['gmv', 'GMV (funded)']]) };
+    return { filename: `goworkora-income_${stamp}.csv`, csv: toCsv(rows, [['period', 'Period start'], ['currency', 'Currency'], ['payment_fees', 'Payment fees'], ['gosparks', 'Spark sales'], ['other', 'Other / reversals'], ['net_income', 'Net income'], ['gmv', 'GMV (funded)']]) };
   }
   if (tab === 'expenses') {
     const rows = [];
@@ -297,7 +297,7 @@ export function csvForTab(tab, payload, state) {
     for (const code of [...new Set((payload?.rows || []).map((row) => row.currency))]) {
       for (const row of monthlyGrowth(payload.rows, code)) rows.push({ month: String(row.month).slice(0, 7), currency: code, payment_fees: major(row.payment_fees_minor), gosparks: major(row.gospark_sales_minor), other: major(row.other_minor), net_income: major(row.net_income_minor), expenses: major(row.expenses_minor), profit: major(row.profit_minor), gmv: major(row.gmv_minor), growth: row.growth_percent === null ? '' : row.growth_percent.toFixed(1) });
     }
-    return { filename: 'goworkora-monthly-income.csv', csv: toCsv(rows, [['month', 'Month'], ['currency', 'Currency'], ['payment_fees', 'Payment fees'], ['gosparks', 'GoSpark sales'], ['other', 'Other / reversals'], ['net_income', 'Net income'], ['expenses', 'Expenses'], ['profit', 'Profit'], ['gmv', 'GMV'], ['growth', 'Net income growth %']]) };
+    return { filename: 'goworkora-monthly-income.csv', csv: toCsv(rows, [['month', 'Month'], ['currency', 'Currency'], ['payment_fees', 'Payment fees'], ['gosparks', 'Spark sales'], ['other', 'Other / reversals'], ['net_income', 'Net income'], ['expenses', 'Expenses'], ['profit', 'Profit'], ['gmv', 'GMV'], ['growth', 'Net income growth %']]) };
   }
   if (tab === 'accounts') {
     const rows = (payload?.rows || []).map((row) => ({ type: row.account_type, name: row.name, email: row.email, demo: row.is_demo ? 'yes' : 'no', currency: payload.currency, gmv: major(row.gmv_minor), income: major(row.income_minor), refunds: major(row.refunds_minor), active: row.active_contracts, last_payment: row.last_payment_at || '' }));
@@ -316,7 +316,7 @@ export function csvForTab(tab, payload, state) {
 export const PROJECTION_LABELS = {
   milestones: 'Fixed-price milestones on active contracts',
   hourly: 'Hourly contracts',
-  gosparks: 'GoSpark sales',
+  gosparks: 'Spark sales',
 };
 
 /** Plain-English explanation of how a projection line was calculated. */
@@ -337,7 +337,7 @@ export function projectionMethod(line, payload = {}) {
       + `Low is half of that; high uses the weekly hour limit (${inputs.weekly_limit_hours || 0} h) where it is higher than the average.`;
   }
   if (line?.key === 'gosparks') {
-    return `GoSpark sales in the last 90 days were ${formatMinor(inputs.trailing_90_day_sales_minor, currency)} from ${inputs.buyers || 0} buyer(s). `
+    return `Spark sales in the last 90 days were ${formatMinor(inputs.trailing_90_day_sales_minor, currency)} from ${inputs.buyers || 0} buyer(s). `
       + `Spread across ${inputs.active_freelancers || 0} active freelancer(s) that is ${formatMinor(inputs.per_freelancer_daily_minor, currency)} per freelancer per day, `
       + `× ${inputs.active_freelancers || 0} freelancers × ${days} days. Low and high are 25% either side.`;
   }

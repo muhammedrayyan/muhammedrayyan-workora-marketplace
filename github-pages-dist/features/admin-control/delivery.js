@@ -1,7 +1,7 @@
 // Email and push outbox on the System health page: queue counts, a "stalled"
 // warning when nothing has gone out for 30 minutes, the queue itself and an
 // audited retry for failed items.
-import { adminCanonicalPath, compactAdminValue, deliveryHealthState, waitingLabel } from './workflow.js';
+import { adminCanonicalPath, compactAdminValue, deliveryHealthState, waitingLabel } from './workflow.js?v=fl-pages-20261129';
 import { requestActionReason } from './reason-dialog.js';
 
 const PAGE_SIZE = 30;

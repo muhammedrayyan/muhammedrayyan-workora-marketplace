@@ -12,14 +12,14 @@
 export const PROCESS_STEP_MS = 6000;
 
 export const PROCESS_STEPS = Object.freeze([
-  Object.freeze({ key: "post", path: "/app/jobs/new", short: "Post", label: "Post a job", title: "A client posts a clear brief", copy: "Title, scope, skills, budget and a deadline. The job is live on the marketplace in minutes." }),
-  Object.freeze({ key: "proposals", path: "/app/jobs/forecasting-dashboard/proposals", short: "Proposals", label: "Proposals", title: "Freelancers send proposals with GoSparks", copy: "Each application spends a few GoSparks, so clients receive considered proposals instead of spam." }),
+  Object.freeze({ key: "post", path: "/app/jobs/new", short: "Post", label: "Post a task", title: "A client posts a clear brief", copy: "Title, scope, skills, budget and a deadline. The task is live on the marketplace in minutes." }),
+  Object.freeze({ key: "proposals", path: "/app/jobs/forecasting-dashboard/proposals", short: "Proposals", label: "Proposals", title: "Freelancers send proposals with Sparks", copy: "Each application spends a few Sparks, so clients receive considered proposals instead of spam." }),
   Object.freeze({ key: "interview", path: "/app/proposals/amira-m", short: "Interview", label: "Shortlist & interview", title: "The client shortlists and interviews", copy: "Compare proposals side by side, shortlist the strongest and hold a screening call inside GoWorkora." }),
   Object.freeze({ key: "contract", path: "/app/contracts/gw-1042", short: "Contract", label: "Offer & contract", title: "An offer is accepted and the contract starts", copy: "The freelancer accepts the formal offer and GoWorkora creates the contract on the agreed terms." }),
-  Object.freeze({ key: "plan", path: "/app/contracts/gw-1042#wc-board", short: "AI plan", label: "AI plan", title: "AI turns the brief into a plan", copy: "Milestones with prices, due dates, the tasks behind them and a “done means” checklist. The client reviews every line before it is saved." }),
+  Object.freeze({ key: "plan", path: "/app/contracts/gw-1042#wc-board", short: "AI plan", label: "AI plan", title: "AI turns the brief into a plan", copy: "Milestones with prices, due dates, the to-dos behind them and a “done means” checklist. The client reviews every line before it is saved." }),
   Object.freeze({ key: "escrow", path: "/app/contracts/gw-1042/milestones", short: "Escrow", label: "Fund milestone", title: "The first milestone is funded into escrow", copy: "The client funds the milestone up front. The money is held safely until the work is approved." }),
-  Object.freeze({ key: "track", path: "/app/contracts/gw-1042#wc-board", short: "Track", label: "Live tracking", title: "The client watches the work move", copy: "The live work board updates as tasks are finished. When a milestone slips behind, it is flagged At risk days before the deadline, so it is sorted out early." }),
-  Object.freeze({ key: "approve", path: "/app/contracts/gw-1042/work", short: "Verify", label: "Verify & approve", title: "Work is checked against what was agreed", copy: "The delivery is reviewed against the milestone’s “done means” checklist. Every item met, the client approves it." }),
+  Object.freeze({ key: "track", path: "/app/contracts/gw-1042#wc-board", short: "Track", label: "Live tracking", title: "The client watches the work move", copy: "The live work board updates as to-dos are finished. When a milestone slips behind, it is flagged At risk days before the deadline, so it is sorted out early." }),
+  Object.freeze({ key: "approve", path: "/app/contracts/gw-1042/work", short: "Verify", label: "Verify & approve", title: "Work is reviewed against what was agreed", copy: "The client reviews the delivery against the milestone’s “done means” checklist, with Ora’s notes to help. When it’s right, the client approves it." }),
   Object.freeze({ key: "paid", path: "/app/payments", short: "Paid", label: "Paid & reviewed", title: "Payment is released and both sides leave reviews", copy: "Approval releases the escrowed payment, then client and freelancer review each other." }),
 ]);
 
@@ -49,14 +49,14 @@ const swap = (before, after, tone = "ok") => `<span class="kp-swap"><b class="kp
 
 function scenePost() {
   return `<div class="kp-card kp-editor kp-in" style="--d:0ms">
-      <div class="kp-card-head"><span class="kp-mono">New job · Northwind Analytics</span>${swap("Draft", "Published")}</div>
-      <div class="kp-field"><small>Job title</small><strong class="kp-type">Forecasting dashboard (React + Node)</strong></div>
+      <div class="kp-card-head"><span class="kp-mono">New task · Northwind Analytics</span>${swap("Draft", "Published")}</div>
+      <div class="kp-field"><small>Task title</small><strong class="kp-type">Forecasting dashboard (React + Node)</strong></div>
       <div class="kp-row">
         <div class="kp-field kp-in" style="--d:900ms"><small>Category</small><span class="kp-tag">Development &amp; IT</span></div>
         <div class="kp-field kp-in" style="--d:1200ms"><small>Budget · fixed</small><strong>$3,000 – $5,000</strong></div>
       </div>
       <div class="kp-skills"><i class="kp-in" style="--d:1500ms">React</i><i class="kp-in" style="--d:1650ms">Node.js</i><i class="kp-in" style="--d:1800ms">PostgreSQL</i></div>
-      <span class="kp-btn kp-press" style="--d:2900ms">Publish job</span>
+      <span class="kp-btn kp-press" style="--d:2900ms">Publish task</span>
     </div>
     <div class="kp-float kp-float-a kp-in" style="--d:3500ms"><span class="kp-dot-live"></span><span><strong>Live on Find work</strong><small>Matched to 128 freelancers</small></span></div>`;
 }
@@ -72,7 +72,7 @@ function sceneProposals() {
       ${proposalRow("JK", "Jonah K.", "React engineer", "$3,900", 1400, 200)}
       ${proposalRow("RS", "Rhea S.", "Data visualisation", "$4,600", 2300, 280)}
     </div>
-    <div class="kp-float kp-float-b kp-in" style="--d:3200ms"><span class="kp-spark kp-spark-lg">${SPARK}</span><span><strong>4 GoSparks per proposal</strong><small>Fewer, better applications</small></span></div>`;
+    <div class="kp-float kp-float-b kp-in" style="--d:3200ms"><span class="kp-spark kp-spark-lg">${SPARK}</span><span><strong>4 Sparks per proposal</strong><small>Fewer, better applications</small></span></div>`;
 }
 
 function sceneInterview() {
@@ -166,8 +166,8 @@ function scenePaid() {
 const SCENES = [scenePost, sceneProposals, sceneInterview, sceneContract, scenePlan, sceneEscrow, sceneTrack, sceneApprove, scenePaid];
 
 const MINI_ITEMS = [
-  ["Job posted", "Development & IT"],
-  ["3 proposals", "4 GoSparks each"],
+  ["Task posted", "Development & IT"],
+  ["3 proposals", "4 Sparks each"],
   ["Interview", "Tue 10:00 · 30 min"],
   ["Contract active", "GW-1042"],
   ["AI plan applied", "2 milestones · 4 checks"],
@@ -198,7 +198,7 @@ export function processDialogMarkup() {
   return `<dialog class="ke-process" id="ke-process-dialog" aria-labelledby="ke-process-title" aria-describedby="ke-process-step-copy">
     <div class="kp-shell">
       <header class="kp-header">
-        <div><p class="kp-kicker"><span aria-hidden="true"></span>GoWorkora · How it works</p><h2 id="ke-process-title">From posted job to paid work</h2></div>
+        <div><p class="kp-kicker"><span aria-hidden="true"></span>GoWorkora · How it works</p><h2 id="ke-process-title">From posted task to paid work</h2></div>
         <div class="kp-header-actions"><span class="kp-illustrative">Illustrative</span><button class="kp-icon-button kp-close" type="button" data-kp-close aria-label="Close how it works"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       </header>
       <div class="kp-body">

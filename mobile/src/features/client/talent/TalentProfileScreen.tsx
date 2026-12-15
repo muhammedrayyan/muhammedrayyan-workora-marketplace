@@ -111,19 +111,19 @@ export function TalentProfileScreen({ slug }: { slug: string }) {
                 onPress={() => save.mutate()}
               />
               <Button
-                title="Invite to a job"
+                title="Invite to a task"
                 icon="invite"
                 variant="outline"
                 style={{ flex: 1 }}
                 disabled={!jobList.length}
-                accessibilityHint={jobList.length ? "Invite this professional to one of your open jobs" : "Publish an open job first"}
+                accessibilityHint={jobList.length ? "Invite this professional to one of your open tasks" : "Publish an open task first"}
                 onPress={() => setInviting({ user_id: data.user_id, name })}
               />
             </View>
           ) : null}
           {canRecruit && jobs.data && !jobList.length ? (
             <Text variant="small" tone="muted">
-              Publish an open job to invite this professional.
+              Publish an open task to invite this professional.
             </Text>
           ) : null}
           {data.user_id !== userId ? <Button title="Report profile" icon="flag" variant="ghost" onPress={() => setReporting({ id: data.user_id, label: name, type: "freelancer" })} /> : null}

@@ -141,7 +141,7 @@
 .admin-approval-decisions fieldset{border:0;display:grid;gap:6px;grid-column:1/-1;margin:0;padding:0}
 .admin-approval-decisions legend{font-size:13px;font-weight:600;margin-bottom:6px}
 .admin-approve-button{background:var(--nx-success)!important;border-color:var(--nx-success)!important;color:var(--nx-invert-ink)!important}
-.admin-danger-button{background:var(--nx-danger)!important;border-color:var(--nx-danger)!important;color:var(--nx-invert-ink)!important}
+.admin-danger-button{background:transparent!important;border:1px solid color-mix(in srgb,var(--nx-danger) 60%,transparent)!important;color:var(--nx-danger)!important}.admin-danger-button:hover:not(:disabled){background:color-mix(in srgb,var(--nx-danger) 14%,transparent)!important;border-color:var(--nx-danger)!important}
 
 /* Founding beta ------------------------------------------------------------
    Invite banner in the sign-up modal and on the account-type step, the note
@@ -185,3 +185,11 @@
 .role-choice-company-invites strong{color:var(--nx-text);font-size:16px}
 .role-choice-company-invites span{color:var(--nx-text-2);font-size:14px;line-height:1.5}
 .role-choice-invite-actions{display:flex;flex-wrap:wrap;gap:10px}
+/* Profile editor: the field a validation message is about (portal UX pass). */
+.workora-profile-root .pe-has-error input,.workora-profile-root .pe-has-error select,.workora-profile-root .pe-has-error textarea{border-color:var(--nx-danger)!important;box-shadow:0 0 0 1px var(--nx-danger)}
+.workora-profile-root .pe-has-error.pe-avatar,.workora-profile-root .pe-has-error.pe-fieldset,.workora-profile-root .pe-has-error.pe-agreements,.workora-profile-root .pe-has-error.pe-choice-row{border-radius:14px;outline:1px solid var(--nx-danger);outline-offset:6px}
+.workora-profile-root .pe-field-error{color:var(--nx-danger);display:block;font-size:13px;font-weight:600;line-height:1.45;margin-top:6px}
+.workora-profile-root .pe-field-error::before{content:"! ";font-weight:800}
+/* "Remove photo" / "Delete project" are destructive and secondary: never the brightest button on the card. */
+html body .workora-profile-root .pe-button.pe-button--quiet{background:transparent;border:1px solid var(--nx-line-strong);color:var(--nx-danger)}
+html body .workora-profile-root .pe-button.pe-button--quiet:hover{background:var(--nx-danger-soft);border-color:var(--nx-danger)}

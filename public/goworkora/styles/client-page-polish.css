@@ -596,6 +596,13 @@ body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :is(.contr
   margin: 4px 0 0;
 }
 
+/* The text takes the room; the switch stays on the right (it wraps under on phones). */
+.workspace-appearance > div:first-child {
+  flex: 1 1 320px;
+  max-width: 72ch;
+  min-width: 0;
+}
+
 body:is(.goworkora-client-workspace, .goworkora-freelancer-workspace) :is(.workspace-appearance > div > span, .pages-account-danger > span) {
   color: var(--ws-text-muted);
   font-family: var(--nx-mono);

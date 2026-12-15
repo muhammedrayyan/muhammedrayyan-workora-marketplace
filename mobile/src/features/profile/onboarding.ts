@@ -344,7 +344,8 @@ export function onboardingTimezones(current: string | null | undefined): string[
   return current && !ONBOARDING_TIMEZONES.includes(current) ? [current, ...ONBOARDING_TIMEZONES] : [...ONBOARDING_TIMEZONES];
 }
 
-export const CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"];
+// GoWorkora is USD-only (web: features/profile/experience.js currencies).
+export const CURRENCIES = ["USD"];
 export const COMPANY_SIZES: readonly Option[] = ["solo", "2-10", "11-50", "51-200", "201-500", "501-1000", "1001+"].map(
   (size) => [size, size === "solo" ? "Just me" : `${size} people`] as const,
 );

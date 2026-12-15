@@ -21,7 +21,7 @@ const WorkspaceContext = createContext<WorkspaceValue | null>(null);
 
 /**
  * Mounted once by each role's tab layout. Owns the single realtime channel for
- * unread badges and the GoSparks balance, so screens read them from context
+ * unread badges and the Sparks balance, so screens read them from context
  * instead of opening their own subscriptions.
  */
 export function WorkspaceProvider({ role, children }: { role: WorkspaceRole; children: ReactNode }) {

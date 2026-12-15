@@ -1,5 +1,5 @@
 import { updateWorkspaceTabBar, workspaceTabBar } from "./workspace-tabbar.js";
-import { isWorkspaceShellRoute, workspaceAppFooter } from "./workspace-shell.js";
+import { isWorkspaceShellRoute, workspaceAppFooter } from "./workspace-shell.js?v=fl-pages-20261129";
 
 const FREELANCER_WORKSPACE_MARK_URL = new URL(
   "../assets/brand/goworkora-mark-transparent.png",
@@ -10,7 +10,7 @@ const FREELANCER_WORKSPACE_MARK_URL = new URL(
 // in the "More" sheet (the full sidebar).
 export const FREELANCER_WORKSPACE_TABS = Object.freeze([
   Object.freeze(["Dashboard", "/app/freelancer", "home"]),
-  Object.freeze(["Jobs", "/find-work", "search"]),
+  Object.freeze(["Tasks", "/find-work", "search"]),
   Object.freeze(["Messages", "/app/messages", "messages"]),
   Object.freeze(["Contracts", "/app/contracts", "contracts"]),
 ]);
@@ -28,7 +28,7 @@ export const FREELANCER_WORKSPACE_GROUPS = Object.freeze([
     label: "Opportunities",
     items: Object.freeze([
       Object.freeze(["Find work", "/find-work", "search"]),
-      Object.freeze(["Saved jobs", "/app/saved-jobs", "saved"]),
+      Object.freeze(["Saved tasks", "/app/saved-jobs", "saved"]),
       Object.freeze(["Proposals", "/app/proposals", "proposals"]),
       Object.freeze(["Invitations", "/app/invitations", "invitations"]),
     ]),
@@ -37,13 +37,13 @@ export const FREELANCER_WORKSPACE_GROUPS = Object.freeze([
     label: "Work",
     items: Object.freeze([
       Object.freeze(["Contracts", "/app/contracts", "contracts"]),
-      Object.freeze(["Work diary", "/app/work-diary", "diary"]),
+      Object.freeze(["Timesheet", "/app/timesheet", "diary"]),
     ]),
   }),
   Object.freeze({
     label: "Finances",
     items: Object.freeze([
-      Object.freeze(["GoSparks", "/app/gosparks", "gosparks"]),
+      Object.freeze(["Sparks", "/app/sparks", "gosparks"]),
       Object.freeze(["Reports", "/app/reports", "reports"]),
       Object.freeze(["Earnings", "/app/earnings", "earnings"]),
     ]),

@@ -36,7 +36,7 @@ export function RoleTabs({ role, tabs, hidden = [] }: { role: WorkspaceRole; tab
   );
 }
 
-/** The tab header (title, kicker, GoSparks + notifications) for screens of a stack inside a tab. */
+/** The tab header (title, kicker, Sparks + notifications) for screens of a stack inside a tab. */
 export function TabStackHeader({ title, kicker, onBack }: { title: string; kicker?: string; onBack?: () => void }) {
   return <Header title={title} kicker={kicker} onBack={onBack} right={<HeaderActions />} />;
 }

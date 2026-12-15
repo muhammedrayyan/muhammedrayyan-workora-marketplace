@@ -46,7 +46,7 @@ test("F-3: the support page reads and replies through permission-checked RPCs", 
   assert.match(sql, /admin_notify_admins\('support\.read', 'admin_support_member_reply'/);
 });
 
-test("F-8: admin decisions refresh member pages without losing typing", async () => {
+test("F-8: admin decisions offer a refresh on member pages, never losing typing", async () => {
   const live = await import("../public/goworkora/shared/member-live.js");
   assert.equal(live.memberUpdateScope("profile_approval_approved"), "profile");
   assert.equal(live.memberUpdateScope("company_verification_verified"), "company");
@@ -63,7 +63,9 @@ test("F-8: admin decisions refresh member pages without losing typing", async ()
   ]);
   assert.match(badges, /new CustomEvent\(NOTIFICATION_RECEIVED_EVENT, \{ detail: payload\.new \}\)/);
   assert.match(main, /startMemberLive\(\{onUpdate:/);
-  assert.match(main, /if\(memberFormIsDirty\(\)\)\{showMemberUpdatedNotice\(refresh\);return\}/);
+  // Never refreshed under the member: the notice always offers the refresh (typing or not).
+  assert.match(main, /showMemberUpdatedNotice\(refresh,memberFormIsDirty\(\)\?undefined:'There is new activity on this page\. Refresh when you are ready\.'\);/);
+  assert.doesNotMatch(main, /await refresh\(\);\s*\}\}\);/, "no automatic refresh");
   assert.match(source, /element\.value !== element\.defaultValue/);
 });
 
@@ -73,8 +75,10 @@ test("member-live modules carry the member-live cache key", async () => {
     text("../public/goworkora/index.html"),
     text("../public/goworkora/pages/account-pages.js"),
   ]);
-  assert.ok(main.includes("./shared/member-live.js?v=member-live-20261127"));
-  assert.ok(main.includes("./pages/account-pages.js?v=member-live-20261126b"));
+  // member-live.js changed again later, so require a dated key rather than this one.
+  assert.match(main, /\.\/shared\/member-live\.js\?v=[a-z0-9-]+-\d{8}/);
+  // account-pages.js changed again later, so require a dated key rather than this one.
+  assert.match(main, /\.\/pages\/account-pages\.js\?v=[a-z0-9-]+-\d{8}/);
   // main.js was also changed by other merges, so it carries a combined key.
   assert.match(index, /main\.js\?v=[a-z0-9-]+-\d{8}/);
   assert.ok(index.includes("account-pages.css?v=member-live-20261126b"));

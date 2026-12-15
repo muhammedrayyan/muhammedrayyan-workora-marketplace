@@ -62,7 +62,11 @@ test("the prompt carries the brief inside tags and the schema matches what the s
 
 test("without an API key the planner says AI is not switched on, not a payment error", async () => {
   const fn = await readFile(new URL("../supabase/functions/ai-contract-plan/index.ts", import.meta.url), "utf8");
-  assert.match(fn, /if \(!apiKey\) \{\n\s+throw new PublicError\("AI planning isn't switched on yet/);
+  // Without a key, a job written with "Hire with AI" still yields its own plan; otherwise the planner says AI is off.
+  assert.match(fn, /if \(!apiKey\) \{\n[\s\S]{0,400}planFromBrief\(job\.data\?\.ai_brief[\s\S]{0,500}throw new PublicError\("AI planning isn't switched on yet/);
+  // On the Free plan (trial over) it says AI plans are part of Pro, with a 402 the app turns into "Upgrade".
+  assert.match(fn, /const gate = await aiKeyFor\(supabase, user\.id\);/);
+  assert.match(fn, /if \(gate\.locked\) throw new PublicError\(lockedMessage\(gate\.entitlement, "AI contract plans"\), 402, "ai_upgrade_required"\);/);
   const shared = await readFile(new URL("../supabase/functions/_shared/workora.ts", import.meta.url), "utf8");
   assert.doesNotMatch(shared, /secure payment service could not complete/);
 });

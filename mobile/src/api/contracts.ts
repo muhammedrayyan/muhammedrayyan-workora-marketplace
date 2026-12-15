@@ -159,7 +159,7 @@ export async function addWorkDiaryEntry(
       memo: values.memo.trim(),
       billable: values.billable,
     }),
-    "The work diary entry could not be saved.",
+    "The time entry could not be saved.",
     safeReportsError,
   );
 }

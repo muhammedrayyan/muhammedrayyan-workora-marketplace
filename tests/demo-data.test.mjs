@@ -219,7 +219,7 @@ test("demo accounts and public records are visibly distinguished", async () => {
   assert.match(html, /syncDemoAccountBanner/);
   assert.match(html, /You are viewing a GoWorkora demonstration account/);
   assert.match(profileExperience, /Fictional demonstration profile/);
-  assert.match(jobsExperience, /Demonstration opportunity — not a genuine paid job/);
+  assert.match(jobsExperience, /Demonstration opportunity — not a genuine paid task/);
   assert.match(styles, /\.demo-account-banner/);
   assert.match(styles, /\.demo-badge/);
 });

@@ -74,7 +74,7 @@ export async function saveProposalDraft(
   return unwrap(result) as ProposalRow;
 }
 
-/** submit_proposal: sends the draft and spends GoSparks (free for invitations). */
+/** submit_proposal: sends the draft and spends Sparks (free for invitations). */
 export async function submitProposal(proposalId: string): Promise<void> {
   const result = await supabase.rpc("submit_proposal", { p_proposal_id: proposalId });
   if (result.error) {
@@ -109,10 +109,30 @@ export type InterviewRow = {
   notes: string | null;
 };
 
+/** get_offer_agreement: the written agreement sent with an offer (website features/contracts/agreements.js). */
+export type OfferAgreement = {
+  id: string;
+  offer_id: string;
+  offer_status: string;
+  contract_id: string | null;
+  template_name: string;
+  template_version: number;
+  edited_for_offer: boolean;
+  /** The exact text: for a pending offer, filled with the freelancer's own legal details. */
+  body: string;
+  /** SHA-256 of body; sent back when accepting so the database knows which text was agreed. */
+  sha256: string | null;
+  sent_at: string;
+  sent_by: string | null;
+  accepted_at: string | null;
+  accepted_by: string | null;
+};
+
 export type ProposalDetail = {
   proposal: ProposalRow;
   job: JobRow | null;
   offer: OfferRow | null;
+  agreement: OfferAgreement | null;
   interview: InterviewRow | null;
   contract: { id: string; status: string } | null;
 };
@@ -129,18 +149,27 @@ export async function loadProposalDetail(userId: string, proposalId: string): Pr
     supabase.from("proposal_interviews").select("*").eq("proposal_id", proposal.id).order("scheduled_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("contracts").select("id,status").eq("proposal_id", proposal.id).maybeSingle(),
   ]);
+  const offer = (offerResult.data ?? null) as OfferRow | null;
+  // An offer without a written agreement returns null.
+  const agreementResult = offer ? await supabase.rpc("get_offer_agreement", { p_offer_id: offer.id }) : null;
   return {
     proposal,
     job: (jobResult.data ?? null) as JobRow | null,
-    offer: (offerResult.data ?? null) as OfferRow | null,
+    offer,
+    agreement: (agreementResult && !agreementResult.error ? agreementResult.data ?? null : null) as OfferAgreement | null,
     interview: (interviewResult.data ?? null) as InterviewRow | null,
     contract: (contractResult.data ?? null) as { id: string; status: string } | null,
   };
 }
 
-/** respond_to_proposal_offer: accepting creates the contract. Returns its id when one was created. */
-export async function respondToOffer(offerId: string, decision: "accepted" | "declined"): Promise<string | null> {
-  const data = unwrap(await supabase.rpc("respond_to_proposal_offer", { p_offer_id: offerId, p_decision: decision })) as { contract_id?: string } | null;
+/**
+ * respond_to_proposal_offer: accepting creates the contract. Returns its id when one was created.
+ * Offers with a written agreement need the SHA-256 of the text the freelancer agreed to.
+ */
+export async function respondToOffer(offerId: string, decision: "accepted" | "declined", agreementSha256: string | null = null): Promise<string | null> {
+  const data = unwrap(
+    await supabase.rpc("respond_to_proposal_offer", { p_offer_id: offerId, p_decision: decision, p_agreement_sha256: decision === "accepted" ? agreementSha256 : null }),
+  ) as { contract_id?: string } | null;
   return data?.contract_id ?? null;
 }
 

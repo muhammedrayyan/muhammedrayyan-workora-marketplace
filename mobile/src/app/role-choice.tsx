@@ -16,7 +16,7 @@ type Role = "client" | "freelancer";
 // Same options and wording as features/profile/role-choice.js.
 const ROLE_OPTIONS: { role: Role; title: string; body: string; detail: string }[] = [
   { role: "freelancer", title: "I’m a freelancer", body: "Find work, send proposals and get paid for your skills.", detail: "5 short steps · about 8 minutes" },
-  { role: "client", title: "I’m hiring", body: "Post jobs, invite freelancers and manage contracts in one place.", detail: "4 short steps · about 4 minutes" },
+  { role: "client", title: "I’m hiring", body: "Post tasks, invite freelancers and manage contracts in one place.", detail: "4 short steps · about 4 minutes" },
 ];
 
 const COMPANY_ROLE_LABELS: Record<string, string> = {

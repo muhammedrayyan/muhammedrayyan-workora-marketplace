@@ -64,7 +64,7 @@ test("every help and guide link used anywhere in the app resolves to an article"
   for (const file of files) {
     const source = await read(file);
     for (const [, slug] of source.matchAll(/["'(=]\/help\/([a-z0-9-]+)/g)) assert.ok(helpSlugs.has(slug), `${file} links to missing help article ${slug}`);
-    for (const [, slug] of source.matchAll(/["'(=]\/blog\/([a-z0-9-]+)/g)) assert.ok(guideSlugs.has(slug), `${file} links to missing guide ${slug}`);
+    for (const [, slug] of source.matchAll(/["'(=]\/blog\/([a-z0-9-]+)/g)) assert.ok(guideSlugs.has(slug) || publicRedirectFor(`/blog/${slug}`), `${file} links to missing guide ${slug}`);
   }
 });
 

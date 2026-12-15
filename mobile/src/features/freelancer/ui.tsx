@@ -146,7 +146,7 @@ export function SaveButton({ saved, title, onPress, busy }: { saved: boolean; ti
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={saved ? `Remove ${title} from saved jobs` : `Save ${title}`}
+      accessibilityLabel={saved ? `Remove ${title} from saved tasks` : `Save ${title}`}
       accessibilityState={{ selected: saved, busy: Boolean(busy) }}
       disabled={busy}
       onPress={onPress}
@@ -188,7 +188,7 @@ export function JobCard({
           <StatusChip label={statusText(job.engagement_type) || "Opportunity"} tone="accent" dot={false} />
           {closed ? <StatusChip label="No longer accepting proposals" tone="warning" /> : null}
           {job.is_demo ? <StatusChip label="Demo" tone="info" dot={false} /> : null}
-          {showCost ? <StatusChip label={`${Number(job.application_credit_cost ?? 4)} GoSparks`} tone="neutral" dot={false} /> : null}
+          {showCost ? <StatusChip label={`${Number(job.application_credit_cost ?? 4)} Sparks`} tone="neutral" dot={false} /> : null}
         </View>
         {onToggleSave ? <SaveButton saved={Boolean(saved)} title={job.title} onPress={onToggleSave} busy={saving} /> : null}
       </View>

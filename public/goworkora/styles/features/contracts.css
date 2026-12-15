@@ -218,3 +218,74 @@
 .ai-plan footer small{color:var(--ws-text-muted);flex-basis:100%;font-size:11px}
 .milestone-criteria{background:var(--nx-panel-2);border-radius:10px;margin-top:12px;padding:10px 12px}
 @media(max-width:680px){.ai-plan{margin-left:16px;margin-right:16px}.ai-plan-offer{align-items:start;flex-direction:column}.ai-plan-offer button{white-space:normal}.ai-plan-milestones header{flex-direction:column;gap:4px}}
+/* Verified delivery: definition of done, delivery check, automatic payout. */
+.vd-criteria>header>span{color:var(--ws-accent-text);font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}.milestone-actions button:disabled{cursor:not-allowed;opacity:.45}
+.vd-criteria>header{align-items:baseline;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between}.vd-criteria>header small{color:var(--nx-text-3);font-size:10px}
+.vd-criteria--empty p{color:var(--nx-text-2);font-size:12px;margin:6px 0 0}
+.milestone-criteria .vd-agreement{border-top:1px solid var(--nx-line);display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:10px 0 0;padding:8px 0 0}
+.milestone-criteria .vd-agreement li{color:var(--nx-text-3);font-size:11px;font-weight:700}.milestone-criteria .vd-agreement li.is-agreed{color:var(--nx-success)}
+.vd-agree{align-items:center;display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}.vd-agree small{color:var(--nx-text-2);font-size:11px;line-height:1.4}
+.vd-agree button,.vd-check button{background:var(--nx-accent);border:1px solid var(--nx-accent);border-radius:8px;color:var(--nx-accent-ink);font-size:11px;font-weight:800;min-height:35px;padding:0 12px}
+.vd-check{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:12px;margin-top:14px;padding:12px 14px}
+.vd-check--passed{border-color:var(--nx-success)}.vd-check--attention{border-color:var(--nx-warning,var(--nx-accent))}
+.vd-check>header{align-items:start;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between}
+.vd-check>header span{color:var(--ws-accent-text);font-size:10px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+.vd-check h4{align-items:center;display:flex;flex-wrap:wrap;font-size:13px;font-weight:700;gap:8px;line-height:1.4;margin:6px 0 0}
+.vd-source{color:var(--nx-text-3);font-size:10px}
+.vd-advisory{color:var(--nx-text-2);font-size:11px;font-style:italic;margin:6px 0 8px!important}
+.vd-results{display:grid;gap:7px;list-style:none;margin:0;padding:0}
+.vd-result{align-items:start;display:grid;gap:10px;grid-template-columns:92px minmax(0,1fr)}
+.vd-result strong{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}.vd-result small{color:var(--nx-text-2);display:block;font-size:11px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.vd-chip{border-radius:999px;display:inline-flex;font-size:9px;font-weight:900;justify-content:center;padding:5px 8px;text-transform:uppercase;white-space:nowrap}
+.vd-chip--met{background:var(--nx-success-soft);color:var(--nx-success)}.vd-chip--partly{background:var(--nx-accent-soft);color:var(--ws-accent-text)}
+.vd-chip--missing{background:var(--nx-danger-soft);color:var(--nx-danger)}.vd-chip--unclear{background:var(--nx-panel);color:var(--nx-text-2);border:1px solid var(--nx-line)}
+.vd-fix{color:var(--ws-accent-text);font-size:12px;font-weight:700;margin:10px 0 0!important}
+.vd-countdown{border-top:1px solid var(--nx-line);font-size:12px;margin:10px 0 0!important;padding-top:9px}
+.vd-countdown strong{color:var(--nx-text)}.vd-countdown span{color:var(--nx-text-2)}
+.vd-countdown--soon strong{color:var(--ws-accent-text)}.vd-countdown--done strong{color:var(--nx-success)}.vd-countdown--paused strong,.vd-countdown--muted strong{color:var(--nx-text-2);font-weight:600}
+.vd-history{margin-top:8px}.vd-history summary{color:var(--ws-accent-text);cursor:pointer;font-size:11px;font-weight:800}.vd-history ul{color:var(--nx-text-2);font-size:11px;margin:6px 0 0;padding-left:18px}
+.vd-submit-hint{color:var(--nx-text-2);font-size:11px;line-height:1.45;margin:0 0 4px!important}
+.vd-gate{color:var(--ws-accent-text);font-size:11px;font-weight:700;margin:12px 0 0!important}
+.vd-editor-criteria{display:grid;gap:6px}.vd-editor-criteria label span small{color:var(--nx-text-3);font-size:10px;font-weight:600;margin-left:6px}
+.vd-editor-criteria textarea{border:1px solid var(--nx-line-strong);border-radius:9px;padding:11px;width:100%}
+.vd-suggest{align-items:center;display:flex;flex-wrap:wrap;gap:8px 12px}.vd-suggest small{color:var(--nx-text-2);font-size:11px}
+/* Website test of a live link (siteTestMarkup). */
+.submission-link input{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:9px;color:var(--contract-ink);font:inherit;min-height:42px;padding:0 11px;width:100%}
+.submission-link input:focus{border-color:var(--nx-line-strong);box-shadow:0 0 0 3px var(--nx-success-soft);outline:0}
+.submission-link>span small{color:var(--nx-text-3);font-size:inherit;font-weight:600}.submission-link>small{color:var(--nx-text-2);font-size:11px;line-height:1.4}
+.vd-site{border-top:1px solid var(--nx-line);display:grid;gap:12px;margin-top:12px;padding-top:12px}
+.vd-site>header{align-items:start;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between}
+.vd-site>header span{color:var(--ws-accent-text);display:block;font-size:10px;font-weight:900;letter-spacing:.8px;overflow-wrap:anywhere;text-transform:uppercase}
+.vd-site>header strong{display:block;font-size:14px;margin-top:4px}
+.vd-site--fail>header strong{color:var(--nx-danger)}.vd-site--pass>header strong{color:var(--nx-success)}
+.vd-site>header a{align-items:center;color:var(--ws-accent-text);display:inline-flex;font-size:12px;font-weight:800;white-space:nowrap}
+.vd-site-shots{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,3fr)}
+.vd-site-shot{margin:0;min-width:0}.vd-site-shot img{border:1px solid var(--nx-line);border-radius:10px;display:block;height:auto;max-height:420px;object-fit:cover;object-position:top;width:100%}
+.vd-site-shot figcaption{color:var(--nx-text-2);font-size:11px;margin-top:5px;text-align:center}
+.vd-scores{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.vd-score{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:10px;display:grid;gap:2px;justify-items:center;padding:9px 6px;text-align:center}
+.vd-score strong{font-size:20px;line-height:1.1}.vd-score span{color:var(--nx-text-2);font-size:10px}
+.vd-score--good strong{color:var(--nx-success)}.vd-score--fair strong{color:var(--ws-accent-text)}.vd-score--poor strong{color:var(--nx-danger)}
+.vd-site-note{color:var(--nx-text-2);font-size:11px!important;margin:0!important}
+@media(max-width:680px){.vd-site-shots{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.vd-scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.vd-result{grid-template-columns:1fr;gap:4px}.vd-result .vd-chip{justify-self:start}.vd-agree button{width:100%}}
+.vd-resubmit{margin-top:12px}.vd-resubmit summary{color:var(--ws-accent-text);cursor:pointer;font-size:12px;font-weight:800}
+
+/* "Your next step" card under the contract header (features/contracts/next-step.js). */
+.contract-app .cw-next{align-items:center;background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-left:4px solid var(--nx-accent);border-radius:14px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;margin:16px 0;padding:16px 20px}
+.contract-app .cw-next[data-tone="waiting"]{border-left-color:var(--nx-line-strong)}
+.contract-app .cw-next[data-tone="done"]{border-left-color:var(--nx-success)}
+.contract-app .cw-next>div{flex:1 1 360px;min-width:0}
+.contract-app .cw-next span{color:var(--ws-accent-text,var(--nx-accent));display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.contract-app .cw-next[data-tone="waiting"] span{color:var(--nx-text-2)}
+.contract-app .cw-next h2{color:var(--nx-text);font-size:18px;line-height:1.3;margin:4px 0 4px;overflow-wrap:anywhere}
+.contract-app .cw-next p{color:var(--nx-text-2);font-size:13px;line-height:1.5;margin:0}
+.contract-app .cw-next .cw-button{flex:0 0 auto}
+.contract-app .milestone-card{scroll-margin-top:96px}
+.contract-app .milestone-card:focus{outline:none}
+.contract-app .milestone-card:focus-visible{outline:3px solid var(--nx-accent);outline-offset:3px;border-radius:14px}
+@media(max-width:680px){.contract-app .cw-next{padding:14px 16px}.contract-app .cw-next .cw-button{width:100%}}
+
+/* Removing a to-do is a quiet secondary action, never the loudest button on the card. */
+.contract-app .board-task-actions button.text-button{background:transparent;border-color:transparent;color:var(--nx-text-2);text-decoration:underline;text-underline-offset:3px}
+.contract-app .board-task-actions button.text-button:hover,.contract-app .board-task-actions button.text-button:focus-visible{color:var(--nx-danger,#e5484d)}

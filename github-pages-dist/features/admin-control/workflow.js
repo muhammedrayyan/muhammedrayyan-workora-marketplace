@@ -21,13 +21,15 @@ export const ADMIN_SECTIONS = [
   { key: 'talent-requests', label: 'Talent requests', group: 'founding', permission: 'founding.read', icon: '✚' },
   { key: 'waitlist', label: 'Waitlist', group: 'founding', permission: 'founding.read', icon: '☰' },
   { key: 'beta-invites', label: 'Beta invites', group: 'founding', permission: 'founding.read', icon: '✧' },
-  { key: 'jobs', label: 'Jobs', group: 'marketplace', permission: 'marketplace.read', icon: '▤' },
+  { key: 'jobs', label: 'Tasks', group: 'marketplace', permission: 'marketplace.read', icon: '▤' },
   { key: 'proposals', label: 'Proposals', group: 'marketplace', permission: 'marketplace.read', icon: '◧' },
   { key: 'invitations', label: 'Invitations', group: 'marketplace', permission: 'marketplace.read', icon: '✉' },
   { key: 'contracts', label: 'Contracts', group: 'marketplace', permission: 'marketplace.read', icon: '▣' },
   { key: 'milestones', label: 'Milestones', group: 'marketplace', permission: 'marketplace.read', icon: '◆' },
   { key: 'deliverables', label: 'Deliverables', group: 'marketplace', permission: 'marketplace.read', icon: '◫' },
-  { key: 'work-diaries', label: 'Work diaries', group: 'marketplace', permission: 'marketplace.read', icon: '◷' },
+  { key: 'work-diaries', label: 'Timesheets', group: 'marketplace', permission: 'marketplace.read', icon: '◷' },
+  { key: 'ai-assistant', label: 'Hire with AI', group: 'marketplace', permission: 'marketplace.read', icon: '✦' },
+  { key: 'ai-plans', label: 'AI plans & cost', group: 'marketplace', permission: 'finance.read', icon: '✧' },
   { key: 'messages', label: 'Message reports', group: 'trust', permission: 'communications.report_manage', icon: '□' },
   { key: 'disputes', label: 'Disputes', group: 'trust', permission: 'trust.read', icon: '⚖' },
   { key: 'reports', label: 'Safety reports', group: 'trust', permission: 'trust.read', icon: '!' },
@@ -210,13 +212,30 @@ export function compactAdminValue(value) {
   const text = String(value);
   if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
     const date = new Date(text);
-    if (!Number.isNaN(date.valueOf())) return date.toLocaleString();
+    // "Nov 30, 2026, 9:32 AM": no seconds, so dates fit a column on one line.
+    if (!Number.isNaN(date.valueOf())) return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
   return text;
 }
 
 // The record's own id comes first: a support request also carries the
 // member's user_id, and its actions must target the request, not the member.
+// "Timesheet entry", "Proposal": the record name shown on each list row.
+const SECTION_SINGULAR = {
+  companies: 'Company', jobs: 'Task', proposals: 'Proposal', invitations: 'Invitation', contracts: 'Contract',
+  milestones: 'Milestone', deliverables: 'Deliverable', 'work-diaries': 'Timesheet entry', messages: 'Message report',
+  payments: 'Payment', transactions: 'Payment', invoices: 'Invoice', credits: 'Credit', disputes: 'Dispute',
+  reports: 'Safety report', support: 'Support request', content: 'Skill', settings: 'Setting',
+  'feature-flags': 'Feature flag', audit: 'Audit record', 'admin-team': 'Administrator',
+};
+
+export function adminSectionSingular(section = '') {
+  const key = String(section || '');
+  if (SECTION_SINGULAR[key]) return SECTION_SINGULAR[key];
+  const words = key.replace(/s$/, '').replace(/[-_]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Record';
+}
+
 export function rowIdentity(row = {}) {
   return row.id || row.user_id || row.flag_key || row.key || '';
 }
@@ -321,10 +340,11 @@ export function orderTriageQueues(queues = []) {
 
 export const ACTIVITY_AREAS = {
   user: 'Accounts', profile: 'Approvals', note: 'Internal notes', restriction: 'Restrictions', credit: 'Credits',
-  admin: 'Admin team & access', dispute: 'Disputes', job: 'Jobs', contract: 'Contracts', 'work-diary': 'Work diaries',
+  admin: 'Admin team & access', dispute: 'Disputes', job: 'Tasks', contract: 'Contracts', 'work-diary': 'Timesheets',
   'message-report': 'Reported messages', support: 'Support', company: 'Companies', content: 'Content',
   feature_flag: 'Feature flags', platform_setting: 'Platform settings', finance: 'Finance', founding: 'Founding beta',
-  review: 'Reviews',
+  review: 'Reviews', timesheet: 'Timesheet rules', certification: 'Certifications', sparks_pack: 'Sparks packs',
+  client: 'Client plans', ai_settings: 'AI settings',
 };
 
 const ACTIVITY_PHRASES = {
@@ -350,19 +370,31 @@ const ACTIVITY_PHRASES = {
   'admin.role_permissions_updated': 'changed what a role can do',
   'dispute.status_changed': 'moved a dispute forward',
   'dispute.assigned': 'assigned a dispute',
-  'job.hide': 'hid a job post',
-  'job.restore': 'restored a job post',
-  'job.pause': 'paused a job post',
-  'job.close': 'closed a job post',
+  'job.hide': 'hid a task post',
+  'job.restore': 'restored a task post',
+  'job.pause': 'paused a task post',
+  'job.close': 'closed a task post',
   'contract.pause': 'paused a contract',
   'contract.resume': 'resumed a contract',
   'feature_flag.created': 'created a feature flag',
   'feature_flag.updated': 'changed a feature flag',
+  'client.ai_access_updated': 'changed the AI access of',
+  'ai_settings.updated': 'changed the AI plan settings (Ora’s model or trial length)',
   'platform_setting.updated': 'changed a platform setting',
   'finance.expense_created': 'recorded an expense',
   'finance.expense_updated': 'edited an expense',
   'finance.expense_deleted': 'deleted an expense',
   'founding.talent_request_status': 'updated a talent request',
+  'review.hide': 'hid a review about',
+  'review.restore': 'restored a review about',
+  'timesheet.locked': 'locked manual time for',
+  'timesheet.unlocked': 'unlocked manual time for',
+  'timesheet.capture_changed': 'changed what the tracker captures for',
+  'timesheet.snapshots_viewed': 'viewed tracker snapshots of',
+  'certification.invalidated': 'invalidated a certification of',
+  'certification.removed': 'removed a certification of',
+  'certification.allowed': 'allowed a blocked credential for',
+  'sparks_pack.updated': 'updated a Sparks pack',
 };
 
 // The verb phrase for an action type ("suspended the account of"), falling
@@ -419,9 +451,10 @@ export function activityChanges(before, after) {
 export const SECTION_STATUS_OPTIONS = {
   companies: ['unverified', 'pending', 'verified', 'rejected'],
   jobs: ['draft', 'published', 'paused', 'closed', 'filled', 'cancelled', 'hidden'],
-  proposals: ['submitted', 'viewed', 'shortlisted', 'interview', 'accepted', 'rejected', 'withdrawn'],
+  proposals: ['draft', 'submitted', 'viewed', 'shortlisted', 'interview', 'accepted', 'rejected', 'withdrawn'],
   invitations: ['pending', 'viewed', 'accepted', 'declined', 'withdrawn', 'expired'],
   contracts: ['pending_funding', 'active', 'paused', 'disputed', 'completed', 'cancelled'],
+  'work-diaries': ['recorded', 'locked', 'void'],
   milestones: ['awaiting_funding', 'funded', 'in_progress', 'submitted', 'revision_requested', 'approved', 'released', 'refunded', 'cancelled', 'disputed'],
   messages: ['open', 'reviewing', 'resolved', 'dismissed'],
   disputes: ['opened', 'awaiting_client', 'awaiting_freelancer', 'under_review', 'resolved_client', 'resolved_freelancer', 'resolved_split', 'closed', 'cancelled'],
@@ -590,10 +623,10 @@ export function navBadgeCounts(triage = {}) {
   return badges;
 }
 
-// "1 GoSpark", "1,200 GoSparks".
+// "1 Spark", "1,200 Sparks".
 export function goSparksLabel(amount) {
   const value = Number(amount) || 0;
-  return `${value.toLocaleString('en')} ${Math.abs(value) === 1 ? 'GoSpark' : 'GoSparks'}`;
+  return `${value.toLocaleString('en')} ${Math.abs(value) === 1 ? 'Spark' : 'Sparks'}`;
 }
 
 // Today headline: work items only. Notification delivery is system health,

@@ -26,7 +26,6 @@ import { Button, Card, EmptyState, ErrorState, Icon, LoadingState, Screen, Text,
 
 import {
   JOB_CATEGORIES,
-  JOB_CURRENCIES,
   UNSAVED_JOB,
   attachmentProblem,
   editorWording,
@@ -72,15 +71,15 @@ export function JobEditorScreen({ slug }: { slug: string | null }) {
     gcTime: 0,
   });
   const skills = useQuery({ queryKey: clientJobKeys.skills(), queryFn: listActiveSkills, staleTime: 5 * 60_000, enabled: Boolean(access.data?.canManageJobs) });
-  const title = slug ? "Edit job" : "Post a job";
+  const title = slug ? "Edit task" : "Post a task";
 
   let body: React.ReactNode;
-  if (access.error) body = <ErrorState title="Job editor unavailable" message={errorMessage(access.error)} onRetry={() => void access.refetch()} />;
+  if (access.error) body = <ErrorState title="Task editor unavailable" message={errorMessage(access.error)} onRetry={() => void access.refetch()} />;
   else if (access.data && !access.data.canManageJobs)
-    body = <EmptyState icon="lock" title="Job manager access required" body="Only company owners, administrators and hiring managers can create or edit jobs." />;
-  else if (editor.error || skills.error) body = <ErrorState title="Job editor unavailable" message={errorMessage(editor.error ?? skills.error)} onRetry={() => void editor.refetch()} />;
-  else if (!editor.data || !skills.data) body = <LoadingState label="Restoring your saved job…" />;
-  else if (slug && !editor.data.job) body = <EmptyState icon="work" title="Job unavailable" body="This job could not be opened for editing." />;
+    body = <EmptyState icon="lock" title="Task manager access required" body="Only company owners, administrators and hiring managers can create or edit tasks." />;
+  else if (editor.error || skills.error) body = <ErrorState title="Task editor unavailable" message={errorMessage(editor.error ?? skills.error)} onRetry={() => void editor.refetch()} />;
+  else if (!editor.data || !skills.data) body = <LoadingState label="Restoring your saved task…" />;
+  else if (slug && !editor.data.job) body = <EmptyState icon="work" title="Task unavailable" body="This task could not be opened for editing." />;
 
   if (body)
     return (
@@ -168,7 +167,7 @@ function EditorForm({
   async function removeAttachment(row: JobAttachment) {
     const ok = await confirm({
       title: "Remove this file?",
-      message: `${row.file_name} will be removed from the job for everyone.`,
+      message: `${row.file_name} will be removed from the task for everyone.`,
       confirmLabel: "Remove file",
       cancelLabel: "Keep file",
       destructive: true,
@@ -177,7 +176,7 @@ function EditorForm({
     try {
       const { storageRemoved } = await removeJobAttachment(row);
       setAttachments((current) => current.filter((item) => item.id !== row.id));
-      setAlert({ tone: "success", message: storageRemoved ? `${row.file_name} removed.` : `${row.file_name} was removed from the job.` });
+      setAlert({ tone: "success", message: storageRemoved ? `${row.file_name} removed.` : `${row.file_name} was removed from the task.` });
     } catch (error) {
       setAlert({ tone: "error", message: errorMessage(error, "This file could not be removed.") });
     }
@@ -187,12 +186,12 @@ function EditorForm({
     const validation = validateJobDraft(form, { forPublish: publish, skillIds });
     if (publish && Object.keys(validation).length === 0) {
       const ok = await confirm({
-        title: "Publish this job?",
+        title: "Publish this task?",
         message:
           form.visibility === "public"
-            ? "Public jobs appear in Find Work and on freelancer dashboards straight away. You can pause or close the job at any time."
-            : "Invited freelancers can see the job and send proposals straight away. You can pause or close the job at any time.",
-        confirmLabel: "Publish job",
+            ? "Public tasks appear in Find Work and on freelancer dashboards straight away. You can pause or close the task at any time."
+            : "Invited freelancers can see the task and send proposals straight away. You can pause or close the task at any time.",
+        confirmLabel: "Publish task",
         cancelLabel: "Keep editing",
       });
       if (!ok) return;
@@ -214,14 +213,14 @@ function EditorForm({
       setDirty(false);
       void queryClient.invalidateQueries({ queryKey: clientJobKeys.all(userId) });
       if (publish && !result.heldForApproval && !result.failedUploads.length) {
-        toast.show(form.visibility === "public" ? "Job published. It now appears in Find Work." : "Job published.");
+        toast.show(form.visibility === "public" ? "Task published. It now appears in Find Work." : "Task published.");
         setTimeout(() => (router.canGoBack() ? router.back() : router.replace(clientRoutes.jobs)), 0);
         return;
       }
       const uploadNote = result.failedUploads.length ? ` These files could not be uploaded, so try them again: ${result.failedUploads.join(", ")}.` : "";
       const saved = editorWording(result.job);
       if (result.heldForApproval) setAlert({ tone: "success", message: `Saved as a draft, not published. ${result.approvalMessage}${uploadNote}` });
-      else if (result.failedUploads.length) setAlert({ tone: "error", message: `${publish ? "Job published." : saved.saved}${uploadNote}` });
+      else if (result.failedUploads.length) setAlert({ tone: "error", message: `${publish ? "Task published." : saved.saved}${uploadNote}` });
       else {
         setAlert({ tone: "success", message: saved.saved });
         toast.show(saved.saved);
@@ -238,16 +237,16 @@ function EditorForm({
 
   return (
     <>
-      <Stack.Screen options={{ title: job ? (words.isDraft ? "Edit draft" : "Edit job") : "Post a job" }} />
+      <Stack.Screen options={{ title: job ? (words.isDraft ? "Edit draft" : "Edit task") : "Post a task" }} />
       <Screen edges={["left", "right", "bottom"]} keyboard>
         <View style={{ gap: 6 }}>
           <Text variant="kicker" tone="accent">
             {words.eyebrow}
           </Text>
-          <Text variant="title">{job ? "Refine your job post." : "Create a clear job brief."}</Text>
+          <Text variant="title">{job ? "Refine your task post." : "Create a clear task brief."}</Text>
           <Text tone="secondary">
             {words.isDraft
-              ? "Save a draft at any time. When you publish, public jobs appear in Find Work and on freelancer dashboards straight away."
+              ? "Save a draft at any time. When you publish, public tasks appear in Find Work and on freelancer dashboards straight away."
               : "Update the details freelancers see. Proposals you already received are not affected."}
           </Text>
         </View>
@@ -255,7 +254,7 @@ function EditorForm({
 
         <Card>
           <SectionTitle kicker="01" title="Role and scope" body="Give freelancers enough context to assess the work." />
-          <TextField label="Job title" value={form.title} onChangeText={(value) => update("title", value)} error={fieldErrors.title} maxLength={160} />
+          <TextField label="Task title" value={form.title} onChangeText={(value) => update("title", value)} error={fieldErrors.title} maxLength={160} />
           <TextField
             label="Detailed description"
             value={form.description}
@@ -322,11 +321,10 @@ function EditorForm({
         <Card>
           <SectionTitle kicker="03" title="Engagement and budget" />
           <SelectField label="Engagement" value={form.engagementType} options={ENGAGEMENT} onChange={(value) => update("engagementType", value)} />
-          <SelectField label="Currency" value={form.currency} options={JOB_CURRENCIES.map((item) => ({ value: item, label: item }))} onChange={(value) => update("currency", value)} />
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <TextField
-                label={hourly ? "Minimum hourly rate" : "Minimum fixed budget"}
+                label={hourly ? "Minimum hourly rate (USD)" : "Minimum fixed budget (USD)"}
                 value={hourly ? form.hourlyMin : form.budgetMin}
                 onChangeText={(value) => update(hourly ? "hourlyMin" : "budgetMin", value)}
                 keyboardType="decimal-pad"
@@ -334,7 +332,7 @@ function EditorForm({
             </View>
             <View style={{ flex: 1 }}>
               <TextField
-                label={hourly ? "Maximum hourly rate" : "Maximum fixed budget"}
+                label={hourly ? "Maximum hourly rate (USD)" : "Maximum fixed budget (USD)"}
                 value={hourly ? form.hourlyMax : form.budgetMax}
                 onChangeText={(value) => update(hourly ? "hourlyMax" : "budgetMax", value)}
                 keyboardType="decimal-pad"
@@ -359,7 +357,7 @@ function EditorForm({
         <Card>
           <SectionTitle kicker="04" title="Visibility and deadline" />
           <SelectField label="Location" value={form.locationType} options={LOCATION} onChange={(value) => update("locationType", value)} />
-          <SelectField label="Visibility" value={form.visibility} options={VISIBILITY} onChange={(value) => update("visibility", value)} hint={words.isDraft ? "Publishing makes the job public." : null} />
+          <SelectField label="Visibility" value={form.visibility} options={VISIBILITY} onChange={(value) => update("visibility", value)} hint={words.isDraft ? "Publishing makes the task public." : null} />
           <TextField
             label="Allowed country codes"
             value={form.allowedCountries}
@@ -413,7 +411,7 @@ function EditorForm({
               <Button title="Remove" variant="ghost" size="sm" fullWidth={false} onPress={() => setFiles((current) => current.filter((_, at) => at !== index))} />
             </View>
           ))}
-          <Button title="Choose job files" icon="attach" variant="outline" onPress={() => void pickFiles()} />
+          <Button title="Choose task files" icon="attach" variant="outline" onPress={() => void pickFiles()} />
           <Text variant="small" tone="muted">
             {files.length ? `${files.length} file${files.length === 1 ? "" : "s"} selected · upload when you save.` : "Files upload when you save."}
           </Text>
@@ -458,7 +456,7 @@ function EditorForm({
           <Text variant="small" tone="muted" align="center">
             {words.note}
           </Text>
-          {words.isDraft ? <Button title="Publish job" loading={saving === "publish"} loadingTitle="Publishing…" disabled={Boolean(saving)} onPress={() => void submit(true)} /> : null}
+          {words.isDraft ? <Button title="Publish task" loading={saving === "publish"} loadingTitle="Publishing…" disabled={Boolean(saving)} onPress={() => void submit(true)} /> : null}
           <Button title={words.save} variant="outline" loading={saving === "draft"} loadingTitle="Saving…" disabled={Boolean(saving)} onPress={() => void submit(false)} />
         </View>
       </Screen>

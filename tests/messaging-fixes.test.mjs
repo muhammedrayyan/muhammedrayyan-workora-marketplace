@@ -93,10 +93,11 @@ test("changed modules carry the messaging-fixes cache key", async () => {
   }
   // account-pages.js was also changed by the profile fixes, so it carries the combined key.
   // account-pages.js was changed by several merges, so it carries the combined key.
-  assert.ok(main.includes("pages/account-pages.js?v=member-live-20261126b"));
-  assert.ok(index.includes(`styles/features/messaging.css?v=${VERSION}`));
+  assert.match(main, /pages\/account-pages\.js\?v=[a-z0-9-]+-\d{8}/);
+  // Later fixes re-key this stylesheet too, so any dated key will do.
+  assert.match(index, /styles\/features\/messaging\.css\?v=[a-z0-9-]+-\d{8}/);
   assert.match(index, /styles\/features\/contracts\.css\?v=[a-z0-9-]+-\d{8}/);
-  assert.ok(messaging.includes(`./workflow.js?v=${VERSION}`));
+  assert.match(messaging, /\.\/workflow\.js\?v=[a-z0-9-]+-\d{8}/);
   assert.match(contracts, /from '\.\/workflow\.js\?v=[a-z0-9-]+-\d{8}'/);
 });
 

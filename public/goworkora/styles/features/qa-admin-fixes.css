@@ -1,0 +1,169 @@
+/* Admin coverage panels: job display options, proposal match scores, offers,
+   timesheet rules, tracker snapshots, certifications, reviews, Sparks packs.
+   Scoped to .admin-control like the rest of the Control Center. */
+
+.admin-control .admin-coverage-row {
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  display: grid;
+  gap: 10px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.admin-control .admin-coverage-facts {
+  display: grid;
+  gap: 10px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 0;
+}
+
+.admin-control .admin-coverage-facts > div {
+  min-width: 0;
+}
+
+.admin-control .admin-coverage-facts dt {
+  color: var(--ws-text-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.admin-control .admin-resource-row .admin-coverage-facts dd,
+.admin-control .admin-coverage-facts dd {
+  font-size: 13px;
+  margin: 0;
+  max-width: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.admin-control .admin-coverage-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-control .admin-coverage-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-control .admin-coverage-reasons li {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 999px;
+  font-size: 12px;
+  padding: 3px 10px;
+}
+
+.admin-control .admin-coverage-note {
+  color: var(--ws-text-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.admin-control .admin-coverage-row .admin-row-actions {
+  justify-content: start;
+  max-width: none;
+}
+
+.admin-control .admin-coverage-subhead {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  margin: 14px 0 6px;
+  text-transform: uppercase;
+}
+
+.admin-control .admin-coverage-panel .admin-record-stack article {
+  flex-wrap: wrap;
+}
+
+.admin-control .admin-coverage-panel .admin-record-stack article > div {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-control .admin-coverage-panel .admin-record-stack article p {
+  margin: 4px 0;
+}
+
+.admin-control .admin-coverage-panel .admin-record-stack small {
+  display: block;
+}
+
+.admin-control .admin-snapshot-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.admin-control .admin-snapshot-grid figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.admin-control .admin-snapshot-grid img {
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+.admin-control .admin-snapshot-grid figcaption {
+  color: var(--ws-text-muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .admin-control .admin-coverage-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Long rows (credit forms, notes, ledgers) must not widen the page column:
+   on a phone the extra width was clipped off the right edge. */
+html body .admin-control .admin-detail-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html body .admin-control .admin-detail-stack > *,
+html body .admin-control .admin-360-column > * {
+  min-width: 0;
+}
+
+/* Phone command bar: the status chips used to sit beside the search box and
+   squeeze it to a 40px pill. Search gets its own row; status wraps below. */
+@media (max-width: 600px) {
+  html body .admin-control .admin-commandbar {
+    flex-wrap: wrap;
+  }
+
+  html body .admin-control .admin-commandbar form {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  html body .admin-control .admin-commandbar form label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  html body .admin-control .admin-commandbar input {
+    width: 100%;
+  }
+
+  html body .admin-control .admin-commandbar-status {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+}

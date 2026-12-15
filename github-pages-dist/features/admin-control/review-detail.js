@@ -1,7 +1,7 @@
 // Profile review detail, second pass: the large profile photo, full portfolio
 // (with signed image links), work history and education with readable dates,
 // a public-profile preview and "what changed since the last decision".
-import { adminCanonicalPath, compactAdminValue, diffProfileSnapshots, formatDateRange } from './workflow.js';
+import { adminCanonicalPath, compactAdminValue, diffProfileSnapshots, formatDateRange } from './workflow.js?v=fl-pages-20261129';
 
 const SAFE_URL = /^https?:\/\//i;
 
@@ -105,5 +105,5 @@ export function reviewExtrasPanels(detail, extras, esc) {
     ${isFreelancer ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Proof of work</span><h2>Portfolio</h2></div><strong>${esc(String((extras.portfolio || []).length))}</strong></div>${portfolioMarkup(extras.portfolio || [], esc)}</article>
     <article class="admin-panel"><div class="admin-panel-heading"><div><span>Background</span><h2>Experience and education</h2></div></div>${experienceMarkup(extras, esc)}</article>` : ''}
     <details class="admin-panel admin-preview-panel"><summary>Preview public profile</summary>${publicPreviewMarkup(detail, extras, esc)}</details>
-    <p class="admin-review-360-link"><a href="${esc(adminCanonicalPath('users', detail.profile.id))}" data-admin-route="${esc(adminCanonicalPath('users', detail.profile.id))}">Open this member's User 360 →</a></p>`;
+    <p class="admin-review-360-link"><a href="${esc(adminCanonicalPath('users', detail.profile.id))}" data-admin-route="${esc(adminCanonicalPath('users', detail.profile.id))}">Open this member's account record →</a></p>`;
 }

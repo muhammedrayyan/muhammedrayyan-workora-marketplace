@@ -34,10 +34,10 @@ test("N-2: the requester of a high-value credit cannot approve it", async () => 
   assert.match(experience, /renderCredits\(view\.payload, route, permissions, esc, context\.user_id\)/);
 });
 
-test("N-4: GoSparks are singular or plural and a lifted restriction is not a payment", () => {
-  assert.equal(goSparksLabel(1), "1 GoSpark");
-  assert.equal(goSparksLabel(10), "10 GoSparks");
-  assert.equal(goSparksLabel(1200), "1,200 GoSparks");
+test("N-4: Sparks are singular or plural and a lifted restriction is not a payment", () => {
+  assert.equal(goSparksLabel(1), "1 Spark");
+  assert.equal(goSparksLabel(10), "10 Sparks");
+  assert.equal(goSparksLabel(1200), "1,200 Sparks");
   assert.equal(notificationCategory("account_restriction_lifted"), "GoWorkora");
   assert.equal(notificationCategory("account_restriction_released"), "Payments", "the old type name was the problem");
 });

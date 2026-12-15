@@ -15,8 +15,11 @@ import {
   safeAdminSecurityError,
   validateAdminMfaCode,
 } from '../admin-security/workflow.js';
-import { safePublicHttpsUrl } from '../../shared/security.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { safePublicHttpsUrl } from '../../shared/security.js?v=fl-pages-20261129';
+import { bindEvidenceFilters, evidenceTimelineMarkup } from './dispute-evidence.js?v=fl-pages-20261129';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=fl-pages-20261129';
+import { themeSwitchMarkup } from '../../shared/theme-switch.js?v=theme-switch-20261127';
+import { createMotionToggle } from '../../shared/motion-pref.js?v=motion-20261209';
 import {
   adminCanonicalPath,
   adminSectionStepUpTier,
@@ -24,13 +27,13 @@ import {
   parseAdminControlRoute,
   safeAdminActionError,
   safeAdminControlError,
-} from '../admin-control/workflow.js';
+} from '../admin-control/workflow.js?v=fl-pages-20261129';
 import {
   adminControlMarkup,
   bindAdminControl,
   loadAdminControlView,
   renderAdminControlFailure,
-} from '../admin-control/experience.js?v=waitlist-20261127';
+} from '../admin-control/experience.js?v=fl-pages-20261129';
 import { requestStepUpCode } from '../admin-control/step-up-dialog.js';
 import {
   captureViewState,
@@ -41,6 +44,7 @@ import {
   startAdminLive,
   trackDirtyForms,
 } from '../admin-control/live.js';
+import { swapView } from '../../shared/view-swap.js?v=calm-20261209';
 
 let root = null;
 let state = null;
@@ -69,6 +73,10 @@ let livePending = false;
 let liveRefreshing = false;
 let liveQueued = false;
 let lastNoticeAt = 0;
+// True while a live refresh is rendering. The data loads take a moment, and
+// the administrator may open a reason dialog or start typing meanwhile; the
+// refresh then must not swap the page (and the open dialog) out from under them.
+let liveRenderInFlight = false;
 
 function updateLiveIndicator() {
   const indicator = document.querySelector('#admin-live-indicator');
@@ -86,10 +94,9 @@ async function liveRefresh({ force = false } = {}) {
   }
   if (/^#admin\/security(?:\?|$)/.test(String(state.routeHash || ''))) return;
   if (liveRefreshing) { liveQueued = true; return; }
-  const route = parseAdminControlRoute(state.routeHash);
-  // Never wipe an in-progress decision, and never bounce a sensitive page to
-  // the security screen: offer a refresh instead.
-  if (!force && (hasInProgressInput() || adminSectionStepUpTier(route.section, route.params))) {
+  // The page never refreshes under the administrator: new activity shows
+  // "New updates" with a Refresh button, which forces this refresh.
+  if (!force) {
     livePending = true;
     updateLiveIndicator();
     return;
@@ -98,10 +105,14 @@ async function liveRefresh({ force = false } = {}) {
   const view = captureViewState();
   try {
     if (Date.now() - lastNoticeAt > 8000) { state.notice = ''; pendingAdminNotice = ''; }
-    await renderCurrent();
-    restoreViewState(view);
-    livePending = false;
+    liveRenderInFlight = true;
+    const rendered = await renderCurrent();
+    if (rendered !== 'deferred') {
+      restoreViewState(view);
+      livePending = false;
+    }
   } finally {
+    liveRenderInFlight = false;
     liveRefreshing = false;
     updateLiveIndicator();
   }
@@ -119,7 +130,8 @@ function ensureAdminLive() {
   adminLive = startAdminLive({
     supabase: state.supabase,
     userId,
-    onSignal: (area) => scheduleLiveRefresh(area),
+    // Coming back to the tab is not news; real activity (or a poll when live is down) is.
+    onSignal: (area) => { if (area !== 'visible') scheduleLiveRefresh(area); },
     onStatus: (status) => { liveStatus = status; updateLiveIndicator(); },
   });
 }
@@ -157,7 +169,7 @@ function show(html) {
     document.body.classList.add('workora-trust-active');
     document.body.append(root);
   }
-  root.innerHTML = html;
+  swapView(root, html);
 }
 
 export function unmountTrustAdminExperience() {
@@ -172,7 +184,7 @@ function pageState(title, message) {
 }
 
 function header() {
-  return `<header class="trust-header">${featureBrandButton('wt-home')}<nav aria-label="${state.profile.role === 'admin' ? 'Administrator' : 'Trust'} workspace navigation">${state.profile.role === 'admin' ? '<a href="#admin">Control Center</a><a href="#admin/security">Security status</a>' : `<a href="#dashboard/${state.profile.role}">Dashboard</a><a href="#reviews">Reviews</a><a href="#disputes">Disputes</a><a href="#contracts">Contracts</a><a href="#messages">Messages</a>`}</nav><button id="wt-signout">Sign out</button></header>`;
+  return `<header class="trust-header">${featureBrandButton('wt-home')}<nav aria-label="${state.profile.role === 'admin' ? 'Administrator' : 'Trust'} workspace navigation">${state.profile.role === 'admin' ? '<a href="#admin">Control Center</a><a href="#admin/security">Security status</a>' : `<a href="#dashboard/${state.profile.role}">Dashboard</a><a href="#reviews">Reviews</a><a href="#disputes">Disputes</a><a href="#contracts">Contracts</a><a href="#messages">Messages</a>`}</nav><div class="trust-header-actions">${themeSwitchMarkup({ compact: true, className: 'trust-theme-switch' })}<span class="trust-motion-slot" data-trust-motion-slot></span><button id="wt-signout">Sign out</button></div></header>`;
 }
 
 function alerts() {
@@ -181,6 +193,7 @@ function alerts() {
 
 function shell(content) {
   show(`<main class="trust-app">${header()}<section class="trust-shell">${alerts()}${content}</section></main>`);
+  document.querySelectorAll('[data-trust-motion-slot]:empty').forEach((slot) => slot.append(createMotionToggle()));
   document.querySelector('#wt-home').onclick = state.onHome;
   document.querySelector('#wt-signout').onclick = state.onSignOut;
 }
@@ -493,17 +506,19 @@ function bindDisputes() {
 }
 
 async function disputeDetailMarkup(dispute) {
-  const [messages, events, evidence] = await Promise.all([
+  const [messages, events, evidence, timeline] = await Promise.all([
     state.supabase.from('dispute_messages').select('*').eq('dispute_id', dispute.id).order('created_at'),
     state.supabase.rpc('list_dispute_events', { p_dispute_id: dispute.id }),
     state.supabase.from('dispute_evidence').select('*').eq('dispute_id', dispute.id).order('created_at'),
+    state.profile.role === 'admin' ? Promise.resolve({ data: null }) : state.supabase.rpc('dispute_evidence_timeline', { p_dispute_id: dispute.id }),
   ]);
+  state.disputeTimeline = timeline.data || null;
   const transitions = allowedDisputeTransitions(dispute.status);
   const heldContract = state.contracts.find((contract) => contract.id === dispute.contract_id && contract.status === 'disputed');
   const holdBanner = heldContract ? `<div class="trust-hold-banner" role="status"><strong>On hold — dispute open</strong><span>The contract “${esc(heldContract.title)}” is on hold. Milestone funding, submissions, approvals and releases are paused until GoWorkora resolves the dispute. Messaging stays available.</span><a href="#contracts/${esc(heldContract.id)}">Open contract →</a></div>` : '';
   const appeal = state.profile.role !== 'admin' && ['resolved_client','resolved_freelancer','resolved_split'].includes(dispute.status) && !dispute.appeal_requested_at ? `<form class="trust-form" id="wt-appeal"><h2>Request another review</h2><textarea name="reason" minlength="20" maxlength="2000" required></textarea><button>Request review</button></form>` : '';
   const admin = state.profile.role === 'admin' ? `${!dispute.assigned_admin_user_id ? `<form class="trust-form" id="wt-assign"><h2>Assign this case</h2><label>Internal reason<textarea name="reason" minlength="10" required></textarea></label><button>Assign to me</button></form>` : `<p>Assigned to ${esc(dispute.assigned_admin_user_id.slice(0,8))}…</p>`}<form class="trust-form" id="wt-transition"><h2>Audited resolution</h2><label>Next status<select name="status">${transitions.map((item) => option(item, disputeStatusLabel(item))).join('')}</select></label><label>Public note<textarea name="public_note"></textarea></label><label>Internal reason<textarea name="reason" minlength="10" required></textarea></label><button>Apply transition</button></form>` : '';
-  return `<button class="trust-back" id="wt-dispute-back">← All disputes</button><section class="trust-hero"><div><span>${esc(disputeStatusLabel(dispute.status))}</span><h1>${esc(disputeCategoryLabel(dispute.category))}</h1><p>${esc(dispute.reason)}</p></div><strong>${new Date(dispute.created_at).toLocaleDateString()}</strong></section>${holdBanner}<section class="trust-grid"><article class="trust-card"><h2>Participant conversation</h2><div class="trust-messages">${(messages.data || []).map((item) => `<article><p>${esc(item.message)}</p><small>${formatWhen(item.created_at)}</small></article>`).join('')}</div><form class="trust-form" id="wt-reply"><label>Reply<textarea name="message" maxlength="5000" required></textarea></label><button>Send reply</button></form>${appeal}</article><article class="trust-card"><h2>Private evidence</h2><label class="trust-form">Upload evidence<input id="wt-evidence" type="file" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.webp"></label><div class="trust-evidence">${(evidence.data || []).map((item) => `<button data-evidence="${esc(item.file_path)}">${esc(item.file_name)}<small>Signed download</small></button>`).join('')}</div><h2>Activity</h2><ol class="trust-timeline">${(events.data || []).map((item) => `<li><strong>${esc(item.event_type.replaceAll('_',' '))}</strong><p>${esc(item.public_note || disputeStatusLabel(item.to_status))}</p><small>${formatWhen(item.created_at)}</small></li>`).join('')}</ol>${admin}</article></section>`;
+  return `<button class="trust-back" id="wt-dispute-back">← All disputes</button><section class="trust-hero"><div><span>${esc(disputeStatusLabel(dispute.status))}</span><h1>${esc(disputeCategoryLabel(dispute.category))}</h1><p>${esc(dispute.reason)}</p></div><strong>${new Date(dispute.created_at).toLocaleDateString()}</strong></section>${holdBanner}<section class="trust-grid"><article class="trust-card"><h2>Participant conversation</h2><div class="trust-messages">${(messages.data || []).map((item) => `<article><p>${esc(item.message)}</p><small>${formatWhen(item.created_at)}</small></article>`).join('')}</div><form class="trust-form" id="wt-reply"><label>Reply<textarea name="message" maxlength="5000" required></textarea></label><button>Send reply</button></form>${appeal}</article><article class="trust-card"><h2>Private evidence</h2><label class="trust-form">Upload evidence<input id="wt-evidence" type="file" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.webp"></label><div class="trust-evidence">${(evidence.data || []).map((item) => `<button data-evidence="${esc(item.file_path)}">${esc(item.file_name)}<small>Signed download</small></button>`).join('')}</div><h2>Activity</h2><ol class="trust-timeline">${(events.data || []).map((item) => `<li><strong>${esc(item.event_type.replaceAll('_',' '))}</strong><p>${esc(item.public_note || disputeStatusLabel(item.to_status))}</p><small>${formatWhen(item.created_at)}</small></li>`).join('')}</ol>${admin}</article></section>${state.disputeTimeline ? `<div id="wt-evidence-timeline">${evidenceTimelineMarkup(state.disputeTimeline, { audience: 'member' })}</div>` : ''}`;
 }
 
 // tier "standard" accepts a code from the last 30 minutes (notes, review
@@ -566,6 +581,7 @@ async function runHighRiskAdminAction(action, returnTo = '/app/admin', tier = 's
 }
 
 function bindDisputeDetail(dispute) {
+  bindEvidenceFilters(document.querySelector('#wt-evidence-timeline'), state.disputeTimeline, 'member');
   document.querySelector('#wt-dispute-back').onclick = () => { location.hash = 'disputes'; };
   document.querySelector('#wt-reply')?.addEventListener('submit', async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); await run(() => state.supabase.rpc('reply_to_dispute', { p_dispute_id: dispute.id, p_message: form.get('message') }), 'Reply added.'); });
   document.querySelector('#wt-transition')?.addEventListener('submit', async (event) => {
@@ -652,6 +668,7 @@ async function renderCurrent() {
       previousContext: state.adminControlView?.context || null,
     });
     if (state.adminControlView.redirect) { state.onNavigate(state.adminControlView.redirect, true); return; }
+    if (liveRenderInFlight && hasInProgressInput()) { livePending = true; return 'deferred'; }
     shell(adminControlMarkup({ route: adminRoute, view: state.adminControlView, esc }));
     pendingAdminNotice = '';
     pendingAdminError = '';

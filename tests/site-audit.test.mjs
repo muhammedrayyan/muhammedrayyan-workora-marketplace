@@ -32,9 +32,12 @@ async function text(path) {
 }
 
 test("the public and authenticated route inventory is unique and complete", () => {
-  assert.equal(PUBLIC_ROUTES.length, 39);
-  assert.equal(AUTHENTICATED_ROUTES.length, 88);
-  assert.equal(ROUTES.length, 127);
+  assert.equal(PUBLIC_ROUTES.length, 40);
+  // 93 pages (including /app/settings/contracts, /app/settings/legal and
+  // /app/briefing) plus two retired addresses (/app/work-diary, /app/gosparks)
+  // kept for redirects.
+  assert.equal(AUTHENTICATED_ROUTES.length, 96);
+  assert.equal(ROUTES.length, 136);
   assert.equal(new Set(ROUTES.map((route) => route.path)).size, ROUTES.length);
 
   for (const path of [
@@ -75,8 +78,8 @@ test("the public and authenticated route inventory is unique and complete", () =
     "/app/reports",
     "/app/reports/transactions",
     "/app/reports/invoices",
-    "/app/work-diary",
-    "/app/gosparks",
+    "/app/timesheet",
+    "/app/sparks",
     "/app/settings/security",
     "/app/settings/privacy",
   ]) {
@@ -119,8 +122,8 @@ test("role dashboards and legacy compatibility resolve to known routes", () => {
   assert.equal(pathFromLegacyHash("#jobs/demo-job/preview", "client"), "/app/jobs/demo-job/preview");
   assert.equal(legacyHashFromPath("/app/jobs/demo-job/preview", "client"), "#jobs/demo-job/preview");
   assert.equal(pathFromLegacyHash("#payments", "freelancer"), "/app/earnings");
-  assert.equal(pathFromLegacyHash("#gosparks", "freelancer"), "/app/gosparks");
-  assert.equal(legacyHashFromPath("/app/gosparks", "freelancer"), "#gosparks");
+  assert.equal(pathFromLegacyHash("#gosparks", "freelancer"), "/app/sparks");
+  assert.equal(legacyHashFromPath("/app/sparks", "freelancer"), "#gosparks");
   assert.equal(pathFromLegacyHash("#talent/pipeline", "client"), "/app/invitations?scope=sent");
   assert.equal(legacyHashFromPath("/app/invitations", "client"), "#talent/pipeline");
   assert.equal(legacyHashFromPath("/app/invitations", "freelancer"), "#invitations");
@@ -129,7 +132,7 @@ test("role dashboards and legacy compatibility resolve to known routes", () => {
   assert.equal(pathFromLegacyHash("#reports/transactions?type=release", "freelancer"), "/app/reports/transactions?type=release");
   assert.equal(pathFromLegacyHash("#settings/privacy", "freelancer"), "/app/settings/privacy");
   assert.equal(legacyHashFromPath("/app/settings/privacy", "freelancer"), "#settings/privacy");
-  assert.equal(legacyHashFromPath("/app/work-diary?page=2", "freelancer"), "#work-diary?page=2");
+  assert.equal(legacyHashFromPath("/app/timesheet?page=2", "freelancer"), "#timesheet?page=2");
   assert.ok(matchRoute(pathFromLegacyHash("#contracts/demo-contract", "freelancer")));
   // Stripe Checkout returns to #contracts/<id>?payment=success; the query must not break the route.
   assert.equal(pathFromLegacyHash("#contracts/demo-contract?payment=success", "client"), "/app/contracts/demo-contract");

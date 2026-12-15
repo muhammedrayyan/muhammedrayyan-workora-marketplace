@@ -96,6 +96,15 @@ enabled = true
 # server secret instead of a user JWT.
 verify_jwt = false
 
+[functions.milestone-auto-release]
+# Scheduled automatic milestone payouts authenticate with a Vault worker secret.
+verify_jwt = false
+
+[functions.client-briefing]
+# Scheduled Monday Briefings authenticate with a Vault worker secret; signed-in
+# clients are checked inside the function.
+verify_jwt = false
+
 [functions.notification-push-worker]
 # Public-key requests are read-only; queue draining requires a dedicated secret.
 verify_jwt = false
@@ -103,6 +112,11 @@ verify_jwt = false
 [functions.public-page-actions]
 # Contact and help feedback are public entry points. The function enforces an
 # origin allowlist, server-side validation, throttling, and service-only writes.
+verify_jwt = false
+
+[functions.merch-checkout]
+# The merchandise shop sells to visitors too. The function enforces the origin
+# allowlist, per-network throttling, server-side prices and service-only writes.
 verify_jwt = false
 
 [studio]

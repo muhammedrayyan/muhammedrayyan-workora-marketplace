@@ -4,7 +4,8 @@
 import { safeTalentError } from "@/api/errors";
 
 export const TALENT_PAGE_SIZE = 12;
-export const TALENT_CURRENCIES = ["AUD", "CAD", "EUR", "GBP", "INR", "NZD", "PKR", "SGD", "USD", "ZAR"];
+// Rates are in US dollars only.
+export const TALENT_CURRENCIES = ["USD"];
 export const TALENT_EXPERIENCE_LEVELS = ["entry", "intermediate", "expert"];
 export const TALENT_AVAILABILITY = ["available", "limited", "unavailable"];
 export const TALENT_SORTS = ["relevance", "rating", "rate_low", "contracts", "newest"] as const;
@@ -178,21 +179,21 @@ export function safePublicProfessionalTitle(value: unknown, fallback = "Independ
 export const INVITE_COPY = {
   kicker: "Personal invitation",
   title: (name: string) => `Invite ${name}`,
-  body: "Select an eligible job and add a personalized message.",
+  body: "Select an eligible task and add a personalized message.",
   defaultMessage: (name: string) => `Hi ${name}, I reviewed your GoWorkora profile and would like to invite you to consider this opportunity.`,
   alreadyAppliedNote: (name: string, count: number) =>
-    `${name} already applied to ${count === 1 ? "one of your jobs" : `${count} of your jobs`}. Review the proposal instead of inviting again.`,
-  alreadyAppliedError: (name: string) => `${name} has already applied to this job. Review their proposal instead of sending an invitation.`,
+    `${name} already applied to ${count === 1 ? "one of your tasks" : `${count} of your tasks`}. Review the proposal instead of inviting again.`,
+  alreadyAppliedError: (name: string) => `${name} has already applied to this task. Review their proposal instead of sending an invitation.`,
   appliedSuffix: " — already applied",
   sent: (name: string) => `Invitation sent to ${name}.`,
   failed: "The invitation could not be sent.",
   send: "Send invitation",
-  noJobs: "Publish an open job to invite this professional.",
+  noJobs: "Publish an open task to invite this professional.",
 };
 
 /** Client-side check before create_job_invitation (the database refuses too). */
 export function inviteProblem({ jobId, message, appliedJobIds, name }: { jobId: string | null; message: string; appliedJobIds: Set<string>; name: string }): string | null {
-  if (!jobId) return "Choose an open, published job that is still accepting proposals.";
+  if (!jobId) return "Choose an open, published task that is still accepting proposals.";
   if (appliedJobIds.has(jobId)) return INVITE_COPY.alreadyAppliedError(name);
   const length = message.trim().length;
   if (length < 20 || length > 2000) return "Write a personalized invitation message of at least 20 characters.";

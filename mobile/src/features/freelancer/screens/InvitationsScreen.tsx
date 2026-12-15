@@ -109,7 +109,7 @@ function InvitationCard({ item }: { item: InvitationRow }) {
       </View>
       <Text variant="heading">{item.job_title || "Invitation details"}</Text>
       <Text tone="secondary">{item.message || "A client invited you to review this opportunity."}</Text>
-      <Text variant="small" tone="muted">{`${statusText(item.job_visibility)} job`}</Text>
+      <Text variant="small" tone="muted">{`${statusText(item.job_visibility)} task`}</Text>
       {note ? (
         <Text variant="small" tone="warning">
           {note}
@@ -122,7 +122,7 @@ function InvitationCard({ item }: { item: InvitationRow }) {
             <Button title="Decline" variant="ghost" loading={busy === "declined"} disabled={busy !== null} onPress={() => void change("declined")} />
           </>
         ) : null}
-        {item.job_slug && !active ? <Button title="Open job" variant="outline" onPress={openJob} /> : null}
+        {item.job_slug && !active ? <Button title="Open task" variant="outline" onPress={openJob} /> : null}
       </View>
     </Card>
   );

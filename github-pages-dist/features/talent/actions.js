@@ -1,6 +1,6 @@
 // Client actions on a freelancer shared by Find Talent cards and the public
 // talent profile page: save to the shortlist and invite to an open job.
-import { safeTalentError } from './workflow.js?v=usd-20261127';
+import { safeTalentError } from './workflow.js?v=fl-pages-20261129';
 import { safePublicDisplayName } from '../../shared/public-privacy.js?v=20260811';
 import { loadClientCompanyAccess, scopeClientJobs } from '../../shared/client-access.js?v=20260823';
 
@@ -35,7 +35,7 @@ export async function openInviteDialog({ supabase, person, jobs, onSent }) {
   const available = jobs.filter((job) => !applied.has(job.id));
   const wrapper = document.createElement('div');
   wrapper.className = 'talent-dialog-backdrop';
-  wrapper.innerHTML = `<section class="talent-dialog" role="dialog" aria-modal="true" aria-labelledby="wt-invite-title"><button class="talent-dialog-close" aria-label="Close">×</button><span>Personal invitation</span><h2 id="wt-invite-title">Invite ${esc(name)}</h2><p>Select an eligible job and add a personalized message.</p><form id="wt-invite-form"><label>Job<select id="wt-invite-job">${jobs.map((job) => `<option value="${esc(job.id)}" ${applied.has(job.id) ? 'disabled' : ''}>${esc(job.title)}${applied.has(job.id) ? ' — already applied' : ''}</option>`).join('')}</select></label>${applied.size ? `<p class="talent-notice">${esc(name)} already applied to ${applied.size === 1 ? 'one of your jobs' : `${applied.size} of your jobs`}. Review the proposal instead of inviting again.</p>` : ''}<label>Message<textarea id="wt-invite-message" minlength="20" maxlength="2000" required>Hi ${esc(name)}, I reviewed your GoWorkora profile and would like to invite you to consider this opportunity.</textarea></label><p class="talent-error" id="wt-invite-error" hidden></p><div><button type="button" id="wt-invite-cancel">Cancel</button><button class="btn btn-dark" ${available.length ? '' : 'disabled'}>Send invitation</button></div></form></section>`;
+  wrapper.innerHTML = `<section class="talent-dialog" role="dialog" aria-modal="true" aria-labelledby="wt-invite-title"><button class="talent-dialog-close" aria-label="Close">×</button><span>Personal invitation</span><h2 id="wt-invite-title">Invite ${esc(name)}</h2><p>Select an eligible task and add a personalized message.</p><form id="wt-invite-form"><label>Task<select id="wt-invite-job">${jobs.map((job) => `<option value="${esc(job.id)}" ${applied.has(job.id) ? 'disabled' : ''}>${esc(job.title)}${applied.has(job.id) ? ' — already applied' : ''}</option>`).join('')}</select></label>${applied.size ? `<p class="talent-notice">${esc(name)} already applied to ${applied.size === 1 ? 'one of your tasks' : `${applied.size} of your tasks`}. Review the proposal instead of inviting again.</p>` : ''}<label>Message<textarea id="wt-invite-message" minlength="20" maxlength="2000" required>Hi ${esc(name)}, I reviewed your GoWorkora profile and would like to invite you to consider this opportunity.</textarea></label><p class="talent-error" id="wt-invite-error" hidden></p><div><button type="button" id="wt-invite-cancel">Cancel</button><button class="btn btn-dark" ${available.length ? '' : 'disabled'}>Send invitation</button></div></form></section>`;
   document.body.append(wrapper);
   const select = wrapper.querySelector('#wt-invite-job');
   if (available.length) select.value = available[0].id;
@@ -49,7 +49,7 @@ export async function openInviteDialog({ supabase, person, jobs, onSent }) {
     const errorField = wrapper.querySelector('#wt-invite-error');
     if (applied.has(select.value)) {
       errorField.hidden = false;
-      errorField.textContent = `${name} has already applied to this job. Review their proposal instead of sending an invitation.`;
+      errorField.textContent = `${name} has already applied to this task. Review their proposal instead of sending an invitation.`;
       return;
     }
     submit.disabled = true;
@@ -88,7 +88,7 @@ export async function mountTalentProfileActions({ supabase, user, role, containe
   const jobs = jobsResult.data || [];
   const person = { user_id: freelancerUserId, display_name: displayName };
   const draw = (message = '') => {
-    container.innerHTML = `<div class="talent-profile-actions"><button type="button" class="pe-button${saved ? ' saved' : ''}" id="wt-profile-save" aria-pressed="${saved}"><span aria-hidden="true">${saved ? '♥' : '♡'}</span> ${saved ? 'Saved' : 'Save'}</button><button type="button" class="pe-button" id="wt-profile-invite" ${jobs.length ? '' : 'disabled'} title="${jobs.length ? 'Invite this professional to one of your open jobs' : 'Publish an open job first'}">Invite to a job</button></div><p class="talent-profile-action-status" role="status" aria-live="polite">${esc(message)}</p>`;
+    container.innerHTML = `<div class="talent-profile-actions"><button type="button" class="pe-button${saved ? ' saved' : ''}" id="wt-profile-save" aria-pressed="${saved}"><span aria-hidden="true">${saved ? '♥' : '♡'}</span> ${saved ? 'Saved' : 'Save'}</button><button type="button" class="pe-button" id="wt-profile-invite" ${jobs.length ? '' : 'disabled'} title="${jobs.length ? 'Invite this professional to one of your open tasks' : 'Publish an open task first'}">Invite to a task</button></div><p class="talent-profile-action-status" role="status" aria-live="polite">${esc(message)}</p>`;
     container.querySelector('#wt-profile-save').onclick = async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
@@ -99,5 +99,5 @@ export async function mountTalentProfileActions({ supabase, user, role, containe
     };
     container.querySelector('#wt-profile-invite').onclick = () => void openInviteDialog({ supabase, person, jobs, onSent: (text) => draw(text) });
   };
-  draw(jobs.length ? '' : 'Publish an open job to invite this professional.');
+  draw(jobs.length ? '' : 'Publish an open task to invite this professional.');
 }

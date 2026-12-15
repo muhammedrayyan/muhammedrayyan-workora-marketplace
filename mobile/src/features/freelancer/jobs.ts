@@ -157,12 +157,12 @@ export function activeFilterCount(filters: JobFilters): number {
 // ---- Availability ----------------------------------------------------------
 
 export const JOB_AVAILABILITY_MESSAGES = Object.freeze({
-  filled: { title: "This position has been filled", message: "The client hired someone for this job, so it no longer accepts proposals." },
-  closed: { title: "This job is closed", message: "The client closed this job and is not accepting proposals." },
-  cancelled: { title: "This job was cancelled", message: "The client cancelled this job. It is no longer open." },
-  paused: { title: "This job is paused", message: "The client paused this job. It may reopen later, so check back soon." },
-  deadline_passed: { title: "Proposals have closed", message: "The proposal deadline for this job has passed." },
-  not_found: { title: "Job not found", message: "This job is private, was removed, or the link is incorrect." },
+  filled: { title: "This position has been filled", message: "The client hired someone for this task, so it no longer accepts proposals." },
+  closed: { title: "This task is closed", message: "The client closed this task and is not accepting proposals." },
+  cancelled: { title: "This task was cancelled", message: "The client cancelled this task. It is no longer open." },
+  paused: { title: "This task is paused", message: "The client paused this task. It may reopen later, so check back soon." },
+  deadline_passed: { title: "Proposals have closed", message: "The proposal deadline for this task has passed." },
+  not_found: { title: "Task not found", message: "This task is private, was removed, or the link is incorrect." },
 });
 export type AvailabilityReason = keyof typeof JOB_AVAILABILITY_MESSAGES;
 
@@ -226,7 +226,7 @@ export function validateProposalDraft(
   const coverLength = String(proposal.coverLetter ?? "").trim().length;
   const engagement = job.engagement_type;
   const price = Number(engagement === "hourly" ? proposal.rate : proposal.budget);
-  if (forSubmit && coverLength < 40) errors.coverLetter = "Write at least 40 characters about your fit for this job.";
+  if (forSubmit && coverLength < 40) errors.coverLetter = "Write at least 40 characters about your fit for this task.";
   if (forSubmit && (!Number.isFinite(price) || price <= 0)) errors.price = engagement === "hourly" ? "Enter a positive hourly rate." : "Enter a positive project price.";
   for (const question of normalizeScreeningQuestions(job.screening_questions)) {
     if (forSubmit && question.required && !String(proposal.answers?.[question.id] ?? "").trim()) {
@@ -273,23 +273,23 @@ export function applicationCost(job: Pick<JobRow, "application_credit_cost">, in
 }
 
 export function proposalCostNote(cost: number, balance: number | null): string {
-  if (cost === 0) return "This client invitation can be answered without using GoSparks.";
+  if (cost === 0) return "This client invitation can be answered without using Sparks.";
   if (balance === null) return "Your protected wallet balance will be checked when you submit.";
-  return `${balance} GoSparks available.`;
+  return `${balance} Sparks available.`;
 }
 
-/** Copy for the confirmation shown after validation, before GoSparks are spent. */
+/** Copy for the confirmation shown after validation, before Sparks are spent. */
 export function submitConfirmation(cost: number): { title: string; message: string; confirmLabel: string; cancelLabel: string } {
   if (cost > 0)
     return {
-      title: `Submit for ${cost} GoSparks?`,
-      message: `Your proposal goes to the client and ${cost} GoSparks are deducted from your balance. GoSparks are not refunded if the client declines.`,
+      title: `Submit for ${cost} Sparks?`,
+      message: `Your proposal goes to the client and ${cost} Sparks are deducted from your balance. Sparks are not refunded if the client declines.`,
       confirmLabel: "Submit proposal",
       cancelLabel: "Keep editing",
     };
   return {
     title: "Submit this proposal?",
-    message: "Your proposal goes to the client. This invitation does not use GoSparks.",
+    message: "Your proposal goes to the client. This invitation does not use Sparks.",
     confirmLabel: "Submit proposal",
     cancelLabel: "Keep editing",
   };
@@ -297,7 +297,7 @@ export function submitConfirmation(cost: number): { title: string; message: stri
 
 export const WITHDRAW_CONFIRMATION = {
   title: "Withdraw this proposal?",
-  message: "The client will no longer see your proposal. GoSparks spent on it are not refunded.",
+  message: "The client will no longer see your proposal. Sparks spent on it are not refunded.",
   confirmLabel: "Withdraw proposal",
   cancelLabel: "Keep proposal",
   destructive: true,
@@ -324,7 +324,7 @@ export function proposalApprovalNotice(state: { status: string; locked: boolean 
 export function countryNotice(allowedCountries: string): { title: string; body: string } {
   return {
     title: `Only open to freelancers in ${allowedCountries}.`,
-    body: "The client limited this job by country, so you can’t save or submit a proposal for it.",
+    body: "The client limited this task by country, so you can’t save or submit a proposal for it.",
   };
 }
 
@@ -420,18 +420,18 @@ export type InvitationRow = {
 
 const JOB_STATUS_NOTES: Record<string, string> = {
   filled: "This position has been filled.",
-  closed: "The client closed this job.",
-  cancelled: "The client cancelled this job.",
-  paused: "The client paused this job. You can respond if it reopens.",
+  closed: "The client closed this task.",
+  cancelled: "The client cancelled this task.",
+  paused: "The client paused this task. You can respond if it reopens.",
 };
 
 export function invitationNote(item: Pick<InvitationRow, "status" | "job_status">): string {
   if (item.status === "accepted")
     return item.job_status && item.job_status !== "published"
       ? `You responded to this invitation. ${JOB_STATUS_NOTES[item.job_status] || ""}`.trim()
-      : "You responded to this invitation. Open the job to see your proposal.";
+      : "You responded to this invitation. Open the task to see your proposal.";
   if (item.job_status && item.job_status !== "published" && ["pending", "viewed", "expired"].includes(item.status))
-    return JOB_STATUS_NOTES[item.job_status] || "This job is no longer open.";
+    return JOB_STATUS_NOTES[item.job_status] || "This task is no longer open.";
   return "";
 }
 

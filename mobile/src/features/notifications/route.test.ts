@@ -69,6 +69,7 @@ describe("notificationRoute", () => {
     expect(notificationRoute({ action_url: "#payments" }, "freelancer")).toEqual({ kind: "native", href: "/freelancer/earnings" });
     expect(notificationRoute({ action_url: "#company/members" }, "client")).toEqual({ kind: "native", href: "/client/manage/company/members" });
     expect(notificationRoute({ action_url: "#disputes/d1" }, "client")).toEqual({ kind: "website", path: "/app/disputes/d1" });
+    expect(notificationRoute({ action_url: "#briefing", notification_type: "client_briefing" }, "client")).toEqual({ kind: "website", path: "/app/briefing" });
   });
 
   it("ignores unsafe and admin links", () => {

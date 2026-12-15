@@ -1,0 +1,274 @@
+/* Loaded after every other stylesheet: shared form buttons, the proposals
+   page action rows and list toolbars. */
+
+/* Discard changes, added to edit forms by shared/form-actions.js. */
+.form-actions-row{align-items:stretch;display:flex;flex-wrap:wrap;gap:10px}
+body .form-discard{background:transparent;border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);cursor:pointer;font:inherit;font-size:13px;font-weight:700;min-height:42px;padding:0 16px;width:auto}
+body .form-discard:hover:not(:disabled){background:var(--nx-panel-hover)}
+body .form-discard:disabled{cursor:default;opacity:.45}
+form .form-actions-row{grid-column:1/-1}
+form>.form-actions-row{margin-top:4px}
+body .form-actions-row>button{flex:none;width:auto}
+
+/* Proposal action rows: one height, one shape; the main step stands out. */
+body .proposal-review-actions{align-items:center;border-top:1px solid var(--nx-line);display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;padding-top:18px}
+body .proposal-review-actions>a,body .proposal-review-actions>button{align-items:center;background:transparent;border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);cursor:pointer;display:inline-flex;font:inherit;font-size:13px;font-weight:700;justify-content:center;line-height:1;min-height:42px;padding:0 16px;text-decoration:none;white-space:nowrap}
+body .proposal-review-actions>a:hover,body .proposal-review-actions>button:hover:not(:disabled){background:var(--nx-panel-hover)}
+body .proposal-review-actions>.primary,body .proposal-review-actions>.hire{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+body .proposal-review-actions>.primary:hover,body .proposal-review-actions>.hire:hover{background:var(--nx-accent-hover)}
+body .proposal-review-actions>.reject{border-color:color-mix(in srgb,var(--nx-danger) 45%,transparent);color:var(--nx-danger);margin-left:auto}
+body .proposal-review-actions>.reject:hover:not(:disabled){background:var(--nx-danger-soft)}
+body .proposal-review-actions>button:disabled{cursor:not-allowed;opacity:.5}
+body .proposal-action-form .form-actions-row>button{border-radius:10px;font-size:13px;min-height:42px;padding:0 18px}
+body .proposal-action-form button.hire,body .proposal-action-form button.primary{background:var(--nx-accent);border:1px solid var(--nx-accent);color:var(--nx-accent-ink);font-weight:800}
+@media(max-width:680px){body .form-actions-row>button{flex:1 1 auto}}
+@media(max-width:680px){
+  body .proposal-review-actions{display:grid;grid-template-columns:1fr 1fr}
+  body .proposal-review-actions>*{width:100%}
+  body .proposal-review-actions>.primary,body .proposal-review-actions>.hire{grid-column:1/-1;order:-1}
+  body .proposal-review-actions>.reject{margin-left:0}
+}
+
+/* List toolbars (proposals, contracts): the search box keeps its height on phones. */
+@media(max-width:680px){
+  body .workspace-list-toolbar label:first-child{flex:none}
+  body .workspace-list-toolbar input,body .workspace-list-toolbar select{height:44px;min-height:44px}
+}
+
+/* Reason box inside the shared confirm dialog (cancel contract). */
+.gw-confirm-reason{display:grid;gap:6px;margin:4px 0 16px}
+.gw-confirm-reason span{font-size:13px;font-weight:700}
+.gw-confirm-reason textarea{background:var(--nx-panel-2);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;font-size:14px;padding:10px 12px;resize:vertical;width:100%}
+.gw-confirm-reason small{color:var(--nx-danger);font-size:12px;min-height:1em}
+
+/* Contract page: header with actions, summary strip, tabs. */
+.contract-workspace.cw{display:grid;gap:18px}
+.cw .contract-breadcrumb{margin:0}
+.cw-button{align-items:center;background:transparent;border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);cursor:pointer;display:inline-flex;font:inherit;font-size:13px;font-weight:700;gap:6px;justify-content:center;line-height:1;min-height:40px;padding:0 16px;text-decoration:none;white-space:nowrap}
+.cw-button:hover:not(:disabled){background:var(--nx-panel-hover)}
+.cw-button.primary{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+.cw-button.primary:hover:not(:disabled){background:var(--nx-accent-hover)}
+.cw-button:disabled{cursor:not-allowed;opacity:.5}
+.cw-button[hidden]{display:none}
+body .cw-hero{align-items:start;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:20px;display:grid;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}
+.cw-hero h1{font-size:clamp(24px,3vw,34px);line-height:1.15;margin:10px 0 6px}
+.cw-hero-main>p{color:var(--nx-text-2);font-size:14px;margin:0}
+.cw-hero-actions{align-items:center;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.cw-hero-hint,.cw-hero .contract-role-guidance{color:var(--nx-text-3);font-size:12px;grid-column:1/-1;margin:0}
+.cw-review{grid-column:1/-1;justify-self:start}
+.cw-menu{position:relative}
+.cw-menu-list{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:12px;box-shadow:var(--nx-shadow);display:grid;min-width:220px;padding:6px;position:absolute;right:0;top:calc(100% + 6px);z-index:30}
+.cw-menu-list[hidden]{display:none}
+.cw-menu-list>a,.cw-menu-list>button{background:none;border:0;border-radius:8px;color:var(--nx-text);cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:10px 12px;text-align:left;text-decoration:none}
+.cw-menu-list>a:hover,.cw-menu-list>button:hover,.cw-menu-list>a:focus-visible,.cw-menu-list>button:focus-visible{background:var(--nx-panel-hover)}
+.cw-menu-list>.danger{color:var(--nx-danger)}
+.cw-stats{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.cw-stats>div{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:14px;display:grid;gap:4px;padding:14px 16px}
+.cw-stats span{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.cw-stats strong{font-size:17px;line-height:1.25}
+.cw-stats small{color:var(--nx-text-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cw-tabs{border-bottom:1px solid var(--nx-line);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.cw-tabs button{align-items:center;background:none;border:0;border-bottom:2px solid transparent;color:var(--nx-text-2);cursor:pointer;display:inline-flex;flex:none;font:inherit;font-size:14px;font-weight:700;gap:8px;margin-bottom:-1px;padding:12px 14px}
+.cw-tabs button:hover{color:var(--nx-text)}
+.cw-tabs button[aria-selected="true"]{border-bottom-color:var(--nx-accent);color:var(--nx-text)}
+.cw-tabs button span{background:var(--nx-panel-2);border-radius:999px;color:var(--nx-text-2);font-size:11px;padding:2px 8px}
+.cw-panel[hidden]{display:none}
+.cw-panel>.contract-section{margin:0}
+.cw .contract-section>header{align-items:center;display:flex;gap:12px;justify-content:space-between}
+.cw .milestone-editor{border:1px solid var(--nx-accent);border-radius:16px;margin:16px 0}
+.cw .milestone-editor[hidden]{display:none}
+.cw .milestone-form-grid input,.cw .milestone-form-grid textarea{box-sizing:border-box;max-width:100%;width:100%}
+.cw .activity>.cw-button{margin:4px 0 0 20px}
+.cw-details{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cw-card{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:16px;display:grid;gap:12px;padding:20px}
+.cw-card>span{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.cw-card dl{display:grid;margin:0}
+.cw-card dl>div{border-top:1px solid var(--nx-line);display:flex;gap:16px;justify-content:space-between;padding:10px 0}
+.cw-card dl>div:first-child{border-top:0;padding-top:0}
+.cw-card dt{color:var(--nx-text-2);font-size:13px}
+.cw-card dd{display:grid;font-size:13px;font-weight:700;margin:0;text-align:right}
+.cw-card dd small{color:var(--nx-text-3);font-weight:500}
+.cw-card dd a{color:var(--nx-accent)}
+.cw-card .deadline-editor{border-top:1px solid var(--nx-line);display:grid;gap:10px;padding-top:12px}
+.cw-card .deadline-editor label{display:grid;gap:6px}
+.cw-card .deadline-editor label span{font-size:12px;font-weight:700}
+.cw-card .deadline-editor input{background:var(--nx-panel-2);border:1px solid var(--nx-line-strong);border-radius:10px;box-sizing:border-box;color:var(--nx-text);font:inherit;min-height:42px;padding:0 12px;width:100%}
+.cw-card.payment-placeholder strong{font-size:16px}
+.cw-card.payment-placeholder p{color:var(--nx-text-2);font-size:13px;margin:0}
+.cw-card.payment-placeholder a{color:var(--nx-accent);font-size:13px;font-weight:700}
+@media(max-width:1100px){.cw-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+  body .cw-hero{grid-template-columns:1fr;padding:20px}
+  .cw-hero-actions{justify-content:stretch}
+  .cw-hero-actions>.cw-button,.cw-hero-actions>.cw-menu{flex:1 1 auto}
+  .cw-hero-actions .cw-menu>.cw-button{width:100%}
+  .cw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cw-stats>div:first-child{grid-column:1/-1}
+  .cw-details{grid-template-columns:1fr}
+  .cw-menu-list{left:0;right:auto}
+}
+.cw-hero h1{letter-spacing:-.01em;word-spacing:normal}
+.cw-button.primary:disabled{background:transparent;border-color:var(--nx-line-strong);color:var(--nx-text-2);opacity:.7}
+@media(max-width:760px){body .contract-workspace.cw{padding-bottom:132px}}
+.cw .milestone-form-grid{grid-template-columns:minmax(0,1fr) minmax(0,170px) minmax(0,230px)}
+.cw .milestone-form-grid label{min-width:0}
+.cw .milestone-editor>.milestone-budget{margin:0;padding:0 22px 12px}
+.cw .milestone-editor>.form-actions-row{padding:0 22px 22px}
+@media(max-width:760px){.cw .milestone-form-grid{grid-template-columns:1fr}.cw .milestone-editor>.form-actions-row,.cw .milestone-editor>.milestone-budget{padding-left:18px;padding-right:18px}}
+body .cw .cw-button.primary:disabled{background:transparent;border-color:var(--nx-line-strong);color:var(--nx-text-2);opacity:.75}
+.cw-card{align-content:start}
+.cw-details{align-items:start}
+.cw-details>.payment-placeholder{grid-column:1/-1}
+body .cw .deadline-editor .cw-button{border-radius:10px;font-size:13px;min-height:40px;padding:0 16px;width:auto}
+body .cw .deadline-editor .cw-button:disabled{background:transparent;border-color:var(--nx-line-strong);color:var(--nx-text-2);opacity:.6}
+body .cw .deadline-editor .cw-button.primary:not(:disabled){background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+
+/* Timesheet: contract tab and the freelancer Timesheet report (shared/timesheet.js). */
+.ts{display:grid;gap:14px}
+.ts-settings{gap:14px}
+.ts-switch{align-items:flex-start;cursor:pointer;display:flex;gap:12px}
+.ts-switch input{accent-color:var(--nx-accent);flex:none;height:20px;margin:2px 0 0;width:20px}
+.ts-switch span,.ts-select>span{display:grid;gap:3px}
+.ts-switch strong,.ts-select strong{font-size:14px}
+.ts-switch small,.ts-select small,.ts-mode-note{color:var(--nx-text-2);font-size:12px;line-height:1.5;margin:0}
+.ts-select{align-items:center;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.ts-select select{background:var(--nx-panel-2);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;font-size:13px;min-height:40px;padding:0 12px}
+.ts-locked{background:var(--nx-warning-soft);border:1px solid var(--nx-warning);border-radius:12px;color:var(--nx-text);font-size:13px;margin:0;padding:12px 14px}
+.ts-add-grid,.ts-edit-form{display:grid;gap:12px;grid-template-columns:minmax(0,180px) minmax(0,140px) minmax(0,1fr)}
+.ts-add-grid label,.ts-edit-form label{display:grid;gap:6px;min-width:0}
+.ts-add-grid label>span,.ts-edit-form label>span{font-size:12px;font-weight:700}
+.ts-add-grid input,.ts-add-grid textarea,.ts-edit-form input,.ts-edit-form textarea{background:var(--nx-panel-2);border:1px solid var(--nx-line-strong);border-radius:10px;box-sizing:border-box;color:var(--nx-text);font:inherit;font-size:14px;min-height:42px;padding:9px 12px;width:100%}
+.ts-add-grid .wide{grid-column:auto}
+.ts-edit-form .wide{grid-column:1/-1}
+.ts-edit-form .form-actions-row{grid-column:1/-1}
+.ts-list{gap:16px}
+.ts-list-head{align-items:center;display:flex;justify-content:space-between}
+.ts-list-head>span{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.ts-week{display:grid;gap:8px}
+.ts-week>header{align-items:baseline;border-bottom:1px solid var(--nx-line);display:flex;justify-content:space-between;padding-bottom:8px}
+.ts-week h3{font-size:14px;margin:0}
+.ts-week>header strong{display:grid;font-size:15px;justify-items:end}
+.ts-week>header small{color:var(--nx-text-2);font-size:12px;font-weight:600}
+.ts-entries{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.ts-entry{align-items:start;background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:12px;display:grid;gap:14px;grid-template-columns:110px minmax(0,1fr) auto;padding:12px 14px}
+.ts-entry.is-editing{display:block}
+.ts-entry time{color:var(--nx-text-2);font-size:13px;font-weight:700;padding-top:2px}
+.ts-entry-body{display:grid;gap:6px;min-width:0}
+.ts-entry-body strong{font-size:13px}
+.ts-entry-body p{font-size:14px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.ts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ts-chip{border:1px solid var(--nx-line-strong);border-radius:999px;color:var(--nx-text-2);font-size:11px;font-weight:700;padding:2px 8px}
+.ts-chip.ts-edited{border-color:var(--nx-warning);color:var(--nx-warning)}
+.ts-entry-hours{display:grid;gap:6px;justify-items:end}
+.ts-entry-hours strong{font-size:16px}
+.ts-entry-actions{display:flex;gap:10px}
+.ts-link{background:none;border:0;color:var(--ws-accent-text,var(--nx-accent));text-decoration:underline;text-underline-offset:3px;min-height:32px;cursor:pointer;font:inherit;font-size:13px;font-weight:700;padding:0}
+.ts-link.danger{color:var(--nx-danger)}
+.ts-button{background:transparent;border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);cursor:pointer;font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:0 16px}
+.ts-button.primary{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+.ts-app-note{color:var(--nx-text-3);font-size:12px;margin:0}
+@media(max-width:760px){
+  .ts-add-grid,.ts-edit-form{grid-template-columns:1fr 1fr}
+  .ts-add-grid .wide{grid-column:1/-1}
+  .ts-entry{grid-template-columns:minmax(0,1fr) auto}
+  .ts-entry time{grid-column:1/-1;padding:0}
+  .ts-select select{width:100%}
+}
+.ts-page{margin-top:18px}
+.ts-add-grid--contract .wide{grid-column:1/-1}
+.ts-list-tools{align-items:center;display:flex;flex-wrap:wrap;gap:8px}
+.ts-list-tools select{background:var(--nx-panel-2);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;font-size:13px;max-width:260px;min-height:40px;padding:0 10px}
+.ts-add .ts-add-grid select{background:var(--nx-panel-2);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;font-size:14px;min-height:42px;padding:0 12px;width:100%}
+@media(max-width:760px){.ts-list-head{align-items:flex-start;flex-direction:column;gap:10px}.ts-list-tools,.ts-list-tools select{width:100%;max-width:none}}
+
+/* Freelancer proposals: tabs, toolbar and cards that match the client's proposal cards. */
+.my-proposal-tabs{margin:8px 0 14px}
+.my-proposal-toolbar{align-items:center;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-bottom:16px}
+.my-proposal-toolbar p{color:var(--nx-text-2);font-size:13px;margin:0}
+.my-proposal-toolbar input{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;font-size:14px;height:42px;padding:0 14px;width:min(320px,100%)}
+.my-proposal-toolbar label{flex:0 1 320px}
+.my-proposal-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+body .status-chip.offer{background:var(--nx-accent-soft);border-color:var(--nx-accent);color:var(--nx-accent)}
+.my-proposal-card header h2{font-size:20px;margin:0 0 4px}
+.my-proposal-card header p{color:var(--nx-text-2);font-size:13px;margin:0}
+@media(max-width:680px){.my-proposal-toolbar label{flex:1 1 100%}.my-proposal-toolbar input{width:100%}}
+
+/* Contract list (both roles). */
+.cl .cw-tabs{margin:18px 0 14px}
+.cl-list{display:grid;gap:14px}
+.cl-card{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:18px;display:grid;gap:14px;padding:22px 24px}
+.cl-card>header{align-items:flex-start;display:flex;gap:16px;justify-content:space-between}
+.cl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cl-type{border:1px solid var(--nx-line-strong);border-radius:999px;color:var(--nx-text-2);font-size:11px;font-weight:700;padding:3px 10px}
+.cl-card h2{font-size:20px;line-height:1.25;margin:0 0 4px}
+.cl-card h2 a{color:inherit;text-decoration:none}
+.cl-card h2 a:hover{color:var(--nx-accent)}
+.cl-card header p{color:var(--nx-text-2);font-size:13px;margin:0}
+.cl-value{font-size:20px;white-space:nowrap}
+.cl-note{background:var(--nx-warning-soft);border-radius:10px;font-size:13px;margin:0;padding:10px 12px}
+.cl-metrics{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cl-metric{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:12px;display:grid;gap:4px;padding:12px 14px}
+.cl-metric span{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.cl-metric strong{font-size:16px}
+.cl-metric small{color:var(--nx-text-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-bar{background:var(--nx-line);border-radius:99px;height:6px;overflow:hidden}
+.cl-bar i{background:var(--nx-success);display:block;height:100%}
+body .cl-card>.proposal-review-actions{margin-top:0}
+@media(max-width:680px){.cl-card{padding:18px}.cl-card>header{flex-direction:column;gap:8px}.cl-metrics{grid-template-columns:1fr}}
+
+/* Client proposal ranking: match score, writing check and reasons (features/jobs/proposal-ranking.js). */
+.client-proposals .pr-tabs{margin:8px 0 14px}
+.pr-note{color:var(--nx-text-2);font-size:13px;line-height:1.5;margin:0 0 16px;max-width:760px}
+.client-proposals .my-proposal-toolbar p{max-width:640px}
+.pr-rank{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:12px;display:grid;gap:10px;margin:14px 0 4px;padding:12px 14px}
+.pr-chips{align-items:center;display:flex;flex-wrap:wrap;gap:8px}
+.pr-position{background:var(--nx-accent);border-radius:999px;color:var(--nx-accent-ink);font-size:12px;font-weight:800;padding:3px 10px}
+.pr-match{border:1px solid var(--nx-line-strong);border-radius:999px;font-size:12px;font-weight:800;padding:3px 10px}
+.pr-match[data-band="strong"]{background:var(--nx-success-soft);border-color:var(--nx-success);color:var(--nx-success)}
+.pr-match[data-band="good"]{border-color:var(--nx-accent);color:var(--nx-accent)}
+.pr-signal{border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px}
+.pr-signal[data-signal="tailored"]{background:var(--nx-success-soft);color:var(--nx-success)}
+.pr-signal[data-signal="mixed"]{background:var(--nx-panel);border:1px solid var(--nx-line-strong);color:var(--nx-text-2)}
+.pr-signal[data-signal="templated"]{background:var(--nx-warning-soft);color:var(--nx-warning)}
+.pr-reasons{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0}
+.pr-reasons li{color:var(--nx-text-2);font-size:12px}
+.pr-reasons li::before{color:var(--nx-accent);content:"• "}
+.pr-why summary{color:var(--nx-accent);cursor:pointer;font-size:12px;font-weight:700}
+.pr-why ul{margin:8px 0 6px;padding-left:18px}
+.pr-why li{font-size:13px;line-height:1.5}
+.pr-why p{color:var(--nx-text-3);font-size:11px;margin:0}
+
+/* UX shell pass ------------------------------------------------------------ */
+/* Discard and Save sit on one line at the same height (the save button kept its own top margin). */
+body .form-actions-row{align-items:center}
+body .form-actions-row>button{margin-bottom:0;margin-top:0}
+/* Settings sub-pages: a way back, and one line saying what the page is for. */
+.pages-account-breadcrumb{margin:0 0 14px}
+.pages-account-breadcrumb a{align-items:center;border-radius:8px;color:var(--nx-text-2);display:inline-flex;font-size:13px;font-weight:700;gap:6px;min-height:32px;text-decoration:none}
+.pages-account-breadcrumb a:hover{color:var(--nx-text)}
+.pages-account-heading .pages-account-lead{color:var(--nx-text-2);font-size:15px;letter-spacing:0;line-height:1.5;margin:10px 0 0;max-width:62ch;text-transform:none}
+.pages-account-form label .pages-account-hint,.pages-account-hint{color:var(--nx-text-2);display:block;font-size:12px;font-weight:500;line-height:1.45;margin-top:6px}
+/* Server messages after saving: room to read, and they stand out. */
+.pages-account-status.success,.pages-account-status.error{scroll-margin:96px}
+/* Toasts are sentences: readable case, and errors look like errors. */
+#toast.toast{font-family:inherit;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.4;max-width:min(480px,calc(100vw - 32px));text-transform:none}
+#toast.toast[data-kind="error"]{background:var(--nx-panel);border:1px solid var(--nx-danger,#e5484d);color:var(--nx-text)}
+/* Freelancer first-run checklist (pages/account-pages.js freelancerSetupSteps). */
+.freelancer-setup{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-left:4px solid var(--nx-accent);border-radius:16px;margin:0 0 20px;padding:20px 22px}
+.freelancer-setup header span{color:var(--ws-accent-text,var(--nx-accent));font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.freelancer-setup h2{font-size:20px;line-height:1.25;margin:4px 0 14px}
+.freelancer-setup ol{display:grid;gap:10px;list-style:none;margin:0;padding:0}
+.freelancer-setup li{align-items:center;border:1px solid var(--nx-line);border-radius:12px;display:grid;gap:12px;grid-template-columns:32px 1fr auto;padding:12px 14px}
+.freelancer-setup li>b{align-items:center;border:1px solid var(--nx-line-strong);border-radius:50%;color:var(--nx-text-2);display:flex;font-size:13px;height:32px;justify-content:center;width:32px}
+.freelancer-setup li[data-state="done"]>b{background:var(--nx-success-soft,transparent);border-color:var(--nx-success);color:var(--nx-success)}
+.freelancer-setup li[data-state="current"]{border-color:var(--nx-accent)}
+.freelancer-setup li[data-state="current"]>b{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink,#111)}
+.freelancer-setup li strong{color:var(--nx-text);display:block;font-size:14px}
+.freelancer-setup li p{color:var(--nx-text-2);font-size:13px;line-height:1.45;margin:2px 0 0}
+.freelancer-setup li a{border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font-size:13px;font-weight:700;padding:9px 14px;text-decoration:none;white-space:nowrap}
+.freelancer-setup li a.primary{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink,#111)}
+@media(max-width:620px){.freelancer-setup li{grid-template-columns:32px 1fr}.freelancer-setup li a{grid-column:2;justify-self:start}}
+.pages-account-payout-waiting{background:var(--nx-panel);border:1px solid var(--nx-accent);border-radius:14px;margin:0 0 16px;padding:16px 20px}
+.pages-account-payout-waiting strong{color:var(--nx-text);font-size:16px}
+.pages-account-payout-waiting p{color:var(--nx-text-2);font-size:14px;margin:6px 0 0}
+.pages-account-payout-waiting b{color:var(--nx-text)}

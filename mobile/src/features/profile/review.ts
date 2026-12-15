@@ -105,14 +105,14 @@ export function profileReviewState(profile: Pick<AccountProfile, "role" | "profi
 
 export function unlockedList(role: string): string[] {
   return role === "client"
-    ? ["Publish jobs", "Invite freelancers and send offers", "Contact freelancers directly", "Create and fund contracts"]
+    ? ["Publish tasks", "Invite freelancers and send offers", "Contact freelancers directly", "Create and fund contracts"]
     : ["Submit proposals", "Appear in talent search", "Show your public profile to clients", "Receive invitations and contracts"];
 }
 
 export function availableList(role: string): string[] {
   return role === "client"
-    ? ["Browse freelancers and save the ones you like", "Write draft jobs", "Edit your profile", "Message GoWorkora support"]
-    : ["Browse and save jobs", "Edit your profile", "Message GoWorkora support", "Update your settings and notifications"];
+    ? ["Browse freelancers and save the ones you like", "Write draft tasks", "Edit your profile", "Message GoWorkora support"]
+    : ["Browse and save tasks", "Edit your profile", "Message GoWorkora support", "Update your settings and notifications"];
 }
 
 /** Native routes the banner opens (web: /app/profile/edit and /app/support). */

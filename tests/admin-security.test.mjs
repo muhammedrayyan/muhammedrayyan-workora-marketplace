@@ -232,3 +232,17 @@ test("TOTP verification survives the remount its own auth event triggers", async
   assert.ok(verify < marked && marked < audit, "the interrupted action is marked verified before any later await");
   assert.doesNotMatch(handler.slice(verify), /state\.supabase|state\.user\b|state\.onNavigate/, "no stale state reads after verification");
 });
+
+test("the site menu offers administrators only pages every admin role can open", async () => {
+  const { navigationItemsFor } = await import("../public/goworkora/shared/site-chrome.js");
+  assert.deepEqual(navigationItemsFor("admin", true).map(([, path]) => path), ["/app/admin", "/app/admin/security"]);
+});
+
+test("system health shows the real latest migration, readably, and never raw nested data", async () => {
+  const { migrationLabel } = await import("../public/goworkora/features/admin-control/experience.js");
+  assert.equal(migrationLabel("20261209100000_system_health_latest_migration"), "Dec 9, 2026 · System health latest migration");
+  const sql = await readFile(new URL("../supabase/migrations/20261209100000_system_health_latest_migration.sql", import.meta.url), "utf8");
+  assert.match(sql, /from supabase_migrations\.schema_migrations order by version desc limit 1/);
+  const ui = await readFile(new URL("../public/goworkora/features/admin-control/experience.js", import.meta.url), "utf8");
+  assert.match(ui, /key !== 'delivery' && \(value === null \|\| typeof value !== 'object'\)/);
+});

@@ -1,6 +1,7 @@
 // Profile approval states shared by the workspace chrome, dashboards, the
 // onboarding wizard and the administrator approvals queue. The database is the
 // source of truth (profiles.profile_review_status); these helpers only explain it.
+import { taskWording } from "./server-text.js?v=fl-pages-20261129";
 
 export const PROFILE_REVIEW_STATUSES = Object.freeze(["draft", "pending", "changes_requested", "approved", "rejected"]);
 
@@ -109,14 +110,14 @@ export function reviewBadgeMarkup(profile, escape) {
 
 function unlockedList(role) {
   return role === "client"
-    ? ["Publish jobs", "Invite freelancers and send offers", "Contact freelancers directly", "Create and fund contracts"]
+    ? ["Publish tasks", "Invite freelancers and send offers", "Contact freelancers directly", "Create and fund contracts"]
     : ["Submit proposals", "Appear in talent search", "Show your public profile to clients", "Receive invitations and contracts"];
 }
 
 function availableList(role) {
   return role === "client"
-    ? ["Browse freelancers and save the ones you like", "Write draft jobs", "Edit your profile", "Message GoWorkora support"]
-    : ["Browse and save jobs", "Edit your profile", "Message GoWorkora support", "Update your settings and notifications"];
+    ? ["Browse freelancers and save the ones you like", "Write draft tasks", "Edit your profile", "Message GoWorkora support"]
+    : ["Browse and save tasks", "Edit your profile", "Message GoWorkora support", "Update your settings and notifications"];
 }
 
 /** Dashboard banner explaining the current approval state. */
@@ -168,6 +169,6 @@ export function isProfileApprovalError(message) {
 export function profileApprovalErrorMessage(error) {
   const message = String(error?.message ?? error ?? "").replace(/\s+/g, " ").trim();
   if (!isProfileApprovalError(message) && !isProfileApprovalError(error?.hint)) return null;
-  if (/^Your profile|other person/i.test(message) && message.length <= 240 && !/[<>]/.test(message)) return message;
+  if (/^Your profile|other person/i.test(message) && message.length <= 240 && !/[<>]/.test(message)) return taskWording(message);
   return "Your profile needs to be approved before you can do this. Profiles are usually reviewed within 2 working days.";
 }

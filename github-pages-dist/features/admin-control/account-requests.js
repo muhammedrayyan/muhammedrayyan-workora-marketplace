@@ -1,7 +1,7 @@
 // Account deactivation and deletion requests from members
 // (request_account_change). Administrators review, approve, complete
 // (deactivates the account) or decline; the member is told each time.
-import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js';
+import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js?v=fl-pages-20261129';
 import { requestActionReason } from './reason-dialog.js';
 
 const PAGE_SIZE = 30;

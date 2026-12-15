@@ -80,6 +80,8 @@ export const DELIVERABLE_MIME_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/zip",
   "text/plain",
+  "text/markdown",
+  "text/csv",
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -163,7 +165,8 @@ export function milestoneActions(
   }
   if (role === "freelancer") {
     if (milestone.status === "funded" && contract.status === "active") actions.push("start");
-    if (["in_progress", "revision_requested"].includes(milestone.status) && contract.status === "active") actions.push("submit");
+    // A submission can be replaced until the client reviews it.
+    if (["in_progress", "revision_requested", "submitted"].includes(milestone.status) && contract.status === "active") actions.push("submit");
   }
   return actions;
 }
@@ -201,6 +204,9 @@ export function deliverableMimeType(name: string, pickerType?: string | null): s
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     zip: "application/zip",
     txt: "text/plain",
+    md: "text/markdown",
+    markdown: "text/markdown",
+    csv: "text/csv",
     jpg: "image/jpeg",
     jpeg: "image/jpeg",
     png: "image/png",
@@ -270,7 +276,7 @@ export function validateWorkDiaryEntry({
   if (!contractId) errors.contractId = "Choose an active hourly contract.";
   if (!workDate) errors.workDate = "Choose the date the work was completed.";
   else if (workDate > localDateValue()) {
-    errors.workDate = "Work diary entries cannot be dated in the future.";
+    errors.workDate = "Time cannot be dated in the future.";
   }
   if (!Number.isFinite(numericHours) || numericHours <= 0 || numericHours > 24) {
     errors.hours = "Enter more than 0 and no more than 24 hours.";

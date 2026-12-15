@@ -98,10 +98,19 @@ test("the today board links each item to its record and escapes member text", ()
   assert.match(html, /&lt;b&gt;Ada&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>Ada<\/b>/);
   assert.match(html, /1 over 2 working days/);
-  assert.match(html, /No disputes are waiting for a decision/);
+  // Empty queues share one "All clear" row instead of a card each.
+  assert.match(html, /<div class="admin-clear-row"[^>]*><span class="admin-clear-label">All clear<\/span><a class="admin-clear-chip" href="\/app\/admin\/disputes"[^>]*>Disputes awaiting a decision<\/a>/);
+  assert.doesNotMatch(html, /aria-labelledby="triage-disputes"/);
   assert.match(html, /id="admin-user-finder"/);
   assert.match(html, /<label for="admin-user-finder-input">Find a user<\/label>/);
   assert.match(html, /1 overdue/);
+});
+
+test("each queue card previews three items and says how many more wait in the queue", () => {
+  const items = Array.from({ length: 5 }, (_, index) => ({ id: USER, title: `Person ${index}`, subtitle: "Client", since: "2026-11-20T10:00:00Z" }));
+  const html = renderTriageBoard({ queues: [{ key: "approvals", count: 9, overdue: 0, items }] }, esc, new Date("2026-11-25T10:00:00Z"));
+  assert.equal((html.match(/<li>/g) || []).length, 3);
+  assert.match(html, /6 more in the queue/);
 });
 
 test("approvals stats summarise the queue", () => {
@@ -132,7 +141,7 @@ const baseDetail = {
 test("user 360 shows only the blocks and actions the role allows", () => {
   const readOnly = renderUser360(baseDetail, ["users.read"], esc);
   assert.match(readOnly, /Recent contracts/);
-  assert.match(readOnly, /Recent jobs/);
+  assert.match(readOnly, /Recent tasks/);
   assert.match(readOnly, new RegExp(`/app/admin/users/${OTHER}`), "the counterpart links to their own 360");
   assert.match(readOnly, /Called &lt;them&gt;/);
   assert.doesNotMatch(readOnly, /Recent payments|Support requests|Disputes and reports/);
@@ -145,7 +154,7 @@ test("user 360 shows only the blocks and actions the role allows", () => {
   }, ["users.read"], esc);
   assert.match(full, /id="admin-360-access" data-access-status="suspended"/);
   assert.match(full, /id="admin-360-notice"/);
-  assert.doesNotMatch(full, /admin-360-sparks/, "GoSparks are only offered for freelancers");
+  assert.doesNotMatch(full, /admin-360-sparks/, "Sparks are only offered for freelancers");
   assert.match(full, /admin-note-form/);
   assert.match(full, /Review profile now/);
   assert.match(full, /\/app\/admin\/view-as\?role=client&amp;q=sam%40example\.com/);
@@ -160,7 +169,7 @@ test("user 360 shows only the blocks and actions the role allows", () => {
   }, [], esc);
   assert.match(suspendedFreelancer, /data-access-status="active"/);
   assert.match(suspendedFreelancer, /id="admin-360-sparks"/);
-  assert.match(suspendedFreelancer, /<strong>12<\/strong><span>GoSparks<\/span>/);
+  assert.match(suspendedFreelancer, /<strong>12<\/strong><span>Sparks<\/span>/);
 
   const locked = renderUser360({ ...baseDetail, audit_locked: true }, [], esc);
   assert.match(locked, /id="admin-360-unlock-audit"/);
@@ -248,4 +257,21 @@ test("the operations migration keeps every admin function locked down", async ()
   assert.match(migration, /require_admin_permission\('audit\.read', true\)/);
   for (const action of ["note.added", "user.notice_sent", "'user.' || p_status"]) assert.ok(migration.includes(action), action);
   assert.match(migration.trim(), /select public\.attach_admin_view_session_guards\(\);$/);
+});
+
+test("admin pages share one polish layer: compact rows, folded details, calm buttons", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+  const [index, polish, experience, companies] = await Promise.all([
+    read("public/goworkora/index.html"), read("public/goworkora/styles/features/admin-polish.css"),
+    read("public/goworkora/features/admin-control/experience.js"), read("public/goworkora/features/admin-control/companies.js"),
+  ]);
+  assert.ok(index.indexOf("styles/features/admin-polish.css") > index.indexOf("styles/features/qa-admin-fixes.css"), "the polish layer loads after the older admin styles");
+  // Long detail blocks fold behind a one-line summary.
+  assert.match(experience, /rowMore\('Done-means, delivery check and automatic payout', milestoneDeliveryMarkup\(/);
+  assert.match(experience, /const ROW_MORE_LABELS = \{ proposals: 'Ranking details', contracts: 'Timesheet and tracker', 'work-diaries': 'Source, edits and contract rules' \};/);
+  // The company evidence form no longer opens on every card.
+  assert.match(companies, /<details class="admin-company-evidence"><summary>/);
+  // Buttons read in sentence case; monospace capitals are kept for small labels.
+  assert.match(polish, /\.admin-row-actions button[^{]*\{[^}]*text-transform: none;/);
 });

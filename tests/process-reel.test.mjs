@@ -15,7 +15,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("the reel walks the whole GoWorkora process in nine steps, including the AI plan and live tracking", () => {
   assert.deepEqual(PROCESS_STEPS.map((step) => step.key), ["post", "proposals", "interview", "contract", "plan", "escrow", "track", "approve", "paid"]);
-  assert.equal(stepTag(0), "01 · POST A JOB");
+  assert.equal(stepTag(0), "01 · POST A TASK");
   assert.equal(stepTag(8), "09 · PAID & REVIEWED");
   assert.equal(stepTag(6), "07 · LIVE TRACKING");
   assert.equal(formatReelTime(PROCESS_STEP_MS * PROCESS_STEPS.length), "00:54");

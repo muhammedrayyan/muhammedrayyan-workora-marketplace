@@ -26,8 +26,8 @@ import {
 import { FilterChip, statusTone, useFreelancerLiveUpdates } from "../ui";
 
 const EMPTY_COPY: Record<ProposalTab, { title: string; body: string }> = {
-  drafts: { title: "No drafts", body: "Drafts you save on a job page appear here until you submit them." },
-  submitted: { title: "No submitted proposals", body: "Find a job and apply when ready." },
+  drafts: { title: "No drafts", body: "Drafts you save on a task page appear here until you submit them." },
+  submitted: { title: "No submitted proposals", body: "Find a task and apply when ready." },
   shortlisted: { title: "No shortlisted proposals", body: "When a client shortlists your proposal, it appears here." },
   declined: { title: "No declined proposals", body: "Proposals the client declined or you withdrew appear here." },
   hired: { title: "No hires yet", body: "Accepted offers and hires appear here with a link to the contract." },
@@ -78,8 +78,8 @@ export function ProposalsScreen() {
       <EmptyState
         icon="proposals"
         title={query.data.length ? EMPTY_COPY[tab].title : "No proposals yet"}
-        body={query.data.length ? EMPTY_COPY[tab].body : "Find a job and apply when ready."}
-        actionTitle="Find jobs"
+        body={query.data.length ? EMPTY_COPY[tab].body : "Find a task and apply when ready."}
+        actionTitle="Find tasks"
         onAction={() => router.navigate("/freelancer/find-work")}
       />
     );
@@ -147,12 +147,12 @@ function ProposalCard({ entry }: { entry: ProposalWithJob }) {
   };
 
   return (
-    <Card onPress={open} accessibilityLabel={job?.title || "Job details unavailable"}>
+    <Card onPress={open} accessibilityLabel={job?.title || "Task details unavailable"}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <StatusChip label={statusText(proposal.status)} tone={statusTone(proposal.status)} />
         <Text variant="small" tone="muted">{`Updated ${formatDate(proposal.updated_at)}`}</Text>
       </View>
-      <Text variant="heading">{job?.title || "Job details unavailable"}</Text>
+      <Text variant="heading">{job?.title || "Task details unavailable"}</Text>
       <View style={{ flexDirection: "row", gap: 16 }}>
         <View style={{ gap: 2 }}>
           <Text variant="kicker" tone="muted">

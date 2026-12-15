@@ -58,7 +58,7 @@ test("F-2: safety reports show the reported account or job with matching actions
   assert.match(html, /Reported account/);
   assert.match(html, /Too good to be true/);
   assert.match(html, /data-safety-warn=/);
-  assert.match(html, /Restrict in User 360/);
+  assert.match(html, /Restrict on their account page/);
   assert.match(html, /data-safety-hide-job=/);
   assert.match(html, /2 open reports/);
 });

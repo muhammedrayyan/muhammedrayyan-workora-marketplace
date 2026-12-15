@@ -27,7 +27,10 @@ test("bad inputs are refused rather than guessed", () => {
 });
 
 test("the release function transfers in the settled currency", async () => {
-  const source = await readFile(new URL("../supabase/functions/stripe-release-milestone/index.ts", import.meta.url), "utf8");
+  // The client's release and the automatic payout share one release path.
+  const entry = await readFile(new URL("../supabase/functions/stripe-release-milestone/index.ts", import.meta.url), "utf8");
+  assert.match(entry, /releaseApprovedMilestone\(/);
+  const source = await readFile(new URL("../supabase/functions/_shared/milestone-release.ts", import.meta.url), "utf8");
   assert.match(source, /expand: \["balance_transaction"\]/);
   assert.match(source, /currency: payout\.currency/);
   assert.match(source, /stripeIdempotencyKey\(`workora_transfer_\$\{transaction\.id\}`, stripeParams\)/);

@@ -5,8 +5,8 @@
 let activeDialog = null;
 
 /**
- * @param {{ title: string, message?: string, confirmLabel?: string, cancelLabel?: string, tone?: "default" | "danger" }} options
- * @returns {Promise<boolean>} true when the person confirms.
+ * @param {{ title: string, message?: string, confirmLabel?: string, cancelLabel?: string, tone?: "default" | "danger", reason?: { label: string, minLength?: number, placeholder?: string } }} options
+ * @returns {Promise<boolean|string>} true when the person confirms; with `reason`, the trimmed reason (false when cancelled).
  */
 export function confirmDialog({
   title,
@@ -14,6 +14,7 @@ export function confirmDialog({
   confirmLabel = "Continue",
   cancelLabel = "Cancel",
   tone = "default",
+  reason = null,
 } = {}) {
   activeDialog?.(false);
   return new Promise((resolve) => {
@@ -38,6 +39,22 @@ export function confirmDialog({
       body.id = messageId;
       body.textContent = message;
       dialog.append(body);
+    }
+    let reasonInput = null;
+    let reasonError = null;
+    if (reason) {
+      const label = document.createElement("label");
+      label.className = "gw-confirm-reason";
+      const caption = document.createElement("span");
+      caption.textContent = reason.label;
+      reasonInput = document.createElement("textarea");
+      reasonInput.rows = 3;
+      reasonInput.maxLength = 1000;
+      reasonInput.placeholder = reason.placeholder || "";
+      reasonError = document.createElement("small");
+      reasonError.setAttribute("role", "alert");
+      label.append(caption, reasonInput, reasonError);
+      dialog.append(label);
     }
     const actions = document.createElement("div");
     actions.className = "gw-confirm-actions";
@@ -70,7 +87,7 @@ export function confirmDialog({
         event.stopPropagation();
         finish(false);
       } else if (event.key === "Tab") {
-        const first = cancel;
+        const first = reasonInput || cancel;
         const last = confirm;
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
@@ -82,7 +99,18 @@ export function confirmDialog({
       }
     };
     cancel.addEventListener("click", () => finish(false));
-    confirm.addEventListener("click", () => finish(true));
+    confirm.addEventListener("click", () => {
+      if (!reasonInput) return finish(true);
+      const text = reasonInput.value.trim();
+      const minimum = reason.minLength ?? 5;
+      if (text.length < minimum) {
+        reasonError.textContent = `Write at least ${minimum} characters.`;
+        reasonInput.setAttribute("aria-invalid", "true");
+        reasonInput.focus();
+        return;
+      }
+      finish(text);
+    });
     backdrop.addEventListener("click", (event) => {
       if (event.target === backdrop) finish(false);
     });
@@ -90,6 +118,6 @@ export function confirmDialog({
     inertRegions.forEach((region) => region.setAttribute("inert", ""));
     document.body.append(backdrop);
     document.addEventListener("keydown", onKeydown, true);
-    confirm.focus();
+    (reasonInput || confirm).focus();
   });
 }

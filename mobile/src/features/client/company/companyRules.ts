@@ -94,14 +94,14 @@ export function inviteErrorMessage(error: unknown): string {
 }
 
 export const COMPANY_COPY = {
-  introBody: "Freelancers see your company name, industry, size and description on your job posts. Keep them accurate so the right people apply.",
+  introBody: "Freelancers see your company name, industry, size and description on your task posts. Keep them accurate so the right people apply.",
   noCompany: "Add your company so freelancers know who they will be working with.",
   readOnly: "Only the company owner or an administrator can change these details.",
   saved: "Company profile saved.",
   saveFailed: "The company profile could not be saved.",
   loadFailed: "Company information could not be loaded.",
   teamTitle: "Team members and what they can do",
-  teamBody: "Hiring managers post jobs and decide on proposals. Recruiters find and invite talent. Viewers can see company activity but cannot change it.",
+  teamBody: "Hiring managers post tasks and decide on proposals. Recruiters find and invite talent. Viewers can see company activity but cannot change it.",
   inviteTitle: "Invite someone to your company",
   inviteBody:
     "They join only after they accept from their own GoWorkora client account. If they don’t have an account yet, the invitation waits for them when they sign up as a client with this email. Invitations expire after 14 days.",

@@ -1,5 +1,5 @@
 import { workspaceTabBar } from "./workspace-tabbar.js";
-import { isWorkspaceShellRoute, workspaceAppFooter } from "./workspace-shell.js";
+import { isWorkspaceShellRoute, workspaceAppFooter } from "./workspace-shell.js?v=fl-pages-20261129";
 
 const CLIENT_WORKSPACE_MARK_URL = new URL(
   "../assets/brand/goworkora-mark-transparent.png",
@@ -10,7 +10,7 @@ const CLIENT_WORKSPACE_MARK_URL = new URL(
 // in the "More" sheet (the full sidebar).
 export const CLIENT_WORKSPACE_TABS = Object.freeze([
   Object.freeze(["Dashboard", "/app/client", "home"]),
-  Object.freeze(["Jobs", "/app/jobs", "jobs"]),
+  Object.freeze(["Tasks", "/app/jobs", "jobs"]),
   Object.freeze(["Messages", "/app/messages", "messages"]),
   Object.freeze(["Contracts", "/app/contracts", "contracts"]),
 ]);
@@ -20,6 +20,7 @@ export const CLIENT_WORKSPACE_GROUPS = Object.freeze([
     label: "Workspace",
     items: Object.freeze([
       Object.freeze(["Home", "/app/client", "home"]),
+      Object.freeze(["Monday briefing", "/app/briefing", "briefing"]),
       Object.freeze(["Notifications", "/app/notifications", "notifications"]),
       Object.freeze(["Messages", "/app/messages", "messages"]),
     ]),
@@ -29,8 +30,9 @@ export const CLIENT_WORKSPACE_GROUPS = Object.freeze([
     items: Object.freeze([
       Object.freeze(["Find talent", "/find-talent", "search"]),
       Object.freeze(["Saved talent", "/app/saved-talent", "saved"]),
-      Object.freeze(["Jobs", "/app/jobs", "jobs"]),
-      Object.freeze(["Post a job", "/app/jobs/new", "create"]),
+      Object.freeze(["Tasks", "/app/jobs", "jobs"]),
+      Object.freeze(["Hire with AI", "/app/assistant", "assistant"]),
+      Object.freeze(["Post a task", "/app/jobs/new", "create"]),
       Object.freeze(["Proposals", "/app/proposals", "applications"]),
       Object.freeze(["Invitations", "/app/invitations", "invitations"]),
     ]),
@@ -54,6 +56,7 @@ export const CLIENT_WORKSPACE_GROUPS = Object.freeze([
     items: Object.freeze([
       Object.freeze(["Company profile", "/app/company", "company"]),
       Object.freeze(["Team members", "/app/company/members", "team"]),
+      Object.freeze(["Contract templates", "/app/settings/contracts", "contracts"]),
       Object.freeze(["Settings", "/app/settings", "settings"]),
       Object.freeze(["Help & support", "/app/support", "support"]),
     ]),
@@ -83,10 +86,12 @@ function icon(name) {
     saved: '<path d="M6 3h12v18l-6-4-6 4V3Z"/>',
     jobs: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 5V3h8v2M8 11h8M8 15h5"/>',
     create: '<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9"/>',
+    assistant: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8L18 15Z"/>',
     applications: '<path d="M5 3h11l3 3v15H5V3Z"/><path d="M14 3v5h5M8 12h8M8 16h6"/>',
     invitations: '<path d="M4 5h16v14H4V5Z"/><path d="m4 7 8 6 8-6"/>',
     contracts: '<path d="M5 3h14v18H5V3Z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     payments: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.8-.7-1.8-1-3-1-1.7 0-3 .8-3 2s1.2 1.8 3 2.2c1.8.4 3 1 3 2.3s-1.3 2.2-3 2.2c-1.3 0-2.4-.4-3.2-1.2M12 5.5v13"/>',
+    briefing: '<path d="M4 4h16v16H4V4Z"/><path d="M8 9h8M8 13h8M8 17h4"/><path d="M16 2v4M8 2v4"/>',
     reports: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     statements: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2Z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
     company: '<path d="M3 21V7l9-4v18M12 9h9v12M7 9h1M7 13h1M7 17h1M16 13h1M16 17h1"/>',

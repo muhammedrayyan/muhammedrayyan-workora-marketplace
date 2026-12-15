@@ -1,0 +1,5 @@
+/* QA flow fixes (client + freelancer workflows). Linked after the feature stylesheets. */
+
+/* Messages: PDFs now open in a new tab from the attachment preview (no framed PDF). */
+.message-preview-state .message-preview-open{align-items:center;background:var(--gwp-accent,#ffb000);border-radius:999px;color:#111318;display:inline-flex;font-weight:750;justify-content:center;margin-top:12px;min-height:44px;padding:10px 20px;text-decoration:none}
+.message-preview-state .message-preview-open:focus-visible{outline:2px solid var(--gwp-accent-text,#ffb000);outline-offset:3px}

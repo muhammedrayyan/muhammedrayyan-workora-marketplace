@@ -1,0 +1,88 @@
+/* Freelancer invitations page (/app/invitations): tabs, search and invitation cards.
+   Scoped under .fli; loads after every other stylesheet. */
+body .fli{display:grid;gap:16px;min-width:0}
+body .fli *{box-sizing:border-box}
+
+/* Tabs (match the contract page .cw-tabs) */
+body .fli .fli-tabs{border-bottom:1px solid var(--nx-line);display:flex;gap:4px;margin:0;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+body .fli .fli-tabs::-webkit-scrollbar{display:none}
+body .fli .fli-tabs button{align-items:center;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;color:var(--nx-text-2);cursor:pointer;display:inline-flex;flex:none;font:inherit;font-size:14px;font-weight:700;gap:8px;margin:0 0 -1px;min-height:0;padding:12px 14px;white-space:nowrap}
+body .fli .fli-tabs button:hover{background:none;color:var(--nx-text)}
+body .fli .fli-tabs button[aria-selected="true"]{border-bottom-color:var(--nx-accent);color:var(--nx-text)}
+body .fli .fli-tabs button:focus-visible{outline:2px solid var(--nx-accent);outline-offset:-2px}
+body .fli .fli-tabs button span{background:var(--nx-panel-2);border-radius:999px;color:var(--nx-text-2);font-family:var(--nx-mono);font-size:11px;padding:2px 8px}
+body .fli .fli-tabs button[aria-selected="true"] span{background:var(--nx-accent);color:var(--nx-accent-ink)}
+
+/* Search */
+body .fli .fli-toolbar{align-items:center;display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between}
+body .fli .fli-search{display:block;margin:0;max-width:360px;width:100%}
+body .fli .fli-search input{background:var(--nx-panel);border:1px solid var(--nx-line-strong);border-radius:10px;color:var(--nx-text);font:inherit;font-size:14px;min-height:42px;padding:0 14px;width:100%}
+body .fli .fli-search input::placeholder{color:var(--nx-text-3)}
+body .fli .fli-search input:focus{border-color:var(--nx-accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--nx-accent) 22%,transparent)}
+
+body .fli #fli-panel{display:grid;gap:14px;min-width:0}
+body .fli .fli-hint{color:var(--nx-text-3);flex:1 1 280px;font-size:13px;margin:0;min-width:0}
+body .fli .fli-notice,body .fli .fli-error{border:1px solid var(--nx-line-strong);border-radius:10px;font-size:14px;margin:0;padding:10px 14px}
+body .fli .fli-notice{background:var(--nx-panel-2);color:var(--nx-text)}
+body .fli .fli-error{background:var(--nx-danger-soft);border-color:var(--nx-danger);color:var(--nx-text)}
+
+/* Cards */
+body .fli .fli-list{display:grid;gap:12px;min-width:0}
+body .fli .fli-card{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:14px;display:grid;gap:10px;min-width:0;padding:20px 22px;transition:border-color .15s ease,background .15s ease}
+body .fli .fli-card.is-unopened{border-left:3px solid var(--nx-accent);cursor:pointer}
+body .fli .fli-card.is-unopened:hover{background:var(--nx-panel-hover);border-color:var(--nx-line-strong);border-left-color:var(--nx-accent)}
+body .fli .fli-card.is-highlight{border-color:var(--nx-accent);box-shadow:0 0 0 1px var(--nx-accent)}
+body .fli .fli-card[data-tab="expired"]{background:transparent}
+body .fli .fli-card[data-tab="expired"] .fli-title{color:var(--nx-text-2)}
+body .fli .fli-card-top{align-items:center;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between}
+body .fli .fli-chip{border:1px solid var(--nx-line-strong);border-radius:999px;color:var(--nx-text-2);font-size:12px;font-weight:700;letter-spacing:.01em;line-height:1;padding:6px 10px}
+body .fli .fli-chip.new{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+body .fli .fli-chip.awaiting{border-color:var(--nx-accent);color:var(--nx-accent)}
+body .fli .fli-chip.replied{background:var(--nx-panel-2);color:var(--nx-text)}
+body .fli .fli-chip.declined,body .fli .fli-chip.closed{color:var(--nx-text-3)}
+body .fli .fli-expiry{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:12px}
+body .fli .fli-expiry.soon{color:var(--nx-accent)}
+body .fli .fli-title{color:var(--nx-text);font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.3;margin:0;overflow-wrap:anywhere}
+body .fli .fli-client{align-items:center;color:var(--nx-text-2);display:flex;flex-wrap:wrap;font-size:13px;gap:4px 8px;margin:0}
+body .fli .fli-dot{color:var(--nx-text-3)}
+body .fli .fli-verified{border:1px solid var(--nx-line-strong);border-radius:999px;color:var(--nx-text-2);font-size:11px;font-weight:700;padding:2px 8px}
+body .fli .fli-message{display:grid;gap:4px;justify-items:start}
+body .fli .fli-message-text{-webkit-box-orient:vertical;-webkit-line-clamp:3;color:var(--nx-text-2);display:-webkit-box;font-size:14px;line-height:1.55;margin:0;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}
+body .fli .fli-message-text.open{-webkit-line-clamp:unset;display:block;overflow:visible}
+body .fli .fli-message-empty{color:var(--nx-text-3);font-size:13px;font-style:italic;margin:0}
+body .fli .fli-more{background:none;border:0;box-shadow:none;color:var(--nx-accent);cursor:pointer;font:inherit;font-size:13px;font-weight:700;min-height:0;padding:2px 0}
+body .fli .fli-more:hover{background:none;color:var(--nx-accent-hover);text-decoration:underline}
+body .fli .fli-more[hidden]{display:none}
+body .fli .fli-note{border-left:2px solid var(--nx-line-strong);color:var(--nx-text-2);font-size:13px;margin:0;padding:2px 0 2px 10px}
+body .fli .fli-note.closed{border-left-color:var(--nx-text-3);color:var(--nx-text-3)}
+
+/* Buttons (match .cw-button) */
+body .fli .fli-actions{align-items:center;border-top:1px solid var(--nx-line);display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;padding-top:14px}
+body .fli .fli-btn{align-items:center;background:transparent;border:1px solid var(--nx-line-strong);border-radius:10px;box-shadow:none;color:var(--nx-text);cursor:pointer;display:inline-flex;font:inherit;font-size:13px;font-weight:700;gap:6px;justify-content:center;line-height:1;min-height:40px;padding:0 16px;text-decoration:none;white-space:nowrap;width:auto}
+body .fli .fli-btn:hover:not(:disabled){background:var(--nx-panel-hover);color:var(--nx-text)}
+body .fli .fli-btn.primary{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+body .fli .fli-btn.primary:hover:not(:disabled){background:var(--nx-accent-hover);border-color:var(--nx-accent-hover);color:var(--nx-accent-ink)}
+body .fli .fli-btn.danger{background:transparent;border-color:transparent;color:var(--nx-danger);margin-left:auto}
+body .fli .fli-btn.danger:hover:not(:disabled){background:var(--nx-danger-soft);color:var(--nx-danger)}
+body .fli .fli-btn:disabled{cursor:not-allowed;opacity:.5}
+body .fli .fli-btn:focus-visible{outline:2px solid var(--nx-accent);outline-offset:2px}
+
+/* Empty state */
+body .fli .fli-empty{align-items:center;background:var(--nx-panel);border:1px dashed var(--nx-line-strong);border-radius:14px;display:grid;gap:10px;justify-items:center;padding:40px 20px;text-align:center}
+body .fli .fli-empty h2{color:var(--nx-text);font-size:17px;margin:0}
+body .fli .fli-empty p{color:var(--nx-text-2);font-size:14px;margin:0;max-width:44ch}
+body .fli .fli-empty .fli-btn{margin-top:6px}
+
+@media (max-width:640px){
+  body .fli{gap:14px}
+  body .fli .fli-toolbar{align-items:stretch;flex-direction:column}
+  body .fli .fli-hint{flex:none}
+  body .fli .fli-search{max-width:none}
+  body .fli .fli-tabs button{font-size:13px;padding:11px 10px}
+  body .fli .fli-card{padding:16px}
+  body .fli .fli-title{font-size:16px}
+  body .fli .fli-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .fli .fli-btn{min-width:0;padding:0 10px;white-space:normal;text-align:center;line-height:1.2;width:100%}
+  body .fli .fli-btn.primary{grid-column:1/-1}
+  body .fli .fli-btn.danger{margin-left:0}
+}

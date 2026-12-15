@@ -15,11 +15,13 @@ import {
   validateMessageDraft,
   isSystemMessage,
   messageAuthorLabel,
-} from './workflow.js?v=messaging-fixes-20261126';
-import { safeLegacyAppHash } from '../../shared/security.js';
+} from './workflow.js?v=fl-pages-20261129';
+import { safeLegacyAppHash } from '../../shared/security.js?v=fl-pages-20261129';
 import { UNREAD_COUNTS_EVENT, announceUnreadChange, badgeText } from '../../shared/unread-badges.js?v=member-live-20261126b';
-import { notificationDisplayText } from '../../shared/notification-text.js';
-import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=surface-logo-20260730';
+import { notificationDisplayText } from '../../shared/notification-text.js?v=fl-pages-20261129';
+import { featureBrandButton, featureBrandLink } from '../../shared/site-chrome.js?v=fl-pages-20261129';
+import { bindChangeRequestActions, changeRequestMoney, CHANGE_REQUEST_STATUS_LABELS, loadChangeRequests, openChangeRequestDialog } from '../contracts/change-requests.js?v=fl-pages-20261129';
+import { swapView } from '../../shared/view-swap.js?v=calm-20261209';
 
 let root = null;
 let state = null;
@@ -80,7 +82,7 @@ function show(html) {
       document.addEventListener('keydown', closeOverlayContextOnEscape);
     }
   }
-  root.innerHTML = html;
+  swapView(root, html);
   root.classList.toggle('workora-notifications-active', html.includes('message-app-notifications'));
 }
 
@@ -292,7 +294,36 @@ async function loadMessages(requestedId, before = null, older = false) {
     await state.supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId });
     announceUnreadChange();
     state.conversations = state.conversations.map((item) => item.conversation_id === conversationId ? { ...item, unread_count: 0 } : item);
+    await loadContractExtras(conversationId);
   }
+}
+
+// Contract conversations: the freelancer's "may be new work" cards and the
+// contract's change requests. Neither is required for messaging to work.
+async function loadContractExtras(conversationId) {
+  const active = state.conversations.find((item) => item.conversation_id === conversationId);
+  state.scopeChecks = [];
+  state.changeRequests = [];
+  if (!active?.contract_id) return;
+  const [checks, requests] = await Promise.all([
+    state.role === 'freelancer' ? state.supabase.rpc('list_conversation_scope_checks', { p_conversation_id: conversationId }) : Promise.resolve({ data: [] }),
+    loadChangeRequests(state.supabase, active.contract_id).catch(() => []),
+  ]);
+  state.scopeChecks = Array.isArray(checks.data) ? checks.data : [];
+  state.changeRequests = requests;
+}
+
+function scopeCardMarkup(check) {
+  const source = check.source === 'ai' ? 'Ora' : 'Automatic check';
+  const reason = (check.reasons || [])[0] || 'This message may ask for work outside the agreed milestones.';
+  return `<aside class="scope-card" role="note" aria-label="Possible new work"><span class="ai-source-chip">${esc(source)}</span><strong>This may be new work — send a change request</strong><p>${esc(reason)}</p><small>Only you can see this. Agreeing a price and a done-means checklist first keeps both of you protected.</small><div><button type="button" class="scope-card-primary" data-scope-change="${esc(check.id)}">Send a change request</button><button type="button" data-scope-dismiss="${esc(check.id)}">It’s already covered</button></div></aside>`;
+}
+
+function changeRequestsContextMarkup(active) {
+  if (!active?.contract_id) return '';
+  const rows = state.changeRequests.slice(0, 5).map((request) => `<article class="context-cr"><div><strong>${esc(request.title)}</strong><small>${esc(changeRequestMoney(request.amount_minor, request.currency))} · ${esc(CHANGE_REQUEST_STATUS_LABELS[request.status] || request.status)}</small></div>${request.status === 'proposed' && state.role === 'client' ? `<span><button type="button" data-cr-decline="${esc(request.id)}">Decline…</button><button type="button" data-cr-accept="${esc(request.id)}">Accept</button></span>` : ''}</article>`).join('');
+  const propose = state.role === 'freelancer' ? '<button type="button" class="context-cr-new" id="wm-cr-new">Propose extra work</button>' : '';
+  return `<section class="context-change-requests"><h3>Change requests</h3>${rows || '<p>No change requests on this contract yet.</p>'}${propose}<a href="#contracts/${esc(active.contract_id)}">Open the contract →</a></section>`;
 }
 
 async function uploadAttachment(path, file, onProgress) {
@@ -314,7 +345,7 @@ async function uploadAttachment(path, file, onProgress) {
 }
 
 function header() {
-  return `<header class="message-header">${featureBrandButton('wm-home','brand message-brand')}<nav aria-label="Messaging workspace navigation"><a href="#dashboard/${state.role}">Dashboard</a><a class="active" href="#messages">Messages${unreadBadge('messages')}</a><a href="#notifications">Notifications${unreadBadge('notifications')}</a>${state.role === 'client' ? '<a href="#talent">Find talent</a><a href="#jobs/manage">My jobs</a>' : '<a href="#jobs">Find work</a><a href="#proposals">Proposals</a>'}<a href="#contracts">Contracts</a></nav><div class="message-header-actions"><span>${esc(state.displayName)}</span><button id="wm-signout">Sign out</button></div></header>`;
+  return `<header class="message-header">${featureBrandButton('wm-home','brand message-brand')}<nav aria-label="Messaging workspace navigation"><a href="#dashboard/${state.role}">Dashboard</a><a class="active" href="#messages">Messages${unreadBadge('messages')}</a><a href="#notifications">Notifications${unreadBadge('notifications')}</a>${state.role === 'client' ? '<a href="#talent">Find talent</a><a href="#jobs/manage">My tasks</a>' : '<a href="#jobs">Find work</a><a href="#proposals">Proposals</a>'}<a href="#contracts">Contracts</a></nav><div class="message-header-actions"><span>${esc(state.displayName)}</span><button id="wm-signout">Sign out</button></div></header>`;
 }
 
 function alerts() {
@@ -331,7 +362,7 @@ function visibleConversations() {
 
 function conversationRows(activeId) {
   if (!state.conversations.length) {
-    return `<div class="message-empty compact"><span aria-hidden="true">✉</span><h2>No conversations yet</h2><p>Messages become available after an invitation, proposal, or contract creates a valid relationship.</p><a class="button button-dark" href="${state.role === 'client' ? '#talent' : '#jobs'}">${state.role === 'client' ? 'Find talent' : 'Browse jobs'}</a></div>`;
+    return `<div class="message-empty compact"><span aria-hidden="true">✉</span><h2>No conversations yet</h2><p>Messages become available after an invitation, proposal, or contract creates a valid relationship.</p><a class="button button-dark" href="${state.role === 'client' ? '#talent' : '#jobs'}">${state.role === 'client' ? 'Find talent' : 'Browse tasks'}</a></div>`;
   }
   const conversations = visibleConversations();
   if (!conversations.length) {
@@ -376,7 +407,7 @@ function conversationTimeline(active) {
   if (active.invitation_id) steps.push(['Invitation connected', 'This conversation is linked to a talent invitation.']);
   if (active.proposal_id) steps.push(['Proposal connected', 'Proposal context is available to permitted participants.']);
   if (active.contract_id) steps.push(['Contract workspace', 'This conversation is linked to an active contract record.']);
-  if (active.job_id && !active.proposal_id && !active.invitation_id) steps.push(['Job conversation', 'The discussion is connected to a GoWorkora opportunity.']);
+  if (active.job_id && !active.proposal_id && !active.invitation_id) steps.push(['Task conversation', 'The discussion is connected to a GoWorkora opportunity.']);
   if (state.messages.length) steps.push(['Conversation active', `Latest message ${relative(state.messages.at(-1)?.created_at)}.`]);
   if (!steps.length) steps.push(['Private conversation', 'Only approved conversation members can read and reply.']);
   return `<ol class="message-timeline">${steps.map(([title, copy], index) => `<li class="${index === steps.length - 1 ? 'current' : ''}"><span aria-hidden="true">${index === steps.length - 1 ? '●' : '✓'}</span><div><strong>${esc(title)}</strong><p>${esc(copy)}</p></div></li>`).join('')}</ol>`;
@@ -420,6 +451,7 @@ function contextPanel(active) {
       <button type="button" id="wm-context-search">Search messages <span aria-hidden="true">⌕</span></button>
       <button type="button" data-favorite="${active.conversation_id}" aria-pressed="${isFavorite}">${isFavorite ? 'Remove favorite' : 'Add to favorites'} <span aria-hidden="true">${isFavorite ? '★' : '☆'}</span></button>
     </div>
+    ${changeRequestsContextMarkup(active)}
     <section class="context-timeline"><h3>Activity timeline</h3>${conversationTimeline(active)}</section>
     <section class="context-safety"><strong>Keep work protected</strong><p>Keep project decisions and files in this conversation. Report messages that appear unsafe.</p><a href="/trust-and-safety" data-route="/trust-and-safety">Trust &amp; Safety</a></section>
   </aside>`;
@@ -438,7 +470,7 @@ function messageMarkup(message, index) {
     const fileIcon = previewKind === 'image' ? '▧' : previewKind === 'pdf' ? 'PDF' : previewKind === 'text' ? 'TXT' : 'DOC';
     const disabled = !file.file_path || message.optimistic ? 'disabled' : '';
     return `<div class="message-attachment"><span class="message-attachment-icon" aria-hidden="true">${fileIcon}</span><span class="message-attachment-copy"><b>${esc(file.file_name)}</b><small>${esc(formatFileSize(file.size_bytes))}</small></span><span class="message-attachment-actions"><button type="button" data-preview="${esc(file.file_path)}" data-name="${esc(file.file_name)}" data-type="${esc(file.content_type || '')}" data-size="${esc(String(file.size_bytes || 0))}" ${disabled}>Preview</button><button type="button" data-download="${esc(file.file_path)}" data-name="${esc(file.file_name)}" aria-label="Download ${esc(file.file_name)}" ${disabled}>Download</button></span></div>`;
-  }).join('')}</div>` : ''}${!own && !message.optimistic ? `<button class="report-message" type="button" data-report="${esc(message.message_id)}">Report</button>` : ''}</div></article>`;
+  }).join('')}</div>` : ''}${!own && !message.optimistic ? `<button class="report-message" type="button" data-report="${esc(message.message_id)}">Report</button>` : ''}</div></article>${own ? '' : (state.scopeChecks || []).filter((check) => check.message_id === message.message_id).map(scopeCardMarkup).join('')}`;
 }
 
 function reportModal() {
@@ -452,7 +484,8 @@ function attachmentPreviewModal() {
   let content = '<div class="message-preview-state" role="status"><span class="message-spinner" aria-hidden="true"></span><p>Preparing a secure preview…</p></div>';
   if (preview.status === 'error') content = `<div class="message-preview-state error" role="alert"><span aria-hidden="true">!</span><h3>Preview unavailable</h3><p>${esc(preview.error)}</p></div>`;
   else if (preview.status === 'ready' && preview.kind === 'image') content = `<img src="${esc(preview.url)}" alt="Preview of ${esc(preview.name)}">`;
-  else if (preview.status === 'ready' && preview.kind === 'pdf') content = `<iframe src="${esc(preview.url)}" title="Preview of ${esc(preview.name)}" sandbox></iframe>`;
+  // PDFs open in a new tab: the site's CSP (frame-src) does not allow framing storage URLs, and a sandboxed frame cannot run the browser's PDF viewer.
+  else if (preview.status === 'ready' && preview.kind === 'pdf') content = `<div class="message-preview-state"><span aria-hidden="true">PDF</span><h3>Open the PDF to read it</h3><p>PDFs open in a new browser tab through a private link that expires in five minutes.</p><a class="message-preview-open" href="${esc(preview.url)}" target="_blank" rel="noopener noreferrer">Open PDF in a new tab</a></div>`;
   else if (preview.status === 'ready' && preview.kind === 'text') content = `<pre>${esc(preview.text)}</pre>`;
   else if (preview.status === 'ready') content = '<div class="message-preview-state"><span aria-hidden="true">DOC</span><h3>Preview is not available for this file type</h3><p>Download the file to open it in a compatible application.</p></div>';
   return `<div class="message-modal-backdrop message-preview-backdrop" id="wm-preview-backdrop"><section class="message-attachment-preview" role="dialog" aria-modal="true" aria-labelledby="wm-preview-title" tabindex="-1"><header><div><span>Secure attachment preview</span><h2 id="wm-preview-title">${esc(preview.name)}</h2><p>${esc(formatFileSize(preview.size))}</p></div><button class="message-modal-close" type="button" id="wm-preview-close" aria-label="Close attachment preview">×</button></header><div class="message-preview-body">${content}</div><footer><p>The file remains private to authorized conversation members.</p><button class="button button-dark" type="button" id="wm-preview-download" data-download="${esc(preview.path)}" data-name="${esc(preview.name)}">Download file</button></footer></section></div>`;
@@ -470,7 +503,7 @@ function renderMessages(options = {}) {
       : `<header class="conversation-detail-header">
           <a href="#messages" class="message-back" aria-label="Back to conversations">←</a>
           <span class="conversation-avatar" aria-hidden="true">${esc(initials(active.other_display_name))}</span>
-          <div class="conversation-heading"><h2>${esc(active.other_display_name)}</h2><p><span>${esc(active.subject || 'GoWorkora conversation')}</span><b>${esc(active.conversation_type)}</b></p></div>
+          <div class="conversation-heading"><h1><span class="sr-only">Conversation with </span>${esc(active.other_display_name)}</h1><p><span>${esc(active.subject || 'GoWorkora conversation')}</span><b>${esc(active.conversation_type)}</b></p></div>
           ${active.related_url ? `<a class="conversation-related-link" href="${esc(safeLegacyAppHash(active.related_url, '#messages'))}">Related work <span aria-hidden="true">↗</span></a>` : ''}
           <button class="conversation-tools-button" type="button" id="wm-context-toggle" aria-expanded="${state.contextOpen}" aria-label="${state.contextOpen ? 'Hide' : 'Show'} conversation details" title="Conversation details"><span aria-hidden="true">•••</span></button>
         </header>
@@ -497,7 +530,7 @@ function renderMessages(options = {}) {
     ${header()}${alerts()}
     <section class="message-workspace${active && !state.contextOpen ? ' context-collapsed' : ''}">
       <aside class="conversation-sidebar${activeId ? ' mobile-hidden' : ''}" aria-label="Conversation inbox">
-        <header><div><span>Private workspace</span><h1>Messages</h1></div><a href="#notifications" aria-label="Open notifications (unread notifications)" title="Unread notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${unreadBadge('notifications')}</a></header>
+        <header><div><span>Private workspace</span>${activeId && active ? '<h2>Messages</h2>' : '<h1>Messages</h1>'}</div><a href="#notifications" aria-label="Open notifications (unread notifications)" title="Unread notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${unreadBadge('notifications')}</a></header>
         ${inboxControls(activeId)}
       </aside>
       <section class="conversation-detail${activeId ? '' : ' desktop-empty'}${active?.other_account_status !== 'active' ? ' participant-disabled' : ''}">${detail}</section>
@@ -526,7 +559,7 @@ function notificationIcon(item) {
   else if (type.includes('invitation')) kind = 'invitations';
   else if (type.includes('proposal') || type.includes('application')) kind = 'proposals';
   else if (type.includes('job') || type.includes('opportunit')) kind = 'jobs';
-  else if (type.includes('contract')) kind = 'contracts';
+  else if (type.includes('contract') || type.includes('change_request') || type.startsWith('scope_')) kind = 'contracts';
   else if (type.includes('milestone') || type.includes('work_') || type.includes('revision')) kind = 'milestones';
   else if (type.includes('payment') || type.includes('payout') || type.includes('release') || type.includes('refund') || type.includes('fund')) kind = 'payments';
   else if (type.includes('review')) kind = 'reviews';
@@ -570,7 +603,7 @@ function renderNotifications() {
   const messageCount = state.notifications.filter((item) => item.notification_type === 'new_message').length;
   const cards = filtered.map((item) => `<button type="button" class="notification-card${item.read_at ? '' : ' unread'}" data-notification="${item.id}">${notificationIcon(item)}<span><small>${esc(notificationCategory(item.notification_type))}</small><strong>${esc(brandedNotificationText(item.title))}</strong><p>${esc(brandedNotificationText(item.body))}</p></span><time>${esc(relative(item.created_at))}</time></button>`).join('');
   const filters = [['all', 'All activity'], ['unread', `Unread (${unreadCount})`], ['messages', `Messages (${messageCount})`], ['opportunities', `Opportunities (${opportunityCount})`], ['work', 'Work & payments']];
-  show(`<main class="message-app message-app-notifications">${header()}${alerts()}<section class="notification-shell"><header class="notification-hero"><div><span>Your activity</span><h1>Notifications</h1><p>Messages, opportunities, contracts, and account activity—organized around what needs your attention.</p></div><div class="notification-header-actions"><button id="wm-push-enable" type="button">${state.pushSubscriptionActive ? 'Disable browser push' : 'Enable browser push'}</button><button id="wm-mark-all" ${unreadCount ? '' : 'disabled'}>Mark all as read</button></div></header><section class="notification-summary" aria-label="Notification summary"><article><span>Unread</span><strong>${unreadCount}</strong><small>Need review</small></article><article><span>Opportunities</span><strong>${opportunityCount}</strong><small>Jobs, proposals and invitations</small></article><article><span>Messages</span><strong>${messageCount}</strong><small>Conversation updates</small></article></section><div class="notification-toolbar"><nav aria-label="Filter notifications">${filters.map(([value, label]) => `<button type="button" data-notification-filter="${value}" aria-pressed="${state.notificationFilter === value}">${esc(label)}</button>`).join('')}</nav><label><span class="sr-only">Search notifications</span><input id="wm-notification-query" type="search" value="${esc(state.notificationQuery)}" placeholder="Search notifications"></label></div><div class="notification-layout"><section class="notification-feed" aria-live="polite">${cards || `<div class="message-empty"><span>✓</span><h2>${state.notifications.length ? 'No notifications match' : 'You’re all caught up'}</h2><p>${state.notifications.length ? 'Try another filter or search term.' : 'New marketplace activity will appear here.'}</p></div>`}</section>${preferenceForm()}</div></section></main>`);
+  show(`<main class="message-app message-app-notifications">${header()}${alerts()}<section class="notification-shell"><header class="notification-hero"><div><span>Your activity</span><h1>Notifications</h1><p>Messages, opportunities, contracts, and account activity—organized around what needs your attention.</p></div><div class="notification-header-actions"><button id="wm-push-enable" type="button">${state.pushSubscriptionActive ? 'Disable browser push' : 'Enable browser push'}</button><button id="wm-mark-all" ${unreadCount ? '' : 'disabled'}>Mark all as read</button></div></header><section class="notification-summary" aria-label="Notification summary"><article><span>Unread</span><strong>${unreadCount}</strong><small>Need review</small></article><article><span>Opportunities</span><strong>${opportunityCount}</strong><small>Tasks, proposals and invitations</small></article><article><span>Messages</span><strong>${messageCount}</strong><small>Conversation updates</small></article></section><div class="notification-toolbar"><nav aria-label="Filter notifications">${filters.map(([value, label]) => `<button type="button" data-notification-filter="${value}" aria-pressed="${state.notificationFilter === value}">${esc(label)}</button>`).join('')}</nav><label><span class="sr-only">Search notifications</span><input id="wm-notification-query" type="search" value="${esc(state.notificationQuery)}" placeholder="Search notifications"></label></div><div class="notification-layout"><section class="notification-feed" aria-live="polite">${cards || `<div class="message-empty"><span>✓</span><h2>${state.notifications.length ? 'No notifications match' : 'You’re all caught up'}</h2><p>${state.notifications.length ? 'Try another filter or search term.' : 'New marketplace activity will appear here.'}</p></div>`}</section>${preferenceForm()}</div></section></main>`);
   bindCommon();
   document.querySelectorAll('[data-notification-filter]').forEach((button) => button.addEventListener('click', () => {
     state.notificationFilter = button.dataset.notificationFilter;
@@ -745,8 +778,32 @@ function closeAttachmentPreview() {
   renderMessages({ thread: 'preserve', focusAttachment: path });
 }
 
+function bindContractExtras(active) {
+  if (!active?.contract_id) return;
+  const refresh = async (notice) => { await loadContractExtras(active.conversation_id); state.notice = notice || ''; state.error = ''; renderMessages(); };
+  document.querySelectorAll('[data-scope-change]').forEach((button) => button.addEventListener('click', async () => {
+    const check = state.scopeChecks.find((item) => item.id === button.dataset.scopeChange);
+    if (!check) return;
+    const saved = await openChangeRequestDialog({ supabase: state.supabase, contractId: active.contract_id, prefill: check.suggestion || {}, scopeCheckId: check.id, prefillSource: check.source === 'ai' ? 'ai' : 'rules' });
+    if (saved) await refresh('Change request sent. The client was told.');
+  }));
+  document.querySelectorAll('[data-scope-dismiss]').forEach((button) => button.addEventListener('click', async () => {
+    button.disabled = true;
+    const { error } = await state.supabase.rpc('dismiss_scope_check', { p_check_id: button.dataset.scopeDismiss });
+    if (error) { button.disabled = false; return setError('That suggestion could not be hidden. Try again.'); }
+    await refresh('Hidden. Nothing was sent to the client.');
+  }));
+  document.querySelector('#wm-cr-new')?.addEventListener('click', async () => {
+    const saved = await openChangeRequestDialog({ supabase: state.supabase, contractId: active.contract_id });
+    if (saved) await refresh('Change request sent. The client was told.');
+  });
+  const panel = document.querySelector('.context-change-requests');
+  if (panel) bindChangeRequestActions(panel, { supabase: state.supabase, onError: setError, onDone: refresh });
+}
+
 function bindMessages(active) {
   const activeId = active?.conversation_id || null;
+  bindContractExtras(active);
   document.querySelector('#wm-inbox-search')?.addEventListener('input', (event) => {
     state.inboxQuery = event.target.value;
     const host = document.querySelector('#wm-conversation-list');
@@ -887,8 +944,10 @@ async function sendMessage(active) {
       await uploadAttachment(path, file, (progress) => { state.uploadProgress = Math.round(((index + progress / 100) / files.length) * 100); renderMessages({ thread: 'bottom' }); });
       paths.push(path); uploaded.push({ file_path: path, file_name: file.name, content_type: file.type, size_bytes: file.size });
     }
-    const { error } = await state.supabase.rpc('send_conversation_message', { p_conversation_id: active.conversation_id, p_body: body, p_client_generated_id: clientId, p_reply_to_message_id: null, p_attachments: uploaded });
+    const { data: messageId, error } = await state.supabase.rpc('send_conversation_message', { p_conversation_id: active.conversation_id, p_body: body, p_client_generated_id: clientId, p_reply_to_message_id: null, p_attachments: uploaded });
     if (error) throw error;
+    // Client messages on a contract are checked for requests outside the agreed scope (server-side, rate-limited).
+    if (state.role === 'client' && active.contract_id && messageId && body.trim().length >= 12) void state.supabase.functions.invoke('ai-scope-check', { body: { messageId } }).catch(() => {});
     await Promise.all([loadMessages(active.conversation_id), loadConversations()]);
     state.notice = 'Message sent.';
   } catch (error) {
@@ -944,6 +1003,8 @@ export async function mountMessagingExperience({ supabase, user, routeHash, supa
     pushSubscriptionActive: false,
     pushSubscriptionEndpoint: null,
     unreadCounts: { messages: 0, notifications: 0 },
+    scopeChecks: [],
+    changeRequests: [],
   };
   if (unreadCountsListener) window.removeEventListener(UNREAD_COUNTS_EVENT, unreadCountsListener);
   unreadCountsListener = (event) => applyUnreadCounts(event.detail);
@@ -970,7 +1031,7 @@ export async function mountMessagingExperience({ supabase, user, routeHash, supa
     if (state.route.view === 'conversation') await loadMessages(state.route.conversationId);
     realtime = supabase.channel(`workora-static-messaging-${user.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (event) => { await loadConversations(); if (state?.route.view === 'conversation' && event.new.conversation_id === state.route.conversationId) await loadMessages(state.route.conversationId); renderCurrent(); })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, (event) => { if (!state.notifications.some((item) => item.id === event.new.id)) state.notifications.unshift(event.new); renderCurrent(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, async (event) => { if (!state.notifications.some((item) => item.id === event.new.id)) state.notifications.unshift(event.new); if (/^(scope_|change_request)/.test(event.new.notification_type || '') && state.route.view === 'conversation') await loadContractExtras(state.route.conversationId); renderCurrent(); })
       .subscribe();
     renderCurrent();
   } catch (error) { pageState('Messaging unavailable', safeMessagingError(error, 'Your messaging workspace could not be loaded.')); }

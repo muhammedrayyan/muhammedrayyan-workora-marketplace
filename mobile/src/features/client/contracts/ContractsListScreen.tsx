@@ -65,7 +65,7 @@ export function ContractsListScreen() {
             icon="contract"
             title={rows.length ? "No contracts match" : "No contracts yet"}
             body={rows.length ? "Try another status or search term." : "Accept an eligible proposal to create a contract atomically."}
-            actionTitle={rows.length ? undefined : "Manage jobs"}
+            actionTitle={rows.length ? undefined : "Manage tasks"}
             onAction={rows.length ? undefined : () => router.navigate(clientRoutes.jobs)}
           />
         ) : (

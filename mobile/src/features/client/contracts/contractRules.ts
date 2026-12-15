@@ -153,7 +153,7 @@ export function milestoneActions(milestone: Pick<MilestoneRow, "status" | "fundi
   }
   if (role === "freelancer") {
     if (milestone.status === "funded" && contract.status === "active") actions.push("start");
-    if (["in_progress", "revision_requested"].includes(milestone.status) && contract.status === "active") actions.push("submit");
+    if (["in_progress", "revision_requested", "submitted"].includes(milestone.status) && contract.status === "active") actions.push("submit");
   }
   return actions;
 }

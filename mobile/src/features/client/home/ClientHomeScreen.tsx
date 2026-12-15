@@ -42,8 +42,8 @@ export function ClientHomeScreen() {
   const name = profile?.full_name?.trim() || "there";
   const metrics: [string, number, string, Href][] = data
     ? [
-        ["Active jobs", data.jobs.filter((job) => ["published", "paused"].includes(job.status)).length, "Published or paused job posts", clientRoutes.jobs],
-        ["Draft jobs", data.jobs.filter((job) => job.status === "draft").length, "Drafts you can finish and publish", clientRoutes.jobs],
+        ["Active tasks", data.jobs.filter((job) => ["published", "paused"].includes(job.status)).length, "Published or paused task posts", clientRoutes.jobs],
+        ["Draft tasks", data.jobs.filter((job) => job.status === "draft").length, "Drafts you can finish and publish", clientRoutes.jobs],
         ["New proposals", data.proposals.filter((proposal) => proposal.status === "submitted").length, canManage ? "Submitted and waiting for your review" : "Ask a company owner for hiring-manager access", canManage ? clientRoutes.proposals("submitted") : clientRoutes.jobs],
         ["Shortlisted candidates", data.proposals.filter((proposal) => ["shortlisted", "interview"].includes(proposal.status)).length, canManage ? "Shortlisted or in interview" : "Ask a company owner for hiring-manager access", canManage ? clientRoutes.proposals("shortlisted") : clientRoutes.jobs],
         ["Contracts in progress", data.contracts.filter((contract) => CONTRACTS_IN_PROGRESS.includes(contract.status)).length, "Work in progress, including funding and disputes", clientRoutes.contracts],
@@ -78,13 +78,13 @@ export function ClientHomeScreen() {
         <Text variant="kicker" tone="accent">
           Hiring workspace
         </Text>
-        <Text tone="secondary">Post jobs, review proposals, invite professionals and pay for approved work through escrow-protected milestones.</Text>
+        <Text tone="secondary">Post tasks, review proposals, invite professionals and pay for approved work through escrow-protected milestones.</Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
           {access.data ? (
             canManage ? (
-              <Button title="Post a job" icon="add" style={{ flex: 1 }} onPress={() => router.push(clientRoutes.newJob, ANCHOR)} />
+              <Button title="Post a task" icon="add" style={{ flex: 1 }} onPress={() => router.push(clientRoutes.newJob, ANCHOR)} />
             ) : (
-              <Button title="View company jobs" style={{ flex: 1 }} onPress={() => router.navigate(clientRoutes.jobs)} />
+              <Button title="View company tasks" style={{ flex: 1 }} onPress={() => router.navigate(clientRoutes.jobs)} />
             )
           ) : null}
           <Button title="Find talent" variant="outline" style={{ flex: 1 }} onPress={() => router.navigate(clientRoutes.talent)} />
@@ -129,7 +129,7 @@ export function ClientHomeScreen() {
                     key={proposal.id}
                     leading={<Avatar name={display} size={36} />}
                     title={display}
-                    subtitle={`${jobMap.get(proposal.job_id)?.title || "Job no longer available"} · ${safePublicProfessionalTitle(person?.professional_title, "Public profile unavailable")}`}
+                    subtitle={`${jobMap.get(proposal.job_id)?.title || "Task no longer available"} · ${safePublicProfessionalTitle(person?.professional_title, "Public profile unavailable")}`}
                     trailing={<StatusChip label={statusLabel(proposal.status)} tone={statusTone(proposal.status)} dot={false} />}
                     onPress={() => router.push(clientRoutes.proposal(proposal.id), ANCHOR)}
                   />
@@ -140,12 +140,12 @@ export function ClientHomeScreen() {
             <Card>
               <Text variant="bodyStrong">No proposals yet</Text>
               <Text variant="small" tone="secondary">
-                {canManage ? "New proposals for jobs your account manages will appear here." : "Only company owners, administrators and hiring managers can review proposals."}
+                {canManage ? "New proposals for tasks your account manages will appear here." : "Only company owners, administrators and hiring managers can review proposals."}
               </Text>
             </Card>
           )}
 
-          <SectionTitle kicker="Job posts" title="Your jobs" right={<Button title="Open all jobs" variant="ghost" size="sm" fullWidth={false} onPress={() => router.navigate(clientRoutes.jobs)} />} />
+          <SectionTitle kicker="Task posts" title="Your tasks" right={<Button title="Open all tasks" variant="ghost" size="sm" fullWidth={false} onPress={() => router.navigate(clientRoutes.jobs)} />} />
           {data.jobs.length ? (
             <Panel>
               {data.jobs.slice(0, 5).map((job) => (
@@ -160,9 +160,9 @@ export function ClientHomeScreen() {
             </Panel>
           ) : (
             <Card>
-              <Text variant="bodyStrong">No jobs yet</Text>
+              <Text variant="bodyStrong">No tasks yet</Text>
               <Text variant="small" tone="secondary">
-                {canManage ? "Write a draft brief now and publish it when you are ready for proposals." : "Company jobs will appear here when a hiring manager creates them."}
+                {canManage ? "Write a draft brief now and publish it when you are ready for proposals." : "Company tasks will appear here when a hiring manager creates them."}
               </Text>
             </Card>
           )}

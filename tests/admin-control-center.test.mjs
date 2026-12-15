@@ -54,6 +54,7 @@ test("administrator navigation is permission-scoped and has no duplicate destina
       "milestones",
       "deliverables",
       "work-diaries",
+      "ai-assistant",
       "security",
       "system",
     ],

@@ -4,7 +4,7 @@
 // admin_team_overview, admin_view_as_*). Every change goes through a
 // SECURITY DEFINER function that re-checks the permission and a recent
 // authenticator code, so hiding a button is only a convenience.
-import { adminCanonicalPath, compactAdminValue } from './workflow.js';
+import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js?v=fl-pages-20261129';
 import { startAdminViewAs } from '../admin-view-as/session.js';
 import { validateViewAsReason, viewAsInactiveReasonLabel } from '../admin-view-as/workflow.js';
 
@@ -180,7 +180,7 @@ function renderTeam(route, payload, esc) {
   const roleOptions = (current, isMe) => roles
     .filter((role) => !(role.role_key === 'super_admin' && myRole !== 'super_admin' && current !== 'super_admin'))
     .map((role) => `<option value="${esc(role.role_key)}" ${role.role_key === current ? 'selected' : ''} ${isMe && role.role_key !== current ? 'disabled' : ''}>${esc(role.display_name)}</option>`).join('');
-  const addForm = canManage ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Assign a role</span><h2>Add an administrator</h2></div><strong>Recent MFA required</strong></div>
+  const addForm = canManage ? `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Assign a role</span><h2>Add an administrator</h2></div><strong>Fresh authenticator code needed</strong></div>
     <p>Enter the email of an existing administrator account. Client and freelancer accounts can't be made administrators; create a separate administrator account with the provisioning tool first.</p>
     <form id="access-admin-add" class="admin-form"><label>Email<input name="email" type="email" required maxlength="254" placeholder="name@goworkora.com"></label><label>Role<select name="role_key" required><option value="">Choose a role</option>${roleOptions('', false)}</select></label><button type="submit">Add administrator</button></form></article>` : '';
   const rows = team.length ? `<section class="access-team">${team.map((member) => `<article class="access-member ${member.status === 'active' ? '' : 'is-inactive'}" data-member="${esc(member.user_id)}">
@@ -208,17 +208,17 @@ function renderViewAs(route, payload, esc) {
   };
   const roleTabs = `<nav class="admin-approval-roles" aria-label="Account type">${tab({ role: 'freelancer', state: state === 'inactive' ? 'inactive' : null, q: route.query }, 'Freelancers', role === 'freelancer')}${tab({ role: 'client', state: state === 'inactive' ? 'inactive' : null, q: route.query }, 'Clients', role === 'client')}</nav>`;
   const stateTabs = `<nav class="admin-approval-tabs" aria-label="Account state">${tab({ role, q: route.query }, 'Active', state === 'active', directory.counts?.active ?? 0)}${tab({ role, state: 'inactive', q: route.query }, 'Inactive', state === 'inactive', directory.counts?.inactive ?? 0)}</nav>`;
-  const search = `<form class="admin-filterbar" id="view-as-search"><label><span>Search by name or email</span><input name="q" value="${esc(route.query)}" placeholder="Name or email" maxlength="120"></label><button type="submit">Search</button>${route.query ? `<a href="${esc(adminCanonicalPath('view-as', null, { role, state: state === 'inactive' ? 'inactive' : null }))}" data-admin-route="${esc(adminCanonicalPath('view-as', null, { role, state: state === 'inactive' ? 'inactive' : null }))}">Clear</a>` : ''}</form>`;
+  const search = `<form class="admin-filterbar admin-filterbar-single" id="view-as-search"><label><span>Search by name or email</span><input name="q" value="${esc(route.query)}" placeholder="Name or email" maxlength="120"></label><button type="submit">Search</button>${route.query ? `<a href="${esc(adminCanonicalPath('view-as', null, { role, state: state === 'inactive' ? 'inactive' : null }))}" data-admin-route="${esc(adminCanonicalPath('view-as', null, { role, state: state === 'inactive' ? 'inactive' : null }))}">Clear</a>` : ''}</form>`;
   const definition = '<p class="access-hint">Inactive means suspended, restricted, email not verified, onboarding not finished, or no sign-in or activity for 30 days or more. Administrator accounts are never listed.</p>';
   const rows = directory.rows || [];
-  const table = rows.length ? `<div class="view-as-table-wrap"><table class="view-as-table"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Approval</th><th scope="col">Joined</th><th scope="col">Last seen</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map((row) => `<tr>
-      <td><strong>${esc(row.display_name)}</strong>${row.is_demo ? ' <span class="access-badge">Demo</span>' : ''}</td>
-      <td>${esc(row.email)}</td>
+  const joined = (value) => (value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
+  const table = rows.length ? `<div class="view-as-table-wrap" tabindex="0" role="region" aria-label="Accounts you can view (scrolls sideways on small screens)"><table class="view-as-table"><thead><tr><th scope="col">Member</th><th scope="col">Status</th><th scope="col">Approval</th><th scope="col">Joined</th><th scope="col">Last seen</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead><tbody>${rows.map((row) => `<tr>
+      <td class="view-as-member"><strong>${esc(row.display_name)}</strong>${row.is_demo ? ' <span class="access-badge">Demo</span>' : ''}<small>${esc(row.email)}</small></td>
       <td>${(row.inactive_reasons || []).length ? (row.inactive_reasons || []).map((reason) => `<span class="admin-status negative">${esc(viewAsInactiveReasonLabel(reason))}</span>`).join(' ') : '<span class="admin-status positive">Active</span>'}</td>
       <td>${esc(REVIEW_LABELS[row.profile_review_status] || row.profile_review_status || '—')}</td>
-      <td>${esc(compactAdminValue(row.created_at))}</td>
-      <td>${esc(row.last_seen_at ? compactAdminValue(row.last_seen_at) : 'Never')}</td>
-      <td>${row.can_view ? `<button type="button" data-view-as-start="${esc(row.user_id)}" data-view-as-name="${esc(row.display_name)}">View as</button>` : '<small>Email not verified</small>'}</td>
+      <td class="view-as-date" title="${esc(compactAdminValue(row.created_at))}">${esc(joined(row.created_at))}</td>
+      <td class="view-as-date" title="${esc(row.last_seen_at ? compactAdminValue(row.last_seen_at) : '')}">${esc(row.last_seen_at ? `${waitingLabel(row.last_seen_at)} ago` : 'Never')}</td>
+      <td class="view-as-action">${row.can_view ? `<button type="button" class="view-as-start" data-view-as-start="${esc(row.user_id)}" data-view-as-name="${esc(row.display_name)}">View as</button>` : '<small>Email not verified</small>'}</td>
     </tr>`).join('')}</tbody></table></div>` : `<div class="admin-empty"><h2>No ${state} ${role}s</h2><p>${route.query ? 'Try a different search.' : 'Accounts appear here as they join.'}</p></div>`;
   const total = Number(directory.total || 0);
   const maxPage = Math.max(1, Math.ceil(total / VIEW_AS_PAGE_SIZE));
@@ -226,7 +226,7 @@ function renderViewAs(route, payload, esc) {
   const history = payload.history || [];
   const historyPanel = `<article class="admin-panel"><div class="admin-panel-heading"><div><span>Audit</span><h2>Recent account views</h2></div><strong>${esc(String(history.length))}</strong></div>${history.length ? `<div class="admin-record-stack">${history.map((item) => `<article><div><strong>${esc(item.admin_name || 'Administrator')} viewed ${esc(item.target_name || 'an account')}</strong><small>${esc(item.reason)}</small></div><span class="admin-status ${item.is_open ? 'warning' : 'neutral'}">${item.is_open ? 'Open' : esc(item.end_reason ? `Ended (${item.end_reason})` : 'Ended')}</span><time>${esc(compactAdminValue(item.started_at))}</time></article>`).join('')}</div>` : '<p class="access-hint">No account views yet.</p>'}</article>`;
   return `<section class="admin-detail-stack view-as-section">
-    <article class="admin-panel view-as-explainer"><div class="admin-panel-heading"><div><span>Read-only</span><h2>See GoWorkora exactly as a member sees it</h2></div><strong>Recent MFA required</strong></div><p>Choose a freelancer or client and give a reason. You'll see their account for up to 30 minutes. Nothing can be changed: sending messages, saving, paying and uploading are all blocked by the database. Every view is recorded in the audit history.</p></article>
+    <article class="admin-panel view-as-explainer"><div class="admin-panel-heading"><div><span>Read-only</span><h2>See GoWorkora exactly as a member sees it</h2></div><strong>Fresh authenticator code needed</strong></div><p>Choose a freelancer or client and give a reason. You'll see their account for up to 30 minutes. Nothing can be changed: sending messages, saving, paying and uploading are all blocked by the database. Every view is recorded in the audit history.</p></article>
     ${roleTabs}${stateTabs}${search}${definition}${table}${pages}${historyPanel}
   </section>`;
 }

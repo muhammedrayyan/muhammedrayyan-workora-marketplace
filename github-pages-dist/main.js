@@ -1,12 +1,14 @@
 // GoWorkora application entry module (moved out of index.html so the CSP can
 // forbid inline scripts). Relative imports resolve against this file, which
 // lives at the site root next to index.html.
-    import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=usp-20261127';
+    import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=fl-pages-20261129';
     import { themeSwitchMarkup } from './shared/theme-switch.js?v=theme-switch-20261127';
-    import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=legal-pages-20261125';
-    import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=workspace-shell-20261122';
-    import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=usd-20261127';
-    import { safeLegacyAppHash } from './shared/security.js';
+    import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=fl-pages-20261129';
+    import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=fl-pages-20261129';
+    import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=fl-pages-20261129';
+    import { safeLegacyAppHash } from './shared/security.js?v=fl-pages-20261129';
+    import { forgetAllForms } from './shared/form-memory.js?v=fl-pages-20261129';
+    import { startFormActions } from './shared/form-actions.js?v=fl-pages-20261129';
     import { createClient } from './vendor/supabase-js-2.110.6.js';
     import {
       INVITE_ONLY_MESSAGE,
@@ -30,10 +32,10 @@
       verifyEmailOtp,
       signInWithEmailPassword,
     } from './features/auth/flow.js?v=invite-20261127';
-    import { bindRoleChoice, joinInvitedCompany, roleChoiceMarkup } from './features/profile/role-choice.js?v=profile-fixes-20261126b';
-    import { inviteBannerMarkup, inviteCodeFromSearch, inviteIsUsable, inviteOnlyMarkup, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=waitlist-20261127';
+    import { bindRoleChoice, joinInvitedCompany, roleChoiceMarkup } from './features/profile/role-choice.js?v=fl-pages-20261129';
+    import { inviteBannerMarkup, inviteCodeFromSearch, inviteIsUsable, inviteOnlyMarkup, inviteRedemptionSettled, readStoredInvite, writeStoredInvite } from './shared/founding-beta.js?v=fl-pages-20261129';
     import { loadClientFeatureFlags } from './shared/payment-mode.js';
-    import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=ops-console-20261126b';
+    import { profileReviewState, reviewBadgeMarkup, reviewBannerMarkup } from './shared/profile-review.js?v=fl-pages-20261129';
     import {
       markOtpFailure,
       markOtpRequested,
@@ -46,23 +48,27 @@
       writeOtpSecurityState,
     } from './features/auth/otp-security.js?v=otp-security-20260729';
     import { roleOnboardingDestination } from './features/profile/onboarding.js?v=0a7987e9733e';
-    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=usd-20261127';
-    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=usd-20261127';
-    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=aiplan-20261127';
-    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=usd-20261127';
-    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=usd-20261127';
-    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=member-live-20261126';
-    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=waitlist-20261127';
+    import { mountProfileExperience, mountPublicFreelancerProfile, unmountProfileExperience } from './features/profile/experience.js?v=fl-pages-20261129';
+    import { mountJobsExperience, unmountJobsExperience } from './features/jobs/experience.js?v=fl-pages-20261129';
+    import { mountContractsExperience, unmountContractsExperience } from './features/contracts/experience.js?v=fl-pages-20261129';
+    import { mountTalentExperience, unmountTalentExperience } from './features/talent/experience.js?v=fl-pages-20261129';
+    import { mountPaymentsExperience, unmountPaymentsExperience } from './features/payments/experience.js?v=fl-pages-20261129';
+    import { mountMessagingExperience, unmountMessagingExperience } from './features/messaging/experience.js?v=fl-pages-20261129';
+    import { mountTrustAdminExperience, unmountTrustAdminExperience } from './features/trust-admin/experience.js?v=fl-pages-20261129';
     import { adminMfaSnapshot, adminSecurityDestination, normalizedMfaFactors } from './features/admin-security/workflow.js?v=admin-mfa-20260729';
-    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=waitlist-20261127';
-    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=usp-20261127';
-    import { renderAccountPage } from './pages/account-pages.js?v=member-live-20261126b';
-    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=workspace-shell-20261122';
+    import { dashboardPath, legacyHashFromPath, matchRoute, normalizePath, pathFromLegacyHash, postAuthenticationPath, publicRedirectFor, safeReturnTo } from './routing/site-routes.js?v=fl-pages-20261129';
+    import { bindPublicPageActions, publicPageContent, updatePublicMetadata } from './pages/public-pages.js?v=fl-pages-20261129';
+    import { renderAccountPage } from './pages/account-pages.js?v=fl-pages-20261129';
+    import { clientWorkspaceNavigation, isClientWorkspaceRoute } from './shared/client-chrome.js?v=fl-pages-20261129';
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126b';
-    import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=member-live-20261127';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=theme-switch-20261127';
-    import { createViewAsAwareFetch, initAdminViewAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
+    import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=fl-pages-20261129';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=fl-pages-20261129';
+    import { createViewAsAwareFetch, initAdminViewAs, isViewingAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
+    import { mountHiringAssistant, syncAssistantEntryPoints, unmountHiringAssistant } from './features/assistant/experience.js?v=fl-pages-20261129';
+    import { syncOraLauncher } from './features/ora/launcher.js?v=fl-pages-20261129';
+    import { syncAmbient } from './features/ambient/ambient.js?v=sky-20261209c';
+    import { forgetViews, setViewScope } from './shared/view-swap.js?v=calm-20261209';
 
     document.documentElement.dataset.applicationName=APP_NAME;
     document.querySelector('meta[name="description"]')?.setAttribute('content',APP_DESCRIPTION);
@@ -74,7 +80,7 @@
     // Administrator read-only "view as user" mode: gold bar, countdown and exit.
     await initAdminViewAs({supabase,supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_KEY});
     document.documentElement.style.setProperty('--otp-length',String(OTP_LENGTH));
-    function toast(text){const el=document.querySelector('#toast');el.textContent='✓  '+text;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
+    function toast(text,kind='success'){const el=document.querySelector('#toast');el.textContent=(kind==='success'?'✓  ':'')+text;el.dataset.kind=kind;el.setAttribute('role',kind==='error'?'alert':'status');el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
 
     // The header's sign-out label tracks sign-out only, not other auth work.
     let signingOut=false;
@@ -154,7 +160,10 @@
     function clearAuthFeedback(){authError='';authErrorKind='';authNotice=''}
     function resetAuthForm(){authEmail='';authCode='';authBusy=false;lastCodeSentAt=0;verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';otpSecurityStorageKey='';otpClientSecurityState=normalizeOtpSecurityState(null);clearAuthFeedback()}
 
+    // Ask Ora (⌘K / Ctrl K): only for signed-in, onboarded clients, never in an admin "view as" session.
+    function syncOra(){setViewScope(`${currentUser?.id||''}|${isViewingAs()?'view-as':''}`);const adminConsole=Boolean(authReady&&currentUser&&currentRole()==='admin'&&String(locationRoute()).startsWith('/app/admin'));const member=isWorkspaceMember()&&['client','freelancer'].includes(currentRole());syncAmbient({role:isViewingAs()?'':member?currentRole():adminConsole?'admin':'',supabase,userId:currentUser?.id||'',name:currentProfile?.first_name||currentProfile?.full_name||currentProfile?.display_name||'',getPath:()=>locationRoute()});syncOraLauncher({enabled:((isWorkspaceMember()&&['client','freelancer'].includes(currentRole()))||adminConsole)&&!isViewingAs(),userId:currentUser?.id||'',supabase,onNavigate:navigateCanonical,getPath:()=>locationRoute()})}
     function updateAccountHeader(){
+      syncOra();
       const themeSwitch=document.querySelector('#global-header .header-theme-switch');if(themeSwitch)themeSwitch.outerHTML=themeSwitchMarkup({compact:true,className:'header-theme-switch'});
       const login=document.querySelector('#login-button'),join=document.querySelector('#join-button'),signout=document.querySelector('#header-signout'),mobileAuth=document.querySelector('.mobile-auth-actions');
       document.body.classList.toggle('goworkora-freelancer-session',Boolean(authReady&&currentUser&&currentRole()==='freelancer'));
@@ -286,7 +295,7 @@
       const result=await requestEmailOtp(supabase.auth,{email:authEmail,createUser:!inviteOnly||usableInvite,inviteCode:usableInvite?invite.code:''});
       authBusy=false;
       if(!result.ok){const issue=result.error||classifyAuthError(null,'send');if(issue.kind==='rate_limit'){persistOtpClientSecurity(markOtpRequested(otpClientSecurityState));authNotice=OTP_REQUEST_MESSAGE}authErrorKind=issue.kind;authError=issue.message;renderAuth();return}
-      authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE);window.goworkoraAnalytics?.track('auth_code_requested');
+      authEmail=result.email;authCode='';persistOtpClientSecurity(markOtpRequested(otpClientSecurityState,result.requestedAt||Date.now()));verificationSucceeded=false;lastAutoSubmittedCode='';authStep='verify';authNotice=result.message||OTP_REQUEST_MESSAGE;renderAuth();toast(OTP_REQUEST_MESSAGE,'info');window.goworkoraAnalytics?.track('auth_code_requested');
     }
 
     async function joinWaitlist(event){
@@ -338,7 +347,7 @@
     }
 
 
-    async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;signingOut=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;signingOut=false;updateAccountHeader();authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);refreshWorkspaceTopbar('/');unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();signingOut=false;updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
+    async function signOut(options){const scope=options&&options.scope==='global'?'global':'local';clearAuthFeedback();authBusy=true;signingOut=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();const {error}=await supabase.auth.signOut({scope});if(error){const issue=classifyAuthError(error,'signout');authBusy=false;signingOut=false;updateAccountHeader();authErrorKind=issue.kind;authError=issue.message;if(modal.classList.contains('open'))renderAuth();else toast(scope==='global'?'We couldn’t sign out every device. Try again in a few minutes.':issue.message,'error');return}currentUser=null;currentProfile=null;syncDemoAccountBanner(null);refreshWorkspaceTopbar('/');unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();resetAuthForm();signingOut=false;updateAccountHeader();closeModal();navigateCanonical('/',true);toast(scope==='global'?'You have been signed out of all devices':'You have been signed out')}
 
     function bindOtpInputs(){
       const inputs=[...document.querySelectorAll('[data-otp-index]')];
@@ -403,7 +412,7 @@
       return `${joined}${query?`?${query}`:''}`;
     }
     function navigateCanonical(path,replace=false){
-      const destination=normalizePath(path);history[replace?'replaceState':'pushState']({},'',browserDestination(destination));closeMobileMenu(false);void renderCanonicalRoute();window.scrollTo({top:0,behavior:'auto'});
+      const destination=normalizePath(path),samePage=destination===normalizePath(locationRoute());history[replace?'replaceState':'pushState']({},'',browserDestination(destination));closeMobileMenu(false);void renderCanonicalRoute();if(!samePage)window.scrollTo({top:0,behavior:'auto'});
     }
     function refreshGlobalNavigation(pathname){
       const nav=globalHeader.querySelector('#mobile-navigation'),protectedArea=Boolean(currentUser);
@@ -457,7 +466,7 @@
         try{localStorage.setItem(CLIENT_SIDEBAR_PREFERENCE_KEY,String(clientWorkspaceCollapsed))}catch{}
       });
     }
-    // Compact workspace top bar: search, approval badge, GoSparks, notifications,
+    // Compact workspace top bar: search, approval badge, Sparks, notifications,
     // messages and the account menu. Rebuilt only when the signed-in member changes.
     let gosparksCheckedAt=0,gosparksUserId='';
     function refreshWorkspaceTopbar(pathname){
@@ -493,7 +502,7 @@
       apply();
       if(typeof ResizeObserver==='function'&&viewAsBarResize?.target!==bar){viewAsBarResize?.observer.disconnect();const observer=new ResizeObserver(apply);observer.observe(bar);viewAsBarResize={observer,target:bar}}
     }
-    // Spending or buying GoSparks elsewhere in the app asks for a fresh balance.
+    // Spending or buying Sparks elsewhere in the app asks for a fresh balance.
     window.addEventListener('goworkora:gosparks-changed',()=>{gosparksCheckedAt=0;void refreshGosparksBalance()});
     async function refreshGosparksBalance(){
       const userId=currentUser?.id||'';if(!userId)return;
@@ -504,7 +513,7 @@
       const target=workspaceTopbar.querySelector('[data-gosparks-balance]');if(!target)return;
       const balance=error?null:Number(data?.balance??0);
       target.textContent=balance===null?'—':balance.toLocaleString();
-      target.closest('a')?.setAttribute('aria-label',balance===null?'GoSparks balance unavailable':`${balance.toLocaleString()} GoSparks available`);
+      target.closest('a')?.setAttribute('aria-label',balance===null?'Sparks balance unavailable':`${balance.toLocaleString()} Sparks available`);
     }
     // Administrators manage marketplace records from the control centre, so the
     // member-facing list routes (and duplicate admin entry points) forward there
@@ -525,7 +534,7 @@
       if((match=pathname.match(/^\/app\/disputes\/([0-9a-f-]{36})$/i)))return `/app/admin/disputes/${match[1]}`;
       return null;
     }
-    function clearExperiences(){unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();unmountHomepagePreview()}
+    function clearExperiences(){unmountProfileExperience();unmountJobsExperience();unmountContractsExperience();unmountTalentExperience();unmountPaymentsExperience();unmountMessagingExperience();unmountTrustAdminExperience();unmountHomepagePreview();unmountHiringAssistant()}
     function setChrome(mode){
       publicRoute.classList.remove('route-client-journey','route-pricing-engagements','route-how-work','route-managed-services','route-public-in-workspace');document.body.classList.toggle('goworkora-client-app',document.body.classList.contains('goworkora-client-workspace'));document.body.classList.toggle('goworkora-freelancer-app',document.body.classList.contains('goworkora-freelancer-workspace'));
       const feature=mode==='feature',preview=mode==='preview',workspace=document.body.classList.contains('goworkora-freelancer-workspace')||document.body.classList.contains('goworkora-client-workspace'),loggedOutFeature=feature&&!currentUser&&!workspace,hideGlobalHeader=preview||workspace||(feature&&!loggedOutFeature),hideGlobalFooter=(feature&&!loggedOutFeature)||preview||workspace||Boolean(currentUser);document.body.classList.remove('goworkora-home');document.body.classList.toggle('goworkora-public-feature',loggedOutFeature);globalHeader.hidden=hideGlobalHeader;globalHeader.style.display=hideGlobalHeader?'none':'';homeRoute.hidden=true;homepagePreviewRoute.hidden=!preview;publicRoute.hidden=mode!=='static';globalFooter.hidden=hideGlobalFooter;
@@ -537,8 +546,9 @@
     function standardContent(match){
       return{eyebrow:'Your account',title:match.title.replace(' | GoWorkora',''),intro:'Use this protected GoWorkora area to manage the information and workflows available to your verified role.',body:'<div class="route-copy"><h2>Account controls</h2><p>Profile, security, notification, billing and support controls remain protected by your authenticated session and database permissions.</p></div>',actions:[['Dashboard',dashboardPath(currentRole())],['Help','/help']]};
     }
-    function renderNotFound(){staticPage({eyebrow:'404 — Page not found',title:'We couldn’t find that page.',intro:'The link may be outdated, or the page may have moved.',body:`<div class="route-copy route-not-found"><h2>Let’s get you back on track</h2><p>Head to the homepage or jump straight into the marketplace.</p><div class="route-actions">${[['Go home','/'],['Find Talent','/find-talent'],['Find Work','/find-work']].map((action,index)=>routeAction(action[0],action[1],index===0)).join('')}</div></div>`});document.title='Page not found | GoWorkora'}
-    function renderAccessDenied(){staticPage({eyebrow:'Access denied',title:'This area is not available to your account.',intro:'GoWorkora checks the verified role stored with your authenticated profile before opening protected routes.',body:'<div class="route-copy"><h2>Your data remains protected</h2><p>Return to your role-specific dashboard or ask support if you believe this is incorrect.</p></div>',actions:[['Dashboard',dashboardPath(currentRole())],['Contact Support','/app/support']]});document.title='Access denied | GoWorkora'}
+    function notFoundActions(){const role=currentUser?currentRole():'';if(role==='client')return[['Go to my dashboard','/app/client'],['Find talent','/find-talent'],['Help centre','/help']];if(role==='freelancer')return[['Go to my dashboard','/app/freelancer'],['Find work','/find-work'],['Help centre','/help']];if(role==='admin')return[['Go to administration','/app/admin'],['Help centre','/help']];return[['Go home','/'],['Find talent','/find-talent'],['Find work','/find-work']]}
+    function renderNotFound(){const signedIn=Boolean(currentUser&&currentRole());staticPage({eyebrow:'404 — Page not found',title:'We couldn’t find that page.',intro:'The link may be out of date, or the page may have moved.',body:`<div class="route-copy route-not-found"><h2>Let’s get you back on track</h2><p>${signedIn?'Your dashboard shows everything that needs you. If you followed a link from an email, the item may have been closed or removed.':'Head to the homepage or jump straight into the marketplace.'}</p><div class="route-actions">${notFoundActions().map((action,index)=>routeAction(action[0],action[1],index===0)).join('')}</div></div>`});document.title='Page not found | GoWorkora'}
+    function renderAccessDenied(){staticPage({eyebrow:'Access denied',title:'You don’t have access to this page.',intro:'This page belongs to another account type, or to something you are not part of.',body:'<div class="route-copy"><h2>What you can do</h2><p>Go back to your dashboard. If someone sent you this link, ask them to invite you. If you think you should have access, contact support.</p></div>',actions:[['Go to my dashboard',dashboardPath(currentRole())],['Contact support','/app/support']]});document.title='Access denied | GoWorkora'}
     function openAuthRoute(path,search){
       routeReturnTo=safeReturnTo(new URLSearchParams(search).get('returnTo')||'/app');
       // Every entry leads into the same "Continue with email" step; signup routes only suggest an account type.
@@ -621,7 +631,7 @@
     }
     async function renderCanonicalRoute(){
       const current=locationRoute(),match=matchRoute(current);closeMobileMenu(false);clearMemberUpdatedNotice();
-      if(!match){const pathname=current.split('?')[0];refreshFreelancerWorkspace(pathname);refreshClientWorkspace(pathname);refreshWorkspaceTopbar(pathname);syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
+      if(!match){const pathname=current.split('?')[0];refreshFreelancerWorkspace(pathname);refreshClientWorkspace(pathname);refreshWorkspaceTopbar(pathname);syncOra();syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);renderNotFound();window.goworkoraAnalytics?.page('(not-found)',{signedIn:Boolean(currentUser)});return}
       const retiredDestination=publicRedirectFor(current);if(retiredDestination){navigateCanonical(retiredDestination,true);return}
       const workspaceDestination=isWorkspaceMember()?workspaceRedirectFor(current,currentRole()):'';if(workspaceDestination){navigateCanonical(workspaceDestination,true);return}
       if(authReady&&currentUser&&(match.pathname==='/'||match.pathname==='/homepage-preview')){const destination=signedInDestination();if(destination){navigateCanonical(destination,true);return}}
@@ -631,9 +641,11 @@
       refreshFreelancerWorkspace(match.pathname);
       refreshClientWorkspace(match.pathname);
       refreshWorkspaceTopbar(match.pathname);
+      syncOra();
       syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);
       document.body.dataset.profileReview=currentUser&&currentProfile?profileReviewState(currentProfile).status:'';
       syncUnreadBadges({supabase,userId:currentUser&&['client','freelancer'].includes(currentRole())&&currentProfile?.onboarding_completed?currentUser.id:null,roots:[freelancerWorkspaceSidebar,clientWorkspaceSidebar,workspaceTopbar]});
+      if(currentUser&&currentRole()==='client')void syncAssistantEntryPoints(supabase);
       if(!authReady&&isFreelancerHiddenPublicDestination(current)){
         staticPage({eyebrow:'GoWorkora',title:'Checking your session…',intro:'Confirming the navigation available to your account.',body:'',actions:[]});
         return
@@ -680,11 +692,13 @@
       if(['/login','/signup','/signup/client','/signup/freelancer','/verify-email','/forgot-password','/reset-password','/auth/callback'].includes(match.pathname)){
         const destination=signedInDestination();
         if(destination){navigateCanonical(destination,true);return}
-        clearExperiences();setChrome('static');publicRoute.innerHTML='<span class="route-eyebrow">Secure account access</span><h1>'+escapeHtml(match.title.replace(' | GoWorkora',''))+'</h1><p class="lede">Authentication stays inside the verified GoWorkora account flow.</p>';openAuthRoute(match.pathname,match.search);return
+        clearExperiences();setChrome('static');publicRoute.innerHTML='<span class="route-eyebrow">Your GoWorkora account</span><h1>'+escapeHtml(match.title.replace(' | GoWorkora',''))+'</h1><p class="lede">Hire freelancers as a business, or find work as a freelancer. You sign in with a one-time email code.</p>';openAuthRoute(match.pathname,match.search);return
       }
       if(match.pathname==='/'){await renderApprovedHomepage();return}
       if(match.pathname==='/homepage-preview'){navigateCanonical('/',true);return}
-      const accountPages=new Set(['/app/client','/app/freelancer','/app/company','/app/company/members','/app/settings','/app/settings/account','/app/settings/security','/app/settings/notifications','/app/settings/privacy','/app/settings/billing','/app/settings/payouts','/app/gosparks','/app/reports','/app/reports/transactions','/app/reports/invoices','/app/work-diary','/app/support','/app/restricted','/app/access-denied']);
+      // Hire with AI: the client's hiring assistant chat (features/assistant).
+      if(match.pathname==='/app/assistant'){clearExperiences();setChrome('static');await mountHiringAssistant({root:publicRoute,supabase,user:currentUser,search:match.search,onNavigate:navigateCanonical});return}
+      const accountPages=new Set(['/app/client','/app/freelancer','/app/company','/app/company/members','/app/settings','/app/settings/account','/app/settings/security','/app/settings/notifications','/app/settings/privacy','/app/settings/billing','/app/settings/payouts','/app/settings/contracts','/app/settings/legal','/app/sparks','/app/briefing','/app/reports','/app/reports/transactions','/app/reports/invoices','/app/timesheet','/app/support','/app/restricted','/app/access-denied']);
       if(accountPages.has(match.pathname)||(match.pathname==='/app/profile'&&currentRole()==='admin')){
         clearExperiences();setChrome('static');
         await renderAccountPage({root:publicRoute,supabase,user:currentUser,profile:currentProfile,role:currentRole(),path:match.pathname,search:match.search,accountStatus:currentProfile?.access_locked&&currentProfile?.account_status==='active'?'locked':currentProfile?.account_status||null,lockEndsAt:currentProfile?.lock_ends_at||null,onNavigate:navigateCanonical,onSignOut:signOut});
@@ -719,13 +733,13 @@
       document.addEventListener('mousedown',event=>{if(globalHeader.classList.contains('mobile-open')&&!nav.contains(event.target)&&event.target!==trigger)closeMobileMenu()});
       document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('open'))closeModal();else closeMobileMenu()}if(event.key==='Tab'&&globalHeader.classList.contains('mobile-open')){const focusable=[...nav.querySelectorAll('a,button')].filter(item=>!item.disabled);if(!focusable.length)return;const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}});
     }
-    const postJob=()=>{const role=currentRole();if(!currentUser)navigateCanonical('/signup/client?returnTo=/app/jobs/new');else if(role==='client')navigateCanonical('/app/jobs/new');else if(role==='freelancer'){toast('Freelancer accounts can find work here.');navigateCanonical('/find-work')}else navigateCanonical('/app/admin')};
+    const postJob=()=>{const role=currentRole();if(!currentUser)navigateCanonical('/signup/client?returnTo=/app/jobs/new');else if(role==='client')navigateCanonical('/app/jobs/new');else if(role==='freelancer'){toast('Freelancer accounts can find work here.','info');navigateCanonical('/find-work')}else navigateCanonical('/app/admin')};
     canonicalizeLegacyLinks();
     bindCanonicalLinks();
     bindWorkspaceTabBars();
     const canonicalLinkObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(!(node instanceof Element))return;canonicalizeLegacyLinks(node);bindCanonicalLinks(node)})));
     canonicalLinkObserver.observe(document.body,{childList:true,subtree:true});
-    const footerPostJob=[...document.querySelectorAll('#global-footer a')].find(link=>link.textContent.trim()==='Post a Job');
+    const footerPostJob=[...document.querySelectorAll('#global-footer a')].find(link=>link.textContent.trim()==='Post a Task');
     if(footerPostJob)footerPostJob.onclick=event=>{event.preventDefault();postJob()};
     setupMobileMenu();
     // F-8: an admin decision arriving as a notification refreshes the state it
@@ -738,9 +752,9 @@
       syncSidebarReviewBadge(freelancerWorkspaceSidebar);syncSidebarReviewBadge(clientWorkspaceSidebar);
       document.body.dataset.profileReview=currentProfile?profileReviewState(currentProfile).status:'';
       if(!memberRouteAffected(locationRoute(),scopes))return;
+      // New activity never reloads the page under you: a small notice offers the refresh.
       const refresh=async()=>{clearMemberUpdatedNotice();await renderCanonicalRoute()};
-      if(memberFormIsDirty()){showMemberUpdatedNotice(refresh);return}
-      await refresh();
+      showMemberUpdatedNotice(refresh,memberFormIsDirty()?undefined:'There is new activity on this page. Refresh when you are ready.');
     }});
 
     const callbackUrl=new URL(location.href),callbackCode=callbackCodeFromUrl(callbackUrl.href),callbackError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
@@ -754,15 +768,24 @@
     if(!storedSessionHint()){await renderCanonicalRoute();document.documentElement.dataset.appReady='true';markAppReady()}
     const restored=await restoreAuthenticatedUser(supabase.auth);currentUser=restored.user||null;if(currentUser)await loadProfileForUser(currentUser,false);authReady=true;updateAccountHeader();if(modal.classList.contains('open'))renderAuth();await renderCanonicalRoute();markAppReady();
     supabase.auth.onAuthStateChange((event,nextSession)=>{
+      const previousUserId=currentUser?.id||'';
       currentUser=nextSession?.user||null;authReady=true;
-      if(event==='SIGNED_OUT'){currentProfile=null;syncDemoAccountBanner(null);verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';updateAccountHeader();setTimeout(renderCanonicalRoute,0);return}
+      if(event==='SIGNED_OUT'){forgetAllForms();forgetViews();currentProfile=null;syncDemoAccountBanner(null);verificationSucceeded=false;verificationSubmitting=false;lastAutoSubmittedCode='';updateAccountHeader();setTimeout(renderCanonicalRoute,0);return}
       updateAccountHeader();
+      // Start-up already restored the session and drew the page; an hourly token refresh changes nothing on screen.
+      if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')return;
       if(currentUser&&event==='SIGNED_IN'&&verificationSubmitting)return;
       if(currentUser&&event==='SIGNED_IN'&&modal.classList.contains('open')&&authStep==='verify'&&!verificationSubmitting){verificationSucceeded=true;authNotice='Email verified in another tab. Finishing your account…';authBusy=true;renderAuth();setTimeout(()=>finishAuthenticatedUser(currentUser).finally(()=>{authBusy=false;renderAuth()}),0);return}
+      // The library reports SIGNED_IN again when the tab regains focus. Same person: refresh the
+      // header quietly and leave the page alone, so coming back never reloads what you were doing.
+      if(currentUser&&event==='SIGNED_IN'&&previousUserId===currentUser.id&&currentProfile){setTimeout(()=>loadProfileForUser(currentUser,false).then(()=>updateAccountHeader()),0);return}
       if(currentUser)setTimeout(()=>loadProfileForUser(currentUser,false).then(()=>{updateAccountHeader();return renderCanonicalRoute()}),0)
     });
     // Assigning location.hash fires popstate before hashchange; let hashchange canonicalize legacy hashes so the stale path is not rendered too.
     window.addEventListener('popstate',()=>{if(location.hash&&location.hash!=='#top')return;void renderCanonicalRoute()});
+    // "Discard changes" on an edit form reloads the current page from what is saved.
+    window.addEventListener('gw:refresh-route',()=>{void renderCanonicalRoute()});
+    startFormActions();
     window.addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#top')return;const destination=pathFromLegacyHash(location.hash,currentRole()||'client');history.replaceState({},'',browserDestination(destination));void renderCanonicalRoute()});
     setInterval(()=>{if(authStep!=='verify')return;const button=document.querySelector('#resend-code');if(!button)return;const remaining=cooldownRemaining(lastCodeSentAt);button.textContent=remaining>0?`Resend in 0:${String(remaining).padStart(2,'0')}`:'Resend code';button.disabled=authBusy||verificationSucceeded||remaining>0},1000);
     window.addEventListener('storage',event=>{if(!otpSecurityStorageKey||event.key!==otpSecurityStorageKey)return;otpClientSecurityState=readOtpSecurityState(otpBrowserStorage(),otpSecurityStorageKey);lastCodeSentAt=otpClientSecurityState.lastRequestedAt||0;if(modal.classList.contains('open')&&authStep==='verify')renderAuth()});

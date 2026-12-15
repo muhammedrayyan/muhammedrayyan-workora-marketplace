@@ -1,4 +1,4 @@
-// Earnings, transactions and GoSparks wording/rules, ported from
+// Earnings, transactions and Sparks wording/rules, ported from
 //   public/goworkora/features/freelancer/workspace.js (reports, transactions, statements)
 //   public/goworkora/features/payments/experience.js (freelancer labels)
 //   public/goworkora/pages/account-pages.js (gosparkPage)
@@ -76,7 +76,7 @@ export function financialMetric(rows: FinancialSummaryRow[] | null, field: "rele
   return rows.map((row) => format(Number(row[field] || 0), row.currency || "USD")).join(" · ");
 }
 
-// ---- GoSparks --------------------------------------------------------------
+// ---- Sparks --------------------------------------------------------------
 
 export type GoSparkPack = {
   code: string;
@@ -98,14 +98,14 @@ export type GoSparkLedgerEntry = {
 };
 
 export const GOSPARKS_EXPLAINER =
-  "GoSparks are credits you use to send proposals on public jobs. They have no cash value and cannot be withdrawn or transferred. Applying to a job you were invited to is free.";
+  "Sparks are credits you use to send proposals on public tasks. They have no cash value and cannot be withdrawn or transferred. Applying to a task you were invited to is free.";
 export const GOSPARKS_SPEND_COPY =
-  "Every public job shows its GoSpark cost before you apply. GoSparks are only taken from your balance when your proposal is submitted; saving a draft is free.";
+  "Every public task shows its Spark cost before you apply. Sparks are only taken from your balance when your proposal is submitted; saving a draft is free.";
 export const GOSPARKS_TERMS =
-  "GoSparks used on a submitted proposal are not refunded. GoSparks are not money and cannot be transferred or withdrawn. Applying to a job you were invited to costs nothing.";
+  "Sparks used on a submitted proposal are not refunded. Sparks are not money and cannot be transferred or withdrawn. Applying to a task you were invited to costs nothing.";
 export const GOSPARKS_DASHBOARD_COPY =
-  "Each public job shows how many GoSparks a proposal costs. Applying to a job you were invited to is free.";
-export const GOSPARKS_UNAVAILABLE = "Your GoSpark balance is temporarily unavailable. Please try again in a few minutes.";
+  "Each public task shows how many Sparks a proposal costs. Applying to a task you were invited to is free.";
+export const GOSPARKS_UNAVAILABLE = "Your Spark balance is temporarily unavailable. Please try again in a few minutes.";
 
 export function ledgerEntryTitle(entry: Pick<GoSparkLedgerEntry, "description" | "type">): string {
   return entry.description || String(entry.type || "Activity").replaceAll("_", " ");

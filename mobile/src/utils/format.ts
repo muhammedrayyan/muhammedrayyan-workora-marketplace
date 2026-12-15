@@ -17,7 +17,7 @@ export function formatMoney(value: number | string | null | undefined, currency 
   }
 }
 
-/** Whole numbers with grouping, e.g. a GoSparks balance (web: toLocaleString()). */
+/** Whole numbers with grouping, e.g. a Sparks balance (web: toLocaleString()). */
 export function formatCount(value: number | string | null | undefined, locale?: string): string {
   const amount = Number(value ?? 0);
   return Number.isFinite(amount) ? amount.toLocaleString(locale) : "—";

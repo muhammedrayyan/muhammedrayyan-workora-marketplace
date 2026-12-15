@@ -1,0 +1,91 @@
+/* Client plans: the plan & billing section, upgrade notes next to AI results,
+   Ask Ora's lock screen, the hiring assistant's upgrade card and the admin
+   "AI & plan" panels. Colours come from the --nx-* tokens, so light and dark
+   themes both work. */
+
+/* Plan & billing ---------------------------------------------------------- */
+.gw-plan { display: grid; gap: 18px; }
+.gw-plan > span { color: var(--ws-accent-text, var(--nx-accent)); font-size: 11px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; }
+.gw-plan-current { align-items: center; border-left: 3px solid var(--nx-line-strong); display: grid; gap: 6px 18px; grid-template-columns: minmax(0, 1fr) auto; padding-left: 16px; }
+.gw-plan-current[data-tone="ok"] { border-left-color: var(--nx-success); }
+.gw-plan-current[data-tone="warning"] { border-left-color: var(--nx-warning); }
+.gw-plan-current[data-tone="danger"] { border-left-color: var(--nx-danger); }
+.gw-plan-current h2 { font-size: clamp(26px, 3vw, 34px); grid-column: 1; margin: 0; }
+.gw-plan-current p { grid-column: 1; margin: 0; }
+.gw-plan-current[data-tone="danger"] p { color: var(--nx-danger); }
+.gw-plan-current .gw-plan-button { grid-column: 2; grid-row: 1 / span 2; }
+.gw-plan-usage { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm, 12px); display: grid; gap: 8px; padding: 14px 16px; }
+.gw-plan-usage > div:first-child { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; }
+.gw-plan-usage span, .gw-plan-usage small { color: var(--nx-text-2); font-size: 13px; }
+.gw-plan-meter { background: var(--nx-line); border-radius: 99px; height: 6px; overflow: hidden; }
+.gw-plan-meter i { background: var(--nx-accent); border-radius: inherit; display: block; height: 100%; }
+.gw-plan-alert { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-radius-sm, 12px); color: var(--nx-text); font-size: 14px; margin: 0; padding: 11px 14px; }
+.gw-plan-alert[data-kind="success"] { border-color: var(--nx-success); color: var(--nx-success); }
+.gw-plan-alert[data-kind="error"], .gw-plan > #plan-message > .gw-plan-alert[role="alert"] { background: var(--nx-danger-soft); border-color: var(--nx-danger); color: var(--nx-danger); }
+.gw-plan-subhead { font-size: 18px; margin: 6px 0 0; }
+.gw-plan .gw-plan-intro { color: var(--nx-text-2); font-size: 14px; margin: -8px 0 0; }
+.gw-plan-interval { border: 1px solid var(--nx-line-strong); border-radius: 99px; display: inline-flex; justify-self: start; margin-bottom: 14px; max-width: 100%; padding: 3px; }
+.gw-plan-interval button { background: transparent; border: 0; border-radius: 99px; color: var(--nx-text-2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; min-height: 38px; padding: 0 16px; }
+.gw-plan-interval button[aria-pressed="true"] { background: var(--nx-accent); color: var(--nx-accent-ink); }
+.gw-plan-interval small { font-size: 11px; font-weight: 700; opacity: .85; }
+.gw-plan-cards { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gw-plan-card { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: var(--nx-radius, 16px); display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; }
+.gw-plan-card.is-accent { background: radial-gradient(320px 200px at 100% 0%, var(--nx-accent-soft), transparent 70%), var(--nx-panel); border-color: var(--nx-line-strong); }
+.gw-plan-card.is-current { border-color: var(--nx-accent); }
+.gw-plan-card header { align-items: center; display: flex; gap: 8px; justify-content: space-between; }
+.gw-plan-card h3 { font-size: 22px; margin: 0; }
+.gw-plan-chip { background: var(--nx-accent-soft); border-radius: 99px; color: var(--nx-text); font-size: 11px; font-weight: 800; padding: 4px 9px; }
+.gw-plan-price { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
+.gw-plan-price strong { font-size: 36px; font-weight: 400; letter-spacing: -0.04em; line-height: 1; }
+.gw-plan-price span { color: var(--nx-text-2); font-size: 13px; }
+.gw-plan-price em { background: var(--nx-success-soft); border-radius: 99px; color: var(--nx-success); font-size: 11px; font-style: normal; font-weight: 800; padding: 3px 8px; }
+.gw-plan-card ul { display: grid; gap: 8px; list-style: none; margin: 0 0 auto; padding: 0; }
+.gw-plan-card li { color: var(--nx-text-2); font-size: 14px; line-height: 1.45; padding-left: 18px; position: relative; }
+.gw-plan-card li::before { background: var(--nx-accent); border-radius: 50%; content: ""; height: 6px; left: 2px; position: absolute; top: .55em; width: 6px; }
+.gw-plan-button { align-items: center; background: transparent; border: 1px solid var(--nx-line-strong); border-radius: 99px; color: var(--nx-text); cursor: pointer; display: inline-flex; font: inherit; font-size: 14px; font-weight: 800; justify-content: center; min-height: 44px; padding: 0 18px; text-align: center; }
+.gw-plan-button:hover:not(:disabled):not(.is-static) { border-color: var(--nx-text-2); }
+.gw-plan-button.is-primary { background: var(--nx-accent); border-color: var(--nx-accent); color: var(--nx-accent-ink); }
+.gw-plan-button.is-primary:hover:not(:disabled) { background: var(--nx-accent-hover, var(--nx-accent)); }
+.gw-plan-button.is-static { border-style: dashed; color: var(--nx-text-2); cursor: default; }
+.gw-plan-button:disabled { cursor: progress; opacity: .6; }
+.gw-plan-button:focus-visible, .gw-plan-interval button:focus-visible { outline: 3px solid var(--nx-success); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .gw-plan-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .gw-plan-current { grid-template-columns: 1fr; }
+  .gw-plan-current .gw-plan-button { grid-column: 1; grid-row: auto; width: 100%; }
+  .gw-plan-interval { justify-self: stretch; }
+  .gw-plan-interval button { flex: 1 1 0; padding: 0 10px; }
+}
+
+/* "AI … is part of Pro — Upgrade" ----------------------------------------- */
+.gw-upgrade-hint { align-items: baseline; background: var(--nx-accent-soft); border-radius: var(--nx-radius-sm, 10px); color: var(--nx-text); display: flex; flex-wrap: wrap; font-size: 13px; gap: 4px 8px; line-height: 1.45; margin: 8px 0; padding: 8px 12px; }
+.gw-upgrade-hint a { color: var(--nx-text); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.gw-upgrade-hint a:focus-visible { outline: 2px solid var(--nx-success); outline-offset: 2px; }
+
+/* Ask Ora: trial note, lock screen and the monthly-limit notice ------------ */
+.ora-trial { background: var(--nx-accent-soft); border-radius: 99px; color: var(--nx-text-2); display: inline-block; font-size: 12px; font-weight: 700; margin: -10px 0 18px; padding: 4px 10px; }
+.ora-lock { align-items: center; display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: 24px 4px; text-align: center; }
+.ora-lock h3 { font-size: 22px; font-weight: 700; letter-spacing: -.4px; line-height: 1.25; margin: 14px 0 8px; }
+.ora-lock p { color: var(--nx-text-2); font-size: 14.5px; line-height: 1.55; margin: 0 0 20px; max-width: 420px; }
+.ora-lock .ora-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.ora-lock .ora-lock-note { font-size: 12.5px; margin: 16px 0 0; }
+.ora-inline-notice { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-radius-sm, 10px); color: var(--nx-text); font-size: 13px; line-height: 1.45; margin: 0 0 8px; padding: 9px 12px; }
+
+/* Hire with AI: upgrade card in place of the composer ----------------------- */
+.aia-upgrade { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-radius, 14px); display: grid; gap: 8px; margin-top: 12px; padding: 18px; }
+.aia-upgrade h2 { font-size: 20px; margin: 0; }
+.aia-upgrade p { color: var(--nx-text-2); line-height: 1.55; margin: 0; }
+.aia-upgrade .aia-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+/* Admin: AI & plan panel and the AI plans & cost section --------------------- */
+.admin-ai-plan .admin-ai-plan-actions { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin-top: 14px; }
+.admin-ai-plan .admin-ai-plan-actions button { min-height: 42px; }
+.admin-ai-plan form { align-items: end; display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-ai-plan form label { display: grid; flex: 1 1 180px; gap: 6px; min-width: 0; }
+.admin-ai-plan input, .admin-ai-plan select { max-width: 100%; min-width: 0; }
+.admin-ai-plans .admin-ai-plans-settings { align-items: end; display: flex; flex-wrap: wrap; gap: 12px; }
+.admin-ai-plans .admin-ai-plans-settings label { display: grid; flex: 1 1 200px; gap: 6px; min-width: 0; }
+.admin-ai-plans .admin-ai-plans-settings select, .admin-ai-plans .admin-ai-plans-settings input { max-width: 100%; min-width: 0; }

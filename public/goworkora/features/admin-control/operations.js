@@ -20,7 +20,7 @@ import {
   ACTIVITY_AREAS,
   NON_WORK_QUEUES,
   goSparksLabel,
-} from './workflow.js';
+} from './workflow.js?v=fl-pages-20261129';
 
 export const ACTIVITY_PAGE_SIZE = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,16 +69,24 @@ const REVIEW_LABELS = { draft: 'Not submitted', pending: 'Pending approval', cha
 // Support requests and disputes assigned to the signed-in administrator.
 // Profile approvals have no assignment, so they stay in the shared queue
 // (oldest first) and are not part of "my queue".
-export function myQueueMarkup(myQueue, esc, now = new Date()) {
-  if (!myQueue || (myQueue.support == null && myQueue.disputes == null)) return '';
-  const items = [
+// The overview shows the first few of each queue; the queue page has the rest.
+export const TRIAGE_PREVIEW = 3;
+
+function myQueueItems(myQueue) {
+  if (!myQueue || (myQueue.support == null && myQueue.disputes == null)) return null;
+  return [
     ...(myQueue.support || []).map((item) => ({ ...item, kind: 'Support', href: adminCanonicalPath('support', null, { q: item.id }) })),
     ...(myQueue.disputes || []).map((item) => ({ ...item, kind: 'Dispute', href: adminCanonicalPath('disputes', item.id) })),
   ];
+}
+
+export function myQueueMarkup(myQueue, esc, now = new Date()) {
+  const items = myQueueItems(myQueue);
+  if (!items) return '';
   return `<article class="admin-triage-card admin-my-queue ${items.some((item) => item.overdue) ? 'has-overdue' : items.length ? 'has-items' : 'is-clear'}" aria-labelledby="triage-mine">
       <header><h2 id="triage-mine">Assigned to me</h2><strong class="admin-triage-count">${esc(String(items.length))}</strong></header>
       <p class="admin-triage-meta"><span>Support requests and disputes you own</span></p>
-      ${items.length ? `<ul class="admin-triage-items">${items.map((item) => `<li>${link(item.href, `<strong>${esc(item.title || 'Record')}</strong><small>${esc(item.kind)} · ${esc(item.subtitle || '')}</small>`, esc)}<span class="admin-wait ${item.overdue ? 'overdue' : ''}">${esc(waitingLabel(item.since, now))}</span></li>`).join('')}</ul>` : '<p class="admin-triage-clear">Nothing is assigned to you. Use “Assign to me” on a support request or dispute to build your queue.</p>'}
+      ${items.length ? `<ul class="admin-triage-items">${items.slice(0, TRIAGE_PREVIEW).map((item) => `<li>${link(item.href, `<strong>${esc(item.title || 'Record')}</strong><small>${esc(item.kind)} · ${esc(item.subtitle || '')}</small>`, esc)}<span class="admin-wait ${item.overdue ? 'overdue' : ''}">${esc(waitingLabel(item.since, now))}</span></li>`).join('')}</ul>` : '<p class="admin-triage-clear">Nothing is assigned to you. Use “Assign to me” on a support request or dispute to build your queue.</p>'}
     </article>`;
 }
 
@@ -103,7 +111,11 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
       ${deliveryChip}
       <small>${esc(String(triage?.new_today ?? 0))} joined today · ${esc(String(triage?.new_week ?? 0))} this week</small>
     </div>`;
-  const cards = queues.map(({ definition, queue }) => {
+  // Queues with work get a card (overdue first); the rest share one "All clear" row.
+  const busy = queues.filter(({ queue }) => Number(queue.count || 0) > 0);
+  const clear = queues.filter(({ queue }) => !(Number(queue.count || 0) > 0));
+  const mine = myQueueItems(myQueue);
+  const cards = busy.map(({ definition, queue }) => {
     const count = Number(queue.count || 0);
     const late = Number(queue.overdue || 0);
     const extra = [
@@ -120,7 +132,9 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
       queue.waiting ? `${queue.waiting} emails waiting` : '',
       queue.failed_webhooks ? `${queue.failed_webhooks} provider events failed` : '',
     ].filter(Boolean);
-    const items = (queue.items || []).map((item) => `<li>
+    const listed = (queue.items || []).slice(0, TRIAGE_PREVIEW);
+    const more = Math.max(0, count - listed.length);
+    const items = listed.map((item) => `<li>
         ${link(definition.link(item), `<strong>${esc(item.title || 'Record')}</strong><small>${esc(item.subtitle || '')}</small>`, esc)}
         <span class="admin-wait ${item.overdue ? 'overdue' : ''}" title="Waiting since ${esc(compactAdminValue(item.since))}">${esc(waitingLabel(item.since, now))}</span>
       </li>`).join('');
@@ -131,14 +145,19 @@ export function renderTriageBoard(triage, esc, now = new Date(), myQueue = null)
         <strong class="admin-triage-count">${esc(String(count))}</strong>
       </header>
       <p class="admin-triage-meta">${late ? `<span class="admin-status negative">${esc(String(late))} ${esc(definition.overdue)}</span>` : ''}${queue.oldest_at && count ? `<span>Oldest waiting ${esc(waitingLabel(queue.oldest_at, now))}</span>` : ''}${extra.map((entry) => `<span>${esc(entry)}</span>`).join('')}</p>
-      ${count ? `<ul class="admin-triage-items">${items}</ul>` : `<p class="admin-triage-clear">${esc(definition.empty)}</p>`}
-      ${link(queuePath, `Open the queue<span class="sr-only"> for ${esc(definition.label.toLowerCase())}</span> →`, esc, 'admin-triage-open')}
+      <ul class="admin-triage-items">${items}</ul>
+      ${link(queuePath, `${more ? `${esc(String(more))} more in the queue` : 'Open the queue'}<span class="sr-only"> for ${esc(definition.label.toLowerCase())}</span> →`, esc, 'admin-triage-open')}
     </article>`;
   }).join('');
+  const clearChips = [
+    ...(mine && !mine.length ? ['<span class="admin-clear-chip is-mine">Nothing assigned to you</span>'] : []),
+    ...clear.map(({ definition }) => link(adminCanonicalPath(definition.section), esc(definition.label), esc, 'admin-clear-chip')),
+  ];
+  const clearRow = clearChips.length ? `<div class="admin-clear-row" aria-label="Queues with nothing waiting"><span class="admin-clear-label">All clear</span>${clearChips.join('')}</div>` : '';
   return `<section class="admin-today" aria-labelledby="admin-today-heading">
       <div class="admin-today-heading"><div><span>Today</span><h2 id="admin-today-heading">What needs attention</h2></div>${finder}</div>
       ${summary}
-      ${queues.length || myQueue ? `<div class="admin-triage-grid">${myQueueMarkup(myQueue, esc, now)}${cards}</div>` : empty('No queues for this role', 'Your administrator role does not include any work queues.', esc)}
+      ${queues.length || myQueue ? `${mine?.length || busy.length ? `<div class="admin-triage-grid">${mine?.length ? myQueueMarkup(myQueue, esc, now) : ''}${cards}</div>` : ''}${clearRow}` : empty('No queues for this role', 'Your administrator role does not include any work queues.', esc)}
     </section>`;
 }
 
@@ -330,8 +349,8 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
   const back = adminCanonicalPath('users');
   const chips = [
     `<span class="admin-status neutral">${esc(words(profile.role))}</span>`,
-    `<span class="admin-status ${tone(profile.account_status)}">${esc(words(profile.account_status))}</span>`,
-    isMember ? `<span class="admin-status ${profile.review_status === 'approved' ? 'positive' : profile.review_status === 'rejected' ? 'negative' : profile.review_status === 'draft' ? 'neutral' : 'warning'}" title="Profile approval">${esc(REVIEW_LABELS[profile.review_status] || words(profile.review_status))}</span>` : '',
+    `<span class="admin-status ${tone(profile.account_status)}">Account: ${esc(words(profile.account_status))}</span>`,
+    isMember ? `<span class="admin-status ${profile.review_status === 'approved' ? 'positive' : profile.review_status === 'rejected' ? 'negative' : profile.review_status === 'draft' ? 'neutral' : 'warning'}" title="Profile approval">Profile: ${esc(REVIEW_LABELS[profile.review_status] || words(profile.review_status))}</span>` : '',
     detail.admin_role ? `<span class="admin-status neutral">${esc(adminRoleLabel(detail.admin_role))}</span>` : '',
     profile.is_demo ? '<span class="admin-status neutral">Demo account</span>' : '',
   ].join('');
@@ -356,8 +375,8 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
   const accessForm = can.restrict && isMember ? (['suspended', 'deactivated'].includes(profile.account_status)
     ? `<details class="admin-action-box"><summary>${profile.account_status === 'deactivated' ? 'Reactivate account' : 'Reinstate account'}</summary><form class="admin-form" id="admin-360-access" data-access-status="active"><p>The member can use GoWorkora again and is told in the app and by email. The internal reason is not shared with them.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: identity confirmed with the member by email."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit">Reinstate account</button></form></details>`
     : `<details class="admin-action-box"><summary>Suspend account</summary><form class="admin-form" id="admin-360-access" data-access-status="suspended"><p>The member keeps their data but cannot post, apply, message or pay until an administrator reinstates them. They are told in the app and by email, in neutral words; the internal reason is not shared.</p><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000" placeholder="For example: repeated off-platform payment requests reported by two clients."></textarea></label><label>Message to the member (optional)<textarea name="member_message" maxlength="1000" rows="3" placeholder="Added to the notice the member receives. Leave empty to send only the standard notice."></textarea></label><button type="submit" class="admin-danger-button">Suspend account</button></form></details>`) : '';
-  const noticeForm = can.notify && isMember ? `<details class="admin-action-box"><summary>Send a notice</summary><form class="admin-form" id="admin-360-notice"><p>Appears in the member's notifications and is emailed to them, signed "GoWorkora".</p><label>Title<input name="title" required minlength="3" maxlength="120" placeholder="About your recent job post"></label><label>Message<textarea name="body" required minlength="10" maxlength="2000" rows="4"></textarea></label><label>Internal reason (not shown to the member)<input name="reason" required minlength="10" maxlength="500" placeholder="Why this notice is being sent"></label><button type="submit">Send notice</button></form></details>` : '';
-  const sparksForm = can.credits && profile.role === 'freelancer' ? `<details class="admin-action-box"><summary>Add GoSparks</summary><form class="admin-form" id="admin-360-sparks"><p>GoSparks are added through the credit ledger. Large amounts wait for a second administrator. To take GoSparks back, reverse an entry on the Credits page.</p><label>GoSparks to add<input name="amount" type="number" min="1" max="1000" step="1" required inputmode="numeric"></label><label>Reason code<select name="reason_code"><option value="service_adjustment">Service adjustment</option><option value="goodwill">Goodwill</option><option value="beta_reward">Beta reward</option><option value="refund_application">Refund for an application</option></select></label><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000"></textarea></label><button type="submit">Add GoSparks</button></form></details>` : '';
+  const noticeForm = can.notify && isMember ? `<details class="admin-action-box"><summary>Send a notice</summary><form class="admin-form" id="admin-360-notice"><p>Appears in the member's notifications and is emailed to them, signed "GoWorkora".</p><label>Title<input name="title" required minlength="3" maxlength="120" placeholder="About your recent task post"></label><label>Message<textarea name="body" required minlength="10" maxlength="2000" rows="4"></textarea></label><label>Internal reason (not shown to the member)<input name="reason" required minlength="10" maxlength="500" placeholder="Why this notice is being sent"></label><button type="submit">Send notice</button></form></details>` : '';
+  const sparksForm = can.credits && profile.role === 'freelancer' ? `<details class="admin-action-box"><summary>Add Sparks</summary><form class="admin-form" id="admin-360-sparks"><p>Sparks are added through the credit ledger. Large amounts wait for a second administrator. To take Sparks back, reverse an entry on the Credits page.</p><label>Sparks to add<input name="amount" type="number" min="1" max="1000" step="1" required inputmode="numeric"></label><label>Reason code<select name="reason_code"><option value="service_adjustment">Service adjustment</option><option value="goodwill">Goodwill</option><option value="beta_reward">Beta reward</option><option value="refund_application">Refund for an application</option></select></label><label>Reason (recorded in the audit history)<textarea name="reason" required minlength="10" maxlength="1000"></textarea></label><button type="submit">Add Sparks</button></form></details>` : '';
 
   const header = `<article class="admin-panel admin-360-header">
       ${link(back, '← User directory', esc, 'admin-back-link')}
@@ -372,9 +391,9 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
 
   const metrics = [
     ['Contracts', counts.contracts], ['Active', counts.active_contracts],
-    profile.role === 'client' ? ['Jobs posted', counts.jobs] : ['Proposals', counts.proposals],
+    profile.role === 'client' ? ['Tasks posted', counts.jobs] : ['Proposals', counts.proposals],
     ['Open support', counts.open_support], ['Open disputes', counts.open_disputes], ['Open reports', counts.open_reports],
-    ...(detail.gosparks ? [['GoSparks', detail.gosparks.balance]] : []),
+    ...(detail.gosparks ? [['Sparks', detail.gosparks.balance]] : []),
   ];
   const metricStrip = `<section class="admin-mini-metrics admin-360-metrics" aria-label="Account at a glance">${metrics.map(([label, value]) => `<div><strong>${esc(String(value ?? 0))}</strong><span>${esc(label)}</span></div>`).join('')}</section>`;
 
@@ -383,7 +402,7 @@ export function renderUser360(detail, permissions, esc, { restrictionsPanel = ''
   const jobs = detail.jobs || [];
   const proposals = detail.proposals || [];
   const marketplacePanel = profile.role === 'client'
-    ? panel('Hiring', 'Recent jobs', jobs.length ? recordList(jobs, (row) => `${link(adminCanonicalPath('jobs', null, { q: row.id }), `<strong>${esc(row.title)}</strong>`, esc)}<small>Posted ${esc(compactAdminValue(row.created_at))}${row.moderation_status === 'hidden' ? ' · hidden by moderation' : ''}</small><span class="admin-status ${tone(row.status)}">${esc(words(row.status))}</span>`) : '<p class="admin-notes-empty">No jobs posted.</p>', esc, counts.jobs ?? 0)
+    ? panel('Hiring', 'Recent tasks', jobs.length ? recordList(jobs, (row) => `${link(adminCanonicalPath('jobs', null, { q: row.id }), `<strong>${esc(row.title)}</strong>`, esc)}<small>Posted ${esc(compactAdminValue(row.created_at))}${row.moderation_status === 'hidden' ? ' · hidden by moderation' : ''}</small><span class="admin-status ${tone(row.status)}">${esc(words(row.status))}</span>`) : '<p class="admin-notes-empty">No tasks posted.</p>', esc, counts.jobs ?? 0)
     : profile.role === 'freelancer'
       ? panel('Applying', 'Recent proposals', proposals.length ? recordList(proposals, (row) => `${link(adminCanonicalPath('proposals', null, { q: row.job_id }), `<strong>${esc(row.job_title)}</strong>`, esc)}<small>${row.submitted_at ? `Sent ${esc(compactAdminValue(row.submitted_at))}` : 'Draft'}</small><span class="admin-status ${tone(row.status)}">${esc(words(row.status))}</span>`) : '<p class="admin-notes-empty">No proposals yet.</p>', esc, counts.proposals ?? 0)
       : '';
@@ -458,7 +477,7 @@ export function bindUser360({ route, view, supabase, onReload, onHighRisk, onNot
     const form = new FormData(event.currentTarget);
     const amount = Number(form.get('amount'));
     const reason = String(form.get('reason') || '').trim();
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000) return onError('Enter a whole number of GoSparks between 1 and 1,000.');
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000) return onError('Enter a whole number of Sparks between 1 and 1,000.');
     if (reason.length < 10) return onError('Enter a reason of at least 10 characters.');
     void onHighRisk(async () => {
       const result = await supabase.rpc('admin_issue_credit', {
@@ -474,7 +493,7 @@ export function bindUser360({ route, view, supabase, onReload, onHighRisk, onNot
       });
       if (result.error) throw result.error;
       onNotice(result.data?.approval_required
-        ? 'GoSparks request created. A second administrator must approve it on the Credits page.'
+        ? 'Sparks request created. A second administrator must approve it on the Credits page.'
         : `${goSparksLabel(amount)} added. The balance below is up to date.`);
       await onReload();
     });

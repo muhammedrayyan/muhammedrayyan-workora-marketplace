@@ -201,9 +201,9 @@ describe("job rules", () => {
   });
 
   it("editor wording: drafts vs live jobs", () => {
-    expect(jobs.editorWording(null)).toMatchObject({ eyebrow: "New job", save: "Save draft", note: "Drafts remain private." });
+    expect(jobs.editorWording(null)).toMatchObject({ eyebrow: "New task", save: "Save draft", note: "Drafts remain private." });
     expect(jobs.editorWording({ status: "published" })).toMatchObject({ save: "Save changes", note: "Changes are visible to freelancers as soon as you save." });
-    expect(jobs.editorWording({ status: "paused" }).note).toBe("This job is paused. Reopen it from My jobs when you are ready.");
+    expect(jobs.editorWording({ status: "paused" }).note).toBe("This task is paused. Reopen it from My tasks when you are ready.");
   });
 });
 
@@ -231,7 +231,7 @@ describe("deadline local-time round trip", () => {
 });
 
 describe("talent rules", () => {
-  const filters: talent.TalentFilters = { ...talent.EMPTY_TALENT_FILTERS, query: " react ", skillSlugs: ["react"], rateMin: "20", currency: "AUD", country: "au", timezoneMin: "-600", timezoneMax: "-180", verified: true, minimumRating: "4.5", minimumContracts: "2", sort: "rating", page: 3 };
+  const filters: talent.TalentFilters = { ...talent.EMPTY_TALENT_FILTERS, query: " react ", skillSlugs: ["react"], rateMin: "20", currency: "USD", country: "au", timezoneMin: "-600", timezoneMax: "-180", verified: true, minimumRating: "4.5", minimumContracts: "2", sort: "rating", page: 3 };
   it("search_freelancers arguments match", () => {
     for (const value of [talent.EMPTY_TALENT_FILTERS, filters, { ...filters, sort: "bogus", page: 0 }])
       for (const savedOnly of [false, true]) expect(talent.talentRpcArgs(value, { savedOnly })).toEqual(webTalent.talentRpcArgs(value, { savedOnly }));
@@ -253,7 +253,7 @@ describe("talent rules", () => {
   it("invite guard refuses jobs the freelancer already applied to", () => {
     const applied = new Set(["j1"]);
     expect(talent.inviteProblem({ jobId: "j1", message: "x".repeat(30), appliedJobIds: applied, name: "Ada" })).toBe(
-      "Ada has already applied to this job. Review their proposal instead of sending an invitation.",
+      "Ada has already applied to this task. Review their proposal instead of sending an invitation.",
     );
     expect(talent.inviteProblem({ jobId: "j2", message: "too short", appliedJobIds: applied, name: "Ada" })).toBe("Write a personalized invitation message of at least 20 characters.");
     expect(talent.inviteProblem({ jobId: "j2", message: talent.INVITE_COPY.defaultMessage("Ada"), appliedJobIds: applied, name: "Ada" })).toBeNull();

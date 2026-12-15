@@ -60,7 +60,7 @@ export function FreelancerHomeScreen() {
     { label: "Contracts in progress", value: count(contracts, inProgress.length), note: CONTRACTS_IN_PROGRESS_HINT, onPress: () => router.push("/freelancer/contracts") },
     { label: "Released earnings", value: released, note: "Paid to you, after fees", onPress: () => router.push("/freelancer/earnings") },
     { label: "Unread messages", value: formatCount(unread.messages), note: "Across all your conversations", onPress: () => router.navigate("/freelancer/messages") },
-    { label: "GoSparks", value: goSparks === null ? "—" : formatCount(goSparks), note: "Credits for proposals", onPress: () => router.push("/freelancer/gosparks") },
+    { label: "Sparks", value: goSparks === null ? "—" : formatCount(goSparks), note: "Credits for proposals", onPress: () => router.push("/freelancer/gosparks") },
   ];
 
   return (
@@ -88,8 +88,8 @@ export function FreelancerHomeScreen() {
       ) : null}
 
       <TextField
-        label="Search published jobs"
-        placeholder="Search for jobs, skills or categories"
+        label="Search published tasks"
+        placeholder="Search for tasks, skills or categories"
         value={search}
         onChangeText={setSearch}
         returnKeyType="search"
@@ -102,7 +102,7 @@ export function FreelancerHomeScreen() {
             <Text variant="kicker" tone="muted" numberOfLines={2}>
               {item.label}
             </Text>
-            <Text variant="heading" tone={item.label === "GoSparks" ? "accent" : "default"} numberOfLines={2}>
+            <Text variant="heading" tone={item.label === "Sparks" ? "accent" : "default"} numberOfLines={2}>
               {item.value}
             </Text>
             <Text variant="small" tone="muted" numberOfLines={2}>
@@ -154,21 +154,21 @@ export function FreelancerHomeScreen() {
         ) : (
           <Card>
             <Text variant="bodyStrong">No invitations received yet.</Text>
-            <Text tone="secondary">When a client invites you to a job, it appears here. A complete profile helps clients find you.</Text>
+            <Text tone="secondary">When a client invites you to a task, it appears here. A complete profile helps clients find you.</Text>
           </Card>
         )}
       </View>
 
       <Card tone="accent">
         <Text variant="kicker" tone="muted">
-          GoSparks · Credits for proposals
+          Sparks · Credits for proposals
         </Text>
         <Text variant="display" tone="accent">
           {goSparks === null ? "—" : formatCount(goSparks)}
         </Text>
         <Text tone="secondary">{goSparks === null ? GOSPARKS_UNAVAILABLE : GOSPARKS_DASHBOARD_COPY}</Text>
         <Button
-          title={canPurchaseDigitalCredits() ? "Buy or review GoSparks" : "Review GoSparks"}
+          title={canPurchaseDigitalCredits() ? "Buy or review Sparks" : "Review Sparks"}
           variant="outline"
           size="sm"
           fullWidth={false}
@@ -177,7 +177,7 @@ export function FreelancerHomeScreen() {
       </Card>
 
       <View style={{ gap: 12 }}>
-        <SectionHeader kicker="Public marketplace" title="Jobs for you" actionLabel="Open Find Work" onAction={() => router.navigate("/freelancer/find-work")} />
+        <SectionHeader kicker="Public marketplace" title="Tasks for you" actionLabel="Open Find Work" onAction={() => router.navigate("/freelancer/find-work")} />
         {jobs.isPending ? (
           <SkeletonCard />
         ) : jobs.data?.length ? (
@@ -186,8 +186,8 @@ export function FreelancerHomeScreen() {
           ))
         ) : (
           <Card>
-            <Text variant="bodyStrong">No public jobs are available right now.</Text>
-            <Text tone="secondary">New published opportunities will appear here. You can still review saved jobs or strengthen your profile.</Text>
+            <Text variant="bodyStrong">No public tasks are available right now.</Text>
+            <Text tone="secondary">New published opportunities will appear here. You can still review saved tasks or strengthen your profile.</Text>
           </Card>
         )}
       </View>

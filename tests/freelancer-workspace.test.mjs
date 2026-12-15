@@ -28,11 +28,11 @@ test("freelancer workspace routes are protected and role-specific", () => {
     "/app/reports",
     "/app/reports/transactions",
     "/app/reports/invoices",
-    "/app/work-diary",
+    "/app/timesheet",
   ]) {
     const route = matchRoute(path);
     assert.equal(route?.access, "protected", path);
-    if (path === "/app/work-diary") assert.deepEqual(route?.roles, ["freelancer"], path);
+    if (path === "/app/timesheet") assert.deepEqual(route?.roles, ["freelancer"], path);
     else assert.ok(route?.roles.includes("freelancer"), path);
   }
 });
@@ -50,8 +50,8 @@ test("the logged-in freelancer menu keeps every supported workspace destination 
     "/app/proposals",
     "/app/invitations",
     "/app/contracts",
-    "/app/work-diary",
-    "/app/gosparks",
+    "/app/timesheet",
+    "/app/sparks",
     "/app/reports",
     "/app/earnings",
     "/app/profile",
@@ -146,7 +146,9 @@ test("freelancer pages use the persistent workspace shell instead of a page shor
   assert.match(accountPages, /role === "freelancer" \|\| role === "client"/);
   assert.match(accountPages, /id="freelancer-dashboard-search"/);
   assert.match(accountPages, /Latest opportunities/);
-  assert.match(accountPages, /Workspace activity/);
+  // The activity counts card repeated the overview tiles and was removed (UX pass); the setup checklist leads instead.
+  assert.doesNotMatch(accountPages, /Workspace activity/);
+  assert.match(accountPages, /freelancerSetupMarkup\(setupSteps\)/);
   assert.match(accountPages, /freelancer-overview-grid/);
   for (const metric of [
     "Profile completion",
@@ -156,12 +158,12 @@ test("freelancer pages use the persistent workspace shell instead of a page shor
     "Released earnings",
     "Payments on the way",
     "Unread messages",
-    "Jobs for you",
+    "Tasks for you",
   ]) {
     assert.match(accountPages, new RegExp(metric));
   }
   assert.match(accountPages, /freelancer_financial_summary/);
-  assert.match(accountPages, /GoSparks/);
+  assert.match(accountPages, /Sparks/);
   assert.match(accountPages, /data-gospark-pack/);
   assert.match(accountPages, /role="tablist" aria-label="Freelancer opportunity views"/);
   assert.match(accountPages, /type="button" role="tab" aria-selected="true"[^>]+data-dashboard-tab="recent"/);
@@ -197,12 +199,12 @@ test("freelancer activity pages expose useful search and status controls", async
   assert.match(messaging, /data-notification-filter/);
   assert.match(messaging, /wm-notification-query/);
   assert.match(messaging, /brandedNotificationText/);
-  assert.match(jobs, /wj-proposal-filter/);
+  assert.match(jobs, /data-proposal-tab="\$\{key\}"/, "freelancer proposals are grouped in status tabs");
   assert.match(jobs, /wj-proposal-query/);
-  assert.match(jobs, /Jobs you saved/);
+  assert.match(jobs, /Tasks you saved/);
   assert.match(talent, /wt-invitation-filter/);
   assert.match(talent, /wt-invitation-query/);
-  assert.match(contracts, /wc-contract-filter/);
+  assert.match(contracts, /data-list-tab="\$\{key\}"/, "contracts are grouped in status tabs");
   assert.match(contracts, /wc-contract-query/);
 });
 
@@ -289,7 +291,7 @@ test("the expanded freelancer workflow keeps diary summaries trusted and proposa
     text("../supabase/migrations/20260805120000_demo_freelancer_workflow_depth.sql"),
   ]);
   assert.match(workspace, /freelancer_work_diary_summary/);
-  assert.match(workspace, /Last 7 days/);
+  assert.match(workspace, /<span>This week<\/span>/);
   assert.match(workspace, /This month/);
   assert.match(jobs, /schedule_proposal_interview/);
   assert.match(jobs, /Schedule an in-platform screening call/);

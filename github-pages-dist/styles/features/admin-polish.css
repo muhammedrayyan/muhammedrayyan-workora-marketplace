@@ -1,0 +1,467 @@
+/* Admin polish: one calm, consistent look across every admin page. Loaded
+   after admin-control.css and qa-admin-fixes.css, it restyles the shared
+   pieces every section is built from: buttons, form fields, the filter bar,
+   list rows and their facts, fold-out details, panels, tables, pagination and
+   empty states. Monospace capitals stay for small labels only. */
+
+/* Buttons: sentence case, one height, one radius --------------------------- */
+html body .admin-control :is(.admin-commandbar button, .admin-filterbar button, .admin-form button, .admin-inline-editor button, .admin-row-actions button, .admin-resource-row > button, .admin-record-stack button, .admin-pagination button, .admin-confirm-box button, .admin-filterbar a, .admin-coverage-row button) {
+  border-radius: 10px;
+  font-family: var(--nx-font);
+  font-size: 14px;
+  font-weight: 500;
+  gap: 8px;
+  letter-spacing: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  text-transform: none;
+  transition: background-color 160ms var(--nx-ease, ease), border-color 160ms var(--nx-ease, ease), color 160ms var(--nx-ease, ease);
+}
+html body .admin-control .admin-commandbar button { min-height: 46px; padding: 0 22px; }
+html body .admin-control .admin-filterbar button { min-height: 44px; }
+html body .admin-control :is(.admin-row-actions, .admin-confirm-box, .admin-form) button.admin-danger-button { background: transparent; border: 1px solid color-mix(in srgb, var(--nx-danger) 55%, transparent); color: var(--nx-danger); }
+html body .admin-control :is(.admin-row-actions, .admin-confirm-box) .admin-danger-button:hover:not(:disabled) { background: color-mix(in srgb, var(--nx-danger) 12%, transparent); }
+html body .admin-control button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+/* Links that sit in a row read as links, not buttons. */
+html body .admin-control .admin-resource-row > a,
+html body .admin-control .admin-row-actions > a {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--ws-accent-text);
+  display: inline-flex;
+  font-family: var(--nx-font);
+  font-size: 14px;
+  font-weight: 500;
+  justify-self: start;
+  letter-spacing: 0;
+  min-height: 32px;
+  padding: 0;
+  text-transform: none;
+}
+html body .admin-control .admin-resource-row > a:hover,
+html body .admin-control .admin-row-actions > a:hover { background: none; color: var(--nx-accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Form fields: readable sans, not typewriter capitals ----------------------- */
+html body .admin-control :is(.admin-form, .admin-inline-editor, .admin-evidence-form, .admin-filterbar) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 10px;
+  color: var(--nx-text);
+  font-family: var(--nx-font);
+  font-size: 14px;
+  letter-spacing: 0;
+  min-height: 42px;
+  padding: 9px 12px;
+  text-transform: none;
+}
+html body .admin-control :is(.admin-form, .admin-inline-editor, .admin-evidence-form) textarea { line-height: 1.5; min-height: 84px; }
+html body .admin-control :is(.admin-form, .admin-inline-editor, .admin-evidence-form, .admin-filterbar) :is(input, select, textarea)::placeholder { color: var(--ws-text-muted); font-family: var(--nx-font); letter-spacing: 0; text-transform: none; }
+html body .admin-control :is(.admin-form, .admin-inline-editor, .admin-evidence-form, .admin-filterbar) :is(input, select, textarea):focus { border-color: var(--nx-accent); box-shadow: 0 0 0 3px var(--nx-accent-soft); outline: none; }
+html body .admin-control :is(.admin-form, .admin-evidence-form) > label,
+html body .admin-control .admin-evidence-row > label {
+  color: var(--nx-text-2, var(--nx-text));
+  display: grid;
+  font-family: var(--nx-font);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 6px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html body .admin-control :is(.admin-form, .admin-evidence-form) .admin-checkbox { align-items: center; display: flex; font-family: var(--nx-font); font-size: 14px; gap: 10px; letter-spacing: 0; text-transform: none; }
+html body .admin-control :is(.admin-form, .admin-evidence-form) { display: grid; gap: 14px; }
+html body .admin-control :is(.admin-form, .admin-evidence-form) > button[type="submit"] { justify-self: start; }
+
+/* Page heading and the "Showing 1–30 of …" line ----------------------------- */
+html body .admin-control .admin-page-heading { padding: 26px 0 18px; }
+html body .admin-control .admin-page-heading h1 { font-size: clamp(28px, 3vw, 36px); font-weight: 400; letter-spacing: -0.025em; line-height: 1.1; }
+html body .admin-control .admin-page-heading p { color: var(--ws-text-muted); line-height: 1.55; max-width: 72ch; }
+html body .admin-control .admin-result-summary { align-items: center; color: var(--ws-text-muted); display: flex; flex-wrap: wrap; font-size: 13px; gap: 6px 10px; margin: 16px 0 10px; padding: 0; }
+html body .admin-control .admin-result-summary strong { color: var(--nx-text); font-weight: 500; }
+
+/* Filter bar: one compact line ------------------------------------------------ */
+html body .admin-control .admin-filterbar { align-items: end; gap: 12px; margin-bottom: 0; padding: 14px 16px; }
+html body .admin-control .admin-filterbar label { gap: 6px; }
+html body .admin-control .admin-filterbar label > span { font-size: 10.5px; letter-spacing: 0.12em; }
+html body .admin-control .admin-filterbar input,
+html body .admin-control .admin-filterbar select { min-height: 44px; }
+
+/* List rows (tasks, proposals, contracts, milestones, timesheets, support…) -- */
+html body .admin-control .admin-resource-list { display: grid; gap: 10px; }
+html body .admin-control .admin-resource-row {
+  align-items: center;
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 16px 20px;
+  row-gap: 12px;
+  transition: border-color 180ms var(--nx-ease, ease);
+}
+html body .admin-control .admin-resource-row:hover { border-color: var(--nx-line-strong); }
+html body .admin-control .admin-resource-row > * { grid-column: 1 / -1; min-width: 0; }
+/* A contract's agreement link and its actions share the last line. */
+html body .admin-control .admin-resource-row > .admin-agreement-box { grid-column: 1; }
+html body .admin-control .admin-resource-row > .admin-agreement-box + .admin-row-actions { border-top: 0; grid-column: 2; justify-content: flex-end; padding-top: 0; }
+html body .admin-control .admin-resource-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; }
+html body .admin-control .admin-resource-head .admin-resource-title { flex: 1 1 240px; font-size: 16px; font-weight: 500; line-height: 1.35; min-width: 0; }
+html body .admin-control .admin-resource-head > .admin-status { margin-left: auto; }
+html body .admin-control .admin-resource-id { align-items: center; display: inline-flex; gap: 8px; }
+html body .admin-control .admin-resource-id span { font-size: 10.5px; }
+html body .admin-control .admin-resource-id code { color: var(--ws-text-muted); font-size: 11.5px; }
+html body .admin-control .admin-resource-row > dl,
+html body .admin-control .admin-coverage-facts {
+  display: grid;
+  gap: 10px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  margin: 0;
+}
+html body .admin-control .admin-resource-row > dl,
+html body .admin-control .admin-coverage-facts { align-items: start; }
+html body .admin-control .admin-resource-row > dl > div,
+html body .admin-control .admin-coverage-facts > div { align-content: start; display: grid; gap: 4px; min-width: 0; }
+html body .admin-control .admin-resource-row dt,
+html body .admin-control .admin-coverage-facts dt { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; }
+html body .admin-control .admin-resource-row dd,
+html body .admin-control .admin-coverage-facts dd { font-size: 14px; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-coverage-facts .admin-coverage-wide { grid-column: 1 / -1; }
+html body .admin-control .admin-row-actions { align-items: center; border-top: 1px solid var(--nx-line); display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+html body .admin-control .admin-row-actions small { color: var(--ws-text-muted); font-size: 12.5px; }
+/* Two action lines in a row read as one footer. */
+html body .admin-control .admin-row-actions + .admin-row-actions { border-top: 0; margin-top: -4px; padding-top: 0; }
+
+/* Fold-outs: a quiet one-line summary that opens into a soft panel ---------- */
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor) > summary {
+  align-items: center;
+  color: var(--nx-text-2, var(--nx-text));
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--nx-font);
+  font-size: 13.5px;
+  font-weight: 500;
+  gap: 8px;
+  letter-spacing: 0;
+  list-style: none;
+  min-height: 32px;
+  text-transform: none;
+}
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor) > summary::-webkit-details-marker { display: none; }
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor) > summary::before {
+  border-bottom: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  content: "";
+  height: 6px;
+  transform: rotate(-45deg);
+  transition: transform 180ms var(--nx-ease, ease);
+  width: 6px;
+}
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor)[open] > summary::before { transform: rotate(45deg); }
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor) > summary:hover { color: var(--nx-text); }
+html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor)[open] > :not(summary) {
+  animation: admin-fold-open 220ms var(--nx-ease, ease) both;
+}
+html body .admin-control .admin-main :is(.admin-row-more, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor)[open] > :not(summary):first-of-type {
+  background: var(--nx-panel-2);
+  border: 1px solid var(--nx-line);
+  border-radius: 12px;
+  margin-top: 10px;
+  padding: 16px;
+}
+@keyframes admin-fold-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+html body .admin-control .admin-row-more .admin-coverage-row { display: grid; gap: 12px; }
+html body .admin-control .admin-coverage-reasons { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+html body .admin-control .admin-coverage-reasons li { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: 8px; font-size: 13px; line-height: 1.4; padding: 5px 9px; }
+html body .admin-control .admin-coverage-note { color: var(--ws-text-muted); font-size: 12.5px; line-height: 1.5; }
+
+/* People rows (users, clients, freelancers) and approvals --------------------- */
+html body .admin-control .admin-user-row { align-items: center; gap: 14px 18px; padding: 14px 18px; transition: border-color 180ms var(--nx-ease, ease), background-color 180ms var(--nx-ease, ease); }
+html body .admin-control .admin-user-row:hover { background: color-mix(in srgb, var(--nx-panel-2) 70%, var(--nx-panel)); border-color: var(--nx-line-strong); }
+html body .admin-control .admin-user-row strong { font-size: 15px; font-weight: 500; }
+html body .admin-control .admin-user-row small { color: var(--ws-text-muted); }
+html body .admin-control .admin-avatar { border-radius: 12px; font-size: 13px; font-weight: 600; }
+html body .admin-control .admin-user-statuses { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Panels (cases, companies, settings, AI pages…) ----------------------------- */
+html body .admin-control .admin-panel { padding: 22px 24px; }
+html body .admin-control .admin-panel + .admin-panel { margin-top: 14px; }
+html body .admin-control .admin-panel-heading { align-items: center; margin-bottom: 16px; }
+html body .admin-control .admin-company-card { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+html body .admin-control .admin-company-card > * { justify-self: stretch; max-width: none; width: auto; }
+html body .admin-control .admin-company-card > .admin-row-actions { justify-content: flex-start; }
+html body .admin-control .admin-company-card > .admin-row-actions small { flex: 1 1 260px; }
+html body .admin-control .admin-company-head { align-items: flex-start; display: flex; gap: 16px; justify-content: space-between; }
+html body .admin-control .admin-company-head h2 { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+html body .admin-control .admin-company-head p { color: var(--ws-text-muted); font-size: 13.5px; margin: 0; }
+html body .admin-control .admin-company-facts { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin: 0; }
+html body .admin-control .admin-company-facts > div { border-top: 1px solid var(--nx-line); display: grid; gap: 4px; padding-top: 10px; }
+html body .admin-control .admin-evidence-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+html body .admin-control .admin-company-card > .admin-row-actions { flex-wrap: wrap; }
+
+/* Metric tiles and tables (AI usage, finance, system) ----------------------- */
+html body .admin-control .admin-metrics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin: 16px 0 22px; }
+html body .admin-control .admin-metric { align-content: start; background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: 14px; display: grid; gap: 6px; padding: 16px 18px; }
+html body .admin-control .admin-metric > span { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; }
+html body .admin-control .admin-metric > strong { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+html body .admin-control .admin-metric > small { color: var(--ws-text-muted); font-size: 12.5px; line-height: 1.4; }
+
+/* "Discard changes" (shared/form-actions.js) is the quiet partner of Save. */
+html body .admin-control .form-actions-row { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+html body .admin-control button.form-discard { background: transparent; border: 1px solid var(--nx-line-strong); color: var(--nx-text); }
+html body .admin-control button.form-discard:hover:not(:disabled) { background: var(--nx-panel-2); border-color: var(--nx-text); }
+html body .admin-control .admin-table-wrap { border: 1px solid var(--nx-line); border-radius: 14px; overflow-x: auto; }
+html body .admin-control .admin-table-wrap table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+html body .admin-control .admin-table-wrap th { background: var(--nx-panel-2); color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; padding: 11px 14px; position: sticky; text-align: left; text-transform: uppercase; top: 0; white-space: nowrap; }
+html body .admin-control .admin-table-wrap td { border-top: 1px solid var(--nx-line); padding: 12px 14px; vertical-align: top; }
+html body .admin-control .admin-table-wrap tbody tr:hover td { background: color-mix(in srgb, var(--nx-panel-2) 60%, transparent); }
+html body .admin-control .admin-table-wrap td:is(.number, [data-number]) { font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Pagination and empty states -------------------------------------------------- */
+html body .admin-control .admin-pagination { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
+html body .admin-control .admin-empty { border: 1px dashed var(--nx-line-strong); border-radius: 16px; padding: 48px 24px; text-align: center; }
+html body .admin-control .admin-empty > span { align-items: center; background: var(--nx-panel-2); border-radius: 14px; display: inline-flex; font-size: 20px; height: 48px; justify-content: center; margin-bottom: 12px; width: 48px; }
+html body .admin-control .admin-empty h2 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
+html body .admin-control .admin-empty p { color: var(--ws-text-muted); margin: 0 auto; max-width: 52ch; }
+
+/* Status chips: one size everywhere. */
+html body .admin-control .admin-status { align-items: center; border-radius: 999px; display: inline-flex; font-size: 10.5px; gap: 6px; letter-spacing: 0.08em; line-height: 1; padding: 5px 9px; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  html body .admin-control .admin-resource-row { padding: 14px 16px; }
+  html body .admin-control .admin-resource-row > .admin-agreement-box + .admin-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  html body .admin-control .admin-evidence-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .admin-control .admin-main :is(.admin-row-more, .admin-agreement-box, .admin-company-members, .admin-company-evidence, .admin-action-box, .admin-inline-notes, .admin-inline-editor)[open] > :not(summary) { animation: none; }
+}
+
+/* The admin shell (top bar, Security status, sensitive-area pages): the same
+   calm buttons and navigation as the control center. Small labels keep their
+   monospace capitals. */
+html body .workora-trust-root .trust-header nav a,
+html body .workora-trust-root .trust-header > #wt-signout,
+html body .workora-trust-root :is(.trust-card, .trust-table, .trust-form, .trust-list) button,
+html body .workora-trust-root .trust-back {
+  font-family: var(--nx-font);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html body .workora-trust-root :is(.trust-card, .trust-table, .trust-form, .trust-list) button { border-radius: 10px; min-height: 44px; }
+html body .workora-trust-root .trust-header > #wt-signout { border-radius: 10px; min-height: 40px; }
+html body .workora-trust-root .trust-header nav a { color: var(--ws-text-muted); }
+html body .workora-trust-root .trust-header nav a:is(:hover, [aria-current="page"]) { color: var(--nx-text); }
+html body .workora-trust-root .trust-form label { font-family: var(--nx-font); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html body .workora-trust-root .trust-form input { border-radius: 10px; font-family: var(--nx-font); font-size: 16px; letter-spacing: 0.3em; min-height: 46px; }
+
+/* Finance: an even grid of summary tiles (six tiles read as 3 × 2, never 5 + 1). */
+html body .admin-control .fin-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 1500px) { html body .admin-control .fin-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 720px) { html body .admin-control .fin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* View as user: the account table sits in a card; member name over email;
+   short dates; one clear "View as" button that never wraps. */
+html body .admin-control .view-as-table-wrap { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: 16px; overflow-x: auto; }
+html body .admin-control .view-as-table { min-width: 680px; }
+html body .admin-control .view-as-table th { background: var(--nx-panel-2); font-size: 10.5px; letter-spacing: 0.1em; padding: 12px 16px; white-space: nowrap; }
+html body .admin-control .view-as-table td { padding: 12px 16px; }
+html body .admin-control .view-as-table tbody tr { transition: background-color 160ms var(--nx-ease, ease); }
+html body .admin-control .view-as-table tbody tr:hover { background: color-mix(in srgb, var(--nx-panel-2) 60%, transparent); }
+html body .admin-control .view-as-table tbody tr:last-child td { border-bottom: 0; }
+html body .admin-control .view-as-member { display: grid; gap: 2px; }
+html body .admin-control .view-as-member strong { font-weight: 500; }
+html body .admin-control .view-as-member small { color: var(--ws-text-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+html body .admin-control .view-as-date { color: var(--nx-text-2, var(--nx-text)); font-size: 13.5px; white-space: nowrap; }
+html body .admin-control .view-as-action { text-align: right; white-space: nowrap; width: 1%; }
+html body .admin-control .view-as-action small { color: var(--ws-text-muted); }
+html body .admin-control button.view-as-start {
+  align-items: center;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 55%, transparent);
+  border-radius: 10px;
+  color: var(--ws-accent-text, var(--nx-accent));
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--nx-font);
+  font-size: 14px;
+  font-weight: 500;
+  gap: 6px;
+  letter-spacing: 0;
+  min-height: 38px;
+  padding: 0 14px;
+  text-transform: none;
+  white-space: nowrap;
+}
+html body .admin-control button.view-as-start::after { content: "→"; }
+html body .admin-control button.view-as-start:hover { background: var(--nx-accent); border-color: var(--nx-accent); color: var(--nx-accent-ink); }
+html body .admin-control .view-as-section .access-hint { color: var(--ws-text-muted); font-size: 13px; margin: 0; }
+html body .admin-control .view-as-section > .admin-panel-heading strong,
+html body .admin-control .admin-panel-heading > strong { color: var(--ws-text-muted); font-size: 13px; font-weight: 500; }
+/* Keep the floating Ora button clear of table actions at the page bottom. */
+html body .admin-control .admin-main { padding-bottom: 96px; }
+
+/* Dialogs open outside .admin-control. The round × is the first form; any
+   other form inside (the View as reason) is a normal full-width form. */
+html body .admin-message-dialog { max-width: 600px; padding: 28px 28px 24px; position: relative; }
+html body .admin-message-dialog > form:first-child { position: absolute; right: 16px; top: 16px; }
+html body .admin-message-dialog > form:first-child button { font-size: 20px; height: 40px; width: 40px; }
+html body .admin-message-dialog > span { display: block; font-size: 10.5px; margin: 0 48px 8px 0; text-transform: uppercase; }
+html body .admin-message-dialog h2 { margin: 0 48px 10px 0; }
+html body .admin-message-dialog > p { color: var(--nx-text-2, var(--nx-text)); line-height: 1.55; margin: 0 0 18px; }
+html body .admin-message-dialog > form.admin-form { display: grid; gap: 12px; justify-content: stretch; }
+html body .admin-message-dialog > form.admin-form label { color: var(--nx-text); display: grid; font-family: var(--nx-font); font-size: 14px; font-weight: 500; gap: 8px; letter-spacing: 0; text-transform: none; }
+html body .admin-message-dialog > form.admin-form textarea { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 12px; color: var(--nx-text); font: 400 14px/1.5 var(--nx-font); min-height: 96px; padding: 12px 14px; resize: vertical; width: 100%; box-sizing: border-box; }
+html body .admin-message-dialog > form.admin-form textarea:focus { border-color: var(--nx-accent); box-shadow: 0 0 0 3px var(--nx-accent-soft); outline: none; }
+html body .admin-message-dialog > form.admin-form textarea::placeholder { color: var(--ws-text-muted); font-weight: 400; }
+html body .admin-message-dialog > form.admin-form button[type="submit"] {
+  background: var(--nx-accent);
+  border: 1px solid var(--nx-accent);
+  border-radius: 10px;
+  color: var(--nx-accent-ink);
+  font: 600 15px var(--nx-font);
+  height: auto;
+  justify-self: end;
+  letter-spacing: 0;
+  min-height: 46px;
+  padding: 0 22px;
+  text-transform: none;
+  width: auto;
+}
+html body .admin-message-dialog > form.admin-form button[type="submit"]:hover { background: var(--nx-accent-hover); border-color: var(--nx-accent-hover); }
+html body .admin-control .view-as-member .access-badge { justify-self: start; }
+
+/* Reason and authenticator dialogs: Cancel is a quiet outline beside the gold action. */
+html body .admin-reason-dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+html body .admin-reason-dialog-actions button { border-radius: 10px; cursor: pointer; font: 600 15px var(--nx-font); letter-spacing: 0; min-height: 46px; padding: 0 20px; text-transform: none; }
+html body .admin-reason-dialog-actions button:not([type="submit"]) { background: transparent; border: 1px solid var(--nx-line-strong); color: var(--nx-text); font-weight: 500; }
+html body .admin-reason-dialog-actions button:not([type="submit"]):hover { background: var(--nx-panel-2); border-color: var(--nx-text); }
+html body .admin-reason-dialog-actions button[type="submit"]:hover:not(:disabled) { background: var(--nx-accent-hover); border-color: var(--nx-accent-hover); }
+html body .admin-reason-dialog textarea,
+html body .admin-reason-dialog input:not([type="checkbox"]) { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 12px; box-sizing: border-box; color: var(--nx-text); font: 400 15px/1.5 var(--nx-font); padding: 11px 14px; width: 100%; }
+html body .admin-reason-dialog input#admin-step-up-code { font-size: 22px; letter-spacing: 0.35em; text-align: center; }
+html body .admin-reason-dialog :is(textarea, input):focus { border-color: var(--nx-accent); box-shadow: 0 0 0 3px var(--nx-accent-soft); outline: none; }
+
+/* Back links ("← User directory") read as quiet links. */
+html body .admin-control .admin-back-link { color: var(--ws-text-muted); font-family: var(--nx-font); font-size: 14px; font-weight: 500; letter-spacing: 0; text-decoration: none; text-transform: none; }
+html body .admin-control .admin-back-link:hover { color: var(--nx-text); }
+/* Account record: action fold-outs side by side, each a quiet line until opened. */
+html body .admin-control .admin-360-actions { align-items: start; border-top: 1px solid var(--nx-line); gap: 8px 24px; padding-top: 12px; }
+/* Global search results: a little air below the search box. */
+html body .admin-control .admin-search-results { display: grid; gap: 10px; margin-top: 14px; }
+html body .admin-control .admin-search-results > a { padding: 14px 18px; }
+
+/* Detail pages (profile review, account record): the summary card sizes to its
+   content and stays in view while the right-hand column scrolls. */
+html body .admin-control .admin-detail-grid { align-items: start; }
+html body .admin-control .admin-detail-grid > .admin-user-summary { align-self: start; position: sticky; top: 100px; }
+html body .admin-control .admin-main .admin-panel .admin-back-link,
+html body .admin-control .admin-main .admin-360-header .admin-back-link { color: var(--ws-text-muted); font-family: var(--nx-font); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* Review facts on the right match the left: small labels, regular values. */
+html body .admin-control .admin-approval-detail dt { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+html body .admin-control .admin-approval-detail dd { font-weight: 400; }
+@media (max-width: 980px) { html body .admin-control .admin-detail-grid > .admin-user-summary { position: static; } }
+
+/* Action rows inside forms (account requests, cases): one line, left to right. */
+html body .admin-control .admin-main .admin-form .admin-row-actions { justify-content: flex-start; justify-self: stretch; max-width: none; width: 100%; }
+html body .admin-control .admin-main .admin-form .admin-row-actions button:not(.admin-danger-button):not(.form-discard) { background: transparent; border: 1px solid var(--nx-line-strong); color: var(--nx-text); }
+html body .admin-control .admin-main .admin-form .admin-row-actions button:not(.admin-danger-button):not(.form-discard):hover:not(:disabled) { background: var(--nx-panel-2); border-color: var(--nx-text); }
+html body .admin-control .admin-main :is(.admin-form, .admin-row-actions, .admin-confirm-box) button.admin-danger-button { background: transparent; border: 1px solid color-mix(in srgb, var(--nx-danger) 55%, transparent); color: var(--nx-danger); }
+html body .admin-control .admin-main :is(.admin-form, .admin-row-actions, .admin-confirm-box) button.admin-danger-button:hover:not(:disabled) { background: color-mix(in srgb, var(--nx-danger) 14%, transparent); border-color: var(--nx-danger); }
+
+/* Filter bars and tab rows never touch. */
+html body .admin-control .admin-filterbar + :is(nav, .admin-approval-tabs, .admin-approval-roles, .admin-tabs),
+html body .admin-control :is(nav, .admin-approval-tabs, .admin-approval-roles, .admin-tabs) + .admin-filterbar { margin-top: 14px; }
+/* Emails and references wrap at sensible points instead of mid-word. */
+html body .admin-control .admin-resource-row dd,
+html body .admin-control .admin-coverage-facts dd { overflow-wrap: break-word; word-break: normal; }
+
+/* Panel forms: short fields sit side by side; long ones, notes and buttons take the full line. */
+html body .admin-control .admin-main .admin-panel > form.admin-form { align-items: end; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+html body .admin-control .admin-main .admin-panel > form.admin-form > :is(p, small, fieldset, .admin-form-wide, .form-actions-row, button, .admin-checkbox, .admin-row-actions, label:has(textarea)) { grid-column: 1 / -1; }
+html body .admin-control .admin-main .admin-panel > form.admin-form > :is(.form-actions-row, button) { justify-self: start; }
+html body .admin-control .admin-resource-row > dl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+
+/* Row facts and their extra facts share one column grid, so they line up. */
+html body .admin-control .admin-resource-row > dl,
+html body .admin-control .admin-resource-row .admin-coverage-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+html body .admin-control .admin-resource-row .admin-coverage-row { border-top: 1px solid var(--nx-line); display: grid; gap: 10px; padding-top: 12px; }
+html body .admin-control .admin-row-more .admin-coverage-row { border-top: 0; padding-top: 0; }
+
+/* A row's fold-out and its actions share the last line. */
+html body .admin-control .admin-resource-row > .admin-row-more:has(+ .admin-row-actions) { grid-column: 1; }
+html body .admin-control .admin-resource-row > .admin-row-more + .admin-row-actions { align-self: start; border-top: 0; grid-column: 2; justify-content: flex-end; padding-top: 0; }
+html body .admin-control .admin-resource-row > .admin-row-more[open]:has(+ .admin-row-actions) { grid-column: 1 / -1; }
+html body .admin-control .admin-resource-row > .admin-row-more[open] + .admin-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
+
+/* Case pages (disputes): facts match the rest of the console; the two parties
+   read as names, not giant numbers; the back link is quiet. */
+html body .admin-control .admin-case-facts { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); margin: 16px 0 0; }
+html body .admin-control .admin-case-facts > div { border: 0; border-top: 1px solid var(--nx-line); display: grid; gap: 4px; padding: 10px 0 0; }
+html body .admin-control .admin-case-facts dt { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+html body .admin-control .admin-case-facts dd { font-size: 14px; font-weight: 400; margin: 0; }
+html body .admin-control .admin-case-facts dd :is(strong, b, a) { font-weight: 500; }
+html body .admin-control .admin-main .admin-panel > a[href]:first-child,
+html body .admin-control .admin-main .admin-panel > a[data-admin-route]:first-child { color: var(--ws-text-muted); display: inline-flex; font-family: var(--nx-font); font-size: 14px; font-weight: 500; letter-spacing: 0; margin-bottom: 10px; text-decoration: none; text-transform: none; }
+html body .admin-control .admin-main .admin-panel > a[data-admin-route]:first-child:hover { color: var(--nx-text); }
+html body .admin-control .admin-mini-metrics > * > strong:only-of-type:not(:empty) { font-size: clamp(18px, 2vw, 26px); }
+
+/* Root cause of the "staircase" buttons: the base rule capped every action row
+   at 220px and right-aligned it. Action rows use the full width, left to right. */
+html body .admin-control .admin-row-actions { justify-content: flex-start; max-width: none; }
+html body .admin-control :is(.admin-safety-report, .admin-enquiry, .admin-account-request, .admin-company-card) > .admin-row-actions,
+html body .admin-control :is(.admin-safety-report, .admin-enquiry, .admin-account-request) .admin-row-actions { border-top: 1px solid var(--nx-line); margin-top: 14px; padding-top: 14px; width: 100%; }
+
+/* Text areas (and a label sitting just above one) always take the full line. */
+html body .admin-control .admin-main .admin-panel > form.admin-form > :is(textarea, label:has(+ textarea), .admin-form-check, label:has(input[type="checkbox"])) { grid-column: 1 / -1; }
+html body .admin-control .admin-main .admin-panel > form.admin-form > textarea { min-height: 96px; width: 100%; }
+/* Any filter bar with just a search box: input, then a normal-size button. */
+html body .admin-control .admin-filterbar:not(:has(select)) { grid-template-columns: minmax(220px, 1fr) auto auto; }
+@media (max-width: 720px) { html body .admin-control .admin-filterbar:not(:has(select)) { grid-template-columns: 1fr auto; } }
+
+/* A linked record name (contract, task, milestone) gets two columns so long titles don't stack. */
+html body .admin-control .admin-resource-row > dl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+html body .admin-control .admin-resource-row > dl > div:first-child:has(a) { grid-column: span 2; }
+@media (max-width: 720px) { html body .admin-control .admin-resource-row > dl > div:first-child:has(a) { grid-column: 1 / -1; } }
+
+/* Rows that are just facts plus actions: the actions sit at the right of the facts. */
+html body .admin-control .admin-resource-row > dl:has(+ .admin-row-actions:last-child) { grid-column: 1; }
+html body .admin-control .admin-resource-row > dl + .admin-row-actions:last-child { align-self: center; border-top: 0; grid-column: 2; justify-content: flex-end; padding-top: 0; }
+@media (max-width: 720px) {
+  html body .admin-control .admin-resource-row > dl:has(+ .admin-row-actions:last-child),
+  html body .admin-control .admin-resource-row > dl + .admin-row-actions:last-child { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* Long text facts (descriptions, reasons) read as a paragraph above the short facts. */
+html body .admin-control .admin-resource-row > dl > .admin-fact-wide { grid-column: 1 / -1; order: -1; }
+html body .admin-control .admin-resource-row > dl > .admin-fact-wide dd { color: var(--nx-text-2, var(--nx-text)); line-height: 1.55; max-width: 80ch; }
+
+/* Buttons placed straight in a row keep their natural width. */
+html body .admin-control .admin-resource-row > button { justify-self: start; width: auto; }
+/* Long text facts never run into their neighbours. */
+html body .admin-control .admin-resource-row dd { min-width: 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-resource-row > dl > .admin-fact-wide dd:has(> code),
+html body .admin-control .admin-resource-row > dl > .admin-fact-wide dd { white-space: normal; }
+
+/* Admin team cards: role and access side by side; permissions fold-out matches the others. */
+html body .admin-control .access-member-form { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 280px)); }
+html body .admin-control .access-member-form > .form-actions-row { grid-column: 1 / -1; }
+html body .admin-control .access-member-permissions > summary { cursor: pointer; list-style: none; }
+html body .admin-control .access-member-permissions > summary::-webkit-details-marker { display: none; }
+html body .admin-control .access-member-permissions > summary::before { content: "›"; display: inline-block; margin-right: 8px; transition: transform 0.15s ease; }
+html body .admin-control .access-member-permissions[open] > summary::before { transform: rotate(90deg); }
+
+/* Light/dark switch beside Sign out in the administrator header. */
+html body .trust-header .trust-header-actions { align-items: center; display: flex; gap: 10px; }
+html body .trust-header .trust-theme-switch { flex: none; height: 40px; min-height: 40px; width: 40px; }
+
+/* System health tiles: long values (the latest migration) wrap inside the tile. */
+html body .admin-control .admin-system-grid strong { overflow-wrap: anywhere; }

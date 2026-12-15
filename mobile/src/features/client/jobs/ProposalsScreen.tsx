@@ -80,7 +80,7 @@ export function ProposalsScreen({ slug }: { slug: string | null }) {
   );
 
   const title = slug ? (data.data?.job?.title ?? "Proposals") : "Proposals";
-  const screenOptions = <Stack.Screen options={{ title: slug ? "Job proposals" : "Proposals" }} />;
+  const screenOptions = <Stack.Screen options={{ title: slug ? "Task proposals" : "Proposals" }} />;
 
   if (access.data && !access.data.canManageJobs) {
     return (
@@ -115,13 +115,13 @@ export function ProposalsScreen({ slug }: { slug: string | null }) {
             <Text tone="secondary">
               {slug
                 ? `${cards.length} proposal${cards.length === 1 ? "" : "s"} received.`
-                : `${cards.length} submitted proposal${cards.length === 1 ? "" : "s"} across your managed jobs.`}
+                : `${cards.length} submitted proposal${cards.length === 1 ? "" : "s"} across your managed tasks.`}
             </Text>
           ) : null}
         </View>
         {!slug ? (
           <>
-            <TextField label="Search proposals" value={query} onChangeText={setQuery} placeholder="Search by freelancer or job" autoCorrect={false} />
+            <TextField label="Search proposals" value={query} onChangeText={setQuery} placeholder="Search by freelancer or task" autoCorrect={false} />
             <SelectField
               label="Status"
               value={filter}
@@ -148,7 +148,7 @@ export function ProposalsScreen({ slug }: { slug: string | null }) {
           <EmptyState
             icon="proposals"
             title={cards.length ? "No proposals match" : "No proposals yet"}
-            body={cards.length ? "Try another status or search term." : slug ? "New proposals will appear here." : "New proposals for your jobs will appear here."}
+            body={cards.length ? "Try another status or search term." : slug ? "New proposals will appear here." : "New proposals for your tasks will appear here."}
           />
         ) : (
           visible.map((card) => {
@@ -174,7 +174,7 @@ export function ProposalsScreen({ slug }: { slug: string | null }) {
                   <StatusChip label={statusLabel(proposal.status)} tone={statusTone(proposal.status)} />
                 </View>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 6 }}>
-                  {!slug ? <Fact label="Job" value={job?.title || "Job unavailable"} /> : null}
+                  {!slug ? <Fact label="Task" value={job?.title || "Task unavailable"} /> : null}
                   <Fact label={slug ? "Proposal amount" : "Offer"} value={`${formatMoney(amount, proposal.currency)}${hourly ? "/hr" : ""}`} />
                   <Fact label="Duration" value={proposal.estimated_duration || "Not specified"} />
                   {!slug ? <Fact label="Submitted" value={formatDate(proposal.submitted_at)} /> : null}

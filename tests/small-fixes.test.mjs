@@ -22,8 +22,9 @@ test("the sign-up account-type hint is a two-line card that does not wrap", asyn
 
 test("the job editor keeps typed input across overlapping redraws and confirms publishing", async () => {
   const source = await read("public/goworkora/features/jobs/experience.js");
-  assert.match(source, /const renderSeq=\+\+editorRenderSeq;const carried=captureEditorInput\(slug\);/);
+  assert.match(source, /const renderSeq=\+\+editorRenderSeq;/);
+  assert.doesNotMatch(source, /captureEditorInput/, "typed input is kept by shared/form-memory.js, not a 30-second carry-over");
   assert.match(source, /if\(renderSeq!==editorRenderSeq\)return;shell\(role,user,body,onHome,onSignOut\);/);
-  assert.match(source, /restoreEditorInput\(carried\);\n\}/);
-  assert.match(source, /pendingManageFlash=form\.visibility==='public'\?'Job published\. It now appears in Find Work\.'/);
+  assert.match(source, /const memory=rememberForm\(editorForm,\(\)=>editorMemoryKey\(getSlug\(\)\),\{extra:questions\}\);/);
+  assert.match(source, /pendingManageFlash=form\.visibility==='public'\?'Task published\. It now appears in Find Work\.'/);
 });

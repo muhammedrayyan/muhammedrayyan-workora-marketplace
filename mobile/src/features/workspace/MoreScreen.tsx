@@ -34,7 +34,7 @@ const LEGAL_LINKS: [string, string][] = [
   ["Accessibility", "/accessibility"],
 ];
 
-/** Account hub: profile, notifications, GoSparks, settings, support, legal and sign out. */
+/** Account hub: profile, notifications, Sparks, settings, support, legal and sign out. */
 export function MoreScreen() {
   const { user, profile } = useAuth();
   const avatarUrl = useMyAvatar(user?.id);
@@ -68,13 +68,13 @@ export function MoreScreen() {
           <>
             <ListRow
               icon="sparks"
-              title="GoSparks"
+              title="Sparks"
               subtitle={goSparks === null ? "Balance unavailable" : `${formatCount(goSparks)} available`}
               // The wallet screen hides buying on iOS (canPurchaseDigitalCredits()).
               onPress={() => router.push("/freelancer/gosparks")}
             />
             <ListRow icon="contract" title="Contracts" subtitle="Milestones, deliverables and activity" onPress={() => router.push("/freelancer/contracts")} />
-            <ListRow icon="mail" title="Invitations" subtitle="Jobs clients invited you to" onPress={() => router.push("/freelancer/invitations")} />
+            <ListRow icon="mail" title="Invitations" subtitle="Tasks clients invited you to" onPress={() => router.push("/freelancer/invitations")} />
             <ListRow icon="payments" title="Earnings & transactions" subtitle="Released payments and statements" onPress={() => router.push("/freelancer/earnings")} />
           </>
         ) : (
@@ -85,7 +85,7 @@ export function MoreScreen() {
             <ListRow icon="talent" title="Team" subtitle="Members, roles and invitations" onPress={() => router.push(clientRoutes.team, ANCHOR)} />
           </>
         )}
-        <ListRow icon="settings" title="Settings" subtitle="Account, security, notifications and privacy" onPress={() => router.push("/settings")} />
+        <ListRow icon="settings" title="Settings" subtitle="Account, security, legal details and privacy" onPress={() => router.push("/settings")} />
       </Group>
 
       <Group>

@@ -17,7 +17,6 @@ import { ContactSheet, InviteSheet, type Person } from "./TalentSheets";
 import {
   EMPTY_TALENT_FILTERS,
   TALENT_AVAILABILITY,
-  TALENT_CURRENCIES,
   TALENT_EXPERIENCE_LEVELS,
   TALENT_PAGE_SIZE,
   TALENT_RATING_OPTIONS,
@@ -151,12 +150,12 @@ export function TalentSearchScreen() {
         {canRecruit ? (
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button
-              title="Invite to job"
+              title="Invite to task"
               icon="invite"
               size="sm"
               style={{ flex: 1 }}
               disabled={!jobList.length}
-              accessibilityHint={jobList.length ? "Invite this professional to a company job" : "Publish an eligible company job first"}
+              accessibilityHint={jobList.length ? "Invite this professional to a company task" : "Publish an eligible company task first"}
               onPress={() => setInviting({ user_id: person.user_id, name })}
             />
             <Button
@@ -186,7 +185,7 @@ export function TalentSearchScreen() {
         <Text variant="title">{savedOnly ? "Saved talent" : "Find professionals ready to help"}</Text>
         <Text tone="secondary">
           {savedOnly
-            ? "Review the public profiles you saved and invite the right person to an open job."
+            ? "Review the public profiles you saved and invite the right person to an open task."
             : "Browse public profiles from independent professionals and compare skills, rates and availability in one place."}
         </Text>
       </View>
@@ -225,7 +224,7 @@ export function TalentSearchScreen() {
       </View>
 
       {notice ? <Notice tone={notice.tone} message={notice.message} onDismiss={() => setNotice(null)} /> : null}
-      {access.data && canRecruit && jobs.data && !jobList.length ? <Notice tone="info" message="Publish an open job to invite this professional." /> : null}
+      {access.data && canRecruit && jobs.data && !jobList.length ? <Notice tone="info" message="Publish an open task to invite this professional." /> : null}
 
       {search.error ? (
         <ErrorState title="Talent search could not be loaded." message={errorMessage(search.error, "Talent search could not be loaded.")} onRetry={() => void search.refetch()} />
@@ -295,13 +294,12 @@ export function TalentSearchScreen() {
         </Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <TextField label="Minimum hourly rate" value={draft.rateMin} onChangeText={(rateMin) => setDraft({ ...draft, rateMin })} keyboardType="decimal-pad" placeholder="Min" />
+            <TextField label="Minimum hourly rate (USD)" value={draft.rateMin} onChangeText={(rateMin) => setDraft({ ...draft, rateMin })} keyboardType="decimal-pad" placeholder="Min" />
           </View>
           <View style={{ flex: 1 }}>
-            <TextField label="Maximum hourly rate" value={draft.rateMax} onChangeText={(rateMax) => setDraft({ ...draft, rateMax })} keyboardType="decimal-pad" placeholder="Max" />
+            <TextField label="Maximum hourly rate (USD)" value={draft.rateMax} onChangeText={(rateMax) => setDraft({ ...draft, rateMax })} keyboardType="decimal-pad" placeholder="Max" />
           </View>
         </View>
-        <SelectField label="Rate currency" value={draft.currency} onChange={(currency) => setDraft({ ...draft, currency })} options={TALENT_CURRENCIES.map((item) => ({ value: item, label: item }))} />
         <TextField label="Country code" value={draft.country} onChangeText={(country) => setDraft({ ...draft, country: country.toUpperCase() })} maxLength={2} autoCapitalize="characters" placeholder="AU" />
         <TextField label="Region" value={draft.region} onChangeText={(region) => setDraft({ ...draft, region })} placeholder="Optional public region" />
         <SelectField

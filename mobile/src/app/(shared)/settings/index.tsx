@@ -24,7 +24,21 @@ export default function SettingsHub() {
     { title: "Notifications", description: "Choose which emails GoWorkora sends you.", icon: "notifications", route: "/settings/notifications" },
     role === "freelancer"
       ? { title: "Payouts", description: "Set up how released milestone payments reach your bank.", icon: "wallet", website: "/app/settings/payouts" }
-      : { title: "Billing", description: "Your billing country, currency and how milestone payments are taken.", icon: "wallet", website: "/app/settings/billing" },
+      : {
+          title: "Plan & billing",
+          description: "Your plan (Free, Pro or Team), AI features and how milestone payments are taken. Opens on the website.",
+          icon: "wallet",
+          website: "/app/settings/billing",
+        },
+    {
+      title: "Legal details",
+      description:
+        role === "freelancer"
+          ? "Your legal name, business and tax details for written agreements you accept."
+          : "Your legal entity, signatory and address for the agreements you send with offers.",
+      icon: "contract",
+      route: "/settings/legal",
+    },
     { title: "Privacy", description: "Who can see your profile and how much of your location is shown.", icon: "eye", route: "/settings/privacy" },
     { title: "Support", description: "Ask the GoWorkora team for help and track your requests.", icon: "help", route: "/support" },
   ];
@@ -38,7 +52,6 @@ export default function SettingsHub() {
             icon={card.icon}
             title={card.title}
             subtitle={card.description}
-           
             onPress={() => (card.route ? router.push(card.route as never) : void openWebsite(card.website))}
           />
         ))}

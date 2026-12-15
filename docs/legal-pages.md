@@ -93,6 +93,26 @@ for a lawyer to review, not approved legal advice.
   Fonts, jsDelivr (Supabase JS library), Google/Cloudflare STUN (video
   interviews), Pexels (homepage background video). Server side: Resend
   (notification and contact emails), web-push services.
+- Client plans (Free / Pro $29 / Team $79, 14-day Pro trial with no card,
+  cancel at period end, admin can turn AI off): `20261201130000_client_plans.sql`,
+  `supabase/functions/stripe-subscription-checkout`, `stripe-billing-portal`,
+  the subscription branch of `stripe-webhook`, and the Stripe portal setting
+  "cancel at period end". Prices shown on the site come from `shared/plans.js`.
+- Automatic release after 7 days (agreed checklist, passed delivery check,
+  Stripe-funded, active contract with no dispute, payout-ready freelancer,
+  reminder 2 days before): `20261130220000_verified_delivery.sql` and
+  `supabase/functions/milestone-auto-release`.
+- The delivery check (Terms › "AI features and the delivery check"): it marks
+  each agreed point met / partly met / not met / can't tell, reads only the
+  submission and a public link (opened read-only, no sign-in, no forms), and
+  the AI is told never to call work approved, passed, guaranteed, secure,
+  lawful, original or good quality, or to tell anyone to pay:
+  `_shared/delivery-check.ts` (CHECK_SYSTEM), `_shared/site-test.ts`,
+  `features/contracts/verified-delivery.js` (CHECK_ADVISORY shown on every
+  report). The UI says "All points met" / "Points to review", never "Passed".
+- Ask Ora data flows (what is sent to Anthropic: the client's own account data
+  for the question asked, saved notes, earlier chat summaries):
+  `supabase/functions/ask-ora`, `_shared/ora.ts`, `20261201120000_ora_notes.sql`.
 
 ## What a lawyer must check
 
@@ -106,6 +126,21 @@ for a lawyer to review, not approved legal advice.
 - Liability cap, indemnity wording and the NZ Consumer Guarantees Act
   business contracting-out sentence (requires the business-purpose conditions
   in s 43 to be met).
+
+**AI and the delivery check**
+- The "AI features and the delivery check" section: that the check is
+  described as help, not an inspection, certification or guarantee; that the
+  client decides; and that the exclusion of responsibility for reliance on AI
+  output is enforceable where we operate (it is subject to non-excludable
+  consumer rights, which the Terms preserve).
+- Automatic release uses the check result as one condition. Confirm that
+  "the client did not respond within the review period they agreed to" is a
+  sound basis for releasing funds, and that the reminder (2 days before) and
+  the Fees page wording give enough notice.
+- Marketing and in-product wording now says "reviews against the agreed list"
+  and "All points met · your call" rather than "checks the work", "passed" or
+  "ready to approve". Check the demo videos' narration before using them
+  publicly: they were recorded with the older wording.
 
 **Payments (highest risk)**
 - "Escrow" wording. Funds sit in GoWorkora's Stripe platform balance, not a

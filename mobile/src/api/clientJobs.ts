@@ -15,6 +15,7 @@ import {
   type ScreeningQuestion,
 } from "@/features/client/jobs/jobRules";
 import { profileApprovalErrorMessage } from "@/api/errors";
+import type { OfferAgreement } from "@/api/proposals";
 import { supabase } from "@/lib/supabase";
 
 import { readFileBytes } from "./company";
@@ -273,7 +274,7 @@ export async function listProposalInbox(userId: string, access: ClientAccess): P
 /** Proposals for one job (renderProposalManager). */
 export async function listJobProposals(slug: string): Promise<{ job: JobRow; cards: ProposalCard[] }> {
   const jobResult = await supabase.from("jobs").select("*").eq(jobKeyColumn(slug), slug).maybeSingle();
-  if (jobResult.error || !jobResult.data) throw mappedError(jobResult.error || "Job not found", jobsMarketplaceError);
+  if (jobResult.error || !jobResult.data) throw mappedError(jobResult.error || "Task not found", jobsMarketplaceError);
   const job = jobResult.data as JobRow;
   const proposals = unwrapWith(
     await supabase.from("proposals").select("*").eq("job_id", job.id).neq("status", "draft").order("submitted_at", { ascending: false }),
@@ -307,6 +308,8 @@ export type ProposalDetail = {
   profile: FreelancerPublicProfile | null;
   avatarUrl: string | null;
   offer: ProposalOffer | null;
+  /** The written agreement sent with the latest offer (get_offer_agreement), or null. */
+  agreement: OfferAgreement | null;
   interview: ProposalInterview | null;
   contract: { id: string; status: string } | null;
   questions: ScreeningQuestion[];
@@ -342,13 +345,19 @@ export async function loadProposalDetail(userId: string, access: ClientAccess, p
     supabase.from("contracts").select("id,status").eq("proposal_id", proposal.id).maybeSingle(),
   ]);
   const profileRow = (profile.data as FreelancerPublicProfile | null) ?? null;
-  const avatars = await signedAvatarMap(profileRow ? [profileRow] : []);
+  const offerRow = (offer.data as ProposalOffer | null) ?? null;
+  // An offer without a written agreement (or one this role cannot see) returns nothing.
+  const [avatars, agreement] = await Promise.all([
+    signedAvatarMap(profileRow ? [profileRow] : []),
+    offerRow ? supabase.rpc("get_offer_agreement", { p_offer_id: offerRow.id }) : Promise.resolve(null),
+  ]);
   return {
     proposal,
     job,
     profile: profileRow,
     avatarUrl: avatars.get(proposal.freelancer_user_id) ?? null,
-    offer: (offer.data as ProposalOffer | null) ?? null,
+    offer: offerRow,
+    agreement: (agreement && !agreement.error ? agreement.data ?? null : null) as OfferAgreement | null,
     interview: (interview.data as ProposalInterview | null) ?? null,
     contract: (contract.data as { id: string; status: string } | null) ?? null,
     questions: normalizeScreeningQuestions(job.screening_questions),
@@ -377,12 +386,18 @@ export async function sendProposalOffer({
   amountMinor,
   duration,
   terms,
+  templateId = null,
+  agreementBody = null,
 }: {
   proposalId: string;
   hourly: boolean;
   amountMinor: number;
   duration: string;
   terms: string;
+  /** Written agreement template, or null for platform terms only. */
+  templateId?: string | null;
+  /** The template text edited for this offer only, or null to use it as saved. */
+  agreementBody?: string | null;
 }): Promise<void> {
   const { error } = await supabase.rpc("send_proposal_offer", {
     p_proposal_id: proposalId,
@@ -390,6 +405,8 @@ export async function sendProposalOffer({
     p_offered_budget_minor: hourly ? null : amountMinor,
     p_estimated_duration: duration.trim() || null,
     p_terms: terms.trim(),
+    p_template_id: templateId,
+    p_agreement_body: templateId ? agreementBody : null,
   });
   if (error) throw mappedError(error, jobsMarketplaceError);
 }

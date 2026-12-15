@@ -19,9 +19,9 @@ import { GOSPARKS_EXPLAINER, GOSPARKS_SPEND_COPY, GOSPARKS_TERMS, GOSPARKS_UNAVA
 import { Notice, SectionHeader } from "../ui";
 
 /**
- * GoSparks wallet and ledger (web gosparkPage). Buying is only offered where
+ * Sparks wallet and ledger (web gosparkPage). Buying is only offered where
  * canPurchaseDigitalCredits() is true (Android): it opens the website's Stripe
- * checkout in the in-app browser. iOS shows the balance and how GoSparks work.
+ * checkout in the in-app browser. iOS shows the balance and how Sparks work.
  */
 export function GoSparksScreen() {
   const { userId } = useWorkspace();
@@ -29,12 +29,12 @@ export function GoSparksScreen() {
   const canBuy = canPurchaseDigitalCredits();
   const wallet = useQuery({ queryKey: queryKeys.goSparkWallet(userId), queryFn: getGoSparkWallet, enabled: Boolean(userId) });
   const mode = useQuery({ queryKey: queryKeys.paymentMode(), queryFn: loadPaymentMode, enabled: canBuy, staleTime: 5 * 60_000 });
-  const header = <TabStackHeader title="GoSparks" kicker="Application credits" onBack={() => router.back()} />;
+  const header = <TabStackHeader title="Sparks" kicker="Application credits" onBack={() => router.back()} />;
 
   if (wallet.isPending)
     return (
       <Screen edges={["left", "right"]} header={header} contentStyle={{ justifyContent: "center" }}>
-        <LoadingState label="Loading your GoSparks…" />
+        <LoadingState label="Loading your Sparks…" />
       </Screen>
     );
   if (wallet.isError)
@@ -42,7 +42,7 @@ export function GoSparksScreen() {
       <Screen edges={["left", "right"]} header={header}>
         <ErrorState message={GOSPARKS_UNAVAILABLE} onRetry={() => void wallet.refetch()} />
         <Card>
-          <Text variant="heading">What are GoSparks?</Text>
+          <Text variant="heading">What are Sparks?</Text>
           <Text tone="secondary">{GOSPARKS_EXPLAINER}</Text>
           <Button title="Contact support" icon="external" variant="outline" size="sm" fullWidth={false} onPress={() => void openWebsite("/app/support")} />
         </Card>
@@ -61,17 +61,17 @@ export function GoSparksScreen() {
         <Text variant="display" tone="accent">
           {formatCount(wallet.data.balance)}
         </Text>
-        <Text tone="secondary">GoSparks</Text>
+        <Text tone="secondary">Sparks</Text>
       </Card>
       <Card>
-        <Text variant="heading">Spend GoSparks on the jobs that fit you best.</Text>
+        <Text variant="heading">Spend Sparks on the tasks that fit you best.</Text>
         <Text tone="secondary">{GOSPARKS_SPEND_COPY}</Text>
         <Button title="Find relevant work" variant="outline" size="sm" fullWidth={false} onPress={() => router.navigate("/freelancer/find-work")} />
       </Card>
 
       {canBuy ? (
         <View style={{ gap: 10 }}>
-          <SectionHeader kicker="Top up" title="Buy more GoSparks" />
+          <SectionHeader kicker="Top up" title="Buy more Sparks" />
           <Text variant="small" tone="muted">
             {copy.checkoutNote}
           </Text>
@@ -84,13 +84,13 @@ export function GoSparksScreen() {
         </View>
       ) : (
         <Card>
-          <Text variant="heading">What are GoSparks?</Text>
+          <Text variant="heading">What are Sparks?</Text>
           <Text tone="secondary">{GOSPARKS_EXPLAINER}</Text>
         </Card>
       )}
 
       <View style={{ gap: 10 }}>
-        <SectionHeader kicker="History" title="GoSpark activity" />
+        <SectionHeader kicker="History" title="Spark activity" />
         <Text variant="small" tone="muted">
           Every top-up and proposal, newest first
         </Text>
@@ -111,8 +111,8 @@ export function GoSparksScreen() {
           ))
         ) : (
           <Card>
-            <Text variant="bodyStrong">No GoSpark activity yet.</Text>
-            <Text tone="secondary">Your welcome GoSparks, top-ups and proposals will appear here.</Text>
+            <Text variant="bodyStrong">No Spark activity yet.</Text>
+            <Text tone="secondary">Your welcome Sparks, top-ups and proposals will appear here.</Text>
           </Card>
         )}
       </View>
@@ -131,12 +131,12 @@ function PackCard({ pack, copy, onDone }: { pack: GoSparkPack; copy: ReturnType<
 
   async function buy() {
     const credits = Number(pack.credits || 0);
-    if (!(await confirm({ title: `Buy ${credits} GoSparks?`, message: copy.checkoutConfirm, confirmLabel: "Continue to checkout" }))) return;
+    if (!(await confirm({ title: `Buy ${credits} Sparks?`, message: copy.checkoutConfirm, confirmLabel: "Continue to checkout" }))) return;
     setBusy(true);
     setFailure("");
     try {
       const result = await startGoSparkCheckout(pack.code, copy.checkoutFailed);
-      if (result.kind === "already_completed") toast.show("This GoSpark purchase has already been completed.");
+      if (result.kind === "already_completed") toast.show("This Spark purchase has already been completed.");
       else {
         // Same key until the purchase completes, so reopening resumes the open Stripe session (web: sessionStorage).
         await WebBrowser.openBrowserAsync(result.url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
@@ -155,8 +155,8 @@ function PackCard({ pack, copy, onDone }: { pack: GoSparkPack; copy: ReturnType<
       <Text variant="kicker" tone="muted">
         {pack.name}
       </Text>
-      <Text variant="title">{`${formatCount(pack.credits)} GoSparks`}</Text>
-      <Text tone="secondary">{pack.description || "GoSparks for proposals on public jobs."}</Text>
+      <Text variant="title">{`${formatCount(pack.credits)} Sparks`}</Text>
+      <Text tone="secondary">{pack.description || "Sparks for proposals on public tasks."}</Text>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
         <Text variant="heading">{formatMoney(pack.amountMinor, pack.currency || "USD")}</Text>
         <Text variant="small" tone="muted">

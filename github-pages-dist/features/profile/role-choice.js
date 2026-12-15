@@ -12,7 +12,7 @@ const ROLE_OPTIONS = [
   {
     role: 'client',
     title: 'I’m hiring',
-    body: 'Post jobs, invite freelancers and manage contracts in one place.',
+    body: 'Post tasks, invite freelancers and manage contracts in one place.',
     detail: '4 short steps · about 4 minutes',
   },
 ];

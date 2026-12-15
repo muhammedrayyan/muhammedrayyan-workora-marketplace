@@ -10,11 +10,14 @@ import {
   requireProfileRole,
   serviceClient,
 } from "../_shared/workora.ts";
-import { type DraftPlan, normalisePlan, PLAN_MODEL, PLAN_SCHEMA, PLAN_SYSTEM, planPrompt } from "../_shared/ai-plan.ts";
+import { aiKeyFor, lockedMessage, upgradeHint } from "../_shared/ai-entitlements.ts";
+import { type DraftPlan, normalisePlan, PLAN_MODEL, PLAN_SCHEMA, PLAN_SYSTEM, planFromBrief, planPrompt } from "../_shared/ai-plan.ts";
 
 // Drafts a delivery plan for a fixed-price contract: milestones with amounts and
 // due dates, a "done means" checklist for each, and tasks. Nothing is saved
 // here; the client reviews the draft and applies it with apply_contract_plan.
+// Without an AI key, a job written with "Hire with AI" (jobs.ai_brief) gives
+// its own milestone plan instead (source "brief").
 
 const DAILY_LIMIT = 20;
 const PLANNABLE = new Set(["pending_funding", "active", "paused"]);
@@ -51,7 +54,7 @@ Deno.serve(async (request) => {
 
     const [milestones, job, skills, recent] = await Promise.all([
       supabase.from("milestones").select("title, amount_minor, status").eq("contract_id", contractId).order("sequence"),
-      supabase.from("jobs").select("title, description, category, experience_level, estimated_duration").eq("id", contract.data.job_id).maybeSingle(),
+      supabase.from("jobs").select("title, description, category, experience_level, estimated_duration, ai_brief").eq("id", contract.data.job_id).maybeSingle(),
       supabase.from("job_skills").select("skills(name)").eq("job_id", contract.data.job_id),
       supabase.from("ai_requests").select("id", { count: "exact", head: true })
         .eq("user_id", user.id).eq("feature", "contract_plan")
@@ -85,8 +88,14 @@ Deno.serve(async (request) => {
       today: now.toISOString().slice(0, 10),
     });
 
-    const apiKey = Deno.env.get("ANTHROPIC_API_KEY")?.trim();
+    // AI plans are part of Pro and Team (see _shared/ai-entitlements.ts).
+    const gate = await aiKeyFor(supabase, user.id);
+    const apiKey = gate.apiKey;
     if (!apiKey) {
+      // Without AI, a job written with "Hire with AI" still has its own milestone plan.
+      const fromBrief = planFromBrief(job.data?.ai_brief, { remainingMinor, now, deadline, existing: open.map((item) => item.title) });
+      if (fromBrief) return jsonResponse(request, { plan: fromBrief, currency: contract.data.currency, remainingMinor, source: "brief", ...upgradeHint(gate.entitlement) });
+      if (gate.locked) throw new PublicError(lockedMessage(gate.entitlement, "AI contract plans"), 402, "ai_upgrade_required");
       throw new PublicError("AI planning isn't switched on yet. You can add milestones by hand in the meantime.", 503, "ai_not_configured");
     }
     const client = new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
@@ -113,7 +122,7 @@ Deno.serve(async (request) => {
     const text = block && "text" in block ? block.text : "";
     const draft = JSON.parse(text || "{}") as DraftPlan;
     const plan = normalisePlan(draft, { remainingMinor, now, deadline });
-    return jsonResponse(request, { plan, currency: contract.data.currency, remainingMinor });
+    return jsonResponse(request, { plan, currency: contract.data.currency, remainingMinor, source: "ai" });
   } catch (error) {
     if (userId && !(error instanceof PublicError)) {
       await supabase.from("ai_requests").insert({ user_id: userId, feature: "contract_plan", contract_id: contractId, model: PLAN_MODEL, status: "failed" });

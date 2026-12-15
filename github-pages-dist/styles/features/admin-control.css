@@ -1946,6 +1946,47 @@ html body .admin-control .admin-wait.overdue { color: var(--nx-danger); }
 html body .admin-control .admin-triage-clear { color: var(--ws-text-muted); font-size: 13px; margin: 0; }
 html body .admin-control .admin-triage-open { color: var(--ws-accent-text); font-family: var(--nx-mono); font-size: 12px; letter-spacing: 0.06em; margin-top: auto; min-height: 32px; display: inline-flex; align-items: center; text-transform: uppercase; }
 
+/* Overview polish: calm cards that size to their content, red only for what is
+   overdue, item rows as a light list, one "All clear" row, compact numbers. */
+html body .admin-control .admin-main > .gw-day { margin: 8px 0 30px; }
+/* On the overview the greeting names the page: its title block stays for screen readers only. */
+html body .admin-control[data-admin-section="overview"] .admin-main > .gw-day + .admin-page-heading { clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+html body .admin-control .admin-today { gap: 18px; margin-bottom: 36px; }
+html body .admin-control .admin-today-heading { align-items: flex-end; padding-bottom: 2px; }
+html body .admin-control .admin-today-summary { gap: 10px 16px; padding: 16px 20px; }
+html body .admin-control .admin-today-summary > strong { font-size: 34px; }
+html body .admin-control .admin-today-summary > span:not(.admin-status) { color: var(--nx-text-2, var(--nx-text)); }
+html body .admin-control .admin-triage-grid { align-items: start; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+html body .admin-control .admin-triage-card,
+html body .admin-control .admin-triage-card.has-overdue,
+html body .admin-control .admin-triage-card.has-items { box-shadow: none; gap: 12px; padding: 20px 20px 16px; transition: border-color 200ms var(--nx-ease, ease), transform 200ms var(--nx-ease, ease); }
+html body .admin-control .admin-triage-card:hover { border-color: var(--nx-line-strong); }
+html body .admin-control .admin-triage-card header { align-items: center; }
+html body .admin-control .admin-triage-card h2 { align-items: center; display: flex; font-size: 16px; gap: 10px; line-height: 1.3; }
+html body .admin-control .admin-triage-card h2::before { background: var(--nx-accent); border-radius: 50%; content: ""; flex: none; height: 8px; width: 8px; }
+html body .admin-control .admin-triage-card.has-overdue h2::before { background: var(--nx-danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--nx-danger) 18%, transparent); }
+html body .admin-control .admin-triage-count { font-size: 28px; font-variant-numeric: tabular-nums; }
+html body .admin-control .admin-triage-card.has-overdue .admin-triage-count { color: var(--nx-danger); }
+html body .admin-control .admin-triage-meta { gap: 6px 12px; min-height: 0; }
+html body .admin-control .admin-triage-meta .admin-status { font-size: 10.5px; padding: 3px 8px; }
+html body .admin-control .admin-triage-items { border-top: 1px solid var(--nx-line); gap: 0; }
+html body .admin-control .admin-triage-items li { background: transparent; border: 0; border-bottom: 1px solid var(--nx-line); border-radius: 0; gap: 14px; padding: 11px 2px; }
+html body .admin-control .admin-triage-items li:last-child { border-bottom: 0; }
+html body .admin-control .admin-triage-open { border-top: 1px solid var(--nx-line); margin-top: 2px; min-height: 0; padding-top: 12px; }
+html body .admin-control .admin-clear-row { align-items: center; background: color-mix(in srgb, var(--nx-panel) 70%, transparent); border: 1px dashed var(--nx-line-strong); border-radius: var(--nx-radius); display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 14px 18px; }
+html body .admin-control .admin-clear-label { color: var(--nx-success, #5fd39a); font-family: var(--nx-mono); font-size: 11px; letter-spacing: 0.14em; margin-right: 6px; text-transform: uppercase; }
+html body .admin-control .admin-clear-label::before { content: "✓ "; }
+html body .admin-control .admin-clear-chip { border: 1px solid var(--nx-line); border-radius: 999px; color: var(--ws-text-muted); font-size: 13px; padding: 6px 12px; text-decoration: none; transition: border-color 160ms, color 160ms; }
+html body .admin-control a.admin-clear-chip:hover { border-color: var(--nx-line-strong); color: var(--nx-text); }
+html body .admin-control .admin-section-subheading { margin: 0 0 16px; }
+html body .admin-control .admin-overview-grid { align-items: start; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
+html body .admin-control .admin-overview-card { padding: 20px 22px 22px; }
+html body .admin-control .admin-overview-card > div { align-items: center; }
+html body .admin-control .admin-overview-card > section { gap: 4px 24px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin-top: 14px; }
+html body .admin-control .admin-overview-card section div { align-content: space-between; background: transparent; border: 0; border-radius: 0; border-top: 1px solid var(--nx-line); gap: 8px; padding: 14px 0 10px; }
+html body .admin-control .admin-overview-card section div small { font-family: var(--nx-mono); font-size: 10.5px; letter-spacing: 0.08em; line-height: 1.35; min-height: 2.7em; text-transform: uppercase; }
+html body .admin-control .admin-overview-card section div strong { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 300; letter-spacing: -0.02em; line-height: 1; }
+
 /* Approvals waiting time */
 html body .admin-control .admin-review-stats { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
 html body .admin-control .admin-review-stats > div { background: var(--nx-panel); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm); display: grid; gap: 4px; padding: 12px 14px; }
@@ -2238,3 +2279,90 @@ html body .admin-control .admin-enquiry .admin-row-actions { display: flex; flex
 html body .admin-control .admin-waiting-note { color: var(--ws-text-muted); font-size: 12px; }
 .admin-reason-dialog .admin-reason-dialog-check { align-items: center; color: var(--nx-text); display: flex; font-size: 14px; font-weight: 500; gap: 8px; }
 .admin-reason-dialog .admin-reason-dialog-check input { height: 18px; width: 18px; }
+
+/* Usability pass: one-column records (header line, facts, then extras and
+   actions underneath), result summaries, filter-aware empty states, the
+   contract agreement panel and phone-width fixes. */
+html body .admin-control .admin-resource-row { align-items: start; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+html body .admin-control .admin-resource-row > * { grid-column: 1 / -1; min-width: 0; }
+html body .admin-control .admin-resource-head { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+html body .admin-control .admin-resource-id { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+html body .admin-control .admin-resource-head .admin-resource-id { flex: 0 0 auto; }
+html body .admin-control .admin-resource-title { flex: 1 1 260px; font-size: 16px; font-weight: 500; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-resource-title .admin-ref-secondary { display: none; }
+html body .admin-control .admin-resource-head > .admin-status { flex: 0 0 auto; }
+html body .admin-control .admin-resource-row dl { gap: 10px 20px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+html body .admin-control .admin-resource-row dd { max-width: none; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
+html body .admin-control .admin-resource-row dd .admin-ref { overflow-wrap: anywhere; white-space: normal; }
+html body .admin-control .admin-resource-row .admin-row-actions { align-items: end; border-top: 1px solid var(--nx-line); justify-content: flex-start; max-width: none; padding-top: 12px; }
+html body .admin-control .admin-row-note { display: grid; flex: 1 1 260px; gap: 5px; }
+html body .admin-control .admin-row-note > span { color: var(--ws-text-muted); font-size: 12px; font-weight: 600; }
+html body .admin-control .admin-row-note input { background: var(--nx-panel-2); border: 1px solid var(--nx-line-strong); border-radius: 10px; color: var(--nx-text); font: inherit; font-size: 14px; min-height: 40px; padding: 8px 12px; width: 100%; }
+html body .admin-control .admin-row-note input:focus-visible { border-color: var(--nx-accent); outline: 2px solid var(--nx-accent-soft); }
+html body .admin-control .admin-founding-need { border-left: 2px solid var(--nx-line-strong); color: var(--nx-text); font-size: 14px; line-height: 1.6; margin: 0; overflow-wrap: anywhere; padding-left: 12px; white-space: pre-wrap; }
+html body .admin-control .admin-founding-link { background: var(--nx-panel-2); border-radius: var(--nx-radius-sm); display: block; font-family: var(--nx-mono); font-size: 12px; overflow-wrap: anywhere; padding: 8px 10px; }
+html body .admin-control .admin-founding-redemptions { color: var(--nx-text-2); font-size: 13px; line-height: 1.6; margin: 0; padding-left: 18px; }
+html body .admin-control :is(.admin-row-actions, .admin-confirm-box) .admin-danger-button { border-color: color-mix(in srgb, var(--nx-danger) 55%, transparent); color: var(--nx-danger); }
+
+html body .admin-control .admin-result-summary { align-items: baseline; color: var(--ws-text-muted); display: flex; flex-wrap: wrap; font-size: 13px; gap: 4px 10px; margin: 0 0 10px; }
+html body .admin-control .admin-result-summary strong { color: var(--nx-text); font-weight: 600; }
+html body .admin-control .admin-result-summary a,
+html body .admin-control .admin-empty-action { color: var(--ws-accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html body .admin-control .admin-empty-action { align-items: center; display: inline-flex; margin-top: 14px; min-height: 44px; }
+
+html body .admin-control .admin-filterbar.admin-filterbar-single { grid-template-columns: minmax(220px, 1fr) auto auto; }
+html body .admin-control .admin-filterbar input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); }
+
+/* People directory: fixed columns, labelled status pills. */
+html body .admin-control .admin-user-row { grid-template-columns: auto minmax(180px, 1.6fr) minmax(90px, .5fr) minmax(170px, 1fr) minmax(140px, .7fr); }
+html body .admin-control .admin-user-statuses { display: flex; flex-wrap: wrap; gap: 6px; }
+html body .admin-control .admin-row-alert { color: var(--nx-danger); font-weight: 600; }
+
+/* Platform settings editor. */
+html body .admin-control .admin-inline-editor form label { color: var(--nx-text); font-size: 13px; font-weight: 600; }
+html body .admin-control .admin-inline-editor form small { color: var(--ws-text-muted); font-size: 12px; line-height: 1.5; }
+html body .admin-control .admin-inline-editor form small code { overflow-wrap: anywhere; }
+html body .admin-control .admin-inline-editor textarea { font-family: var(--nx-mono); font-size: 13px; }
+
+/* Contract agreement (read-only). */
+html body .admin-control .admin-agreement-box { background: var(--nx-panel-2); border: 1px solid var(--nx-line); border-radius: var(--nx-radius-sm); padding: 0 14px; }
+html body .admin-control .admin-agreement-box > summary { align-items: center; color: var(--ws-accent-text); cursor: pointer; display: flex; font-family: var(--nx-mono); font-size: 12px; letter-spacing: .08em; min-height: 44px; text-transform: uppercase; }
+html body .admin-control .admin-agreement-box[open] { padding-bottom: 14px; }
+html body .admin-control .admin-agreement-body { display: grid; gap: 12px; min-width: 0; }
+html body .admin-control .admin-agreement-facts { display: grid; gap: 10px 20px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 0; }
+html body .admin-control .admin-agreement-facts dt { color: var(--ws-text-muted); font-family: var(--nx-mono); font-size: 11px; letter-spacing: .1em; margin-bottom: 4px; text-transform: uppercase; }
+html body .admin-control .admin-agreement-facts dd { font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+html body .admin-control .admin-agreement-hash { grid-column: 1 / -1; }
+html body .admin-control .admin-agreement-hash code { font-family: var(--nx-mono); font-size: 12px; word-break: break-all; }
+html body .admin-control .admin-agreement-hash button,
+html body .admin-control .admin-agreement-body [data-agreement-retry] { background: var(--nx-panel); border: 1px solid var(--nx-line-strong); border-radius: 9px; color: var(--nx-text); font-size: 12px; font-weight: 700; margin-left: 6px; min-height: 32px; padding: 4px 10px; }
+html body .admin-control .admin-agreement-text > summary { color: var(--nx-text); cursor: pointer; font-weight: 600; min-height: 40px; padding: 8px 0; }
+html body .admin-control .admin-agreement-text .ag-doc { max-height: 60vh; overflow: auto; }
+
+/* Phone width: long values never stretch a page sideways. */
+html body .admin-control .admin-system-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+html body .admin-control .admin-system-grid article { min-width: 0; }
+html body .admin-control .admin-system-grid strong { font-size: 22px; overflow-wrap: anywhere; }
+html body .admin-control .admin-panel { min-width: 0; }
+html body .admin-control .admin-table-wrap { max-width: 100%; overflow-x: auto; }
+html body .admin-control .admin-table-wrap:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+html body .admin-control .admin-panel-heading { flex-wrap: wrap; }
+
+@media (max-width: 880px) {
+  html body .admin-control .admin-user-row { grid-template-columns: auto minmax(0, 1fr); }
+  html body .admin-control .admin-user-row > :is(.admin-user-role, .admin-user-statuses, .admin-row-numbers) { grid-column: 2; }
+  html body .admin-control .admin-filterbar.admin-filterbar-single { grid-template-columns: 1fr auto; }
+}
+@media (max-width: 600px) {
+  html body .admin-control .admin-resource-row dl { grid-template-columns: 1fr 1fr; }
+  html body .admin-control .admin-filterbar.admin-filterbar-single { grid-template-columns: 1fr; }
+  html body .admin-control .admin-resource-row .admin-row-actions > button { flex: 1 1 auto; }
+}
+html body .admin-control .admin-resource-row .admin-status { max-width: 100%; text-align: start; white-space: normal; }
+@media (max-width: 600px) {
+  html body .admin-control .admin-filterbar:not(.admin-filterbar-single) { grid-template-columns: minmax(0, 1fr) auto; }
+  html body .admin-control .admin-filterbar:not(.admin-filterbar-single) > label:first-child { grid-column: 1 / -1; }
+  html body .admin-control .admin-filterbar:not(.admin-filterbar-single) > a { grid-column: 1 / -1; }
+}
+html body .admin-control .admin-form label > small { color: var(--ws-text-muted); font-family: var(--nx-font, inherit); font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1.45; text-transform: none; }
+html body .admin-control .admin-credit-form { align-items: start; }

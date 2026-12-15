@@ -102,3 +102,121 @@ body.goworkora-public-feature>.workora-jobs-root .jobs-shell{padding-top:clamp(2
 .gw-report-status{color:#b42318;font-size:13px;margin:0}
 .gw-report-status.ok{color:#4b5563}
 .gw-report-done{font-size:15px;line-height:1.55;margin:4px 0 0}
+/* Job editor: category skills, budget by engagement, show-on-post toggles, countries, Cancel. */
+.job-editor [hidden]{display:none!important}
+.editor-skill-empty{border:1px dashed var(--nx-line-strong);border-radius:12px;color:var(--ws-text-muted);font-size:13px;margin:0 0 4px;padding:16px;text-align:center}
+.editor-toggles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+.editor-check{align-items:flex-start;border:1px solid var(--nx-line);border-radius:12px;cursor:pointer;display:flex;gap:12px;padding:14px}
+.editor-check:has(input:checked){border-color:var(--nx-accent)}
+.editor-check input{accent-color:var(--nx-accent);flex:none;height:18px;margin:2px 0 0;width:18px}
+.editor-check span{display:grid;gap:4px}
+.editor-check strong{font-size:13px}
+.editor-check small{color:var(--ws-text-muted);font-size:12px;line-height:1.45}
+.country-picker .country-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:24px}
+.country-picker .country-chips small{align-self:center}
+.country-chip{align-items:center;background:var(--nx-accent-soft);border:1px solid var(--nx-accent);border-radius:999px;display:inline-flex;font-size:12px;font-weight:700;gap:6px;padding:4px 6px 4px 12px}
+.country-chip button{background:none;border:0;border-radius:50%;color:inherit;cursor:pointer;font-size:16px;height:24px;line-height:1;width:24px}
+.country-chip button:hover,.country-chip button:focus-visible{background:var(--nx-panel)}
+.editor-submit>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.editor-submit #wj-cancel{background:transparent;border:1px solid var(--nx-line-strong);color:var(--nx-text)}
+@media(max-width:680px){.editor-toggles{grid-template-columns:1fr}.editor-submit>div>*{flex:1 1 auto}}
+/* Client usability pass: next step per task, filters, owner panel, inline errors, compare view, hiring steps. */
+.manager-job h2 a{color:inherit;text-decoration:none}
+.manager-job h2 a:hover,.manager-job h2 a:focus-visible{text-decoration:underline;text-decoration-color:var(--nx-accent);text-underline-offset:4px}
+.manager-intro-actions{display:flex;flex-wrap:wrap;gap:10px}
+.proposal-count.has-new{border:1px solid var(--nx-accent)}
+body .task-next-step{align-items:center;background:var(--nx-panel-2);border:1px solid var(--nx-line);border-left:3px solid var(--nx-line-strong);border-radius:12px;display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:space-between;margin-top:16px;padding:14px 16px}
+body .task-next-step[data-tone="todo"]{border-left-color:var(--nx-accent)}
+body .task-next-step[data-tone="done"]{border-left-color:var(--nx-success)}
+.task-next-step>div{display:grid;flex:1 1 280px;gap:3px}
+.task-next-step strong{font-size:14px}
+.task-next-step span{color:var(--nx-text-2);font-size:13px;line-height:1.5}
+body .task-next-step>.primary{background:var(--nx-accent);border:1px solid var(--nx-accent);border-radius:999px;color:var(--nx-accent-ink);cursor:pointer;font:inherit;font-size:13px;font-weight:800;padding:10px 16px;text-decoration:none;white-space:nowrap}
+body .task-next-step>.primary:hover{background:var(--nx-accent-hover)}
+body .manager-actions{margin-top:12px}
+body .manager-actions a,body .manager-actions button{background:transparent;color:var(--nx-text-2)}
+.task-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.task-filters button{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:999px;color:var(--nx-text-2);cursor:pointer;font:inherit;font-size:13px;font-weight:700;padding:8px 14px}
+.task-filters button span{color:var(--nx-text-3);font-weight:600;margin-left:4px}
+.task-filters button[aria-pressed="true"]{background:var(--nx-accent-soft);border-color:var(--nx-accent);color:var(--nx-text)}
+.task-first-run .task-first-run-actions,.jobs-empty-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.task-first-run p{margin-left:auto;margin-right:auto;max-width:520px}
+.task-first-run .task-first-run-note{color:var(--nx-text-3);font-size:12px;margin-top:12px}
+body .owner-task-panel{align-items:center;background:var(--nx-panel);border:1px solid var(--nx-line);border-left:3px solid var(--nx-accent);border-radius:18px;display:flex;flex-wrap:wrap;gap:18px 28px;justify-content:space-between;margin:0 0 20px;padding:22px 24px}
+body .owner-task-panel[data-tone="done"]{border-left-color:var(--nx-success)}
+body .owner-task-panel[data-tone="wait"]{border-left-color:var(--nx-line-strong)}
+.owner-task-copy{display:grid;flex:1 1 320px;gap:6px}
+.owner-task-copy h2{font-size:22px;margin:0}
+.owner-task-copy p{color:var(--nx-text-2);line-height:1.55;margin:0}
+.owner-task-facts{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
+.owner-task-actions{display:flex;flex-wrap:wrap;gap:8px}
+.owner-task-actions a{border:1px solid var(--nx-line-strong);border-radius:999px;color:var(--nx-text);font-size:13px;font-weight:700;padding:10px 15px;text-decoration:none}
+body .owner-task-actions a.primary{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+.detail-report button,.detail-report a{white-space:nowrap}
+.gospark-job-cost .gospark-apply{margin-top:12px;width:100%}
+.editor-ai-note{background:var(--nx-accent-soft);border:1px solid var(--nx-line);border-radius:12px;color:var(--nx-text);font-size:14px;line-height:1.55;margin:0 0 18px;padding:12px 16px}
+.editor-ai-note a{color:var(--nx-text);font-weight:800}
+.job-field-hint{color:var(--nx-text-3);display:block;font-size:12px;font-weight:500;line-height:1.45;margin-top:2px}
+.job-field-error{color:var(--nx-danger);display:block;font-size:12.5px;font-weight:700;line-height:1.45;margin-top:4px}
+.job-field-error::before{content:"! ";}
+body .job-editor [aria-invalid="true"],body .proposal-action-form [aria-invalid="true"]{border-color:var(--nx-danger)!important;box-shadow:0 0 0 3px var(--nx-danger-soft)}
+.editor-skill-picker.has-error{border:1px solid var(--nx-danger);border-radius:12px;padding:8px}
+.jobs-alert ul{margin:6px 0 0;padding-left:20px}
+.jobs-alert li{margin:2px 0}
+.proposal-next-hint{color:var(--nx-text-2);font-size:12.5px;margin:10px 0 0}
+.proposal-view-toggle{display:inline-flex;gap:4px;margin:0 0 14px;padding:4px;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:999px}
+.proposal-view-toggle button{background:transparent;border:0;border-radius:999px;color:var(--nx-text-2);cursor:pointer;font:inherit;font-size:13px;font-weight:700;padding:8px 14px}
+.proposal-view-toggle button[aria-pressed="true"]{background:var(--nx-accent);color:var(--nx-accent-ink)}
+.proposal-review-grid.is-compare{display:block}
+.proposal-compare{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:16px;max-width:100%;overflow-x:auto}
+.proposal-compare:focus-visible{outline:2px solid var(--nx-accent);outline-offset:2px}
+.proposal-compare table{border-collapse:collapse;font-size:13.5px;min-width:820px;width:100%}
+.proposal-compare th,.proposal-compare td{border-bottom:1px solid var(--nx-line);padding:14px 16px;text-align:left;vertical-align:top}
+.proposal-compare thead th{color:var(--nx-text-3);font-family:var(--nx-mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.proposal-compare tbody tr:last-child>*{border-bottom:0}
+.proposal-compare tbody th a{color:var(--nx-text);font-weight:800;text-decoration:none}
+.proposal-compare small{color:var(--nx-text-3);display:block;font-size:12px;margin-top:3px}
+.proposal-compare small[data-over="true"]{color:var(--nx-danger)}
+.proposal-compare .compare-open{border:1px solid var(--nx-line-strong);border-radius:999px;color:var(--nx-text);display:inline-block;font-weight:800;padding:7px 13px;text-decoration:none;white-space:nowrap}
+body .hiring-steps{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:16px;margin:0 0 18px;padding:16px 20px}
+.hiring-steps ol{display:flex;flex-wrap:wrap;gap:8px 6px;list-style:none;margin:0 0 10px;padding:0}
+.hiring-steps li{align-items:center;color:var(--nx-text-3);display:flex;font-size:13px;font-weight:700;gap:8px}
+.hiring-steps li+li::before{color:var(--nx-line-strong);content:"—";margin-right:2px}
+.hiring-steps li span{align-items:center;border:1px solid var(--nx-line-strong);border-radius:50%;display:inline-flex;font-size:11px;height:22px;justify-content:center;width:22px}
+.hiring-steps li.done{color:var(--nx-text-2)}
+.hiring-steps li.done span{background:var(--nx-success-soft);border-color:var(--nx-success);color:var(--nx-success)}
+.hiring-steps li.current{color:var(--nx-text)}
+.hiring-steps li.current span{background:var(--nx-accent);border-color:var(--nx-accent);color:var(--nx-accent-ink)}
+.hiring-steps p{color:var(--nx-text-2);font-size:14px;line-height:1.5;margin:0}
+.hiring-steps p strong{color:var(--nx-text)}
+.hiring-steps a{color:var(--nx-text);font-weight:800}
+.offer-next-steps{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:12px;font-size:13px;line-height:1.55;padding:14px 16px}
+.offer-next-steps ol{margin:6px 0 8px;padding-left:20px}
+.offer-next-steps p{color:var(--nx-text-2);margin:0}
+.offer-amount-note{grid-column:1/-1;margin:-4px 0 4px}
+.proposal-action-form .offer-next-steps{grid-column:1/-1}
+@media(max-width:680px){body .owner-task-panel{padding:18px}.owner-task-actions{width:100%}.owner-task-actions a{flex:1 1 auto;text-align:center}body .task-next-step>.primary{text-align:center;width:100%}.hiring-steps li+li::before{display:none}}
+/* Keep the last buttons (Publish task, card actions) clear of the floating phone tab bar. */
+@media(max-width:900px){body .workora-jobs-root .jobs-shell{padding-bottom:calc(var(--workspace-tabbar-height,88px) + 40px)}}
+body .jobs-alert:has(ul){display:block}
+body .job-editor .job-field-error,body .proposal-action-form .job-field-error{color:var(--nx-danger);font-size:12.5px;font-weight:700}
+body .job-editor .job-field-hint{color:var(--nx-text-3);font-size:12px;font-weight:500}
+
+/* Video introduction on proposals (features/jobs/video-intro.js). */
+.pv-block{background:var(--nx-panel-2);border:1px solid var(--nx-line);border-radius:14px;display:grid;gap:12px;margin-top:16px;padding:16px}
+.pv-block.is-required{border-color:var(--nx-accent)}
+.pv-block header span{color:var(--ws-accent-text,var(--nx-accent));display:block;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.pv-block header p{color:var(--nx-text-2);font-size:13px;line-height:1.5;margin:4px 0 0}
+.pv-stage{aspect-ratio:16/9;background:#0b0c10;border-radius:12px;max-width:640px;overflow:hidden;position:relative;width:100%}
+.pv-stage video{display:block;height:100%;object-fit:cover;width:100%}
+.pv-empty{align-content:center;color:#c9c6bd;display:grid;gap:6px;height:100%;justify-items:center;padding:16px;text-align:center}
+.pv-empty small{color:#9a978f;font-size:12px;max-width:40ch}
+.pv-timer{background:rgba(0,0,0,.65);border-radius:99px;color:#fff;font:700 12px ui-monospace,Menlo,monospace;left:12px;padding:5px 10px;position:absolute;top:12px}
+.pv-timer::before{animation:pv-blink 1s infinite;background:#ef4444;border-radius:50%;content:"";display:inline-block;height:8px;margin-right:6px;width:8px}
+@keyframes pv-blink{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.pv-timer::before{animation:none}}
+.pv-actions{align-items:center;display:flex;flex-wrap:wrap;gap:8px}
+.pv-status{color:var(--nx-text-2);font-size:13px;margin:0;min-height:1.2em}
+.pv-review{display:grid;gap:8px}
+.pv-review video{background:#0b0c10;border-radius:12px;max-width:720px;width:100%}
+.pv-review small{color:var(--nx-text-2);font-size:12px}

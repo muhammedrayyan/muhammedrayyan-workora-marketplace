@@ -11,9 +11,9 @@ import {
   howItWorksPage,
   pricingPage,
   trustPage,
-} from "./public-content.js?v=usp-20261127";
-import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=report-20261126";
-import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos } from "../shared/ambient-video.js?v=site-video-20261125";
+} from "./public-content.js?v=fl-pages-20261129";
+import { LEGAL_DOCUMENTS, LEGAL_DRAFT_BANNER, LEGAL_EFFECTIVE_DATE } from "./legal-content.js?v=fl-pages-20261129";
+import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos } from "../shared/ambient-video.js?v=fl-pages-20261129";
 import { bindReveals, playPageEnter } from "./public-motion.js";
 import {
   TALENT_REQUEST_BUDGETS,
@@ -25,8 +25,9 @@ import {
   talentRequestPath,
   talentRequestRpcArgs,
   validateTalentRequest,
-} from "../shared/founding-beta.js?v=prodready-20261127";
+} from "../shared/founding-beta.js?v=fl-pages-20261129";
 import { MARKETPLACE_CATEGORIES } from "../shared/categories.js";
+import { MERCH_PATH, bindMerchandise, merchandisePage } from "./merchandise.js?v=merch-20261209";
 
 const ENQUIRIES = [
   ["hiring-freelancers", "Hiring freelancers"],
@@ -381,9 +382,9 @@ function legalPage(path) {
 
 function categoryCards(items) {
   return `<div class="pp-link-grid pp-category-grid" data-nx-stagger>${items.map((item) => `<a class="pp-link-card nx-reveal" data-filter-item href="/categories/${escape(item.slug)}" data-route="/categories/${escape(item.slug)}">
-      <small>${item.jobs ? `${item.jobs} open job${item.jobs === 1 ? "" : "s"}` : `${item.skills.length} skill${item.skills.length === 1 ? "" : "s"}`}</small>
+      <small>${item.jobs ? `${item.jobs} open task${item.jobs === 1 ? "" : "s"}` : `${item.skills.length} skill${item.skills.length === 1 ? "" : "s"}`}</small>
       <strong>${escape(item.name)}</strong>
-      <span>${escape(item.skills.slice(0, 4).join(" · ") || "Browse professionals and jobs in this field")}</span>
+      <span>${escape(item.skills.slice(0, 4).join(" · ") || "Browse professionals and tasks in this field")}</span>
       <b aria-hidden="true">→</b>
     </a>`).join("")}</div>`;
 }
@@ -426,7 +427,7 @@ function talentRequestPage(search) {
       ${talentRequestForm(search)}
       <aside class="pp-contact-aside">
         <div class="pp-note nx-reveal"><span class="pp-label">What happens next</span><h3>A person reads every request.</h3><p>We reply by email, usually with questions or suitable professionals as they are approved. There is no fee to ask.</p></div>
-        <div class="pp-note nx-reveal"><span class="pp-label">Prefer to post it yourself?</span><h3>Post a job for free.</h3><p>Create a client account and publish your job so it is ready for the first approved professionals.</p><a class="pp-card-link" href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">Post a job <b aria-hidden="true">→</b></a></div>
+        <div class="pp-note nx-reveal"><span class="pp-label">Prefer to post it yourself?</span><h3>Post a task for free.</h3><p>Create a client account and publish your task so it is ready for the first approved professionals.</p><a class="pp-card-link" href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">Post a task <b aria-hidden="true">→</b></a></div>
       </aside>
     </div>`,
     [],
@@ -442,8 +443,8 @@ function categoryDetailPage(selected) {
     "Category",
     selected.name,
     selected.jobs
-      ? `${selected.jobs} public job${selected.jobs === 1 ? " is" : "s are"} open in ${selected.name} right now. Browse professionals with these skills or find work that matches yours.`
-      : `Browse professionals with ${selected.name} skills or post a job for this kind of work.`,
+      ? `${selected.jobs} public task${selected.jobs === 1 ? " is" : "s are"} open in ${selected.name} right now. Browse professionals with these skills or find work that matches yours.`
+      : `Browse professionals with ${selected.name} skills or post a task for this kind of work.`,
     `<div class="pp-page pp-category">
       <section class="pp-section" aria-labelledby="pp-skills-title">
         <header class="pp-head nx-reveal"><span class="pp-label">Skills in this category</span><h2 id="pp-skills-title">${skills.length ? `${skills.length} skill${skills.length === 1 ? "" : "s"} to search by` : "Skills are being added"}</h2></header>
@@ -451,8 +452,8 @@ function categoryDetailPage(selected) {
       </section>
       ${foundingCategoryNote(selected)}
       <div class="pp-split pp-note-row">
-        <article class="pp-note nx-reveal"><span class="pp-label">Hiring</span><h3>Find ${escape(selected.name)} professionals</h3><p>Compare public profiles, rates and availability, then invite the right person to your job.</p><a class="pp-card-link" href="${escape(talentPath)}" data-route="${escape(talentPath)}">Browse talent <b aria-hidden="true">→</b></a></article>
-        <article class="pp-note nx-reveal"><span class="pp-label">Freelancing</span><h3>Find ${escape(selected.name)} work</h3><p>See open jobs in this category, with budgets and deadlines shown up front.</p><a class="pp-card-link" href="${escape(workPath)}" data-route="${escape(workPath)}">Browse jobs <b aria-hidden="true">→</b></a></article>
+        <article class="pp-note nx-reveal"><span class="pp-label">Hiring</span><h3>Find ${escape(selected.name)} professionals</h3><p>Compare public profiles, rates and availability, then invite the right person to your task.</p><a class="pp-card-link" href="${escape(talentPath)}" data-route="${escape(talentPath)}">Browse talent <b aria-hidden="true">→</b></a></article>
+        <article class="pp-note nx-reveal"><span class="pp-label">Freelancing</span><h3>Find ${escape(selected.name)} work</h3><p>See open tasks in this category, with budgets and deadlines shown up front.</p><a class="pp-card-link" href="${escape(workPath)}" data-route="${escape(workPath)}">Browse tasks <b aria-hidden="true">→</b></a></article>
       </div>
     </div>`,
     [],
@@ -467,7 +468,7 @@ function contactPage(search) {
     `<div class="pp-page pp-contact">
       ${contactForm(search)}
       <aside class="pp-contact-aside">
-        <div class="pp-note nx-reveal"><span class="pp-label">Faster answers</span><h3>Most questions are answered in the Help Centre.</h3><ul class="pp-mini-links"><li><a href="/help/account-access" data-route="/help/account-access">Signing in with a code</a></li><li><a href="/help/gosparks-and-fees" data-route="/help/gosparks-and-fees">GoSparks and fees</a></li><li><a href="/help/contracts-and-milestones" data-route="/help/contracts-and-milestones">Milestones and disputes</a></li></ul></div>
+        <div class="pp-note nx-reveal"><span class="pp-label">Faster answers</span><h3>Most questions are answered in the Help Centre.</h3><ul class="pp-mini-links"><li><a href="/help/account-access" data-route="/help/account-access">Signing in with a code</a></li><li><a href="/help/gosparks-and-fees" data-route="/help/gosparks-and-fees">Sparks and fees</a></li><li><a href="/help/contracts-and-milestones" data-route="/help/contracts-and-milestones">Milestones and disputes</a></li></ul></div>
         <div class="pp-note nx-reveal"><span class="pp-label">Safety first</span><h3>Reporting something unsafe?</h3><p>Choose “Safety report” as the enquiry type and include links or reference numbers.</p></div>
       </aside>
     </div>`,
@@ -480,22 +481,23 @@ export async function publicPageContent(match, { supabase } = {}) {
   if (path === "/managed-services") return managedServicesPage(match.search);
   if (path === "/how-it-works") return howItWorksPage(match.search);
   if (path === "/pricing") return pricingPage();
+  if (path === MERCH_PATH) return merchandisePage({ supabase, search: match.search });
   if (path === "/about") return aboutPage();
   if (path === "/trust-and-safety") return trustPage();
   if (path === "/accessibility") return accessibilityPage();
   if (path === "/categories" || match.path === "/categories/:categorySlug") {
     const loaded = await loadCategories(supabase);
     if (match.params?.categorySlug) {
-      if (loaded.error) return routePage("Category", "This category could not be loaded.", "The marketplace did not respond. Try again in a moment, or browse all talent and jobs.", "", [["Find talent", "/find-talent"], ["Find work", "/find-work"]]);
+      if (loaded.error) return routePage("Category", "This category could not be loaded.", "The marketplace did not respond. Try again in a moment, or browse all talent and tasks.", "", [["Find talent", "/find-talent"], ["Find work", "/find-work"]]);
       const selected = loaded.items.find((item) => item.slug === match.params.categorySlug);
       return selected ? categoryDetailPage(selected) : { notFound: true };
     }
     const content = loaded.error
-      ? `<div class="public-state"><h2>Categories could not be loaded</h2><p>The marketplace did not respond. Try again in a moment, or browse all talent and jobs.</p></div>`
+      ? `<div class="public-state"><h2>Categories could not be loaded</h2><p>The marketplace did not respond. Try again in a moment, or browse all talent and tasks.</p></div>`
       : loaded.items.length
         ? categoryCards(loaded.items.sort((a, b) => (b.jobs - a.jobs) || a.name.localeCompare(b.name)))
         : `<div class="public-state"><h2>GoWorkora is in its founding beta</h2><p>Categories appear as skills are added to the marketplace. Tell us what you need and the GoWorkora team will reply by email.</p><div class="route-actions"><a class="btn btn-lime" href="${TALENT_REQUEST_PATH}" data-route="${TALENT_REQUEST_PATH}">Tell us what you need</a></div></div>`;
-    return routePage("Categories", "Browse the marketplace by skill.", "Each category is built from the skills professionals list and the jobs clients publish, with live counts of open work.", content, [["Find talent", "/find-talent"], ["Find work", "/find-work"]]);
+    return routePage("Categories", "Browse the marketplace by skill.", "Each category is built from the skills professionals list and the tasks clients publish, with live counts of open work.", content, [["Find talent", "/find-talent"], ["Find work", "/find-work"]]);
   }
   if (path === "/blog" || match.path === "/blog/:articleSlug") {
     if (match.params?.articleSlug) {
@@ -547,13 +549,14 @@ function bindTalentRequestForm(root, supabase) {
       submit.disabled = false;
       return;
     }
-    form.innerHTML = `<div class="public-state" role="status"><h2>Thanks — we’ve got your request</h2>${response.reference ? `<p>Your reference is <strong>${escape(response.reference)}</strong>.</p>` : ""}<p>The GoWorkora team will reply by email. While you wait, you can <a href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">post the job yourself</a>.</p></div>`;
+    form.innerHTML = `<div class="public-state" role="status"><h2>Thanks — we’ve got your request</h2>${response.reference ? `<p>Your reference is <strong>${escape(response.reference)}</strong>.</p>` : ""}<p>The GoWorkora team will reply by email. While you wait, you can <a href="/signup/client?returnTo=/app/jobs/new" data-route="/signup/client?returnTo=/app/jobs/new">post the task yourself</a>.</p></div>`;
   });
 }
 
 let publicVideoCleanup = null;
 
 export function bindPublicPageActions({ root, supabase }) {
+  bindMerchandise(root, supabase);
   root.classList.toggle("route-content-page", Boolean(root.querySelector(".pp-page")));
   publicVideoCleanup?.();
   publicVideoCleanup = bindAmbientVideos(root);

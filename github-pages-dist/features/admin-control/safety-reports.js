@@ -3,7 +3,7 @@
 // message. Actions: move the case on, dismiss, warn the account, restrict it
 // (from User 360) and hide the job. The reporter is told the outcome by the
 // existing user_reports trigger.
-import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js';
+import { adminCanonicalPath, compactAdminValue, waitingLabel } from './workflow.js?v=fl-pages-20261129';
 import { requestActionReason } from './reason-dialog.js';
 
 const PAGE_SIZE = 30;
@@ -28,7 +28,7 @@ function subjectMarkup(report, esc) {
   }
   if (report.job) {
     const href = adminCanonicalPath('jobs', null, { q: report.job.id, selected: report.job.id });
-    parts.push(`<div><dt>Reported job</dt><dd><a href="${esc(href)}" data-admin-route="${esc(href)}">${esc(report.job.title)}</a><small>${esc(report.job.status)} · ${esc(report.job.moderation_status)}</small></dd></div>`);
+    parts.push(`<div><dt>Reported task</dt><dd><a href="${esc(href)}" data-admin-route="${esc(href)}">${esc(report.job.title)}</a><small>${esc(report.job.status)} · ${esc(report.job.moderation_status)}</small></dd></div>`);
   }
   if (report.has_message) parts.push('<div><dt>Reported message</dt><dd>Linked to a conversation message (open it through the support case view if needed).</dd></div>');
   const reporter = adminCanonicalPath('users', report.reporter.id);
@@ -40,15 +40,15 @@ function reportCard(report, payload, esc) {
   const open = ['submitted', 'triaged', 'investigating'].includes(report.status);
   const actions = payload.can_manage && open ? reportNextStatus(report.status) : [];
   return `<article class="admin-panel admin-safety-report" data-row-label="${esc(`${report.category} report`)}">
-    <header class="admin-company-head"><div><h2>${esc(String(report.category).replace(/_/g, ' '))}</h2><p>Filed ${esc(compactAdminValue(report.created_at))} (${esc(waitingLabel(report.created_at))} ago)${report.assigned_to ? ` · ${esc(report.assigned_to)}` : ''}</p></div>
+    <header class="admin-company-head"><div><h2>${esc(String(report.category).replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase()))}</h2><p>Filed ${esc(compactAdminValue(report.created_at))} (${esc(waitingLabel(report.created_at))} ago)${report.assigned_to ? ` · ${esc(report.assigned_to)}` : ''}</p></div>
       <span class="admin-status ${open ? 'warning' : report.status === 'resolved' ? 'positive' : 'neutral'}">${esc(report.status)}</span></header>
     <blockquote class="admin-account-reason">${esc(report.description)}</blockquote>
     ${subjectMarkup(report, esc)}
     ${open ? `<div class="admin-row-actions">
       ${actions.map(([status, label]) => `<button type="button" data-safety-status="${esc(status)}" data-report-id="${esc(report.id)}" class="${status === 'dismissed' ? 'admin-danger-button' : ''}">${esc(label)}</button>`).join('')}
       ${report.reported && payload.can_notify ? `<button type="button" data-safety-warn="${esc(report.id)}">Warn the account</button>` : ''}
-      ${report.reported && payload.can_restrict ? `<a class="admin-quick-link" href="${esc(adminCanonicalPath('users', report.reported.id))}" data-admin-route="${esc(adminCanonicalPath('users', report.reported.id))}">Restrict in User 360</a>` : ''}
-      ${report.job && payload.can_moderate && report.job.moderation_status !== 'hidden' ? `<button type="button" class="admin-danger-button" data-safety-hide-job="${esc(report.job.id)}" data-report-id="${esc(report.id)}" data-report-status="${esc(report.status)}">Hide the job</button>` : ''}
+      ${report.reported && payload.can_restrict ? `<a class="admin-quick-link" href="${esc(adminCanonicalPath('users', report.reported.id))}" data-admin-route="${esc(adminCanonicalPath('users', report.reported.id))}">Restrict on their account page</a>` : ''}
+      ${report.job && payload.can_moderate && report.job.moderation_status !== 'hidden' ? `<button type="button" class="admin-danger-button" data-safety-hide-job="${esc(report.job.id)}" data-report-id="${esc(report.id)}" data-report-status="${esc(report.status)}">Hide the task</button>` : ''}
     </div>` : ''}
   </article>`;
 }
@@ -60,7 +60,7 @@ export function renderSafetyReports(payload, route, esc) {
     return `<a href="${esc(href)}" data-admin-route="${esc(href)}" class="${payload.view === key ? 'active' : ''}" aria-current="${payload.view === key ? 'page' : 'false'}">${esc(label)}<strong>${esc(String(counts[key] ?? 0))}</strong></a>`;
   }).join('');
   const rows = payload?.rows || [];
-  return `<nav class="admin-approval-tabs" aria-label="Report view">${tabs}</nav>${rows.length ? `<section class="admin-company-list">${rows.map((report) => reportCard(report, payload, esc)).join('')}</section>` : '<div class="admin-empty"><span aria-hidden="true">◇</span><h2>No reports here</h2><p>Reports about accounts, profiles, jobs and messages appear here.</p></div>'}`;
+  return `<nav class="admin-approval-tabs" aria-label="Report view">${tabs}</nav>${rows.length ? `<section class="admin-company-list">${rows.map((report) => reportCard(report, payload, esc)).join('')}</section>` : '<div class="admin-empty"><span aria-hidden="true">◇</span><h2>No reports here</h2><p>Reports about accounts, profiles, tasks and messages appear here.</p></div>'}`;
 }
 
 export function bindSafetyReports({ view, supabase, onReload, onHighRisk, onNotice }) {
@@ -88,7 +88,7 @@ export function bindSafetyReports({ view, supabase, onReload, onHighRisk, onNoti
   document.querySelectorAll('[data-safety-hide-job]').forEach((button) => button.addEventListener('click', async () => {
     const canResolve = payload().can_manage;
     const result = await requestActionReason({
-      title: 'Hide the reported job', detail: 'The client is told it was hidden after a review.', confirm: 'Hide job', danger: true,
+      title: 'Hide the reported task', detail: 'The client is told it was hidden after a review.', confirm: 'Hide task', danger: true,
       checkbox: canResolve ? { label: 'Also resolve this report (the person who reported it is told action was taken)', checked: true } : null,
     });
     if (!result) return;
@@ -101,7 +101,7 @@ export function bindSafetyReports({ view, supabase, onReload, onHighRisk, onNoti
         if (button.dataset.reportStatus === 'submitted') await rpc('admin_update_user_report', { p_report_id: button.dataset.reportId, p_status: 'triaged', p_reason: reason });
         await rpc('admin_update_user_report', { p_report_id: button.dataset.reportId, p_status: 'resolved', p_reason: reason });
       }
-      onNotice(resolve ? 'The job is hidden, the client was told and the report is resolved (the reporter was told).' : 'The job is hidden and the client was told.');
+      onNotice(resolve ? 'The task is hidden, the client was told and the report is resolved (the reporter was told).' : 'The task is hidden and the client was told.');
       await onReload();
     });
   }));

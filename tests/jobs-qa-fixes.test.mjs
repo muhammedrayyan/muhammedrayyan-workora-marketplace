@@ -84,7 +84,7 @@ test("L-15: job availability messages are specific", () => {
   assert.equal(isCountryRestricted({ allowed_countries: ["AU"] }, "NZ"), true);
   assert.equal(isCountryRestricted({ allowed_countries: ["AU"] }, null), true);
   assert.equal(isCountryRestricted({ allowed_countries: [] }, "NZ"), false);
-  assert.equal(safeMarketplaceError({ message: "This job is only open to freelancers based in AU, NZ" }), "This job is only open to freelancers based in AU, NZ.");
+  assert.equal(safeMarketplaceError({ message: "This job is only open to freelancers based in AU, NZ" }), "This task is only open to freelancers based in AU, NZ.");
 });
 
 test("M-3: inviting an existing applicant explains why it was refused", () => {
@@ -101,15 +101,15 @@ test("job editor and proposal form wiring for the QA fixes", async () => {
   assert.match(jobs, /createSignedUrls\(/);
   assert.match(jobs, /failedUploads\.push\(file\.name\)/);
   // M-2: published jobs use job wording.
-  assert.match(jobs, /eyebrow:'Edit job',save:'Save changes',saved:'Changes saved\.'/);
-  // M-4: validation runs before the GoSparks confirmation.
-  assert.ok(jobs.indexOf("const validation=validateProposalDraft") < jobs.indexOf("title:`Submit for ${applicationCost} GoSparks?`"));
+  assert.match(jobs, /eyebrow:'Edit task',save:'Save changes',saved:'Changes saved\.'/);
+  // M-4: validation runs before the Sparks confirmation.
+  assert.ok(jobs.indexOf("const validation=validateProposalDraft") < jobs.indexOf("title:`Submit for ${applicationCost} Sparks?`"));
   assert.match(jobs, /Draft saved\. You can come back and finish it any time\./);
   // M-6 / L-12 / L-13 / M-11 / L-15.
   assert.match(jobs, /createUnsavedGuard\(\{form:editorForm/);
   assert.match(jobs, /createUnsavedGuard\(\{form:proposalForm/);
-  assert.match(jobs, /title:'Pause this job\?'/);
-  assert.match(jobs, /title:'Close this job\?'/);
+  assert.match(jobs, /title:'Pause this task\?'/);
+  assert.match(jobs, /title:'Close this task\?'/);
   assert.match(jobs, /rpc\('reject_proposal'/);
   assert.match(jobs, /rpc\('get_job_client_summary'/);
   assert.match(jobs, /rpc\('get_job_availability'/);
@@ -123,7 +123,7 @@ test("job editor and proposal form wiring for the QA fixes", async () => {
 test("round 2: /app/jobs keeps Find Work filters for freelancers", async () => {
   const { legacyHashFromPath } = await import("../public/goworkora/routing/site-routes.js");
   assert.equal(legacyHashFromPath("/app/jobs?q=logo&category=Design", "freelancer"), "#jobs?q=logo&category=Design");
-  assert.equal(legacyHashFromPath("/app/jobs?q=logo", "client"), "#jobs/manage");
+  assert.equal(legacyHashFromPath("/app/jobs?status=open", "client"), "#jobs/manage?status=open", "the client task list keeps its filter");
   const jobs = await read("public/goworkora/features/jobs/experience.js");
   assert.ok(jobs.includes("(?:find-work|app\\/jobs)"));
 });
@@ -145,7 +145,7 @@ test("round 2: payment totals use the account's currencies", async () => {
 
 test("round 2: job page states for hired, restricted and country-limited freelancers", async () => {
   const jobs = await read("public/goworkora/features/jobs/experience.js");
-  assert.ok(jobs.includes("You were hired for this job"));
+  assert.ok(jobs.includes("You were hired for this task"));
   assert.ok(jobs.includes('href="#contracts/${esc(hiredContract.id)}"'));
   assert.ok(jobs.includes("rpc('account_has_restriction',{p_user_id:user.id,p_scope:'proposal_submission'})"));
   assert.ok(jobs.includes("ACCOUNT_RESTRICTED_MESSAGE"));

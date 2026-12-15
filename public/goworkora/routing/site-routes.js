@@ -1,14 +1,15 @@
 const PUBLIC_ROUTE_DEFINITIONS = [
-  ["/", "GoWorkora — Hire with a plan. See it done.", true],
+  ["/", "GoWorkora — Hire freelancers with a plan. Pay only for work you approve.", true],
   ["/homepage-preview", "Kinetic Ember Homepage Preview | GoWorkora", false],
   ["/find-talent", "Find Talent | GoWorkora", true],
   ["/find-talent/:profileSlug", "Freelancer Profile | GoWorkora", true],
   ["/find-work", "Find Work | GoWorkora", true],
-  ["/jobs/:jobSlug", "Job Details | GoWorkora", true],
+  ["/jobs/:jobSlug", "Task Details | GoWorkora", true],
   ["/how-it-works", "How GoWorkora Works", true],
   ["/how-it-works/clients", "How It Works for Clients | GoWorkora", false],
   ["/how-it-works/freelancers", "How It Works for Freelancers | GoWorkora", false],
-  ["/pricing", "Pricing | GoWorkora", true],
+  ["/pricing", "Pricing | GoWorkora", false],
+  ["/merchandise", "Merchandise | GoWorkora", true],
   ["/managed-services", "Managed Services | GoWorkora", true],
   ["/categories", "Categories | GoWorkora", true],
   ["/categories/:categorySlug", "Category | GoWorkora", true],
@@ -61,13 +62,13 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/admin/talent-requests", "Talent Requests", ["admin"]],
   ["/app/admin/waitlist", "Waitlist", ["admin"]],
   ["/app/admin/beta-invites", "Beta Invites", ["admin"]],
-  ["/app/admin/jobs", "Job Administration", ["admin"]],
+  ["/app/admin/jobs", "Task Administration", ["admin"]],
   ["/app/admin/proposals", "Proposal Administration", ["admin"]],
   ["/app/admin/invitations", "Invitation Administration", ["admin"]],
   ["/app/admin/contracts", "Contract Administration", ["admin"]],
   ["/app/admin/milestones", "Milestone Administration", ["admin"]],
   ["/app/admin/deliverables", "Deliverable Administration", ["admin"]],
-  ["/app/admin/work-diaries", "Work Diary Administration", ["admin"]],
+  ["/app/admin/work-diaries", "Timesheet Administration", ["admin"]],
   ["/app/admin/messages", "Message Report Administration", ["admin"]],
   ["/app/admin/financials", "Financials", ["admin"]],
   ["/app/admin/financials/:accountId", "Financial Account Detail", ["admin"]],
@@ -84,6 +85,8 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/admin/feature-flags", "Feature Flag Administration", ["admin"]],
   ["/app/admin/audit", "Administrator Audit History", ["admin"]],
   ["/app/admin/system", "System Health", ["admin"]],
+  ["/app/admin/ai-assistant", "AI Hiring Assistant", ["admin"]],
+  ["/app/admin/ai-plans", "AI Plans and Cost", ["admin"]],
   ["/app/admin/admin-team", "Administrator Team", ["admin"]],
   ["/app/admin/roles", "Roles and Access", ["admin"]],
   ["/app/onboarding", "Account Onboarding", ["client", "freelancer"]],
@@ -98,13 +101,16 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/settings/privacy", "Privacy Settings", ["client", "freelancer", "admin"]],
   ["/app/settings/billing", "Billing Settings", ["client", "freelancer", "admin"]],
   ["/app/settings/payouts", "Payout Settings", ["client", "freelancer", "admin"]],
-  ["/app/jobs", "Jobs", ["client", "freelancer", "admin"]],
-  ["/app/jobs/new", "Post a Job", ["client"]],
-  ["/app/jobs/:jobId", "Job Workspace", ["client", "freelancer", "admin"]],
-  ["/app/jobs/:jobId/edit", "Edit Job", ["client"]],
-  ["/app/jobs/:jobId/preview", "Preview Job", ["client"]],
-  ["/app/jobs/:jobId/proposals", "Job Proposals", ["client"]],
-  ["/app/jobs/:jobId/applications", "Job Applications", ["client"]],
+  ["/app/settings/contracts", "Contract Templates", ["client"]],
+  ["/app/settings/legal", "Legal Details", ["freelancer"]],
+  ["/app/jobs", "Tasks", ["client", "freelancer", "admin"]],
+  ["/app/jobs/new", "Post a Task", ["client"]],
+  ["/app/assistant", "Hire with AI", ["client"]],
+  ["/app/jobs/:jobId", "Task Workspace", ["client", "freelancer", "admin"]],
+  ["/app/jobs/:jobId/edit", "Edit Task", ["client"]],
+  ["/app/jobs/:jobId/preview", "Preview Task", ["client"]],
+  ["/app/jobs/:jobId/proposals", "Task Proposals", ["client"]],
+  ["/app/jobs/:jobId/applications", "Task Applications", ["client"]],
   ["/app/proposals", "Proposals", ["client", "freelancer", "admin"]],
   ["/app/proposals/:proposalId", "Proposal Details", ["client", "freelancer", "admin"]],
   ["/app/interviews/:interviewId", "Interview Room", ["client", "freelancer"]],
@@ -117,15 +123,19 @@ const PROTECTED_ROUTE_DEFINITIONS = [
   ["/app/messages", "Messages", ["client", "freelancer", "admin"]],
   ["/app/messages/:conversationId", "Conversation", ["client", "freelancer", "admin"]],
   ["/app/notifications", "Notifications", ["client", "freelancer", "admin"]],
-  ["/app/saved-jobs", "Saved Jobs", ["freelancer"]],
+  ["/app/saved-jobs", "Saved Tasks", ["freelancer"]],
   ["/app/saved-talent", "Saved Talent", ["client"]],
   ["/app/payments", "Payments", ["client", "admin"]],
   ["/app/earnings", "Earnings", ["freelancer", "admin"]],
-  ["/app/gosparks", "GoSpark Application Credits", ["freelancer"]],
+  ["/app/sparks", "Sparks", ["freelancer"]],
+  ["/app/briefing", "Monday Briefing", ["client"]],
   ["/app/reports", "Reports", ["client", "freelancer"]],
   ["/app/reports/transactions", "Transactions", ["client", "freelancer"]],
   ["/app/reports/invoices", "Receipts and Statements", ["client", "freelancer"]],
-  ["/app/work-diary", "Work Diary", ["freelancer"]],
+  ["/app/timesheet", "Timesheet", ["freelancer"]],
+  // Retired addresses kept so they can redirect (see PUBLIC_REDIRECTS).
+  ["/app/work-diary", "Timesheet", ["freelancer"]],
+  ["/app/gosparks", "Sparks", ["freelancer"]],
   ["/app/support", "Account Support", ["client", "freelancer", "admin"]],
   ["/app/restricted", "Restricted Account", ["client", "freelancer", "admin"]],
   ["/app/access-denied", "Access Denied", ["client", "freelancer", "admin"]],
@@ -139,6 +149,12 @@ const PUBLIC_REDIRECTS = [
   ["/careers", () => "/about?section=careers"],
   ["/industries", () => "/categories"],
   ["/industries/:industrySlug", () => "/categories"],
+  ["/blog/how-milestone-escrow-protects-you", () => "/help/contracts-and-milestones"],
+  ["/blog/deliver-remote-work-with-milestones", () => "/blog/review-an-ai-plan"],
+  // "Work diary" was renamed Timesheet.
+  ["/app/work-diary", (search) => `/app/timesheet${search}`],
+  // GoSparks were renamed Sparks.
+  ["/app/gosparks", (search) => `/app/sparks${search}`],
   ["/forgot-password", (search) => `/login${search}`],
   ["/reset-password", (search) => `/login${search}`],
 ];
@@ -253,7 +269,8 @@ export function legacyHashFromPath(value, role = "client") {
   if (path === "/app/profile") return "#profile";
   if (path === "/app/profile/edit") return `#onboarding/${role}`;
   if (path === "/app/settings/privacy") return "#settings/privacy";
-  if (path === "/app/jobs") return role === "client" ? "#jobs/manage" : `#jobs${suffix}`;
+  // A client's task list keeps its filter (?status=open) both ways.
+  if (path === "/app/jobs") return role === "client" ? `#jobs/manage${suffix}` : `#jobs${suffix}`;
   if (path === "/app/jobs/new") return "#jobs/new";
   if ((match = path.match(/^\/app\/jobs\/([^/]+)\/(edit|preview|proposals|applications)$/))) return `#jobs/${match[1]}/${match[2] === "applications" ? "proposals" : match[2]}`;
   if ((match = path.match(/^\/app\/jobs\/([^/]+)$/))) return `#jobs/${match[1]}`;
@@ -274,11 +291,12 @@ export function legacyHashFromPath(value, role = "client") {
   if (path === "/app/saved-jobs") return "#jobs?saved=1";
   if (path === "/app/saved-talent") return "#talent/saved";
   if (path === "/app/payments" || path === "/app/earnings") return "#payments";
-  if (path === "/app/gosparks") return `#gosparks${suffix}`;
+  if (path === "/app/sparks") return `#gosparks${suffix}`;
+  if (path === "/app/briefing") return `#briefing${suffix}`;
   if (path === "/app/reports") return "#reports";
   if (path === "/app/reports/transactions") return `#reports/transactions${suffix}`;
   if (path === "/app/reports/invoices") return `#reports/invoices${suffix}`;
-  if (path === "/app/work-diary") return `#work-diary${suffix}`;
+  if (path === "/app/timesheet") return `#timesheet${suffix}`;
   return "";
 }
 
@@ -291,8 +309,9 @@ export function pathFromLegacyHash(value, role = "client") {
   if (hashPath === "account") return "/login";
   if (hashPath === "talent") return `/find-talent${suffix}`;
   if ((match = hashPath.match(/^freelancers\/([^/?#]+)/))) return `/find-talent/${match[1]}`;
-  if (hashPath === "jobs") return `/find-work${suffix}`;
-  if (hashPath === "jobs/manage") return "/app/jobs";
+  // A client's "jobs" are the ones they manage (e.g. "job hidden" notices); everyone else browses.
+  if (hashPath === "jobs") return role === "client" ? "/app/jobs" : `/find-work${suffix}`;
+  if (hashPath === "jobs/manage") return `/app/jobs${suffix}`;
   if (hashPath === "jobs/new") return "/app/jobs/new";
   if ((match = hashPath.match(/^jobs\/([^/?#]+)\/(edit|preview|proposals)$/))) return `/app/jobs/${match[1]}/${match[2]}`;
   if ((match = hashPath.match(/^jobs\/([^/?#]+)/))) return `/jobs/${match[1]}`;
@@ -300,12 +319,16 @@ export function pathFromLegacyHash(value, role = "client") {
   if ((match = hashPath.match(/^interviews\/([^/]+)$/))) return `/app/interviews/${match[1]}${suffix}`;
   if (hashPath === "proposals") return `/app/proposals${suffix}`;
   if (hash === "profile") return "/app/profile";
+  // Older notifications link to #dashboard, #support and #settings.
+  if (hashPath === "dashboard") return dashboardPath(role);
+  if (hashPath === "support") return `/app/support${suffix}`;
+  if (hashPath === "settings") return `/app/settings${suffix}`;
   if (hash.startsWith("dashboard/")) return dashboardPath(hash.split("/")[1]);
   if (hash.startsWith("onboarding/")) return "/app/onboarding";
   if (hash === "settings/privacy") return "/app/settings/privacy";
   if (hash.startsWith("company/members")) return "/app/company/members";
   if (hash === "company") return "/app/company";
-  if (hash.startsWith("invitations")) return "/app/invitations";
+  if (hash.startsWith("invitations")) return `/app/invitations${suffix}`;
   if ((match = hashPath.match(/^contracts\/([^/]+)/))) return `/app/contracts/${match[1]}`;
   if (hash === "contracts") return "/app/contracts";
   if (hashPath === "reviews") return `/app/reviews${suffix}`;
@@ -315,11 +338,12 @@ export function pathFromLegacyHash(value, role = "client") {
   if (hash === "messages") return "/app/messages";
   if (hash.startsWith("notifications")) return "/app/notifications";
   if (hash.startsWith("payments")) return role === "freelancer" ? "/app/earnings" : "/app/payments";
-  if (hash.startsWith("gosparks")) return `/app/gosparks${suffix}`;
+  if (hash.startsWith("gosparks") || hash.startsWith("sparks")) return `/app/sparks${suffix}`;
+  if (hashPath === "briefing") return `/app/briefing${suffix}`;
   if (hash === "reports") return "/app/reports";
   if (hash.startsWith("reports/transactions")) return `/app/reports/transactions${suffix}`;
   if (hash.startsWith("reports/invoices")) return `/app/reports/invoices${suffix}`;
-  if (hash.startsWith("work-diary")) return `/app/work-diary${suffix}`;
+  if (hash.startsWith("work-diary") || hash.startsWith("timesheet")) return `/app/timesheet${suffix}`;
   if (hash === "talent/saved") return "/app/saved-talent";
   if (hash === "talent/pipeline") return `/app/invitations${suffix || "?scope=sent"}`;
   if (hash === "admin") return "/app/admin";
