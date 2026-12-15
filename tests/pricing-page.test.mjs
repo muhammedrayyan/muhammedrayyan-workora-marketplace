@@ -46,9 +46,8 @@ test("pricing explains every AI feature and what Free does instead", async () =>
   assert.match(page.body, /About 1,000 Ask Ora messages a month/);
 });
 
-test("/pricing renders instead of redirecting to How it works", () => {
-  assert.equal(publicRedirectFor("/pricing"), "");
-  assert.equal(matchRoute("/pricing")?.access, "public");
+test("/pricing stays hidden: its address opens How it works until plans go on sale", () => {
+  assert.equal(publicRedirectFor("/pricing"), "/how-it-works");
 });
 
 test("GoSpark packs match the configured catalogue", async () => {

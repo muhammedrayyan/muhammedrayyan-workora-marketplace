@@ -144,6 +144,8 @@ const PROTECTED_ROUTE_DEFINITIONS = [
 // Retired public URLs that now live on one canonical page. Each entry keeps the
 // old address working: the router replaces it with the canonical destination.
 const PUBLIC_REDIRECTS = [
+  // Pricing is hidden for now; its address opens How it works.
+  ["/pricing", () => "/how-it-works"],
   ["/how-it-works/clients", () => "/how-it-works?for=clients"],
   ["/how-it-works/freelancers", () => "/how-it-works?for=freelancers"],
   ["/careers", () => "/about?section=careers"],
