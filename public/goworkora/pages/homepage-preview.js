@@ -9,6 +9,7 @@ import { footerGroupsFor, navigationItemsFor } from "../shared/site-chrome.js?v=
 import { bindProcessReel, processDialogMarkup, processStripMarkup } from "./process-reel.js?v=track-20261127";
 import { talentRequestPath } from "../shared/founding-beta.js?v=prodready-20261127";
 import { themeSwitchMarkup } from "../shared/theme-switch.js?v=theme-switch-20261127";
+import { loadClientFeatureFlags } from "../shared/payment-mode.js";
 import { bindHeroScene } from "./hero-scene.js?v=hero-scene-20261127";
 import { FOOTAGE, ambientVideoMarkup, bindAmbientVideos, bindProductShowcase, productShowcaseMarkup, videoAsset } from "../shared/ambient-video.js?v=site-video-20261125";
 
@@ -17,6 +18,25 @@ let menuCleanup = null;
 let revealCleanup = null;
 let interactionCleanup = null;
 let renderVersion = 0;
+let inviteOnlySignups = false;
+
+// While sign-up is invitation only, every sign-up button says what actually happens.
+const INVITE_ONLY_LABELS = new Map([
+  ["Post a job free", "Join the waitlist"],
+  ["Start freelancing", "Join the waitlist"],
+  ["Start Freelancing", "Join the waitlist"],
+  ["Start Hiring", "Join the waitlist"],
+  ["Sign Up", "Join waitlist"],
+]);
+
+function applyInviteOnlyLabels(root) {
+  if (!inviteOnlySignups) return;
+  root.querySelectorAll("a, button").forEach((element) => {
+    if (element.children.length) return;
+    const next = INVITE_ONLY_LABELS.get(element.textContent.trim());
+    if (next) element.textContent = next;
+  });
+}
 const brandLogoUrl = new URL("../assets/brand/goworkora-wordmark-transparent.png", import.meta.url).href;
 const brandMarkUrl = new URL("../assets/brand/goworkora-mark-transparent.png", import.meta.url).href;
 const marketplaceImageUrl = new URL("../goworkora-hero-marketplace.jpg", import.meta.url).href;
@@ -132,7 +152,7 @@ function previewHeader({ user, role, authReady }) {
       <div class="ke-menu-links">${menuNavigationLinks(role, authReady)}</div>
       <div class="ke-mobile-account">${accountActions}</div>
       ${themeSwitchMarkup({ className: "ke-menu-theme" })}
-      <p class="ke-menu-foot" aria-hidden="true"><span>Hire with a plan</span><span>See it done</span></p>
+      <p class="ke-menu-foot" aria-hidden="true"><span>Hire freelancers</span><span>Pay when it’s done</span></p>
     </nav>
   </header>`;
 }
@@ -149,10 +169,10 @@ function previewHero(role, authReady) {
     <canvas class="ke-hero-scene" data-ke-hero-scene aria-hidden="true"></canvas>
     <div class="ke-shell ke-hero-stage">
       ${heroDecor()}
-      <p class="ke-hero-tag"><span>GoWorkora</span><span>AI-planned freelance work</span></p>
+      <p class="ke-hero-tag"><span>GoWorkora</span><span>Online freelance marketplace</span></p>
       <div class="ke-hero-aside">
-        <p class="ke-eyebrow">The freelance marketplace<br>where AI plans the work</p>
-        <p class="ke-hero-word" aria-hidden="true">plan · track · verify · pay</p>
+        <p class="ke-eyebrow">Hire freelancers online.<br>Pay only for approved work.</p>
+        <p class="ke-hero-word" aria-hidden="true">post · hire · track · pay</p>
         ${routeLink("/signup/freelancer", "Start freelancing", "ke-button ke-button-violet")}
       </div>
       <div class="ke-hero-rule" aria-hidden="true">
@@ -162,10 +182,10 @@ function previewHero(role, authReady) {
       </div>
       ${processStripMarkup()}
       <div class="ke-hero-main">
-        <h1 id="ke-hero-title" class="ke-hero-promise"><span class="ke-hero-small">Hire with a plan.</span><span class="ke-hero-big">See it done.</span></h1>
+        <h1 id="ke-hero-title" class="ke-hero-promise"><span class="ke-hero-small">Hire freelancers.</span><span class="ke-hero-big">See it done.</span></h1>
       </div>
       <div class="ke-hero-closing">
-        <p class="ke-hero-lede">Hire a freelancer and AI turns your job post into a priced, dated plan in about a minute. Then you watch that plan get done, task by task.</p>
+        <p class="ke-hero-lede">GoWorkora is an online marketplace where businesses hire freelancers. AI turns each job into a priced, dated plan, and you pay only for work you approve.</p>
         <div class="ke-hero-actions">
           ${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}
           <button class="ke-button ke-button-violet" type="button" data-ke-usp-jump>See how it works</button>
@@ -218,6 +238,21 @@ const USP_STEPS = [
     mock: `<div class="ke-usp-escrow"><div><small>In escrow</small><strong>$1,200</strong></div><i aria-hidden="true">→</i><div><small>Released on approval</small><strong>$1,080 <span>to freelancer</span></strong></div></div><p class="ke-usp-health">Milestone 1 of 4 · approved</p>`,
   },
 ];
+
+function whatSection() {
+  return `<section class="ke-section ke-what-section" aria-labelledby="ke-what-title"><div class="ke-shell">
+    <div class="ke-what-head" data-ke-reveal><p class="ke-kicker">What is GoWorkora?</p><h2 id="ke-what-title" tabindex="-1">A marketplace where businesses hire freelancers, and pay only for work they approve.</h2><p>Need a designer, developer, writer or assistant? Describe the job and choose a freelancer. AI turns the job into a plan with prices and dates. Your payment is held safely and released as you approve each part.</p></div>
+    <ol class="ke-what-steps">
+      <li class="ke-what-step" data-ke-reveal><span>1</span><h3>Post what you need</h3><p>Write a short description of the job, the skills you need and your budget.</p></li>
+      <li class="ke-what-step" data-ke-reveal style="--ke-delay:80ms"><span>2</span><h3>Hire a freelancer</h3><p>Compare proposals and profiles, then hire. AI drafts a plan with milestones, prices and due dates.</p></li>
+      <li class="ke-what-step" data-ke-reveal style="--ke-delay:160ms"><span>3</span><h3>Approve and pay</h3><p>Follow progress on a live board. Your money is released only when you approve each milestone.</p></li>
+    </ol>
+    <div class="ke-what-audience">
+      <article class="ke-what-card" data-ke-reveal><small>For businesses</small><h3>I want to hire</h3><p>Get work done without chasing updates or paying upfront for nothing.</p>${routeLink("/signup/client", "Post a job free", "ke-button ke-button-coral")}</article>
+      <article class="ke-what-card" data-ke-reveal style="--ke-delay:80ms"><small>For freelancers</small><h3>I want to work</h3><p>Find clients, send proposals, and get paid securely for approved work.</p>${routeLink("/signup/freelancer", "Start freelancing", "ke-button ke-button-violet")}</article>
+    </div>
+  </div></section>`;
+}
 
 function uspSection() {
   return `<section class="ke-section ke-usp-section" aria-labelledby="ke-usp-title"><div class="ke-shell">
@@ -283,7 +318,7 @@ const VALUE_ITEMS = [
   ["01", "AI drafts, you decide", "Nothing the AI writes is saved until you choose “Use this plan”. Don't like it? Draft again or plan by hand."],
   ["02", "One plan, both sides", "The milestones you approve become the freelancer's to-do list, so you are never working from different versions."],
   ["03", "Plan the rest any time", "Scope changed or a milestone was cancelled? Ask the AI to plan whatever money is still unplanned."],
-  ["04", "Proposals that mean something", "Applying costs freelancers GoSparks, so you compare a considered shortlist instead of a flood."],
+  ["04", "Proposals that mean something", "Applying costs freelancers GoSparks (GoWorkora’s application credits), so you compare a considered shortlist instead of a flood."],
 ];
 
 function valueSection() {
@@ -595,7 +630,7 @@ function managedSection() {
 function finalCta() {
   return `<section class="ke-final-cta" aria-labelledby="ke-final-title"><div class="ke-shell ke-final-inner">
     <span class="ke-arc ke-final-arc" aria-hidden="true"><i></i><i></i></span>
-    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire with a plan.</span><span>See it done.</span></h2><p>Post your job free today. Once you hire, your AI plan is a single click away.</p></div>
+    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire freelancers with a plan.</span><span>Pay when it’s done.</span></h2><p>Describe your job today. Once you hire, your AI plan is a single click away.</p></div>
     <div class="ke-final-actions"><button class="ke-button ke-button-coral" type="button" data-ke-start-hiring>Start Hiring</button>${routeLink("/signup/freelancer", "Start Freelancing", "ke-button ke-button-violet")}</div>
     <div class="ke-final-rule" aria-hidden="true"><span>Talent</span><span>Jobs</span><span>Work</span></div>
   </div></section>`;
@@ -603,16 +638,16 @@ function finalCta() {
 
 function previewFooter(role, authReady) {
   const group = (title, links) => `<div><h2>${escapeHtml(title)}</h2>${links.map(([label, path]) => routeLink(path, label)).join("")}</div>`;
-  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire with a plan.<br>See it done.</p></div><nav class="ke-footer-links" aria-label="Footer">
+  return `<footer class="ke-footer"><div class="ke-shell"><div class="ke-footer-main"><div class="ke-footer-brand">${brandLink("ke-brand-light")}<p>Hire freelancers with a plan.<br>Pay when it’s done.</p></div><nav class="ke-footer-links" aria-label="Footer">
     ${footerGroupsFor(role, authReady).map(([title, links]) => group(title, links)).join("")}
-  </nav></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire with a plan. See it done.</span></div></div></footer>`;
+  </nav></div><div class="ke-footer-bottom"><span>© 2026 GoWorkora.</span><span>Hire freelancers with a plan. Pay when it’s done.</span></div></div></footer>`;
 }
 
 function initialMarkup(context) {
   return `<div class="ke-preview">
     <div class="ke-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
     ${previewHeader(context)}
-    <main>${previewHero(context.role, context.authReady)}${uspSection()}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${showcaseSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
+    <main>${previewHero(context.role, context.authReady)}${whatSection()}${uspSection()}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${showcaseSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
     ${previewFooter(context.role, context.authReady)}
     ${processDialogMarkup()}
   </div>`;
@@ -1050,12 +1085,17 @@ export async function renderHomepagePreview({
   root.innerHTML = initialMarkup({ user, role, authReady });
   bindPreviewActions(root, { onSignOut, onStartHiring });
   onBindRoutes(root);
+  void Promise.resolve(supabase ? loadClientFeatureFlags(supabase) : {}).then((flags) => {
+    inviteOnlySignups = flags?.invite_only_signups === true && !user;
+    if (activeRoot === root && version === renderVersion) applyInviteOnlyLabels(root);
+  }).catch(() => {});
   void loadPreviewData(supabase, role).then((data) => {
     if (activeRoot !== root || version !== renderVersion) return;
     root.querySelector(".ke-categories-section").outerHTML = categoriesSection(data.categories);
     root.querySelector(".ke-talent-section").outerHTML = talentSection({ ...data.talent, role: authReady ? role : null });
     root.querySelector(".ke-jobs-section").outerHTML = jobsSection(data.jobs);
     onBindRoutes(root);
+    applyInviteOnlyLabels(root);
     refreshScrollReveals(root);
     refreshInteractiveElements(root);
   }).catch(() => {
@@ -1064,6 +1104,7 @@ export async function renderHomepagePreview({
     root.querySelector(".ke-talent-section").outerHTML = talentSection({ items: [], error: true });
     root.querySelector(".ke-jobs-section").outerHTML = jobsSection({ items: [], skillMap: {}, error: true });
     onBindRoutes(root);
+    applyInviteOnlyLabels(root);
     refreshScrollReveals(root);
     refreshInteractiveElements(root);
   });

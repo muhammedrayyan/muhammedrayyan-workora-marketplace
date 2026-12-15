@@ -680,7 +680,7 @@
       if(['/login','/signup','/signup/client','/signup/freelancer','/verify-email','/forgot-password','/reset-password','/auth/callback'].includes(match.pathname)){
         const destination=signedInDestination();
         if(destination){navigateCanonical(destination,true);return}
-        clearExperiences();setChrome('static');publicRoute.innerHTML='<span class="route-eyebrow">Secure account access</span><h1>'+escapeHtml(match.title.replace(' | GoWorkora',''))+'</h1><p class="lede">Authentication stays inside the verified GoWorkora account flow.</p>';openAuthRoute(match.pathname,match.search);return
+        clearExperiences();setChrome('static');publicRoute.innerHTML='<span class="route-eyebrow">Your GoWorkora account</span><h1>'+escapeHtml(match.title.replace(' | GoWorkora',''))+'</h1><p class="lede">Hire freelancers as a business, or find work as a freelancer. You sign in with a one-time email code.</p>';openAuthRoute(match.pathname,match.search);return
       }
       if(match.pathname==='/'){await renderApprovedHomepage();return}
       if(match.pathname==='/homepage-preview'){navigateCanonical('/',true);return}

@@ -5,7 +5,7 @@ import test from "node:test";
 import { readShellSource } from "./shell-source.mjs";
 
 const OFFICIAL_DESCRIPTION =
-  "The freelance marketplace where AI plans the work. Hire a freelancer and AI turns your job post into priced, dated milestones; a live work board shows progress, and escrow pays only for work you approve.";
+  "GoWorkora is an online marketplace where businesses hire freelancers. Post a job, hire, and AI turns it into a priced, dated plan. Your payment is held in escrow and released only for work you approve.";
 
 async function text(path) {
   return readFile(new URL(path, import.meta.url), "utf8");
@@ -27,7 +27,7 @@ test("central brand configuration contains the approved identity", async () => {
 
   for (const source of [applicationBrand, staticBrand, deployedBrand]) {
     assert.match(source, /GoWorkora/);
-    assert.match(source, /Hire with a plan\. See it done\./);
+    assert.match(source, /Hire freelancers with a plan\. Pay only for work you approve\./);
     assert.ok(source.includes(OFFICIAL_DESCRIPTION));
   }
   assert.match(compatibilityBrand, /src\/config\/brand/);

@@ -1,7 +1,7 @@
 export const APP_NAME = "GoWorkora";
-export const APP_TAGLINE = "Hire with a plan. See it done.";
+export const APP_TAGLINE = "Hire freelancers with a plan. Pay only for work you approve.";
 export const APP_DESCRIPTION =
-  "The freelance marketplace where AI plans the work. Hire a freelancer and AI turns your job post into priced, dated milestones; a live work board shows progress, and escrow pays only for work you approve.";
+  "GoWorkora is an online marketplace where businesses hire freelancers. Post a job, hire, and AI turns it into a priced, dated plan. Your payment is held in escrow and released only for work you approve.";
 
 export const BRAND = Object.freeze({
   name: APP_NAME,
