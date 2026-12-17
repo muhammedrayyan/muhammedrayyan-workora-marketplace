@@ -272,6 +272,17 @@ otp_expiry = 600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# GoWorkora sign-in is a six-digit email code for new and existing members alike. A new email gets the "confirmation"
+# message and an existing one the "magic_link" message, so both use the same code template. Without this a fresh local
+# stack (and CI) sends the default link-only email and no code. Local stack only: hosted templates are set in the dashboard.
+[auth.email.template.confirmation]
+subject = "Your GoWorkora verification code"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.magic_link]
+subject = "Your GoWorkora verification code"
+content_path = "./supabase/templates/magic-link.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
