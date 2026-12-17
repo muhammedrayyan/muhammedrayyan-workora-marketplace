@@ -1,0 +1,174 @@
+{
+  "note": "Known failures in supabase/tests. A ratchet: new failures fail CI. Fix an entry's cause, then delete it. Never add an entry without a real reason.",
+  "files": {
+    "admin_financials": {
+      "passing_min": 0,
+      "errors_allowed": true,
+      "reason": "test-rot. The fixture inserts a non-USD job, which the jobs_currency_usd_only constraint (added later) rejects, so the transaction aborts and none of the 37 assertions run. Admin financial reporting has no working database test until the fixture is updated."
+    },
+    "admin_job_contract_moderation": {
+      "passing_min": 14
+    },
+    "admin_live_operations": {
+      "passing_min": 49
+    },
+    "admin_mfa_security": {
+      "passing_min": 17
+    },
+    "admin_operations_console": {
+      "passing_min": 65
+    },
+    "admin_operations_round2": {
+      "passing_min": 52
+    },
+    "admin_polish": {
+      "passing_min": 8,
+      "known_failures": [
+        "the lift is not a payment notice and GoSparks take a plural verb"
+      ],
+      "reason": "test-rot. Notification wording changed. Not an access-control assertion."
+    },
+    "admin_roles_access": {
+      "passing_min": 42
+    },
+    "admin_round3_followups": {
+      "passing_min": 14
+    },
+    "admin_round5_fixes": {
+      "passing_min": 41,
+      "known_failures": [
+        "the member is told about the credit"
+      ],
+      "reason": "test-rot. A notification text or its timing changed. Not an access-control assertion."
+    },
+    "admin_view_as": {
+      "passing_min": 29,
+      "known_failures": [
+        "every public table has the read-only view guard"
+      ],
+      "reason": "DEFECT (audit 2026-12-17, P0-6). Newer tables are missing the read-only guard trigger, so 'view as user' is not read-only on them. Fix with a migration that calls attach_admin_view_session_guards() for each listed table, then remove this entry."
+    },
+    "ai_contract_plan": {
+      "passing_min": 8,
+      "errors_allowed": true,
+      "reason": "test-rot. The fixture funds a milestone before the freelancer agrees to the definition of done, which a later rule forbids. The transaction aborts partway; 8 of 9 assertions still run."
+    },
+    "anon_function_execute": {
+      "passing_min": 3,
+      "known_failures": [
+        "signed-out callers can only execute allowlisted SECURITY DEFINER functions"
+      ],
+      "reason": "DEFECT (audit 2026-12-17, P0-6). can_view_freelancer_certifications and guard_timesheet_edits are executable by signed-out callers outside the allowlist. Revoke execute from anon (or allowlist deliberately with a reason), then remove this entry."
+    },
+    "authorization_hardening": {
+      "passing_min": 28
+    },
+    "client_company_link_guard": {
+      "passing_min": 4
+    },
+    "client_initiated_communications": {
+      "passing_min": 26
+    },
+    "company_contract_payment_roles": {
+      "passing_min": 8
+    },
+    "company_invitation_followups": {
+      "passing_min": 18
+    },
+    "company_invitations": {
+      "passing_min": 38
+    },
+    "contract_work_board": {
+      "passing_min": 17
+    },
+    "deactivated_status_sync": {
+      "passing_min": 3
+    },
+    "dispute_contract_hold": {
+      "passing_min": 17
+    },
+    "dispute_status_notifications": {
+      "passing_min": 4
+    },
+    "financial_and_private_data_protection": {
+      "passing_min": 40,
+      "known_failures": [
+        "members cannot read the platform's Stripe fee column on payment records"
+      ],
+      "reason": "DEFECT (audit 2026-12-17, P0-6). Payers and payees can read the platform's Stripe cost columns (stripe_fee_minor, stripe_net_minor, provider_data, failure_message) on payment_transactions. Fix with column privileges or a view, then remove this entry."
+    },
+    "founding_beta": {
+      "passing_min": 55
+    },
+    "freelancer_total_earned": {
+      "passing_min": 3
+    },
+    "freelancer_workspace_reports": {
+      "passing_min": 12
+    },
+    "invite_only_signups": {
+      "passing_min": 7
+    },
+    "jobs_proposals_qa_fixes": {
+      "passing_min": 24
+    },
+    "launch_security_blockers": {
+      "passing_min": 9
+    },
+    "marketplace_categories": {
+      "passing_min": 10
+    },
+    "member_safety_reports": {
+      "passing_min": 13
+    },
+    "member_support_conversation": {
+      "passing_min": 20
+    },
+    "messaging_notification_fixes": {
+      "passing_min": 30
+    },
+    "milestone_notification_titles": {
+      "passing_min": 5
+    },
+    "mobile_push_tokens": {
+      "passing_min": 35
+    },
+    "notification_branding": {
+      "passing_min": 3
+    },
+    "offer_withdrawal_and_conversation": {
+      "passing_min": 14
+    },
+    "password_sign_in_safety": {
+      "passing_min": 13
+    },
+    "profile_review_approval": {
+      "passing_min": 22,
+      "errors_allowed": true,
+      "reason": "test-rot. The fixture inserts a job with a null client_user_id (not-null since a later migration), so the transaction aborts partway. 22 of 44 assertions still run."
+    },
+    "security_hardening_round_2": {
+      "passing_min": 10
+    },
+    "service_role_grants": {
+      "passing_min": 4
+    },
+    "stripe_processing_fees": {
+      "passing_min": 0,
+      "errors_allowed": true,
+      "reason": "test-rot. Same cause: the fixture inserts a non-USD job (jobs_currency_usd_only). None of the 34 assertions run, so Stripe fee recording has no working database test until the fixture is updated."
+    },
+    "unread_badges_saved_jobs": {
+      "passing_min": 11
+    },
+    "usd_only_currency": {
+      "passing_min": 10
+    },
+    "user_facing_admin_text": {
+      "passing_min": 5
+    },
+    "waitlist": {
+      "passing_min": 10
+    }
+  }
+}

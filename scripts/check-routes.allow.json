@@ -1,0 +1,7 @@
+{
+  "note": "Destinations that look like links but are not. Every entry needs a reason a reviewer can check.",
+  "allow": [
+    { "path": "/app/contracts/gw-1042/milestones", "reason": "Decorative sample address shown in the homepage product reel (pages/process-reel.js). Not a link." },
+    { "path": "/app/contracts/gw-1042/work", "reason": "Decorative sample address shown in the homepage product reel (pages/process-reel.js). Not a link." }
+  ]
+}

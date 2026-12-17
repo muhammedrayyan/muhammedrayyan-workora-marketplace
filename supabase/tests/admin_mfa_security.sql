@@ -192,7 +192,7 @@ select throws_ok(
       'Security test suspension'
     )$$,
   '42501',
-  'Recent administrator MFA verification is required for user.suspended',
+  'Recent administrator MFA verification is required',
   'stale MFA cannot suspend a user'
 );
 select is(

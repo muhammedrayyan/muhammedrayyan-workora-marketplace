@@ -20,7 +20,12 @@ env:
   ARTIFACT_DIR: out/aws-dist
 
 jobs:
+  # Production is deployed only after every quality gate has passed (docs/development-safeguards.md).
+  gates:
+    uses: ./.github/workflows/quality-gates.yml
+
   deploy:
+    needs: gates
     # Skipped until the deploy user from infra/aws/goworkora-github-deploy.yaml
     # has an access key in repo secrets and AWS_DEPLOY_ENABLED is set to true.
     if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}

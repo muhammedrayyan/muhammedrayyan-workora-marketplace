@@ -34,7 +34,15 @@
     "demo:communications:cleanup:preview": "node scripts/communication-demo.mjs preview-cleanup",
     "demo:communications:cleanup": "node scripts/communication-demo.mjs remove",
     "auth:provision-admin": "node scripts/provision-admin.mjs provision",
-    "auth:verify-admin": "node scripts/provision-admin.mjs verify"
+    "auth:verify-admin": "node scripts/provision-admin.mjs verify",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "check:routes": "node scripts/check-routes.mjs",
+    "audit:deps": "npm audit --omit=dev --audit-level=high",
+    "test:auth": "node --experimental-strip-types --test tests/auth-regression-*.test.mjs tests/auth-flow.test.mjs tests/auth-security-hardening.test.mjs tests/otp-security.test.mjs tests/signup-verification-regression.test.mjs tests/invite-only-signups.test.mjs tests/admin-security.test.mjs tests/admin-provisioning.test.mjs tests/admin-access.test.mjs tests/auth-protection-manifest.test.mjs tests/quality-gates.test.mjs",
+    "test:db": "node scripts/run-db-tests.mjs",
+    "test:auth:e2e": "node scripts/auth-e2e.mjs",
+    "gates": "npm run check:secrets && npm run check:migrations && npm run check:routes && npm run audit:deps && npm run static:check && npm run lint && npm run typecheck && npm run build && npm run test:run"
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.5",

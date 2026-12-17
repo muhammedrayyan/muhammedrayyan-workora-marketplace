@@ -1,0 +1,96 @@
+{
+  "note": "Every protected area of GoWorkora, and the automated checks that guard it. If an area has no check listed, it is NOT protected, and AGENTS.md says so. Add the check here in the same change that adds it.",
+  "areas": {
+    "supabase-authentication": {
+      "what": "Supabase Auth is the only identity system. No second provider.",
+      "node": ["tests/auth-regression-protocol.test.mjs", "tests/auth-flow.test.mjs", "tests/auth-security-hardening.test.mjs"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "passwordless-email-otp": {
+      "what": "Six-digit email code sign-in and sign-up, neutral answers, no account enumeration.",
+      "node": ["tests/auth-regression-protocol.test.mjs", "tests/auth-flow.test.mjs", "tests/otp-security.test.mjs"],
+      "sql": ["password_sign_in_safety", "invite_only_signups"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "email-verification": {
+      "what": "Accounts are active only with a verified email.",
+      "node": ["tests/auth-regression-protocol.test.mjs", "tests/signup-verification-regression.test.mjs", "tests/auth-regression-access.test.mjs"],
+      "sql": ["authorization_hardening"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "session-handling": {
+      "what": "Sessions persist, refresh and end on logout; refresh tokens are revoked.",
+      "node": ["tests/auth-regression-protocol.test.mjs"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "role-assignment": {
+      "what": "A role is chosen after verification and can never be self-promoted; admin is never assignable from the browser.",
+      "node": ["tests/auth-regression-access.test.mjs", "tests/auth-regression-protocol.test.mjs"],
+      "sql": ["authorization_hardening", "financial_and_private_data_protection"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "administrator-provisioning": {
+      "what": "Administrators are created only by the server-side provisioning script.",
+      "node": ["tests/admin-provisioning.test.mjs", "tests/auth-regression-access.test.mjs"],
+      "sql": ["admin_roles_access"]
+    },
+    "mfa": {
+      "what": "Administrators need an authenticator-app (TOTP) session at aal2; risky actions need a recent check.",
+      "node": ["tests/auth-regression-access.test.mjs", "tests/admin-security.test.mjs"],
+      "sql": ["admin_mfa_security"]
+    },
+    "rls-policies": {
+      "what": "Row-level security on every public table, enforced in the database.",
+      "node": ["tests/launch-security-blockers.test.mjs"],
+      "sql": ["authorization_hardening", "financial_and_private_data_protection", "security_hardening_round_2", "admin_view_as", "anon_function_execute"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "role-isolation": {
+      "what": "Clients, freelancers and administrators reach only their own pages and data.",
+      "node": ["tests/auth-regression-access.test.mjs"],
+      "sql": ["authorization_hardening", "financial_and_private_data_protection"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "suspended-accounts": {
+      "what": "Suspended, locked and unverified accounts are refused.",
+      "node": ["tests/auth-regression-access.test.mjs"],
+      "sql": ["authorization_hardening", "deactivated_status_sync", "financial_and_private_data_protection"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "cross-account-data": {
+      "what": "One member can never read or change another member's data.",
+      "sql": ["authorization_hardening", "financial_and_private_data_protection"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "direct-database-requests": {
+      "what": "Direct calls to the database API as signed-out or signed-in callers are refused where they must be.",
+      "sql": ["financial_and_private_data_protection", "anon_function_execute", "service_role_grants"],
+      "e2e": ["scripts/auth-e2e.mjs"]
+    },
+    "financial-records": {
+      "what": "Payment and ledger records are written only by the server, and never edited or deleted.",
+      "node": ["tests/launch-security-blockers.test.mjs"],
+      "sql": ["financial_and_private_data_protection", "launch_security_blockers"]
+    },
+    "audit-logs": {
+      "what": "Audit and security-event logs are append-only and unreadable to members.",
+      "sql": ["financial_and_private_data_protection", "admin_mfa_security"]
+    },
+    "database-relationships-and-migrations": {
+      "what": "Applied migrations never change; new ones are additive and keep RLS.",
+      "node": ["tests/quality-gates.test.mjs"],
+      "gate": ["scripts/check-migrations.mjs"]
+    },
+    "existing-api-contracts": {
+      "what": "Public routes and who may open each protected page change only on purpose.",
+      "node": ["tests/auth-regression-access.test.mjs", "tests/site-audit.test.mjs"],
+      "gate": ["scripts/check-routes.mjs"]
+    },
+    "secrets": {
+      "what": "No credential is committed to the (public) repository, now or in history.",
+      "node": ["tests/quality-gates.test.mjs"],
+      "gate": ["scripts/check-secrets.mjs"]
+    }
+  },
+  "known_limitations_ref": "docs/development-safeguards.md#remaining-limitations"
+}

@@ -1,0 +1,133 @@
+name: Quality gates
+
+# The single set of checks a change must pass. It is reusable: quality.yml runs it on every push and pull request,
+# and deploy-aws.yml refuses to deploy unless it passes. See docs/development-safeguards.md.
+#
+# Gates: static copy in sync, lint, type check, production build, unit and regression tests, dependency audit,
+# secret detection (working tree and full history), migration validation, broken-route detection, authentication
+# regression tests, and a database job that builds a fresh local Supabase from the migrations, runs the database
+# test suite and the real end-to-end authentication test against it.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22.13.0
+  SUPABASE_CLI: 3.6.0
+
+jobs:
+  verify:
+    name: Build, lint, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Verify static deployment source
+        run: npm run static:check
+      - name: Lint
+        run: npm run lint
+      - name: Type-check
+        run: npm run typecheck
+      - name: Build production application
+        run: npm run build
+      - name: Run automated tests
+        run: npm run test:run
+
+  security:
+    name: Dependencies and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the secret scan reads the whole history
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Dependency security (production dependencies, high or worse blocks)
+        run: npm run audit:deps
+      - name: Dependency security (all dependencies, report only)
+        run: npm audit || true
+      - name: Secret detection (working tree and history)
+        run: node scripts/check-secrets.mjs --history
+
+  structure:
+    name: Migrations and routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Migration validation (applied migrations unchanged, new ones additive)
+        run: npm run check:migrations
+      - name: Broken route detection
+        run: npm run check:routes
+
+  auth-regression:
+    name: Authentication regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Authentication, access control and gate tests
+        run: npm run test:auth
+
+  database:
+    name: Database tests and real authentication end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # Builds a brand-new local Supabase (Postgres, Auth, REST, Storage, mail inbox) and applies EVERY migration
+      # to it. If a migration cannot be applied to an empty database, this step fails.
+      - name: Start a fresh local Supabase from the migrations
+        run: npx --yes supabase@${{ env.SUPABASE_CLI }} start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Read the local connection details
+        run: |
+          npx --yes supabase@${{ env.SUPABASE_CLI }} status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "::add-mask::$ANON_KEY"
+          {
+            echo "DATABASE_URL=$DB_URL"
+            echo "E2E_API_URL=$API_URL"
+            echo "E2E_ANON_KEY=$ANON_KEY"
+            echo "E2E_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "E2E_MAILPIT_URL=${MAILPIT_URL:-$INBUCKET_URL}"
+            echo "E2E_DATABASE_URL=$DB_URL"
+          } >> "$GITHUB_ENV"
+
+      - name: Database tests (no new failures against supabase/tests/baseline.json)
+        run: node scripts/run-db-tests.mjs
+
+      - name: Authentication end to end (real signup, email code, login, refresh, logout, isolation)
+        run: node scripts/auth-e2e.mjs
+
+      - name: Stop Supabase
+        if: always()
+        run: npx --yes supabase@${{ env.SUPABASE_CLI }} stop --no-backup

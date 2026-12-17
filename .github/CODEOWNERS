@@ -1,0 +1,20 @@
+# Protected areas (see AGENTS.md). With branch protection set to "Require review from Code Owners",
+# a change to any of these needs the owner's review. Without that setting this file is advisory only.
+/AGENTS.md                                   @muhammedrayyan
+/CLAUDE.md                                   @muhammedrayyan
+/.github/                                    @muhammedrayyan
+/supabase/migrations/                        @muhammedrayyan
+/supabase/migration-baseline.json            @muhammedrayyan
+/supabase/tests/                             @muhammedrayyan
+/supabase/functions/                         @muhammedrayyan
+/scripts/provision-admin.mjs                 @muhammedrayyan
+/scripts/check-*.mjs                         @muhammedrayyan
+/scripts/run-db-tests.mjs                    @muhammedrayyan
+/scripts/auth-e2e.mjs                        @muhammedrayyan
+/public/goworkora/features/auth/             @muhammedrayyan
+/public/goworkora/features/admin-security/   @muhammedrayyan
+/public/goworkora/routing/site-routes.js     @muhammedrayyan
+/public/goworkora/main.js                    @muhammedrayyan
+/tests/auth-*.test.mjs                       @muhammedrayyan
+/tests/fixtures/route-access.snapshot.txt    @muhammedrayyan
+/infra/                                      @muhammedrayyan
