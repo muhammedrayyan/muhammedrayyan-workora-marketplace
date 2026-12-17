@@ -6,9 +6,10 @@ Status: written 2026-12-17 on branch `safeguards/protected-architecture`. Read t
 ## What "protected" means here
 
 An area is protected only if all four are true: an automated check exists, it is registered in
-`tests/auth-protection-manifest.json`, it is wired into CI, and it has been run. **CI wiring has not yet run on
-GitHub** (the workflow is written and its YAML validated, but nothing has been pushed). Every gate command was run
-locally; the results are in "Verification record". Anything not listed there has not been run.
+`tests/auth-protection-manifest.json`, it is wired into CI, and it has been run. All four hold for the areas in the
+table below as of 2026-12-17: every gate ran locally, and the full workflow ran on GitHub for this branch and passed
+(run 50094999045, all five jobs). **What has not yet run is the deploy workflow's `needs: gates` on `main`**, because
+that workflow only runs on a push to `main`. See "Verification record" and "Remaining limitations".
 
 Nothing here replaces a working system. No second authentication provider, database, router or design system was
 added. The existing Supabase Auth flow, migrations, RLS policies and tests are untouched, apart from one stale
@@ -91,6 +92,7 @@ Run on 2026-12-17 in a clean worktree off `main` (commit `98ceca2`), Node 24.20 
 | 126 migrations applied to a brand-new Supabase Postgres | all 126 applied (one transaction per file, as the Supabase CLI does) |
 | `scripts/run-db-tests.mjs` on that fresh database | 47 files, 869 assertions pass, 5 known failures, 0 new problems |
 | `scripts/auth-e2e.mjs` on the local stack | 32 of 32 checks pass, throwaway accounts removed |
+| **GitHub Actions, branch `safeguards/protected-architecture`** | 5 of 5 jobs passed on GitHub's runners (run 50094999045): build/lint/types/tests, dependencies and secrets (history scan), migrations and routes, authentication regression, and the database job (a fresh Supabase built from all 126 migrations, 47 database test files with no new failures, and 32 of 32 real end-to-end checks). The first run failed on the end-to-end step; the cause is under "Changes to existing files" |
 | Full test suite on Node 22.13 (the CI version) | 832 tests: 831 pass, 0 fail, 1 skipped (the same one skipped before). 46 more tests than before this work |
 | `npm run test:auth` on Node 22.13 | 111 of 111 pass |
 | Lint, type check, production build | lint 0 errors (15 existing warnings), type check clean, build succeeds |
@@ -126,6 +128,9 @@ fixed, because fixing them changes production behaviour and needs its own review
 - `supabase/tests/admin_mfa_security.sql`: one expected message updated ("...is required for user.suspended" became
   "...is required"). A later migration rewrote `admin_set_user_status` and dropped the suffix; the protection is
   unchanged (stale MFA is still refused with SQLSTATE 42501). The suite is now 17 of 17.
+- `supabase/config.toml` (local stack only) now enables the existing six-digit-code email template for both sign-up and
+  sign-in messages. Before, a fresh local stack sent the default link-only email, so no code could be read. The first CI
+  run of the end-to-end test found this. Hosted Supabase email templates are separate and were not changed.
 - `.github/workflows/quality.yml` now calls the shared gates; `.github/workflows/deploy-aws.yml` gains a `gates` job and
   `needs: gates`. `package.json` gains scripts only. `scripts/check-routes.allow.json` holds the two allow-listed route paths, each with
   a written reason. The secret scanner reads an optional `.secret-scan-allow.json` (none exists: nothing needed one).
@@ -134,16 +139,18 @@ fixed, because fixing them changes production behaviour and needs its own review
 
 Read these before relying on any of the above.
 
-1. **CI has not run on GitHub.** The workflows are written and valid YAML, and each gate's command ran locally, but the
-   first real run may show differences (Docker start time, image pulls, ports, `supabase` CLI behaviour). Run the
-   workflow manually from the branch (`gh workflow run quality.yml --ref safeguards/protected-architecture`) and fix
-   anything it shows before merging. Until then, the deploy workflow's new `needs: gates` could block a deploy.
+1. **The deploy gate has not been exercised on `main`.** The five gates ran and passed on GitHub for this branch. The
+   `needs: gates` link in `deploy-aws.yml` only runs on a push to `main`, so it has not run yet. The first push to `main`
+   after merging will be its first real use. If a gate fails for an infrastructure reason (a Docker image pull, a
+   network error) the deploy is blocked until it is fixed or re-run. Re-run the workflow; do not bypass the gates. The
+   database job takes about 3 to 5 minutes.
 2. **No branch protection.** Required status checks, required reviews and the "Code Owners" setting are GitHub
    repository settings and are **not** configured by these files. Until you turn them on, anyone with push access can
    push to `main`. A failing gate then stops the deploy but not the push. `CODEOWNERS` is advisory until enabled.
-3. **Hosted Supabase Auth is not tested.** Rate limits, code expiry, custom email (SMTP), bot protection and
-   leaked-password protection are hosted-project settings. The end-to-end test runs against a local stack using the
-   repository's `config.toml`, which does not prove the hosted settings.
+3. **Hosted Supabase Auth is not tested.** Rate limits, code expiry, custom email (SMTP and the email templates), bot
+   protection and leaked-password protection are hosted-project settings. The end-to-end test runs against a local
+   stack using the repository's `config.toml`, which does not prove the hosted settings. In particular, whether the
+   production "Confirm signup" email carries the six-digit code is not tested by anything here.
 4. **Administrator two-step is tested by simulation.** The database tests set the same JWT claims a real TOTP session
    carries (`aal2`, a `totp` authentication method with a timestamp). No test drives a real authenticator through
    Supabase's MFA enrolment and challenge.
