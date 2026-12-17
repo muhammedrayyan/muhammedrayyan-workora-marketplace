@@ -1,0 +1,60 @@
+/* Whole-UI motion: the circular light/dark reveal and the page-to-page blur-fade.
+   Scripts: shared/theme-reveal.js and shared/page-motion.js.
+   Everything here is skipped for visitors who ask for reduced motion. */
+
+/* Theme reveal -------------------------------------------------------------
+   The browser snapshots the old and new theme; the new one is revealed by a
+   growing circle (driven from theme-reveal.js), so the default cross-fade is off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Page change --------------------------------------------------------------
+   The pages' own top-level blocks move, not the route container, so full-screen
+   layers inside a page keep their position while it animates. */
+@keyframes gw-page-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.gw-leaving > * {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(-4px);
+  transition:
+    opacity 130ms ease-out,
+    filter 130ms ease-out,
+    transform 130ms ease-out;
+  pointer-events: none;
+}
+
+.gw-entering:not(.nx-page-enter) > * {
+  animation: gw-page-in 360ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-leaving > *,
+  .gw-entering > * {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}

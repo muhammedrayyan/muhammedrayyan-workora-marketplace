@@ -38,7 +38,8 @@ test("the approved shell renders before marketplace data hydrates", async () => 
   const source = await read("../public/goworkora/pages/homepage-preview.js");
 
   assert.match(source, /root\.innerHTML = initialMarkup/);
-  assert.match(source, /void loadPreviewData\(supabase, role\)\.then/);
+  // The homepage is short and static: it no longer fetches marketplace data at all.
+  assert.doesNotMatch(source, /void loadPreviewData\(/);
   assert.match(source, /version !== renderVersion/);
 });
 
@@ -267,7 +268,8 @@ test("homepage explains protected payments with the enforced figures and honest 
   const source = await read("../public/goworkora/pages/homepage-preview.js");
 
   assert.match(source, /function protectionSection/);
-  assert.match(source, /\$\{processSection\(\)\}\$\{showcaseSection\(\)\}\$\{protectionSection\(\)\}/);
+  // The protection section is parked (kept for reuse), not drawn on the short homepage.
+  assert.match(source, /PARKED_HOMEPAGE_SECTIONS = \{[\s\S]*protectionSection[\s\S]*\}/);
   assert.match(source, /label: "Fee on released milestones"/);
   assert.match(source, /value: 20, prefix: "", suffix: "", label: "Free Sparks"/);
   assert.match(source, /function bindCountUps/);
@@ -275,4 +277,17 @@ test("homepage explains protected payments with the enforced figures and honest 
   assert.doesNotMatch(source, /vetted|genuine rating|Profile skills available|get noticed first/i);
   assert.match(source, /"\/how-it-works\?for=clients"/);
   assert.match(source, /"\/how-it-works\?for=freelancers"/);
+});
+
+test("the homepage is short: hero, what it is, why it is different, one closing call to action", async () => {
+  const source = await read("../public/goworkora/pages/homepage-preview.js");
+  const main = source.match(/<main>(\$\{[^}]+\(\.{0,3}[^)]*\)\})+<\/main>/)?.[0] || source.match(/<main>[^`]*<\/main>/)?.[0] || "";
+
+  assert.match(main, /previewHero\(context\.role, context\.authReady\)/);
+  assert.match(main, /whatSection\(\)/);
+  assert.match(main, /whySection\(\)/);
+  assert.match(main, /finalCta\(\)/);
+  assert.equal((main.match(/\$\{/g) || []).length, 4, "the homepage draws exactly four blocks");
+  assert.match(source, /ke-why-list/);
+  assert.match(source, /routeLink\("\/how-it-works", "See how it works"/);
 });

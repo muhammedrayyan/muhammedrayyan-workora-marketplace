@@ -101,7 +101,9 @@ test("freelancer sessions never expose client pricing or managed-service control
   assert.match(index, /goworkora-freelancer-session/);
   assert.match(index, /isFreelancerHiddenPublicDestination\(current\)/);
   assert.match(index, /navigateCanonical\('\/app\/freelancer',true\)/);
-  assert.match(homepage, /context\.authReady && context\.role !== "freelancer" \? managedSection\(\) : ""/);
+  // The short homepage no longer draws the managed-services section for anyone (it is parked), so a
+  // freelancer cannot see it; the one remaining link is still guarded below.
+  assert.doesNotMatch(homepage.match(/<main>[^`]*<\/main>/)?.[0] || "", /managedSection/);
   assert.match(homepage, /authReady && role !== "freelancer" \? routeLink\("\/managed-services"/);
   assert.match(accountPages, /if \(role === "client"\)[\s\S]*?email_managed_services/);
   assert.match(theme, /body\.goworkora-freelancer-session[\s\S]*?data-route="\/pricing"[\s\S]*?data-route="\/managed-services"/);

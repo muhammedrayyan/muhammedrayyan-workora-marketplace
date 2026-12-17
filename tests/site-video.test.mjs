@@ -50,7 +50,9 @@ test("recordings of the product are labelled as sample data", async () => {
 test("product recordings appear on the homepage, How it works and Pricing", async () => {
   const home = await read("pages/homepage-preview.js");
   assert.match(home, /productShowcaseMarkup\(\["post-a-job", "find-talent", "compare-proposals", "milestones", "messages", "send-proposal"\]/);
-  assert.match(home, /\$\{processSection\(\)\}\$\{showcaseSection\(\)\}\$\{protectionSection\(\)\}/);
+  // The product recordings are parked with the other long sections: the short homepage does not draw them.
+  assert.match(home, /PARKED_HOMEPAGE_SECTIONS = \{[\s\S]*showcaseSection[\s\S]*\}/);
+  assert.doesNotMatch(home.match(/<main>[^`]*<\/main>/)?.[0] || "", /showcaseSection/);
   const content = await read("pages/public-content.js");
   assert.match(content, /clients: \["post-a-job", "compare-proposals"\], freelancers: \["send-proposal", "messages"\]/);
   // The milestones clip lives on How it works only; Pricing keeps the proposal clip.

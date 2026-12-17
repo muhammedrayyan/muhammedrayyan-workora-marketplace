@@ -3,6 +3,8 @@
 // lives at the site root next to index.html.
     import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from './shared/brand.js?v=fl-pages-20261129';
     import { themeSwitchMarkup } from './shared/theme-switch.js?v=theme-switch-20261127';
+    import './shared/theme-reveal.js?v=motion-20261217';
+    import { pageEnter, pageLeave } from './shared/page-motion.js?v=motion-20261217b';
     import { BRAND_WORDMARK_DARK_URL, isFreelancerHiddenPublicDestination, navigationItemsFor } from './shared/site-chrome.js?v=fl-pages-20261129';
     import { freelancerWorkspaceNavigation, isFreelancerWorkspaceRoute, updateFreelancerWorkspaceNavigation } from './shared/freelancer-chrome.js?v=fl-pages-20261129';
     import { workspaceRedirectFor, workspaceSearchDestination, workspaceTopBar } from './shared/workspace-shell.js?v=fl-pages-20261129';
@@ -63,7 +65,7 @@
     import { bindWorkspaceTabBars } from './shared/workspace-tabbar.js?v=workspace-shell-20261122';
     import { syncUnreadBadges } from './shared/unread-badges.js?v=member-live-20261126b';
     import { clearMemberUpdatedNotice, memberFormIsDirty, memberRouteAffected, showMemberUpdatedNotice, startMemberLive } from './shared/member-live.js?v=fl-pages-20261129';
-    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=fl-pages-20261129';
+    import { renderHomepagePreview, unmountHomepagePreview } from './pages/homepage-preview.js?v=short-20261217';
     import { createViewAsAwareFetch, initAdminViewAs, isViewingAs } from './features/admin-view-as/session.js?v=admin-access-20261122';
     import { mountHiringAssistant, syncAssistantEntryPoints, unmountHiringAssistant } from './features/assistant/experience.js?v=fl-pages-20261129';
     import { syncOraLauncher } from './features/ora/launcher.js?v=fl-pages-20261129';
@@ -412,7 +414,10 @@
       return `${joined}${query?`?${query}`:''}`;
     }
     function navigateCanonical(path,replace=false){
-      const destination=normalizePath(path),samePage=destination===normalizePath(locationRoute());history[replace?'replaceState':'pushState']({},'',browserDestination(destination));closeMobileMenu(false);void renderCanonicalRoute();if(!samePage)window.scrollTo({top:0,behavior:'auto'});
+      const destination=normalizePath(path),samePage=destination===normalizePath(locationRoute());history[replace?'replaceState':'pushState']({},'',browserDestination(destination));closeMobileMenu(false);
+      // Going to a different page: the old one blurs out, the new one settles in. Redirects and same-page redraws stay instant.
+      if(!replace&&!samePage){void pageLeave().then(()=>{void renderCanonicalRoute();window.scrollTo({top:0,behavior:'auto'});requestAnimationFrame(pageEnter)});return}
+      void renderCanonicalRoute();if(!samePage)window.scrollTo({top:0,behavior:'auto'});
     }
     function refreshGlobalNavigation(pathname){
       const nav=globalHeader.querySelector('#mobile-navigation'),protectedArea=Boolean(currentUser);
@@ -782,7 +787,7 @@
       if(currentUser)setTimeout(()=>loadProfileForUser(currentUser,false).then(()=>{updateAccountHeader();return renderCanonicalRoute()}),0)
     });
     // Assigning location.hash fires popstate before hashchange; let hashchange canonicalize legacy hashes so the stale path is not rendered too.
-    window.addEventListener('popstate',()=>{if(location.hash&&location.hash!=='#top')return;void renderCanonicalRoute()});
+    window.addEventListener('popstate',()=>{if(location.hash&&location.hash!=='#top')return;void renderCanonicalRoute();requestAnimationFrame(pageEnter)});
     // "Discard changes" on an edit form reloads the current page from what is saved.
     window.addEventListener('gw:refresh-route',()=>{void renderCanonicalRoute()});
     startFormActions();

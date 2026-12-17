@@ -79,7 +79,7 @@ async function ensurePreviewStyles() {
   const link = document.createElement("link");
   link.id = "kinetic-ember-preview-styles";
   link.rel = "stylesheet";
-  link.href = new URL("../styles/pages/homepage-preview.css?v=theme-switch-20261127", import.meta.url).href;
+  link.href = new URL("../styles/pages/homepage-preview.css?v=short-20261217", import.meta.url).href;
   document.head.append(link);
   await new Promise((resolve) => {
     link.addEventListener("load", () => {
@@ -188,7 +188,7 @@ function previewHero(role, authReady) {
         <p class="ke-hero-lede">GoWorkora is an online marketplace where businesses hire freelancers. AI turns each job into a priced, dated plan, and you pay only for work you approve.</p>
         <div class="ke-hero-actions">
           ${routeLink("/signup/client", "Post a task free", "ke-button ke-button-coral")}
-          <button class="ke-button ke-button-violet" type="button" data-ke-usp-jump>See how it works</button>
+          ${routeLink("/how-it-works", "See how it works", "ke-button ke-button-violet")}
           ${authReady && role !== "freelancer" ? routeLink("/managed-services", "Explore Managed Services", "ke-text-link") : ""}
         </div>
       </div>
@@ -247,10 +247,21 @@ function whatSection() {
       <li class="ke-what-step" data-ke-reveal style="--ke-delay:80ms"><span>2</span><h3>Hire a freelancer</h3><p>Compare proposals and profiles, then hire. AI drafts a plan with milestones, prices and due dates.</p></li>
       <li class="ke-what-step" data-ke-reveal style="--ke-delay:160ms"><span>3</span><h3>Approve and pay</h3><p>Follow progress on a live board. Your money is released only when you approve each milestone.</p></li>
     </ol>
-    <div class="ke-what-audience">
-      <article class="ke-what-card" data-ke-reveal><small>For businesses</small><h3>I want to hire</h3><p>Get work done without chasing updates or paying upfront for nothing.</p>${routeLink("/signup/client", "Post a task free", "ke-button ke-button-coral")}</article>
-      <article class="ke-what-card" data-ke-reveal style="--ke-delay:80ms"><small>For freelancers</small><h3>I want to work</h3><p>Find clients, send proposals, and get paid securely for approved work.</p>${routeLink("/signup/freelancer", "Start freelancing", "ke-button ke-button-violet")}</article>
-    </div>
+  </div></section>`;
+}
+
+/** Four short reasons, one line each. Replaces the long product tour on the homepage. */
+function whySection() {
+  const points = [
+    ["AI plans the work", "Every job becomes milestones with a price and a due date."],
+    ["You see progress", "A live board shows what is done and flags what is slipping."],
+    ["Check before you pay", "Each milestone has a “done means” checklist agreed up front."],
+    ["Pay only for approved work", "Your money waits in escrow until you approve."],
+  ];
+  return `<section class="ke-section ke-why-section" aria-labelledby="ke-why-title"><div class="ke-shell">
+    <p class="ke-kicker" data-ke-reveal>Why GoWorkora</p>
+    <h2 id="ke-why-title" data-ke-reveal tabindex="-1">Freelance work you can actually follow.</h2>
+    <ul class="ke-why-list">${points.map(([title, copy], index) => `<li class="ke-why-item" data-ke-reveal style="--ke-delay:${index * 70}ms"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(copy)}</p></li>`).join("")}</ul>
   </div></section>`;
 }
 
@@ -629,11 +640,9 @@ function managedSection() {
 }
 
 function finalCta() {
-  return `<section class="ke-final-cta" aria-labelledby="ke-final-title"><div class="ke-shell ke-final-inner">
-    <span class="ke-arc ke-final-arc" aria-hidden="true"><i></i><i></i></span>
-    <div class="ke-final-brand"><p class="ke-kicker">${brandMarkMarkup()}<span>Your next working relationship</span></p><h2 id="ke-final-title"><span>Hire freelancers with a plan.</span><span>Pay when it’s done.</span></h2><p>Describe your task today. Once you hire, your AI plan is a single click away.</p></div>
+  return `<section class="ke-final-cta ke-final-compact" aria-labelledby="ke-final-title"><div class="ke-shell ke-final-inner">
+    <div class="ke-final-brand"><h2 id="ke-final-title">Ready to get started?</h2><p>Hiring takes a few minutes. Freelancers keep every payment protected.</p></div>
     <div class="ke-final-actions"><button class="ke-button ke-button-coral" type="button" data-ke-start-hiring>Start Hiring</button>${routeLink("/signup/freelancer", "Start Freelancing", "ke-button ke-button-violet")}</div>
-    <div class="ke-final-rule" aria-hidden="true"><span>Talent</span><span>Tasks</span><span>Work</span></div>
   </div></section>`;
 }
 
@@ -648,7 +657,7 @@ function initialMarkup(context) {
   return `<div class="ke-preview">
     <div class="ke-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
     ${previewHeader(context)}
-    <main>${previewHero(context.role, context.authReady)}${whatSection()}${uspSection()}${reelSection()}${valueSection()}${trustStrip()}${categoriesSection({ loading: true })}${humanSection()}${talentSection({ loading: true })}${processSection()}${showcaseSection()}${protectionSection()}${jobsSection({ loading: true })}${context.authReady && context.role !== "freelancer" ? managedSection() : ""}${finalCta()}</main>
+    <main>${previewHero(context.role, context.authReady)}${whatSection()}${whySection()}${finalCta()}</main>
     ${previewFooter(context.role, context.authReady)}
     ${processDialogMarkup()}
   </div>`;
@@ -1090,26 +1099,28 @@ export async function renderHomepagePreview({
     inviteOnlySignups = flags?.invite_only_signups === true && !user;
     if (activeRoot === root && version === renderVersion) applyInviteOnlyLabels(root);
   }).catch(() => {});
-  void loadPreviewData(supabase, role).then((data) => {
-    if (activeRoot !== root || version !== renderVersion) return;
-    root.querySelector(".ke-categories-section").outerHTML = categoriesSection(data.categories);
-    root.querySelector(".ke-talent-section").outerHTML = talentSection({ ...data.talent, role: authReady ? role : null });
-    root.querySelector(".ke-jobs-section").outerHTML = jobsSection(data.jobs);
-    onBindRoutes(root);
-    applyInviteOnlyLabels(root);
-    refreshScrollReveals(root);
-    refreshInteractiveElements(root);
-  }).catch(() => {
-    if (activeRoot !== root || version !== renderVersion) return;
-    root.querySelector(".ke-categories-section").outerHTML = categoriesSection({ items: [], error: true });
-    root.querySelector(".ke-talent-section").outerHTML = talentSection({ items: [], error: true });
-    root.querySelector(".ke-jobs-section").outerHTML = jobsSection({ items: [], skillMap: {}, error: true });
-    onBindRoutes(root);
-    applyInviteOnlyLabels(root);
-    refreshScrollReveals(root);
-    refreshInteractiveElements(root);
-  });
 }
+
+/**
+ * Sections that used to make the homepage very long. They are not drawn any more
+ * (a visitor should get the message in one short scroll) but are kept here so the
+ * dedicated pages (how it works, categories, managed services) can reuse them.
+ */
+export const PARKED_HOMEPAGE_SECTIONS = {
+  uspSection,
+  reelSection,
+  valueSection,
+  trustStrip,
+  categoriesSection,
+  humanSection,
+  talentSection,
+  processSection,
+  showcaseSection,
+  protectionSection,
+  jobsSection,
+  managedSection,
+  loadPreviewData,
+};
 
 export function unmountHomepagePreview() {
   renderVersion += 1;
