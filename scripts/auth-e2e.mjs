@@ -63,20 +63,29 @@ async function http(path, { method = "GET", token, key = ANON, body, headers = {
 }
 const service = (path, opts = {}) => http(path, { ...opts, token: SERVICE, key: SERVICE });
 
-/** The newest six-digit code mailed to `email` that we have not used yet. */
+/** The newest six-digit code mailed to `email` that we have not used yet. Reads the plain-text part, else the HTML. */
 async function codeFor(email) {
   for (let i = 0; i < 40; i++) {
     const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=10`)).json();
     for (const m of list.messages || []) {
       if (seenMail.has(m.ID)) continue;
       const full = await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json();
-      const code = (full.Text || "").match(/\b\d{6}\b/)?.[0];
+      const body = full.Text || String(full.HTML || "").replace(/<[^>]+>/g, " ");
+      const code = body.match(/\b\d{6}\b/)?.[0];
       if (code) {
         seenMail.add(m.ID);
         return code;
       }
     }
     await sleep(500);
+  }
+  // Nothing usable arrived. Say what the inbox does hold so the cause is visible (subjects and recipients only, never bodies).
+  try {
+    const all = await (await fetch(`${MAILPIT}/api/v1/messages?limit=10`)).json();
+    const rows = (all.messages || []).map((m) => `${m.Subject} -> ${(m.To || []).map((a) => a.Address).join(",")}`);
+    console.log(`# inbox diagnostics for ${email}: ${all.total ?? rows.length} message(s) in the inbox${rows.length ? `: ${rows.join(" | ")}` : ""}`);
+  } catch (error) {
+    console.log(`# inbox diagnostics for ${email}: could not read the inbox at ${MAILPIT} (${error.message})`);
   }
   return null;
 }
